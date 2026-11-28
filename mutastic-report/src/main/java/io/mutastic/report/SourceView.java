@@ -462,14 +462,18 @@ public final class SourceView {
   }
 
   /// Where the mutant's line is: for code copied in from another file, that file and no other, as
-  /// the line is one of its.
+  /// the line is one of its; for a class whose class file names its file, that file and no other,
+  /// so a missing source root shows as no file, never as another file of the package that mentions
+  /// the class (a `JsonObject` placed in `PathMatcher.kt`).
   private Optional<Path> sourceFile(Mutant mutant) {
     var found =
         sources.stream()
             .map(source -> source.resolve(namedPath(mutant)))
             .filter(Files::isRegularFile)
             .findFirst();
-    return mutant.inlinedFrom().isPresent() ? found : found.or(() -> kotlinFile(mutant));
+    boolean named =
+        mutant.inlinedFrom().isPresent() || classSources.apply(mutant.className()).isPresent();
+    return named ? found : found.or(() -> kotlinFile(mutant));
   }
 
   /// The path its class file names, when it names one; else the one its class's name implies.

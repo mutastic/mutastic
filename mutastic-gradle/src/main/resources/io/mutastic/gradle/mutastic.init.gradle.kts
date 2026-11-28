@@ -2,9 +2,21 @@
 // by -PmutasticSuite) would do: its JDK, JVM arguments, working directory and classpath, and the
 // module's own directories. Written as a properties file to -PmutasticOut. Nothing in the user's
 // build changes.
-// The source directories of a set: Java's, and Kotlin's when its plugin is there.
-fun sourceDirs(set: SourceSet): Set<File> =
-    set.java.srcDirs + ((set.extensions.findByName("kotlin") as? SourceDirectorySet)?.srcDirs ?: emptySet())
+// The source directories of a set: Java's, and Kotlin's when its plugin is there. A recent Kotlin
+// plugin adds them to the set as its `kotlin` extension; an older one (1.6) only to its own model,
+// `kotlin.sourceSets`, which has them under the same name.
+fun sourceDirs(project: Project, set: SourceSet): Set<File> =
+    set.java.srcDirs + ((set.extensions.findByName("kotlin") as? SourceDirectorySet)?.srcDirs
+        ?: kotlinModelDirs(project, set.name))
+
+fun kotlinModelDirs(project: Project, name: String): Set<File> {
+    val kotlin = project.extensions.findByName("kotlin") ?: return emptySet()
+    val sets = runCatching { kotlin.kotlinProperty("sourceSets") as NamedDomainObjectCollection<*> }
+        .getOrNull() ?: return emptySet()
+    val named = sets.findByName(name) ?: return emptySet()
+    return (runCatching { named.kotlinProperty("kotlin") }.getOrNull() as? SourceDirectorySet)?.srcDirs
+        ?: emptySet()
+}
 
 // Where javac's annotation processors write what they generate, which Gradle leaves out of the
 // source set: those classes are the module's, and only their source says they're generated.
@@ -25,6 +37,17 @@ fun jvmTargets(project: Project): List<Any> {
     val targets = project.extensions.getByName("kotlin").kotlinProperty("targets") as Iterable<*>
     return targets.filterNotNull().filter { (it.kotlinProperty("platformType") as Enum<*>).name == "jvm" }
 }
+
+// A Kotlin compilation's source directories: every source set it compiles, `commonMain` among them.
+fun kotlinSources(compilation: Any): Set<File> =
+    (compilation.kotlinProperty("allKotlinSourceSets") as Iterable<*>)
+        .flatMap { (it!!.kotlinProperty("kotlin") as SourceDirectorySet).srcDirs }
+        .toSet()
+
+// With Kotlin Multiplatform's `withJava()`, the `java` plugin's set has only the JVM target's own
+// directories; the code it shares with other targets (`commonMain`) is in its compilation.
+fun sharedKotlinSources(project: Project, name: String): Set<File> =
+    jvmTargets(project).firstOrNull()?.let { kotlinSources(compilation(it, name)) } ?: emptySet()
 
 fun compilation(target: Any, name: String): Any =
     (target.kotlinProperty("compilations") as NamedDomainObjectCollection<*>).getByName(name)!!
@@ -67,7 +90,8 @@ fun javaSuite(project: Project, task: TaskProvider<Test>): Suite {
     } ?: sourceSets["test"]
     fun side(set: SourceSet, sources: Set<File>) = Side(set.output.classesDirs, set.output.resourcesDir, sources, set.classesTaskName)
     return Suite(
-        task, side(main, sourceDirs(main) + processorOutput(project, main)), side(test, sourceDirs(test)),
+        task, side(main, sourceDirs(project, main) + processorOutput(project, main) + sharedKotlinSources(project, "main")),
+        side(test, sourceDirs(project, test) + sharedKotlinSources(project, "test")),
         test.runtimeClasspathConfigurationName, "jar")
 }
 
@@ -76,13 +100,10 @@ fun javaSuite(project: Project, task: TaskProvider<Test>): Suite {
 fun kotlinSuite(target: Any, task: TaskProvider<Test>): Suite {
     fun side(compilation: Any): Side {
         val output = compilation.kotlinProperty("output")!!
-        val sources = (compilation.kotlinProperty("allKotlinSourceSets") as Iterable<*>)
-            .flatMap { (it!!.kotlinProperty("kotlin") as SourceDirectorySet).srcDirs }
-            .toSet()
         return Side(
             output.kotlinProperty("classesDirs") as FileCollection,
             output.kotlinProperty("resourcesDir") as File?,
-            sources,
+            kotlinSources(compilation),
             compilation.kotlinProperty("compileAllTaskName") as String,
         )
     }
