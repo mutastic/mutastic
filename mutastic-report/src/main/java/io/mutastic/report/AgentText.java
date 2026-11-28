@@ -224,7 +224,7 @@ public final class AgentText {
                   words.detected,
                   Untrusted.value(result.caughtBy().orElse("a test")),
                   evidence(result));
-      case TIMED_OUT -> "is %s: its tests stopped finishing in time".formatted(words.detected);
+      case TIMED_OUT -> "is %s: %s".formatted(words.detected, timedOut(result));
       case MISSED -> "is still %s".formatted(words.undetected);
       case NOT_COVERED ->
           onlyLikelyFlaky(report, result)
@@ -738,7 +738,23 @@ public final class AgentText {
 
   /// What a line names after the catching test, as evidence of this run: the case of it that failed
   /// ([#inCase]), then `` with `Arg 0: 18` `` when it's a property test that names the input it
-  /// failed on, the input [Untrusted#value]d, as it's the project's.
+  /// failed on, the input [Untrusted#value]d, as it's the project's. How a timed-out mutant's tests
+  /// ran out of time: `its tests stopped finishing in time`, or, when the ceiling stopped them,
+  /// `its tests ran for the most a mutant's tests may, 10m00s (timeout-ceiling:)` (decision 26).
+  public static String timedOut(MutantResult result) {
+    return result
+        .ceiling()
+        .map(ceiling -> "its tests " + atCeiling(ceiling))
+        .orElse("its tests stopped finishing in time");
+  }
+
+  /// What tests stopped at `ceiling` did: `ran for the most a mutant's tests may, 10m00s
+  /// (timeout-ceiling:)`.
+  static String atCeiling(java.time.Duration ceiling) {
+    return "ran for the most a mutant's tests may, %s (timeout-ceiling:)"
+        .formatted(HumanText.seconds(ceiling));
+  }
+
   public static String evidence(MutantResult result) {
     return inCase(result)
         + result.caughtInput().map(input -> " with `" + Untrusted.value(input) + "`").orElse("");

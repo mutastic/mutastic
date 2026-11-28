@@ -127,15 +127,19 @@ mutant is caught. If they all pass, it's missed. If none reach it, it isn't run,
 covered. Mutants run side by side, as many at once as `--workers` says.
 
 Each run has a time limit, so a mutant that makes a loop run forever is stopped and counted as timed
-out, which counts as caught.
+out, which counts as caught. The limit comes from how long each test that reaches the mutant takes
+on its own, with no mutant in: five times that and a second each, and never under ten seconds. No
+mutant's tests run past the ceiling, which `timeout-ceiling:` in `mutastic.yaml` sets: ten minutes,
+or twenty times the suite's own time, when it isn't set. A mutant stopped there is timed out with a
+note that says so, `its tests ran for the most a mutant's tests may, 10m00s (timeout-ceiling:)`.
 
 <EditionTabs>
 <div slot="java">
 
 Each worker is a JVM of its own, as Gradle's parallel test forks are, and runs the tests that reach
-the mutant fastest first. Classes load once per worker, and each mutant is swapped in by class
-redefinition, so nothing restarts between mutants. Redefinition never reruns a static initialiser,
-so a mutant on a line the tests only ran while its class was loading runs in a fresh class loader,
+the mutant fastest first, one at a time, so their limits add up. Classes load once per worker, and
+each mutant is swapped in by class redefinition, so nothing restarts between mutants. Redefinition
+never reruns a static initialiser, so a mutant on a line the tests only ran while its class was loading runs in a fresh class loader,
 against every test that reaches its class. A test that keeps state in a static (a count of its
 runs, a result it remembers) could carry it from one mutant's run to the next, so its catch runs
 again in a fresh class loader, where every static starts clean, and counts only if it fails there
@@ -156,10 +160,8 @@ there.
 <div slot="rust">
 
 Each mutant runs in the test binary mutastic built, with `MUTASTIC_ACTIVE` naming it, one process
-each. The time limit is set from how long each of its tests takes on its own, and no mutant's tests
-run past the ceiling, which `timeout-ceiling:` in `mutastic.yaml` sets: ten minutes, or twenty times
-the suite's own time, when it isn't set. A mutant stopped there is timed out with a note that says
-so.
+each. A binary's tests run side by side, so their limits are shared out rather than added up: the
+longest test's, and the others' between the tests that run at once.
 
 Each test process gets an empty temporary directory of its own, deleted once it ends: `TMPDIR`, and
 `TMP` and `TEMP` on Windows, which `std::env::temp_dir()` and the `tempfile` crate read. A file one

@@ -2196,7 +2196,8 @@ public final class Main {
         .withShard(command.shard().orElse(Shard.WHOLE))
         .withTestsLeftOut(LeftOut.names(prepared.leftOut()))
         .withForceCoverage(command.forceCoverage())
-        .withHistory(history(command, prepared));
+        .withHistory(history(command, prepared))
+        .withTimeoutCeiling(configuration(prepared).timeoutCeiling());
   }
 
   /// What earlier runs say of the tests' catches (decision 27): the module's watch, and, for a run
@@ -2299,9 +2300,13 @@ public final class Main {
   /// went looking for the test that should reach it.
   private static String fate(Report report, MutantResult result) {
     return switch (result.status()) {
-      case CAUGHT, TIMED_OUT ->
+      case CAUGHT ->
           "is caught by "
               + Untrusted.value(result.caughtBy().orElse("a timeout"))
+              + AgentText.evidence(result);
+      case TIMED_OUT ->
+          "is caught by a timeout"
+              + result.ceiling().map(ceiling -> ": " + AgentText.timedOut(result)).orElse("")
               + AgentText.evidence(result);
       case MISSED -> "is still missed";
       case NOT_COVERED ->

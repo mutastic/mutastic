@@ -657,7 +657,7 @@ public final class HumanText {
                       .failureOrigin()
                       .map(origin -> by(origin, result.failure().orElse("")))
                       .orElse(""));
-      case TIMED_OUT -> "its tests stopped finishing in time, which counts as caught";
+      case TIMED_OUT -> AgentText.timedOut(result) + ", which counts as caught";
       case NOT_COVERED -> "no test reaches this line";
       case SKIPPED -> Untrusted.value(result.mutant().skipped().orElse(""));
       case MISSED -> "missed";
@@ -1491,8 +1491,7 @@ public final class HumanText {
                       AgentText.shortName(result.caughtBy().orElse("a test")),
                       AgentText.evidence(result)));
       case TIMED_OUT ->
-          detectedFate(
-              "%s is %s: its tests stopped finishing in time".formatted(id, words.detected));
+          detectedFate("%s is %s: %s".formatted(id, words.detected, AgentText.timedOut(result)));
       case MISSED -> missedFate(id);
       case NOT_COVERED -> notCoveredFate(report, result);
       case SKIPPED ->

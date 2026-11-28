@@ -43,8 +43,9 @@ import org.jspecify.annotations.Nullable;
 /// then run each mutant against only the tests that reach it, fastest first, on several worker JVMs
 /// side by side.
 public final class Engine {
-  /// How much slower than in the coverage pass a mutant's tests may run before they count as stuck,
-  /// and the fixed allowance on top, for JIT warm-up and GC pauses.
+  /// How much slower than in the coverage pass a test run again with no mutant in, to tell a flaky
+  /// test from a failing one, may run before it counts as stuck, and the fixed allowance on top,
+  /// for JIT warm-up and GC pauses. A mutant's tests have [Limits].
   private static final double TIMEOUT_FACTOR = 1.25;
 
   private static final Duration TIMEOUT_ALLOWANCE = Duration.ofSeconds(4);
@@ -470,6 +471,9 @@ public final class Engine {
   ///   (`--force-coverage`), to check or time the tests; with none to run, otherwise, no test runs
   /// @param history what earlier runs say of the tests' catches: the last run's results when
   ///   nothing has changed, and the tests watched since one was named likely flaky
+  /// @param timeoutCeiling the most one mutant's tests may take in all, `mutastic.yaml`'s
+  ///   `timeout-ceiling:`: empty for ten minutes or twenty times the suite's own time, whichever is
+  ///   longer ([Limits])
   public record Options(
       List<String> only,
       boolean confirmCatches,
@@ -484,7 +488,62 @@ public final class Engine {
       Shard shard,
       List<String> testsLeftOut,
       boolean forceCoverage,
-      FlakyHistory history) {
+      FlakyHistory history,
+      Optional<Duration> timeoutCeiling) {
+    /// Options with the ceiling a suite's own time gives.
+    public Options(
+        List<String> only,
+        boolean confirmCatches,
+        int workers,
+        boolean suggestions,
+        boolean auditArid,
+        java.util.Set<String> among,
+        Policy policy,
+        Optional<ChangedLines> changed,
+        boolean ghosts,
+        boolean killMatrix,
+        Shard shard,
+        List<String> testsLeftOut,
+        boolean forceCoverage,
+        FlakyHistory history) {
+      this(
+          only,
+          confirmCatches,
+          workers,
+          suggestions,
+          auditArid,
+          among,
+          policy,
+          changed,
+          ghosts,
+          killMatrix,
+          shard,
+          testsLeftOut,
+          forceCoverage,
+          history,
+          Optional.empty());
+    }
+
+    /// The same options, with the most one mutant's tests may take in all, if `ceiling` gives it.
+    public Options withTimeoutCeiling(Optional<Duration> ceiling) {
+      return new Options(
+          only,
+          confirmCatches,
+          workers,
+          suggestions,
+          auditArid,
+          among,
+          policy,
+          changed,
+          ghosts,
+          killMatrix,
+          shard,
+          testsLeftOut,
+          forceCoverage,
+          history,
+          ceiling);
+    }
+
     /// Options that know nothing of earlier runs' flaky tests.
     public Options(
         List<String> only,
@@ -533,7 +592,8 @@ public final class Engine {
           shard,
           testsLeftOut,
           forceCoverage,
-          known);
+          known,
+          timeoutCeiling);
     }
 
     /// Options that stop at a mutant's first catch.
@@ -580,7 +640,8 @@ public final class Engine {
           shard,
           testsLeftOut,
           forceCoverage,
-          history);
+          history,
+          timeoutCeiling);
     }
 
     /// The same options, for one share of the mutants (`--shard`).
@@ -599,7 +660,8 @@ public final class Engine {
           share,
           testsLeftOut,
           forceCoverage,
-          history);
+          history,
+          timeoutCeiling);
     }
 
     /// The same options, leaving out these tests the build runs (`--exclude-tests`).
@@ -618,7 +680,8 @@ public final class Engine {
           shard,
           leftOut,
           forceCoverage,
-          history);
+          history,
+          timeoutCeiling);
     }
 
     /// The same options, running the coverage pass even with no mutant to run, or not
@@ -638,7 +701,8 @@ public final class Engine {
           shard,
           testsLeftOut,
           force,
-          history);
+          history,
+          timeoutCeiling);
     }
 
     /// Options without ghosts.
@@ -670,7 +734,8 @@ public final class Engine {
           shard,
           testsLeftOut,
           forceCoverage,
-          history);
+          history,
+          timeoutCeiling);
     }
 
     public Options {
@@ -1031,7 +1096,7 @@ public final class Engine {
         new MutantRun(
             models,
             mutations,
-            coverage,
+            new Limits(coverage, options.timeoutCeiling()),
             new Confirming(options.confirmCatches(), options.history()),
             options.suggestions(),
             options.auditArid(),
@@ -1481,7 +1546,8 @@ public final class Engine {
     return failing;
   }
 
-  /// How long tests that took `normal` in the coverage pass may take in a later run.
+  /// How long tests that took `normal` in the coverage pass may take when run again with no mutant
+  /// in.
   static Duration timeoutFor(Duration normal) {
     return Duration.ofNanos((long) (normal.toNanos() * TIMEOUT_FACTOR)).plus(TIMEOUT_ALLOWANCE);
   }
@@ -1529,6 +1595,8 @@ public final class Engine {
   /// mutant share the ClassFile context's caches, so they take turns; only the tests run side by
   /// side. Coverage is only read once the coverage pass is over.
   ///
+  /// @param limits how long a mutant's tests may run before it's timed out, from the coverage
+  ///   pass's times
   /// @param confirming how many more times a catch is run against its mutant before it counts
   /// @param audited each arid mutant's result when run anyway, in an audit
   /// @param killMatrix whether a caught mutant runs its other covering tests too, to name each that
@@ -1541,7 +1609,7 @@ public final class Engine {
   private record MutantRun(
       Map<String, ClassModel> models,
       Mutations mutations,
-      Coverage coverage,
+      Limits limits,
       Confirming confirming,
       boolean suggestions,
       boolean auditArid,
@@ -1550,6 +1618,11 @@ public final class Engine {
       boolean killMatrix,
       boolean shrinkOnce,
       StaleState staleState) {
+    /// The tests' own times, and what each reaches.
+    Coverage coverage() {
+      return limits.coverage();
+    }
+
     /// At most this many sets of arguments to try per mutant.
     static final int CANDIDATES = 400;
 
@@ -1567,7 +1640,7 @@ public final class Engine {
         }
         return new Outcome(MutantResult.skipped(mutant), false);
       }
-      var covering = coverage.coveringTests(mutant);
+      var covering = coverage().coveringTests(mutant);
       if (covering.isEmpty() && !suggestsFor(mutant)) {
         return new Outcome(unreached(mutant), false);
       }
@@ -1608,31 +1681,31 @@ public final class Engine {
       return suggestions && isOnAnInstruction(mutant);
     }
 
-    /// What `mutant` should take: the time its covering tests took in the coverage pass, every
-    /// test's for a mutant of the whole class, as its timeout is reckoned. It's slow at three times
-    /// that or half its timeout, whichever comes first. One that's skipped or no test reaches costs
-    /// nothing.
+    /// What `mutant` should take: the time its covering tests took in the coverage() pass, every
+    /// test's for a mutant of the whole class, as its time limit is reckoned. It's slow at three
+    /// times that or half its limit, whichever comes first. One that's skipped or no test reaches
+    /// costs nothing.
     MutantCost cost(Mutant mutant) {
       var covering =
-          mutant.skipped().isPresent() ? List.<String>of() : coverage.coveringTests(mutant);
+          mutant.skipped().isPresent() ? List.<String>of() : coverage().coveringTests(mutant);
       if (covering.isEmpty()) {
         return MutantCost.NONE;
       }
-      var expected =
-          mutant.operator() instanceof ClassMutator
-              ? coverage.timeOfEveryTest()
-              : coverage.timeOf(covering);
+      boolean wholeClass = mutant.operator() instanceof ClassMutator;
+      var expected = wholeClass ? coverage().timeOfEveryTest() : coverage().timeOf(covering);
       var slow = expected.multipliedBy(3);
-      var halfTimeout = timeoutFor(expected).dividedBy(2);
+      var limit = wholeClass ? limits.ofEveryTest() : limits.forTests(covering);
+      var ceiling = limits.ceiling();
+      var halfTimeout = (limit.compareTo(ceiling) < 0 ? limit : ceiling).dividedBy(2);
       return new MutantCost(
           expected, slow.compareTo(halfTimeout) < 0 ? slow : halfTimeout, covering.size());
     }
 
     /// The mutant run against the tests that reach it.
     private Outcome tested(Mutant mutant, byte[] bytes, TestWorker worker, List<String> covering) {
-      var trial = new Trial(worker, mutant, bytes, coverage);
+      var trial = new Trial(worker, mutant, bytes, limits);
       var tested = shrunk(trial, testConfirmed(trial, covering));
-      var inputs = coverage.inputs(mutant, covering);
+      var inputs = coverage().inputs(mutant, covering);
       var result =
           resultOf(trial, covering, tested, inputs)
               .withDuplicateClass(tested.run().unjudged().stream().findFirst());
@@ -1758,20 +1831,22 @@ public final class Engine {
     private static MutantResult resultOf(
         Trial trial, List<String> covering, Tested tested, Map<String, List<Long>> inputs) {
       var run = tested.run();
-      return new MutantResult(
-              trial.mutant(),
-              run.status(),
-              covering,
-              run.failedTest(),
-              run.failure(),
-              run.origin(),
-              run.testsRun(),
-              tested.unconfirmed(),
-              inputs,
-              Optional.empty(),
-              trial.took())
-          .withCaughtCase(run.failedCase())
-          .withCaughtInput(run.input().map(TestWorker.CaughtInput::text));
+      var result =
+          new MutantResult(
+                  trial.mutant(),
+                  run.status(),
+                  covering,
+                  run.failedTest(),
+                  run.failure(),
+                  run.origin(),
+                  run.testsRun(),
+                  tested.unconfirmed(),
+                  inputs,
+                  Optional.empty(),
+                  trial.took())
+              .withCaughtCase(run.failedCase())
+              .withCaughtInput(run.input().map(TestWorker.CaughtInput::text));
+      return trial.stoppedAtCeiling(run).map(result::withCeiling).orElse(result);
     }
 
     /// A mutant no test reaches, with the first test to write for it.
@@ -1789,7 +1864,7 @@ public final class Engine {
       if (receiver.isEmpty()) {
         return Optional.empty();
       }
-      var trial = new Trial(worker, mutant, bytes, coverage);
+      var trial = new Trial(worker, mutant, bytes, limits);
       return suggest(
           receiver.get(), trial, Map.of(), new Tests(mutant.binaryName() + "Test", List.of()));
     }
@@ -2209,32 +2284,32 @@ public final class Engine {
     }
   }
 
-  /// A mutant's class on one worker, timed from when its tests can start.
+  /// A mutant's class on one worker, timed from when its tests can start: no run of its tests goes
+  /// past the ceiling, counted from then.
   private static final class Trial {
     private final TestWorker worker;
     private final Mutant mutant;
     private final byte[] bytes;
-    private final Coverage coverage;
+    private final Limits limits;
     private final long start = System.nanoTime();
 
-    Trial(TestWorker worker, Mutant mutant, byte[] bytes, Coverage coverage) {
+    /// The last run the ceiling stopped, if the last that timed out was: its result says so.
+    private TestWorker.@Nullable Run atCeiling;
+
+    Trial(TestWorker worker, Mutant mutant, byte[] bytes, Limits limits) {
       this.worker = worker;
       this.mutant = mutant;
       this.bytes = bytes;
-      this.coverage = coverage;
+      this.limits = limits;
     }
 
-    /// `tests` against the mutant, in order until one fails, each allowed a little over its time in
-    /// the coverage pass.
+    /// `tests` against the mutant, in order until one fails, each allowed five times its own time
+    /// and a second, under the ceiling.
     TestWorker.Run run(List<String> tests) {
-      if (mutant.operator() instanceof ClassMutator) {
-        var timeout = timeoutFor(coverage.timeOfEveryTest());
-        return worker.runFresh(mutant.binaryName(), bytes, tests, timeout);
-      }
-      var timeout = timeoutFor(coverage.timeOf(tests));
-      return coverage.onlyAtLoad(mutant)
-          ? worker.runFresh(mutant.binaryName(), bytes, tests, timeout)
-          : worker.run(mutant.binaryName(), bytes, tests, timeout);
+      boolean fresh = mutant.operator() instanceof ClassMutator || coverage().onlyAtLoad(mutant);
+      return fresh
+          ? runFresh(tests)
+          : limited(tests, timeout -> worker.run(name(), bytes, tests, timeout));
     }
 
     TestWorker worker() {
@@ -2243,12 +2318,37 @@ public final class Engine {
 
     /// `tests` against the mutant in a fresh loader, each allowed what it's allowed in [#run].
     TestWorker.Run runFresh(List<String> tests) {
-      var timeout =
-          timeoutFor(
-              mutant.operator() instanceof ClassMutator
-                  ? coverage.timeOfEveryTest()
-                  : coverage.timeOf(tests));
-      return worker.runFresh(mutant.binaryName(), bytes, tests, timeout);
+      return limited(tests, timeout -> worker.runFresh(name(), bytes, tests, timeout));
+    }
+
+    /// A run of `tests` within their limit, every test's for a mutant of the whole class, or what's
+    /// left under the ceiling when that's less.
+    private TestWorker.Run limited(
+        List<String> tests, java.util.function.Function<Duration, TestWorker.Run> run) {
+      var limit =
+          mutant.operator() instanceof ClassMutator ? limits.ofEveryTest() : limits.forTests(tests);
+      var left = limits.ceiling().minus(took());
+      boolean ceilinged = left.compareTo(limit) < 0;
+      var result = run.apply(ceilinged ? (left.isNegative() ? Duration.ZERO : left) : limit);
+      if (result.status() == Status.TIMED_OUT) {
+        atCeiling = ceilinged ? result : null;
+      }
+      return result;
+    }
+
+    /// The ceiling, when it stopped `run`, the run that decided the mutant.
+    Optional<Duration> stoppedAtCeiling(TestWorker.Run run) {
+      return run.status() == Status.TIMED_OUT && atCeiling != null
+          ? Optional.of(limits.ceiling())
+          : Optional.empty();
+    }
+
+    private Coverage coverage() {
+      return limits.coverage();
+    }
+
+    private String name() {
+      return mutant.binaryName();
     }
 
     Mutant mutant() {

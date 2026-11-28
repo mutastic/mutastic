@@ -201,6 +201,11 @@ final class Coverage {
     return durations.getOrDefault(test, Duration.ZERO);
   }
 
+  /// Every test the pass timed.
+  List<String> tests() {
+    return List.copyOf(durations.keySet());
+  }
+
   int testCount() {
     return durations.size();
   }

@@ -132,6 +132,7 @@ exclude-tests:
 gate:
   operators:
     - stronger                       # what the gate holds an agent's task to
+timeout-ceiling: 30m                 # the most one mutant's tests may take
 ```
 
 `plugins:` lists jars and rules files, relative to the project: see [Plugins](/guides/plugins/).
@@ -243,6 +244,21 @@ them. None are output until a rule says so, since some teams test their metrics.
 `arid: only calls audit::record (…)`. The path in the code may be shorter, `audit::record` or
 `record` after a `use`: its segments are matched against the end of the rule's.
 </EditionOnly>
+
+### How long a mutant's tests may run
+
+A mutant that makes a loop run forever is stopped at its time limit and counted as timed out, which
+counts as caught: see [How a run works](/concepts/how-a-run-works/#each-mutant-against-the-tests-that-reach-it).
+One mutant's tests never run longer than the ceiling: ten minutes, or twenty times the whole suite's
+own time when that's longer. For a suite whose mutants need longer, or to stop them sooner, set it:
+
+```yaml title="mutastic.yaml"
+timeout-ceiling: 30m
+```
+
+It's a whole number above 0 with its unit, `s`, `m` or `h`: `90s`, `30m`, `2h`. A mutant stopped
+there is timed out, and its card says so: `its tests ran for the most a mutant's tests may, 30m00s
+(timeout-ceiling:)`. With `extends:`, a file's own ceiling replaces the other file's.
 
 ## Arguments for the build
 
