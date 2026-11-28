@@ -1,5 +1,6 @@
 rule: skip com.acme.generated.**, because protobuf output
 rule: mutate com.acme.Money#toString, because shown to customers
+rule: mutate com.acme.Worker#run, because callers rely on run() returning once the work is done
 rule: output com.acme.AuditLog#*, because the audit trail, which ops read and tests don't
 plugin: build/libs/acme-filters.jar
 plugin: mutiny.yaml
@@ -7,3 +8,4 @@ filter: acme:no-metrics
 operator: defaults
 operator: -stream/swap-match
 gate operator: stronger
+timeout ceiling: PT30M
