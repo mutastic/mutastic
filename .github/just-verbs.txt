@@ -29,6 +29,7 @@ release-check
 release-hold
 release-portal
 release-prepare
+release-status
 release-verify
 report-ui
 report-ui-check
