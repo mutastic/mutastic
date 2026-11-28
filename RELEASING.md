@@ -51,9 +51,16 @@ train waits for the next one.
 Each step is a recipe in `just --list`'s `release` group. **Brian's** publish, so only Brian runs
 them; an agent may run the rest. The sections below say what each does.
 
+`just release-status X.Y.Z`, at any step, says which gates are ready in both editions, as GitHub
+has them: the Nightly, both corpora and this one's on the candidate, both candidates, each
+release pull request's checks, the environments and tag rulesets, Central's month and the
+contract's pending entries. One line a gate, ready, waiting or failing, with its run or link; it
+exits non-zero while one isn't ready. It only reads, through `gh`, so run it as often as you like.
+
 1. `just release-prepare X.Y.Z`, from `main`: the release commit on `release-X.Y.Z` and its pull
    request, `chore(release): version X.Y.Z`. For `X.Y.0`, `just release-prepare X.Y.0 <commit>`
    names the Rust edition's release commit on its `main`, and moves the docs' Rust pin to it.
+   It first refuses on what would stop the release at its end ([The preflight](#the-preflight)).
    Read the section, and bring up to date any shared page it says it stamped.
 2. `just release-check X.Y.Z` on that branch: ready, or a list of what isn't.
 3. `just candidate`: the CLI from the release commit over every sample. Then merge the pull
@@ -162,7 +169,9 @@ before that, unpublished, so the tag ruleset ([Once](#once), step 8) keeps other
    ```
 8. **Tags.** A `v*` tag starts a release, so only you should be able to push one: a ruleset on
    tags `v*` that restricts creating, updating and deleting them, with you able to bypass it
-   (*Settings → Rules → Rulesets → New tag ruleset*), and its enforcement *Active*.
+   (*Settings → Rules → Rulesets → New tag ruleset*), named `release tags`, and its enforcement
+   *Active*. `release-prepare` refuses while there's none, and `release-status` waits while it isn't
+   active.
 9. **Releases that can't change.** *Settings → General → Releases → Enable release immutability*:
    once a release is published, its assets and tag are locked, and GitHub attests them. The
    workflow attaches every asset to the draft, before it's published, as that requires.
@@ -246,6 +255,30 @@ published the release:
 A deployment left behind (a run cancelled before `drop`, or one the upload named no id for) is
 dropped with `scripts/central.sh drop <id>`, with `MAVEN_CENTRAL_USERNAME` and
 `MAVEN_CENTRAL_PASSWORD` set, or with *Drop* under *Deployments* in the Central Portal.
+
+## The preflight
+
+`scripts/release-preflight.sh X.Y.Z`, which `release-prepare` runs before anything else, refuses
+on what would otherwise stop the release at its end, after the builds, and names the fix:
+
+- **The environments.** `release` with no required reviewer (the Rust edition's 1.4.0 publish
+  was refused so, after a 40-minute build), or `stage` or `release` deploying from anything but
+  `v*` tags ([Once](#once), step 4).
+- **The tag ruleset,** `release tags`, missing, or not covering `v*` or not restricting creating,
+  moving and deleting a tag (step 8). While it isn't enforced it says so, and goes on.
+- **The secrets,** by name: each one `release.yml` and `portal.yml` read, in the environment of
+  the job that reads it, or the repository's. Their values are never read.
+- **A sample built to be refused that the candidate doesn't list.** A sample new since the last
+  release that a CLI test expects refused (the usage exit, or a `run-failed` event) and that
+  `candidate-run.sh` doesn't name in `refused_as_built` or `fails_on_its_own`, as 1.4.0's seven
+  were (#259). One refused only on the candidate's machine, as `gradle-no-launcher` is, no test
+  shows.
+- **The every-key `mutastic.yaml`** the last release kept lacking a key the Configuration
+  guide's every-key example has ([Holding the next release](#holding-the-next-release)).
+
+It reads GitHub through `gh` and this tree, and writes nothing: `sh scripts/release-preflight.sh
+X.Y.Z` runs it alone. `scripts/test-release-prepare.sh` tests it against a stand-in for `gh`,
+and runs the release commit's body through the commit-msg hook.
 
 ## Before the release commit
 
@@ -331,8 +364,12 @@ breaking). Then it runs `exportIds`, which writes each rules file's and `mutasti
 
 The every-key `mutastic.yaml` is the last release's, with any key this one added: the script
 copies the last release's and lists the schema's keys it doesn't use, marking those new since
-the last release, and the pull request shows that list. Add the ones this release added, as #183
-did for 1.3.0, and run the script again for their `.read`, on the pull request's branch.
+the last release, and the pull request shows that list. A key this release added goes in before
+its release commit, though: the preflight refuses while the kept files lack a key the
+Configuration guide's every-key example has, so add it to the last release's file as the guide
+has it, and run `just ids` for its `.read`. The hold then keeps it. Should one still be listed,
+add it as #183 did for 1.3.0, and run the script again for its `.read`, on the pull request's
+branch.
 `scripts/test-hold-release.sh`, in CI's build job, checks the script still writes #183's tree.
 Until a release does, a field added since the last one can still change or go.
 

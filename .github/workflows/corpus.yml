@@ -21,6 +21,8 @@
 # contributor's machine. Docker is stopped first, so none of them can need it. Actions are pinned to
 # a commit: a tag can be moved.
 name: Corpus
+# A run on another mutastic says which in its title, so release-status finds the candidate's.
+run-name: ${{ inputs.version && format('Corpus on {0}', inputs.version) || 'Corpus' }}
 
 on:
   schedule:

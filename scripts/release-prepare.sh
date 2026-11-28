@@ -5,9 +5,11 @@
 #   scripts/release-prepare.sh [--dry-run] X.Y.Z                       a patch
 #   scripts/release-prepare.sh [--dry-run] X.Y.0 <mutastic-rs commit>  a minor or major release
 #
-# On a branch release-X.Y.Z from main as GitHub has it, it gathers changes/ into CHANGELOG.md's
-# section for X.Y.Z (changelog.sh release). For X.Y.0, which the editions release together, it
-# also moves the docs' Rust pin to the Rust edition's release commit (docs-pin-rust.sh), which
+# First it runs release-preflight.sh, which refuses on what would stop the release at its end: an
+# environment, the tag ruleset, a secret, a sample the candidate doesn't know, or the every-key
+# file. Then, on a branch release-X.Y.Z from main as GitHub has it, it gathers changes/ into
+# CHANGELOG.md's section for X.Y.Z (changelog.sh release). For X.Y.0, which the editions release
+# together, it also moves the docs' Rust pin to the Rust edition's release commit (docs-pin-rust.sh), which
 # stamps again the shared pages whose Rust sources changed; a patch takes no commit, and keeps the
 # pin it has. It commits that as "chore(release): version X.Y.Z", checks the commit with
 # `release-check.sh --no-build`, then pushes the branch and opens the pull request. A stamped page
@@ -72,6 +74,11 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   fi
   echo "release-prepare: not on origin/main, which a dry run allows"
 fi
+# What would refuse the release at its end, found before anything is built.
+if ! sh scripts/release-preflight.sh "$version"; then
+  echo "release-prepare: nothing is prepared until those are put right" >&2
+  exit 1
+fi
 
 git switch --quiet -c "$branch"
 sh scripts/changelog.sh release "$version"
@@ -87,18 +94,7 @@ if [ -n "$rust" ]; then
   pinned=$(node -p "const pin = require('./docs/rust-edition.json'); pin.version + ' at ' + pin.commit.slice(0, 7)")
 fi
 
-{
-  echo "The $version release commit: CHANGELOG.md's section, gathered from"
-  echo "the $entries entries waiting in changes/."
-  if [ -n "$rust" ]; then
-    echo "The docs pin the Rust edition's release commit, mutastic-rs $pinned."
-  fi
-  if [ -n "$stamped" ]; then
-    echo "These shared pages were stamped again, and must say what the Rust"
-    echo "edition $version does before this merges:"
-    printf '%s\n' "$stamped" | sed 's|^|- /|; s|$|/|'
-  fi
-} > "$body"
+printf '%s' "$stamped" | sh scripts/release-body.sh "$version" "$entries" ${rust:+"$pinned"} > "$body"
 git add -A
 printf '%s\n\n%s\n' "$subject" "$(cat "$body")" | git commit --quiet --file -
 echo "release-prepare: committed $subject on $branch"
