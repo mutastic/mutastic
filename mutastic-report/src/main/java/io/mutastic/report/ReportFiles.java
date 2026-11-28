@@ -484,7 +484,11 @@ public final class ReportFiles {
       case SKIPPED -> result.mutant().skipped().orElse("");
       case CAUGHT -> result.failure().orElse("");
       case MISSED -> advice.headline();
-      case TIMED_OUT -> "the tests didn't finish in time";
+      case TIMED_OUT ->
+          result
+              .ceiling()
+              .map(ceiling -> "the tests " + AgentText.atCeiling(ceiling))
+              .orElse("the tests didn't finish in time");
       case NOT_COVERED -> "no test reaches this line";
     };
   }

@@ -9,6 +9,7 @@ import io.mutastic.report.LeftOut;
 import io.mutastic.report.Schemas;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -63,7 +64,8 @@ class ConfigurationTest {
     assertThatThrownBy(() -> Configuration.read(project))
         .hasMessage(
             "mutastic.yaml line 1: garbage isn't a section; the sections are extends:, rules:,"
-                + " plugins:, filters:, operators:, exclude-tests:, gate: and build:");
+                + " plugins:, filters:, operators:, exclude-tests:, gate:, build: and"
+                + " timeout-ceiling:");
   }
 
   /// A list on its section's line is read by YAML but not by mutastic, which says how to write it.
@@ -150,6 +152,7 @@ class ConfigurationTest {
         gate:
           operators:
             - stronger
+        timeout-ceiling: 30m
         """;
     write(read);
     Configuration.read(project);
@@ -439,6 +442,56 @@ class ConfigurationTest {
 
     assertThat(Configuration.nearest(core, core)).isEqualTo(core);
     assertThat(Configuration.nearest(core, build)).isEqualTo(build);
+  }
+
+  /// `timeout-ceiling:` sets the most one mutant's tests may take in all, quoted or not, once a
+  /// file; a module's own replaces the one it extends. The Rust edition's `config.rs` has the same
+  /// cases.
+  @Test
+  void aTimeoutCeilingIsAWholeNumberWithItsUnit() throws Exception {
+    write("timeout-ceiling: 30m\n");
+    assertThat(Configuration.read(project).timeoutCeiling()).contains(Duration.ofMinutes(30));
+    write("operators:\n  - stronger\ntimeout-ceiling: '2h' # a long suite\n");
+    assertThat(Configuration.read(project).timeoutCeiling()).contains(Duration.ofHours(2));
+    write("operators:\n  - stronger\n");
+    assertThat(Configuration.read(project).timeoutCeiling()).isEmpty();
+
+    var refused =
+        java.util.Map.of(
+            "timeout-ceiling: 10\n",
+            "mutastic.yaml line 1: `timeout-ceiling:` takes a time above 0 with its unit, such as"
+                + " 10m, 90s or 2h, not 10",
+            "timeout-ceiling: 10m\ntimeout-ceiling: 5m\n",
+            "mutastic.yaml line 2: a file sets `timeout-ceiling:` once",
+            "timeout_ceiling: 10m\n",
+            "mutastic.yaml line 1: timeout_ceiling: isn't a section. There's one called"
+                + " timeout-ceiling:.");
+    for (var each : refused.entrySet()) {
+      write(each.getKey());
+      assertThatThrownBy(() -> Configuration.read(project))
+          .as(each.getKey())
+          .hasMessage(each.getValue());
+    }
+    for (String wrong : java.util.List.of("0m", "m", "1.5m", "-1s", "10 m", "ten minutes", "")) {
+      write("timeout-ceiling: " + wrong + "\n");
+      assertThatThrownBy(() -> Configuration.read(project))
+          .as(wrong)
+          .hasMessageContaining("such as 10m, 90s or 2h");
+      if (!wrong.equals("0m")) { // the schema's pattern can't say "above 0"
+        assertThat(
+                Schemas.yamlProblems("mutastic-yaml/v1.json", "timeout-ceiling: '" + wrong + "'"))
+            .as(wrong)
+            .isNotEmpty();
+      }
+    }
+
+    write("timeout-ceiling: 30m\n");
+    var module = Files.createDirectories(project.resolve("core"));
+    Files.writeString(module.resolve("mutastic.yaml"), "extends: ../mutastic.yaml\n");
+    assertThat(Configuration.read(module).timeoutCeiling()).contains(Duration.ofMinutes(30));
+    Files.writeString(
+        module.resolve("mutastic.yaml"), "extends: ../mutastic.yaml\ntimeout-ceiling: 5m\n");
+    assertThat(Configuration.read(module).timeoutCeiling()).contains(Duration.ofMinutes(5));
   }
 
   private void write(String text) throws Exception {

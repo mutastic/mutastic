@@ -92,6 +92,8 @@ class ConfigurationFormatTest {
     configuration.filters().forEach(filter -> lines.add("filter: " + filter));
     configuration.operators().forEach(operator -> lines.add("operator: " + operator));
     configuration.gateOperators().forEach(operator -> lines.add("gate operator: " + operator));
+    // Only when set, so a file from before `timeout-ceiling:` reads as it did.
+    configuration.timeoutCeiling().ifPresent(ceiling -> lines.add("timeout ceiling: " + ceiling));
     return String.join("\n", lines) + "\n";
   }
 }

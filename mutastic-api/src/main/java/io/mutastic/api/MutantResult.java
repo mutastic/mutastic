@@ -40,6 +40,9 @@ import java.util.Optional;
 ///   defined twice, which the worker's class loaders cause and the build never sees: that failure
 ///   judged nothing, so it isn't a catch, and the mutant's other covering tests decide it (decision
 ///   30)
+/// @param ceiling for a mutant timed out at the ceiling, the most one mutant's tests may take in
+///   all (`timeout-ceiling:`, decision 26), that ceiling: its tests ran for it and were stopped,
+///   rather than stopping finishing within their own limits. Empty otherwise.
 @Internal
 public record MutantResult(
     Mutant mutant,
@@ -58,12 +61,53 @@ public record MutantResult(
     Optional<TestCase> caughtCase,
     Optional<String> caughtInput,
     Optional<String> flakyCatchBy,
-    Optional<String> duplicateClassBy) {
+    Optional<String> duplicateClassBy,
+    Optional<Duration> ceiling) {
 
   public MutantResult {
     coveredBy = listed(mutant, coveredBy);
     inputs = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(inputs));
     caughtByAll = List.copyOf(caughtByAll);
+  }
+
+  /// A result not stopped at the ceiling.
+  public MutantResult(
+      Mutant mutant,
+      Status status,
+      List<String> coveredBy,
+      Optional<String> caughtBy,
+      Optional<String> failure,
+      Optional<String> failureOrigin,
+      int testsRun,
+      Optional<String> unconfirmed,
+      java.util.Map<String, List<Long>> inputs,
+      Optional<Suggestion> suggestion,
+      Duration took,
+      Optional<String> falseCatchBy,
+      List<String> caughtByAll,
+      Optional<TestCase> caughtCase,
+      Optional<String> caughtInput,
+      Optional<String> flakyCatchBy,
+      Optional<String> duplicateClassBy) {
+    this(
+        mutant,
+        status,
+        coveredBy,
+        caughtBy,
+        failure,
+        failureOrigin,
+        testsRun,
+        unconfirmed,
+        inputs,
+        suggestion,
+        took,
+        falseCatchBy,
+        caughtByAll,
+        caughtCase,
+        caughtInput,
+        flakyCatchBy,
+        duplicateClassBy,
+        Optional.empty());
   }
 
   /// A result no test failed against only on a class defined twice.
@@ -327,7 +371,8 @@ public record MutantResult(
         caughtCase,
         caughtInput,
         flakyCatchBy,
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result with a suggested test.
@@ -349,7 +394,8 @@ public record MutantResult(
         caughtCase,
         caughtInput,
         flakyCatchBy,
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result, its catch by `test` found false: the mutant's result without that test.
@@ -371,7 +417,8 @@ public record MutantResult(
         caughtCase,
         caughtInput,
         flakyCatchBy,
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result, with every covering test that catches it (`--kill-matrix`).
@@ -393,7 +440,8 @@ public record MutantResult(
         caughtCase,
         caughtInput,
         flakyCatchBy,
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result, naming the case of its catcher that failed.
@@ -415,7 +463,8 @@ public record MutantResult(
         failed,
         caughtInput,
         flakyCatchBy,
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result, naming the input its catcher, a property test, failed on.
@@ -437,7 +486,8 @@ public record MutantResult(
         caughtCase,
         input,
         flakyCatchBy,
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result, its catch by `test` not counted if a test is given: as a share's events say.
@@ -465,7 +515,8 @@ public record MutantResult(
         caughtCase,
         caughtInput,
         Optional.of(test),
-        duplicateClassBy);
+        duplicateClassBy,
+        ceiling);
   }
 
   /// The same result, naming `test` as having failed against it only on a class defined twice, if a
@@ -490,7 +541,31 @@ public record MutantResult(
                     caughtCase,
                     caughtInput,
                     flakyCatchBy,
-                    Optional.of(named)))
+                    Optional.of(named),
+                    ceiling))
         .orElse(this);
+  }
+
+  /// The same result, timed out at `ceiling`, the most one mutant's tests may take in all.
+  public MutantResult withCeiling(Duration ceiling) {
+    return new MutantResult(
+        mutant,
+        status,
+        coveredBy,
+        caughtBy,
+        failure,
+        failureOrigin,
+        testsRun,
+        unconfirmed,
+        inputs,
+        suggestion,
+        took,
+        falseCatchBy,
+        caughtByAll,
+        caughtCase,
+        caughtInput,
+        flakyCatchBy,
+        duplicateClassBy,
+        Optional.of(ceiling));
   }
 }

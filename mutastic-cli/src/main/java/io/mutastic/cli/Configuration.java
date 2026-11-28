@@ -15,6 +15,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -50,6 +51,7 @@ import org.jspecify.annotations.Nullable;
 /// gate:
 ///   operators:
 ///     - stronger
+/// timeout-ceiling: 30m
 /// ```
 ///
 /// Read strictly, as exactly this shape: a line it doesn't understand is an error that names it,
@@ -59,6 +61,7 @@ import org.jspecify.annotations.Nullable;
 /// alone, in place of `operators:`, so an agent's task can be held to more than everyday runs.
 /// `exclude-tests:` names tests every run leaves out, as `--exclude-tests` does, which adds to
 /// them: each with a reason, which the summary shows, as a test left out may be a broken one.
+/// `timeout-ceiling:` is the most one mutant's tests may take in all, a whole number with its unit.
 ///
 /// A module uses the nearest `mutastic.yaml` at or above its directory, however it's run, so the
 /// same module gets the same rules from the build's top as from its own directory. A file adds
@@ -72,6 +75,8 @@ import org.jspecify.annotations.Nullable;
 /// @param excludedTests the tests every run leaves out, each with its reason
 /// @param buildArguments what the build tool gets on each build call, from `build:`'s `args:`:
 ///   empty when the file has none
+/// @param timeoutCeiling the most one mutant's tests may take in all, from `timeout-ceiling:`:
+///   empty when the file has none, for ten minutes or twenty times the suite's own time
 record Configuration(
     List<Rule> rules,
     List<Path> plugins,
@@ -80,10 +85,14 @@ record Configuration(
     List<String> gateOperators,
     Map<String, String> places,
     List<LeftOut> excludedTests,
-    Optional<List<String>> buildArguments) {
+    Optional<List<String>> buildArguments,
+    Optional<Duration> timeoutCeiling) {
   static final String FILE = "mutastic.yaml";
   static final Configuration NONE =
       new Configuration(List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
+
+  /// The one section with its value on its line.
+  private static final String TIMEOUT_CEILING = "timeout-ceiling:";
 
   /// The sections a file has, each at most once.
   private static final List<String> SECTIONS =
@@ -95,7 +104,8 @@ record Configuration(
           "operators:",
           "exclude-tests:",
           "gate:",
-          "build:");
+          "build:",
+          TIMEOUT_CEILING);
 
   /// What [#place] calls `build:`'s `args:`.
   static final String BUILD_ARGS = "build: args:";
@@ -122,7 +132,16 @@ record Configuration(
       List<String> operators,
       List<String> gateOperators,
       Map<String, String> places) {
-    this(rules, plugins, filters, operators, gateOperators, places, List.of(), Optional.empty());
+    this(
+        rules,
+        plugins,
+        filters,
+        operators,
+        gateOperators,
+        places,
+        List.of(),
+        Optional.empty(),
+        Optional.empty());
   }
 
   /// Where `item` of `section` (`operators:`) is listed, `mutastic.yaml line 7`; just the file if
@@ -217,7 +236,8 @@ record Configuration(
         gateOperators.isEmpty() ? parent.gateOperators : gateOperators,
         placed,
         eachTestOnce(excludedTests, parent.excludedTests),
-        buildArguments.isPresent() ? buildArguments : parent.buildArguments);
+        buildArguments.isPresent() ? buildArguments : parent.buildArguments,
+        timeoutCeiling.isPresent() ? timeoutCeiling : parent.timeoutCeiling);
   }
 
   /// `first`'s tests, then each of `then`'s not already there: a test once, with the first reason.
@@ -244,7 +264,15 @@ record Configuration(
       placed.put("plugins: " + moved.get(i), place("plugins:", plugins.get(i).toString()));
     }
     return new Configuration(
-        rules, moved, filters, operators, gateOperators, placed, excludedTests, buildArguments);
+        rules,
+        moved,
+        filters,
+        operators,
+        gateOperators,
+        placed,
+        excludedTests,
+        buildArguments,
+        timeoutCeiling);
   }
 
   /// The rules, the filters `filters:` names, found in the plugins, and the operators the plugins
@@ -341,6 +369,7 @@ record Configuration(
     private final Map<String, String> places = new java.util.HashMap<>();
     private final List<LeftOut> excludedTests = new ArrayList<>();
     private @Nullable Path extended;
+    private @Nullable Duration timeoutCeiling;
 
     /// The test under `exclude-tests:` being read, until its `reason:`.
     private @Nullable String pendingTest;
@@ -391,7 +420,8 @@ record Configuration(
           gateOperators,
           places,
           eachTestOnce(excludedTests, List.of()),
-          buildKey ? Optional.of(buildArguments) : Optional.empty());
+          buildKey ? Optional.of(buildArguments) : Optional.empty(),
+          Optional.ofNullable(timeoutCeiling));
     }
 
     private void read(String line) {
@@ -400,6 +430,8 @@ record Configuration(
         section = line.strip();
         if (section.startsWith("extends:")) {
           extend(value(section.substring("extends:".length())));
+        } else if (section.startsWith(TIMEOUT_CEILING)) {
+          timeoutCeiling(value(section.substring(TIMEOUT_CEILING.length())));
         } else if (!SECTIONS.contains(section)) {
           throw notASection(section);
         }
@@ -506,6 +538,18 @@ record Configuration(
       return error(
           "%s isn't a section; the sections are %s"
               .formatted(key, Options.listed(SECTIONS, "and")));
+    }
+
+    /// `timeout-ceiling: <time>`, a whole number above 0 with its unit; once.
+    private void timeoutCeiling(String time) {
+      if (timeoutCeiling != null) {
+        throw error("a file sets `timeout-ceiling:` once");
+      }
+      try {
+        timeoutCeiling = io.mutastic.engine.Limits.parse(time);
+      } catch (IllegalArgumentException e) {
+        throw error(String.valueOf(e.getMessage()));
+      }
     }
 
     /// `extends: <path>`, from this file's directory, to a file that's there; once.
