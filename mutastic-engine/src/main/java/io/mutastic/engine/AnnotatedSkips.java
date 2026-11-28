@@ -17,6 +17,7 @@ final class AnnotatedSkips implements Filter {
   private static final Set<String> GENERATED = Set.of("Generated");
 
   private SourceGenerated sources = SourceGenerated.NONE;
+  private GeneratedRoots generatedRoots = GeneratedRoots.NONE;
 
   @Override
   public String id() {
@@ -26,6 +27,7 @@ final class AnnotatedSkips implements Filter {
   /// Says where the project's sources are, for a `@Generated` only they hold.
   void prepareFor(Project project) {
     sources = new SourceGenerated(project.sources());
+    generatedRoots = GeneratedRoots.of(project);
   }
 
   @Override
@@ -45,8 +47,16 @@ final class AnnotatedSkips implements Filter {
         .or(() -> inTheSource(owner));
   }
 
-  /// `@Generated on `Order` in the source`, when only the source says so.
+  /// `@Generated on `Order` in the source`, when only the source says so; or its source is in a
+  /// root the build generates ([GeneratedRoots]): `in build/generated, which the build generates`.
   private Optional<Skip> inTheSource(ClassModel owner) {
+    var generatedRoot = generatedRoots.holding(owner);
+    if (generatedRoot.isPresent()) {
+      return Optional.of(
+          new Skip(
+              Skip.Kind.GENERATED,
+              "in %s, which the build generates".formatted(generatedRoot.get())));
+    }
     return sources.marks(owner)
         ? Optional.of(
             new Skip(
