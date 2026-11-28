@@ -138,6 +138,7 @@ final class Mutations {
         new ArrayList<Filter>(
             List.of(
                 new KotlinGenerated(),
+                new LombokEquals(),
                 inlineBodies,
                 new TrivialAccessors(),
                 new DebugRepresentations(this::keptDebugRepresentation)));
