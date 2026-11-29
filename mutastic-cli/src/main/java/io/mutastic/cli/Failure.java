@@ -185,14 +185,19 @@ record Failure(int exit, String code, String said) {
         java.nio.file.Path.of(typed).isAbsolute()
             ? "there's no directory %s.".formatted(typed)
             : "there's no directory %s in %s.".formatted(typed, here);
-    var instead =
-        beside(missing, typed, args)
-            .or(() -> project(missing, typed, args, here))
-            .orElseGet(
-                () ->
-                    "Name a directory that holds a project:\n  mutastic "
-                        + again(typed, "<project directory>", args));
-    return headline + "\n" + instead;
+    return headline + "\n" + instead(missing, typed, args, here);
+  }
+
+  /// What to test in place of `missing`: a directory beside it a slip away from its name; else the
+  /// project it would be in; else a directory to name.
+  private static String instead(
+      java.nio.file.Path missing, String typed, List<String> args, java.nio.file.Path here) {
+    return beside(missing, typed, args)
+        .or(() -> project(missing, typed, args, here))
+        .orElseGet(
+            () ->
+                "Name a directory that holds a project:\n  mutastic "
+                    + again(typed, "<project directory>", args));
   }
 
   /// The project the directory `missing` would be in belongs to, the nearest build at or above its
