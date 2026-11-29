@@ -2833,6 +2833,26 @@
       "summary": "A selection's check without the mutant runs once, and up to 3 times only in an order-sensitive run or one with a likely-flaky test (decision 39)",
       "reason": "The same results, fewer runs: three for every selection that caught anything took the Rust edition's base64 share from 137 s to 345 s.",
       "decision": 39
+    },
+    {
+      "id": "N100",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "writes no limitMs on a timed-out mutant's mutant-finished",
+          "issue": "https://github.com/mutastic/mutastic/issues/312",
+          "target": "1.5.0"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "writes no limitMs on a timed-out mutant's mutant-finished",
+          "issue": "https://github.com/mutastic/mutastic-rs/issues/242",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "events",
+      "summary": "A timed-out mutant's mutant-finished has limitMs, the limit its tests were stopped at",
+      "reason": "Added to the events schema: beside durationMs, it tells a mutant stopped at its limit from one whose run went on past it, which the Swift edition's Kingfisher timeouts needed worked out by hand."
     }
   ]
 }
