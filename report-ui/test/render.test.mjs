@@ -399,6 +399,57 @@ describe('a line no test reaches in a function the tests run', () => {
   });
 });
 
+describe('test names, as each edition writes them', () => {
+  const at = (line) => ({ start: { line, column: 5 }, end: { line, column: 7 } });
+  // JUnit's ids carry the parameter types, packages and all: the name is what's before them.
+  const path = 'com.example.search.LookupTest#aNamedUnitIsPinned(java.nio.file.Path)';
+  const many = 'com.example.search.LookupTest#ranks(java.lang.String[], java.util.List<java.lang.String>, java.util.Map$Entry)';
+  const row = 'com.example.search.LookupTest#rate(int)[2]';
+  const rust = 'search::tests::finds_by_name';
+  const swift = 'PricingTests.bigOrders()';
+  const xctest = 'Pricing.PricingTests/testBigOrders';
+  const source = 'class LookupTest {\n  @Test\n  void aNamedUnitIsPinned(@TempDir Path dir) {\n    assertTrue(true);\n  }\n}\n';
+  const json = report({
+    'src/main/java/com/example/search/Lookup.java': { language: 'java', source: 'class Lookup {\n  int find(Path p) {\n    return 1;\n  }\n}\n', mutants: [
+      { id: 'm00000021', mutatorName: 'return-value', description: 'returns 0', status: 'Survived', location: at(3),
+        coveredBy: [path, many, row, rust, swift, xctest], mutastic: { method: 'Lookup.find(java.nio.file.Path)' } },
+      { id: 'm00000022', mutatorName: 'return-value', description: 'returns 2', status: 'Killed', location: at(3), killedBy: [path], coveredBy: [path] },
+      { id: 'm00000023', mutatorName: 'return-value', description: 'returns -1', status: 'NoCoverage', location: at(3), mutastic: { method: 'Lookup.find(java.nio.file.Path)' } }] },
+  }, { testFiles: { 'src/test/java/com/example/search/LookupTest.java': { source, tests: [{ id: path, name: 'aNamedUnitIsPinned(java.nio.file.Path)' }] } } });
+
+  test('shows each test by its name, with JUnit\'s parameters by their simple names', async () => {
+    const page = await open(json, '#/tests');
+    const names = await page.eval(`[...document.querySelectorAll('.trow .tn')].map((n) => n.firstChild.textContent).sort()`);
+    assert.deepEqual(names, ['aNamedUnitIsPinned(Path)', 'bigOrders()', 'finds_by_name', 'ranks(String[], List<String>, Entry)', 'rate(int)[2]', 'testBigOrders']);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test('finds a parameterized test in its source by its name', async () => {
+    const page = await open(json, '#/tests');
+    await page.eval(`[...document.querySelectorAll('details.trow')].find((d) => d.textContent.includes('aNamedUnitIsPinned')).open = true`);
+    await page.eval('new Promise(r => setTimeout(r, 50))');
+    assert.match(await page.text('details[open] .body'), /void aNamedUnitIsPinned\(@TempDir Path dir\)/);
+    await page.close();
+  });
+
+  test('names the tests that ran a mutant by class and test, and the one that caught it', async () => {
+    const page = await open(json, '#/m/m00000021');
+    const ran = await page.eval(`[...document.querySelectorAll('ul.tests li')].map((n) => n.textContent.replace(/^[✓✗] /, ''))`);
+    assert.deepEqual(ran, ['LookupTest#aNamedUnitIsPinned(Path)', 'LookupTest#ranks(String[], List<String>, Entry)', 'LookupTest#rate(int)[2]', rust, swift, xctest]);
+    await page.close();
+    const caught = await open(json, '#/m/m00000022');
+    assert.match(await caught.text('main'), /aNamedUnitIsPinned\(Path\) failed/);
+    await caught.close();
+  });
+
+  test('names the method a mutant is in, not a type in its parameters', async () => {
+    const page = await open(json, '#/m/m00000023');
+    assert.match(await page.text('h1'), /No test reaches line 3 in find\(java\.nio\.file\.Path\)/);
+    await page.close();
+  });
+});
+
 describe('text from the project, as both editions show it', () => {
   // The editions' Untrusted cases (Java's UntrustedTest, Rust's untrusted.rs), with the same inputs
   // and outputs: a value is cut to 200 code points, then each control character but a tab shows as
