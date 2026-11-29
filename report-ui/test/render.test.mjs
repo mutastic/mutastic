@@ -450,6 +450,42 @@ describe('test names, as each edition writes them', () => {
   });
 });
 
+describe('the Tests view\'s counts', () => {
+  const at = (line) => ({ start: { line, column: 5 }, end: { line, column: 7 } });
+  const a = 'com.example.cart.CartTest#adds', b = 'com.example.cart.CartTest#totals';
+  // killedBy names the test that caught a mutant first; with --kill-matrix, every other one after it.
+  const cart = (second) => report({
+    'src/main/java/com/example/cart/Cart.java': { language: 'java', source: 'class Cart {\n  int add(int a, int b) {\n    return a + b;\n  }\n}\n', mutants: [
+      { id: 'm00000031', mutatorName: 'math', description: '`+` becomes `-`', status: 'Killed', location: at(3), killedBy: [a], coveredBy: [a, b] },
+      { id: 'm00000032', mutatorName: 'return-value', description: 'returns 0', status: 'Killed', location: at(3), killedBy: second ? [b, a] : [b], coveredBy: [a, b] },
+      { id: 'm00000033', mutatorName: 'return-value', description: 'returns 1', status: 'Survived', location: at(3), coveredBy: [a] }] },
+  });
+  const labels = (page) => page.eval(`[...document.querySelectorAll('.trow summary')].map((s) => s.getAttribute('aria-label')).sort()`);
+
+  test('counts a catch for the test that caught it first, and says so', async () => {
+    const page = await open(cart(false), '#/tests');
+    assert.match(await page.text('.thead'), /^Test\s*✓ Caught first\s*Reached\s*✗ Let through$/i);
+    assert.deepEqual(await labels(page), ['adds: caught first 1, reached 3, let through 1', 'totals: caught first 1, reached 2, let through 0']);
+    assert.match(await page.text('main'), /Reached = mutants the test runs; a mutant counts as caught by the first test that failed on it\./);
+    assert.doesNotMatch(await page.text('main'), /Also caught/i, 'a run without --kill-matrix names only the first');
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test('with every test that failed on a mutant, counts the others as also caught', async () => {
+    const page = await open(cart(true), '#/tests');
+    assert.match(await page.text('.thead'), /^Test\s*✓ Caught first\s*Also caught\s*Reached\s*✗ Let through$/i);
+    assert.deepEqual(await labels(page), ['adds: caught first 1, also caught 1, reached 3, let through 1', 'totals: caught first 1, also caught 0, reached 2, let through 0']);
+    await page.eval(`[...document.querySelectorAll('details.trow')].find((d) => d.textContent.includes('adds')).open = true`);
+    await page.eval('new Promise(r => setTimeout(r, 50))');
+    assert.match(await page.text('details[open] .body'), /Caught these first[\s\S]*Also caught these/);
+    await page.close();
+    const narrow = await open(cart(true), '#/tests', { width: 375 });
+    assert.equal(await narrow.eval('document.documentElement.scrollWidth <= innerWidth'), true, 'nothing wider than the screen');
+    await narrow.close();
+  });
+});
+
 describe('text from the project, as both editions show it', () => {
   // The editions' Untrusted cases (Java's UntrustedTest, Rust's untrusted.rs), with the same inputs
   // and outputs: a value is cut to 200 code points, then each control character but a tab shows as
