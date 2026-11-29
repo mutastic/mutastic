@@ -155,12 +155,12 @@ class OperatorsTest {
     assertThat(run.exit()).isEqualTo(Main.USAGE);
     assertThat(run.err())
         .contains(
-            "--operators: no operator or set is called everything; there are defaults, stronger,"
-                + " extended, all,")
-        .contains("stream/remove-stage");
+            "--operators: everything isn't an operator mutastic has.\nIt takes a set (defaults,"
+                + " stronger, extended or all), a namespace (")
+        .contains(" or an operator's id. To see each id:\n  mutastic mutants --operators=all\n");
     assertThat(close.err())
         .contains(
-            "--operators: no operator or set is called streams. There's one called stream.\n"
+            "--operators: streams isn't an operator mutastic has. There's one called stream.\n"
                 + "  mutastic run "
                 + project
                 + " --operators=defaults,-stream\n");

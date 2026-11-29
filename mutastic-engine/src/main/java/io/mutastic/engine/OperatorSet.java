@@ -48,18 +48,37 @@ public final class OperatorSet {
     private final String name;
     private final transient List<String> known;
 
-    Unknown(String name, List<String> known) {
-      super(said(name, known));
+    Unknown(String name, List<String> known, List<String> namespaces) {
+      super(said(name, known, namespaces));
       this.name = name;
       this.known = known;
     }
 
-    /// The close one, else every one there is.
-    private static String said(String name, List<String> known) {
-      var unknown = "no operator or set is called " + name;
-      return Nearest.name(name, known)
-          .map(close -> "%s. There's one called %s.".formatted(unknown, close))
-          .orElseGet(() -> "%s; there are %s".formatted(unknown, String.join(", ", known)));
+    /// As the Rust edition says it: the close one, if there's one; then what a word may name, and
+    /// the command that lists every operator's id.
+    private static String said(String name, List<String> known, List<String> namespaces) {
+      return headline(name, known)
+          + "\nIt takes a set (%s), a namespace (%s) or an operator's id. To see each id:\n"
+              .formatted(listed(SETS), listed(namespaces))
+          + "  mutastic mutants --operators=all";
+    }
+
+    private static String headline(String name, List<String> known) {
+      return name
+          + " isn't an operator mutastic has."
+          + Nearest.name(name, known).map(" There's one called %s."::formatted).orElse("");
+    }
+
+    /// `a, b or c`.
+    private static String listed(List<String> names) {
+      return names.size() < 2
+          ? String.join("", names)
+          : String.join(", ", names.subList(0, names.size() - 1)) + " or " + names.getLast();
+    }
+
+    /// The message's first line: the word isn't an operator, and the close one, if there's one.
+    public String headline() {
+      return headline(name, known);
     }
 
     /// The word, without a `-` in front.
@@ -88,7 +107,7 @@ public final class OperatorSet {
       var name = without ? word.substring(1) : word;
       var named = named(name, all);
       if (named.isEmpty()) {
-        throw new Unknown(name, List.copyOf(known(all)));
+        throw new Unknown(name, List.copyOf(known(all)), namespaces(all));
       }
       if (without) {
         named.forEach(chosen::remove);
@@ -121,6 +140,14 @@ public final class OperatorSet {
   private static List<Operator> inTiers(List<Operator> all, Tier... tiers) {
     var chosen = Set.of(tiers);
     return all.stream().filter(op -> chosen.contains(op.tier())).toList();
+  }
+
+  /// The namespaces of the operators, in order: `mutastic`, `stream`.
+  private static List<String> namespaces(List<Operator> all) {
+    return List.copyOf(
+        all.stream()
+            .map(op -> op.id().substring(0, op.id().indexOf('/')))
+            .collect(java.util.stream.Collectors.toCollection(TreeSet::new)));
   }
 
   /// The sets, the namespaces and every operator's id.

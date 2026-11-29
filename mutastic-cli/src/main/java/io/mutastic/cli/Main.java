@@ -2252,7 +2252,7 @@ public final class Main {
   }
 
   /// An operator nothing has: in `mutastic.yaml`, at its line; else in `--operators`, with the
-  /// command corrected when one is close.
+  /// command corrected when one is close, in place of the list of what it takes.
   private static RuntimeException unknownOperator(
       OperatorSet.Unknown unknown, Command command, Configuration configuration) {
     if (command.operators().isEmpty()) {
@@ -2265,10 +2265,11 @@ public final class Main {
                       : place,
                   unknown.getMessage()));
     }
+    var close = unknown.closest();
     return new UsageException(
         "option-value",
-        "--operators: " + unknown.getMessage(),
-        unknown.closest().map(close -> Correction.of(unknown.name(), close)).orElse(null));
+        "--operators: " + (close.isPresent() ? unknown.headline() : unknown.getMessage()),
+        close.map(name -> Correction.of(unknown.name(), name)).orElse(null));
   }
 
   /// What `verify` says of each of its mutants, and whether every one passed. A twin is said with
