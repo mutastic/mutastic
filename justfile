@@ -23,15 +23,20 @@ setup:
     git config core.hooksPath .githooks
     npm ci --prefix docs
 
+# Says what this repository is, how to try it and where things are
+[group('setup')]
+intro:
+    @cat .github/intro.txt
+
 # Compiles and packages every module, without the checks
 [group('build')]
 build:
     {{ gradle }} assemble
 
-# Runs mutastic from here: just run run samples/pricing
+# Runs mutastic from here, on samples/pricing unless a build is named: just run explain m855c8e3c
 [group('build')]
 run *args: install
-    {{ mutastic }} "$@"
+    MUTASTIC_BIN="{{ mutastic }}" sh scripts/run.sh "$@"
 
 # Builds the mutastic command into mutastic-cli/build/install
 [group('build')]
@@ -274,7 +279,8 @@ self-merge DIR: install
     floor mutastic-api 50
     exit $failed
 
-# Checks the justfile's format, and that its verbs are those .github/just-verbs.txt lists
+# Checks the justfile's format, that its verbs are those .github/just-verbs.txt lists, and that
+# `just intro` names only verbs and paths that are here
 [group('ci')]
 [script('bash')]
 justfile-check:
@@ -286,3 +292,4 @@ justfile-check:
       echo "People and agents type them: keep a verb, or say it's gone in the list and the docs." >&2
       exit 1
     fi
+    sh scripts/intro-check.sh "$just"

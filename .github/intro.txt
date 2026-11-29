@@ -1,0 +1,21 @@
+mutastic, the Java edition
+
+Tests that pass don't prove much. mutastic changes your code in small ways,
+such as >= to >, and checks that your tests notice. This is the Java edition,
+for Java and Kotlin; mutastic-rs is the Rust one.
+
+Try it:
+  just setup                  turn on the commit hook, install the docs' packages
+  just run                    build mutastic, run it on samples/pricing
+  just run explain m855c8e3c  all it knows of the mutant no test catches
+
+Where things are:
+  mutastic-cli/      the mutastic command
+  mutastic-engine/   finds, applies and checks mutants
+  mutastic-worker/   runs your tests on your JDK
+  mutastic-report/   what a run prints and writes
+  samples/           the small projects the tests run mutastic on
+  docs/              docs.mutastic.io, and the editions' contract
+
+Read next: README.md, ARCHITECTURE.md, CONTRIBUTING.md
+All verbs: just
