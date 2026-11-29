@@ -322,6 +322,12 @@
             "arid: only sizes a thread's stack"
           ],
           "example": "let builder = thread::Builder::new().stack_size(64 * 1024);"
+        },
+        "mutastic:c-results": {
+          "reasons": [
+            "arid: only checks a C call's result"
+          ],
+          "example": "if unsafe { libc::pthread_mutex_lock(lock) } != 0 { panic!(\"lock failed\"); }"
         }
       },
       "twins": [
@@ -1809,6 +1815,11 @@
       "id": "mutastic:gatherer-sizes",
       "scope": "site",
       "description": "How many calls `Gatherers.mapConcurrent` runs at once, while it stays above zero."
+    },
+    {
+      "id": "mutastic:c-results",
+      "scope": "site",
+      "description": "A check that a C call succeeded, where failing only stops the program: the comparison of the call's result, or of a name the statement just before sets to it, with a constant. No test can make the C library fail there."
     }
   ],
   "decisions": [
@@ -1955,6 +1966,10 @@
     {
       "id": 35,
       "rule": "At 100%, with nothing missed and nothing unreached, the agent format writes the verdict and only `vs last run:`, `reports:` and notes after it: no `rules:`, `decline:` or `tasks:` line and no fence, as nothing is left for the rules to govern or to quote (`output.agent.caught`)."
+    },
+    {
+      "id": 36,
+      "rule": "A check that only stops the program when a C call failed is arid, `arid: only checks a C call's result` (`mutastic:c-results`): a comparison of the call's result with a constant (a whole number, negative too, or a name in capitals), either directly or through a name the statement just before sets to the call, in a check whose failing branch only stops the program. Its comparison's mutants are skipped; the call, its arguments and the statement that makes it stay counted. An edition whose code calls no C function has no such check."
     }
   ],
   "differences": [
@@ -2737,6 +2752,18 @@
       "items": [
         "capture:mutants"
       ]
+    },
+    {
+      "id": "N94",
+      "editions": {
+        "rust": {
+          "kind": "engine"
+        }
+      },
+      "surface": "operators",
+      "summary": "The arid rule `mutastic:c-results`: a check that only stops the program when a C call failed",
+      "reason": "Rust calls C functions directly, through `libc` or an `extern` block, and checks their results. The Java edition has none: bytecode calls no C function, bar JNI native methods, whose results Java code sees as Java values, so there is no C call's result to check.",
+      "decision": 36
     }
   ]
 }
