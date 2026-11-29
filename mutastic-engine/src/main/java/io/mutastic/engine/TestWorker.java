@@ -411,10 +411,18 @@ final class TestWorker implements AutoCloseable {
     return staged("RUN", () -> stage(className, bytes), tests, timeout);
   }
 
-  /// `tests` in order until one fails, with no mutant in and every class loaded anew, as in one run
-  /// of the build: what a mutant's tests do without it (decision 36).
+  /// `tests` in order until one fails, with no mutant in: what a mutant's tests do without it
+  /// (decision 36). In the worker's loader, as the mutant's run was, and a failure there again with
+  /// every class loaded anew, as in one run of the build, so a static an earlier run left set isn't
+  /// taken for one. It fails only if both runs do: a new loader alone fails every Spring test that
+  /// injects a bean, as Spring's cached context holds the old loader's.
   Run unmutatedRun(List<String> tests, Duration timeout) {
-    return result("FRESH", tests, timeout);
+    var run = result("RUN", tests, timeout);
+    if (run.status() != Status.CAUGHT) {
+      return run;
+    }
+    var fresh = result("FRESH", tests, timeout);
+    return fresh.status() == Status.MISSED || fresh.status() == Status.TIMED_OUT ? fresh : run;
   }
 
   /// The same, with every class loaded anew, so the class's static initialiser runs mutated.

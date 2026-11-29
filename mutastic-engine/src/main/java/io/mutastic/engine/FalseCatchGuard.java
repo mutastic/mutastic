@@ -117,8 +117,14 @@ final class FalseCatchGuard {
       var timeout =
           Engine.timeoutFor(
               test.contains("#") ? coverage.timeOf(test) : coverage.timeOfEveryTest());
-      // In a loader of its own: in the worker's, a static another test set would still be set.
-      var run = worker.unmutatedFresh(runnable.get(), timeout);
+      var run = worker.unmutated(runnable.get(), timeout);
+      // In the worker's loader a static another test set is still set, so a failure there is
+      // checked again in a loader of its own (decision 36), and only a second failure counts. The
+      // fresh run can't stand alone: there Spring's cached context holds the old loader's beans,
+      // and every test that injects one fails.
+      if (failed(run)) {
+        run = worker.unmutatedFresh(runnable.get(), timeout);
+      }
       if (failed(run)) {
         failing.put(test, run.failure().orElse("an unknown exception"));
       }

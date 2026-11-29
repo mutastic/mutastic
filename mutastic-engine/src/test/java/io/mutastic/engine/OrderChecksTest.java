@@ -7,6 +7,7 @@ import io.mutastic.api.Status;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 /// What a mutant's tests do with no mutant in, by selection (decision 36).
@@ -25,6 +26,55 @@ class OrderChecksTest {
         false,
         Optional.empty(),
         Optional.empty());
+  }
+
+  /// Runs that go as `script` says, one after another, counted in `runs`.
+  private static Supplier<TestWorker.Run> scripted(AtomicInteger runs, TestWorker.Run... script) {
+    return () -> script[runs.getAndIncrement()];
+  }
+
+  @Test
+  void aTestThatFailsThereOnlySometimesIsRunAgainUntilItDoes() {
+    var checks = new OrderChecks();
+    var runs = new AtomicInteger();
+    assertThat(
+            checks.failingBy(
+                List.of("A#a", "B#b", "C#c"),
+                "C#c",
+                scripted(runs, passed(), passed(), failedAt("C#c"))))
+        .contains("C#c");
+    assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);
+  }
+
+  @Test
+  void aSelectionThatPassesEachTimeIsRunThatOftenAndNoMore() {
+    var checks = new OrderChecks();
+    var runs = new AtomicInteger();
+    var tests = List.of("A#a", "C#c");
+    var script = scripted(runs, passed(), passed(), passed());
+    assertThat(checks.failingBy(tests, "C#c", script)).isEmpty();
+    assertThat(checks.failingBy(tests, "C#c", script)).isEmpty();
+    assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);
+  }
+
+  @Test
+  void aTestPassesInTheSuiteOnlyIfItPassesThereEachTime() {
+    var checks = new OrderChecks();
+    var runs = new AtomicInteger();
+    assertThat(
+            checks.passesIn(
+                List.of("A#a", "C#c"), "C#c", scripted(runs, passed(), failedAt("C#c"))))
+        .isFalse();
+    assertThat(runs).hasValue(2);
+  }
+
+  @Test
+  void aTestPassesAloneOnlyIfItPassesEachTime() {
+    var checks = new OrderChecks();
+    var runs = new AtomicInteger();
+    assertThat(checks.passesAlone("C#c", scripted(runs, passed(), passed(), passed()))).isTrue();
+    assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);
+    assertThat(checks.passesAlone("D#d", () -> failedAt("D#d"))).isFalse();
   }
 
   @Test

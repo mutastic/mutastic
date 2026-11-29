@@ -1847,6 +1847,9 @@ public final class Engine {
         orderChecks.name(failing.get(), tests, trial.mutant().id());
         return after(run, testConfirmed(trial, coverage().tests(), true));
       }
+      if (failing.isPresent() && passesAlone(trial, catcher)) {
+        return testedAfter(trial, tests, run, Optional.empty(), onSuite);
+      }
       if (!confirming.repeats(run, () -> trial.run(List.of(catcher)))) {
         return testedAfter(trial, tests, run, Optional.of(catcher), onSuite);
       }
@@ -1856,17 +1859,35 @@ public final class Engine {
     }
 
     /// Whether `test`, which fails with no mutant in among a mutant's tests, passes in the full
-    /// suite: then it's order-dependent. One that fails there too fails whatever the order, and its
-    /// catch stands, for the false-catch guard. Run once for the run.
+    /// suite: then it's order-dependent. One that fails there too fails whatever the order, and is
+    /// checked on its own ([#passesAlone]). Run up to [OrderChecks#CLEAN_RUNS] times for the run.
     private boolean passesInTheSuite(Trial trial, String test) {
       var suite = coverage().tests();
       return orderChecks.passesIn(
           suite, test, () -> trial.worker().unmutatedRun(suite, limits.forTests(suite)));
     }
 
+    /// Whether `catcher`, whose tests fail with no mutant in, in the selection and in the full
+    /// suite, passes on its own with no mutant in: then it fails only beside the others, mutant or
+    /// not, which the false-catch guard never sees, and it's no catch (decision 36). One that fails
+    /// on its own too keeps its catch, for the guard. Run as the guard runs it: in the worker's
+    /// loader, and a failure there again in a loader of its own.
+    private boolean passesAlone(Trial trial, String catcher) {
+      var timeout = limits.forTests(List.of(catcher));
+      return orderChecks.passesAlone(
+          catcher,
+          () -> {
+            var alone = trial.worker().unmutated(catcher, timeout);
+            return alone.status() == Status.CAUGHT
+                ? trial.worker().unmutatedFresh(catcher, timeout)
+                : alone;
+          });
+    }
+
     /// The test of `tests` that fails with no mutant in, on the code as it is and in a loader of
     /// its own, when it's `catcher` or listed before it: then the catch is no catch, and the mutant
-    /// is judged on the full suite (decision 36). Run once for each selection.
+    /// is judged on the full suite (decision 36). Run up to [OrderChecks#CLEAN_RUNS] times for each
+    /// selection.
     private Optional<String> failingWithout(Trial trial, List<String> tests, String catcher) {
       return orderChecks.failingBy(
           tests, catcher, () -> trial.worker().unmutatedRun(tests, limits.forTests(tests)));
