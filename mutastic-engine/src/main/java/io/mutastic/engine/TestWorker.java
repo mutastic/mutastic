@@ -411,6 +411,12 @@ final class TestWorker implements AutoCloseable {
     return staged("RUN", () -> stage(className, bytes), tests, timeout);
   }
 
+  /// `tests` in order until one fails, with no mutant in and every class loaded anew, as in one run
+  /// of the build: what a mutant's tests do without it (decision 36).
+  Run unmutatedRun(List<String> tests, Duration timeout) {
+    return result("FRESH", tests, timeout);
+  }
+
   /// The same, with every class loaded anew, so the class's static initialiser runs mutated.
   Run runFresh(String className, byte[] bytes, List<String> tests, Duration timeout) {
     return staged("FRESH", () -> stage(className, bytes), tests, timeout);
@@ -514,7 +520,17 @@ final class TestWorker implements AutoCloseable {
   /// How `test` fares on its own with no mutant in, within `timeout`: missed if it passes, caught
   /// with what it failed with if it fails, timed out if it doesn't finish.
   Run unmutated(String test, Duration timeout) {
-    var answer = testsRun("RUN\t" + test, timeout);
+    return unmutated("RUN", test, timeout);
+  }
+
+  /// The same, in a class loader of its own with every class loaded anew: on its own as a build
+  /// that ran only it would run it, so no static another test set reaches it (decision 36).
+  Run unmutatedFresh(String test, Duration timeout) {
+    return unmutated("FRESH", test, timeout);
+  }
+
+  private Run unmutated(String command, String test, Duration timeout) {
+    var answer = testsRun(command + "\t" + test, timeout);
     if (answer.isEmpty()) {
       kill();
       return new Run(Status.TIMED_OUT, 1);

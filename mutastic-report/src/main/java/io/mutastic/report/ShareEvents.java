@@ -209,6 +209,18 @@ public final class ShareEvents {
         .toList();
   }
 
+  /// The tests it named order-dependent (decision 36).
+  public List<io.mutastic.api.OrderDependent> orderDependent() {
+    return maps(end(), "orderDependent").stream()
+        .map(
+            fields ->
+                new io.mutastic.api.OrderDependent(
+                    text(fields, "test").orElse(""),
+                    strings(fields, "after"),
+                    strings(fields, "mutants")))
+        .toList();
+  }
+
   /// What it found of why each flaky test is flaky.
   public List<FlakyTest> flakyEvidence() {
     return maps(end(), "flakyEvidence").stream()

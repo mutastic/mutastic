@@ -410,6 +410,9 @@ public final class AgentText {
                     noneCount(named)));
       }
     }
+    for (var named : report.orderDependent()) {
+      out.append("order-dependent: %s\n".formatted(orderDependentLine(named)));
+    }
     for (var watched : report.watched()) {
       out.append("watched: %s\n".formatted(watchedLine(watched)));
     }
@@ -426,6 +429,34 @@ public final class AgentText {
 
   /// `PricingTest#bigOrders, likely flaky in an earlier run: each catch it made had to repeat 3
   /// times; 1 of 3 runs held`, and `…, so it's no longer watched` once it has held enough.
+  /// `CLocalLoggerTest#aLocalLogger() fails after ABootstrapTest#bootstrap() when run without the
+  /// full suite, with no mutant in; 1 mutant it failed against that way was judged on the full
+  /// suite instead, and its other catches count` (decision 36). Up to 3 of the tests before it are
+  /// named, then how many more.
+  static String orderDependentLine(io.mutastic.api.OrderDependent named) {
+    var shown = shortNames(named.after().stream().limit(3).toList());
+    int more = named.after().size() - shown.size();
+    int mutants = named.mutants().size();
+    return "%s fails %swhen run without the full suite, with no mutant in; %s judged on the full suite instead, and its other catches count"
+        .formatted(
+            shortName(named.test()),
+            shown.isEmpty() ? "" : "after %s ".formatted(joined(shown, more)),
+            mutants == 1
+                ? "1 mutant it failed against that way was"
+                : mutants + " mutants it failed against that way were");
+  }
+
+  /// `a`, `a and b`, `a, b and c`, or `a, b, c and 2 more`.
+  private static String joined(List<String> names, int more) {
+    if (more > 0) {
+      return String.join(", ", names) + " and " + more + " more";
+    }
+    int last = names.size() - 1;
+    return last == 0
+        ? names.getFirst()
+        : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
+  }
+
   static String watchedLine(WatchedTest watched) {
     return "%s, likely flaky in an earlier run: each catch it made had to repeat %d times; %d of %d runs held%s"
         .formatted(

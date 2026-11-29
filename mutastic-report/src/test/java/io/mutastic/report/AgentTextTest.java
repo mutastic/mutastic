@@ -52,6 +52,31 @@ class AgentTextTest {
     text = new AgentText(new SourceView(project, List.of(project.resolve("src/main/java"))), 80);
   }
 
+  /// An order-dependent test's line names up to 3 of the tests before it, then how many more, and
+  /// counts the mutants judged on the full suite (decision 36).
+  @Test
+  void anOrderDependentLineNamesUpToThreeTestsBeforeIt() {
+    java.util.function.BiFunction<List<String>, Integer, String> line =
+        (after, mutants) ->
+            AgentText.orderDependentLine(
+                new io.mutastic.api.OrderDependent(
+                    "demo.B#b", after, java.util.Collections.nCopies(mutants, "m1")));
+    var rest = "when run without the full suite, with no mutant in;";
+    assertThat(line.apply(List.of("demo.A#a"), 1))
+        .isEqualTo(
+            "B#b fails after A#a "
+                + rest
+                + " 1 mutant it failed against that way was judged on the full suite instead,"
+                + " and its other catches count");
+    assertThat(line.apply(List.of("a.A#a", "a.C#c"), 2))
+        .startsWith("B#b fails after A#a and C#c " + rest + " 2 mutants it failed against");
+    assertThat(line.apply(List.of("A#a", "C#c", "D#d"), 1))
+        .startsWith("B#b fails after A#a, C#c and D#d when");
+    assertThat(line.apply(List.of("A#a", "C#c", "D#d", "E#e", "F#f"), 1))
+        .startsWith("B#b fails after A#a, C#c, D#d and 2 more when");
+    assertThat(line.apply(List.of(), 1)).startsWith("B#b fails " + rest);
+  }
+
   @Test
   void theVerdictComesFirstWithEveryCount() {
     var output =

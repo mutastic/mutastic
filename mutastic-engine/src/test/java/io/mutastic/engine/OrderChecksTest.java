@@ -1,0 +1,94 @@
+package io.mutastic.engine;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.mutastic.api.OrderDependent;
+import io.mutastic.api.Status;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+
+/// What a mutant's tests do with no mutant in, by selection (decision 36).
+class OrderChecksTest {
+  private static TestWorker.Run passed() {
+    return new TestWorker.Run(Status.MISSED, 3);
+  }
+
+  private static TestWorker.Run failedAt(String test) {
+    return new TestWorker.Run(
+        Status.CAUGHT,
+        Optional.of(test),
+        Optional.of("org.opentest4j.AssertionFailedError"),
+        Optional.of("assertion"),
+        2,
+        false,
+        Optional.empty(),
+        Optional.empty());
+  }
+
+  @Test
+  void aSelectionRunsOnceWithNoMutantInHoweverManyAsk() {
+    var checks = new OrderChecks();
+    var runs = new AtomicInteger();
+    var tests = List.of("A#a", "C#c");
+    for (int i = 0; i < 3; i++) {
+      assertThat(
+              checks.failingBy(
+                  tests,
+                  "C#c",
+                  () -> {
+                    runs.incrementAndGet();
+                    return failedAt("C#c");
+                  }))
+          .contains("C#c");
+    }
+    assertThat(runs).hasValue(1);
+  }
+
+  @Test
+  void aCatchStandsWhenTheSelectionPassesOrFailsOnlyAfterIt() {
+    var checks = new OrderChecks();
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", OrderChecksTest::passed)).isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "B#b"), "A#a", () -> failedAt("B#b"))).isEmpty();
+    assertThat(
+            checks.failingBy(
+                List.of("D#d", "E#e"), "D#d", () -> new TestWorker.Run(Status.TIMED_OUT, 2)))
+        .isEmpty();
+  }
+
+  @Test
+  void aTestFailingBeforeTheCatchOrUnlistedTakesItBack() {
+    var checks = new OrderChecks();
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", () -> failedAt("A#a")))
+        .contains("A#a");
+    assertThat(checks.failingBy(List.of("A#a", "B#b"), "B#b", () -> failedAt("demo.Whole")))
+        .contains("demo.Whole");
+  }
+
+  @Test
+  void aTestPassesInTheSuiteUnlessItFailsThereOrBeforeIt() {
+    var checks = new OrderChecks();
+    assertThat(checks.passesIn(List.of("A#a", "B#b", "C#c"), "C#c", OrderChecksTest::passed))
+        .isTrue();
+    assertThat(checks.passesIn(List.of("C#c", "D#d"), "C#c", () -> failedAt("D#d"))).isTrue();
+    assertThat(checks.passesIn(List.of("C#c", "E#e"), "C#c", () -> failedAt("C#c"))).isFalse();
+    assertThat(checks.passesIn(List.of("F#f", "C#c"), "C#c", () -> failedAt("F#f"))).isFalse();
+    assertThat(
+            checks.passesIn(
+                List.of("G#g", "C#c"), "C#c", () -> new TestWorker.Run(Status.TIMED_OUT, 2)))
+        .isFalse();
+  }
+
+  @Test
+  void eachTestIsNamedOnceWithTheTestsBeforeItAndItsMutantsInOrder() {
+    var checks = new OrderChecks();
+    checks.name("C#c", List.of("A#a", "B#b", "C#c"), "m2");
+    checks.name("C#c", List.of("A#a", "C#c"), "m1");
+    checks.name("A#a", List.of("A#a", "C#c"), "m3");
+    assertThat(checks.named(List.of("m1", "m2", "m3")))
+        .containsExactly(
+            new OrderDependent("A#a", List.of("C#c"), List.of("m3")),
+            new OrderDependent("C#c", List.of("A#a", "B#b"), List.of("m1", "m2")));
+  }
+}

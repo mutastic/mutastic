@@ -117,7 +117,8 @@ final class FalseCatchGuard {
       var timeout =
           Engine.timeoutFor(
               test.contains("#") ? coverage.timeOf(test) : coverage.timeOfEveryTest());
-      var run = worker.unmutated(runnable.get(), timeout);
+      // In a loader of its own: in the worker's, a static another test set would still be set.
+      var run = worker.unmutatedFresh(runnable.get(), timeout);
       if (failed(run)) {
         failing.put(test, run.failure().orElse("an unknown exception"));
       }

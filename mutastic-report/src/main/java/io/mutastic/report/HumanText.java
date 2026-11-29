@@ -1031,6 +1031,11 @@ public final class HumanText {
         lines.add(unconfirmedWarning(named));
       }
     }
+    for (var named : report.orderDependent()) {
+      lines.add(
+          " %s %s"
+              .formatted(style.amber("! order-dependent:"), AgentText.orderDependentLine(named)));
+    }
     report.watched().forEach(watched -> lines.add(watchedWarning(watched)));
     return lines;
   }

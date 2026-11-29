@@ -295,7 +295,29 @@ final class Shares {
             Optional.empty(),
             found.stale(),
             events.stream().flatMap(share -> share.flakyEvidence().stream()).distinct().toList())
-        .withLikelyFlaky(likelyFlaky(events));
+        .withLikelyFlaky(likelyFlaky(events))
+        .withOrderDependent(orderDependent(events));
+  }
+
+  /// The tests any share named order-dependent, once each: the tests before it where the first
+  /// share to name it found it, and every share's mutants judged on the full suite because of it.
+  private static List<io.mutastic.api.OrderDependent> orderDependent(List<ShareEvents> events) {
+    var byTest = new java.util.TreeMap<String, io.mutastic.api.OrderDependent>();
+    events.stream()
+        .flatMap(share -> share.orderDependent().stream())
+        .forEach(
+            named ->
+                byTest.merge(
+                    named.test(),
+                    named,
+                    (one, other) ->
+                        new io.mutastic.api.OrderDependent(
+                            one.test(),
+                            one.after(),
+                            Stream.concat(one.mutants().stream(), other.mutants().stream())
+                                .distinct()
+                                .toList())));
+    return List.copyOf(byTest.values());
   }
 
   /// The tests any share named likely flaky, once each: what named it in each share, and every

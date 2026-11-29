@@ -493,7 +493,24 @@ public final class JsonEvents {
     if (!report.watched().isEmpty()) {
       fields.put("watched", Suspects.watched(report));
     }
+    if (!report.orderDependent().isEmpty()) {
+      fields.put("orderDependent", orderDependent(report));
+    }
     fields.put("unrelatedCatches", unrelatedCatches(report));
+  }
+
+  /// The tests named order-dependent, as `run-finished` and mutation.json give them (decision 36).
+  static List<Map<String, Object>> orderDependent(Report report) {
+    return report.orderDependent().stream()
+        .map(
+            named -> {
+              var fields = new java.util.LinkedHashMap<String, Object>();
+              fields.put("test", named.test());
+              fields.put("after", named.after());
+              fields.put("mutants", named.mutants());
+              return (Map<String, Object>) fields;
+            })
+        .toList();
   }
 
   /// The tests the run left out: those it found flaky, why, and those it was told to leave out.
