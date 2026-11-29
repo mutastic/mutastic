@@ -1,0 +1,66 @@
+package io.mutastic.engine;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/// What the tests made, changed or deleted in the working directory, mutastic's own work directory
+/// and version control's left out (decision 37).
+class WorkingFilesTest {
+  @TempDir Path directory;
+
+  @Test
+  void aFileMadeChangedOrDeletedIsWrittenAndMutasticsOwnIsNot() throws Exception {
+    var work = Files.createDirectories(directory.resolve("build/mutastic"));
+    Files.writeString(directory.resolve("kept.txt"), "kept");
+    Files.writeString(directory.resolve("changed.db"), "before");
+    Files.writeString(directory.resolve("deleted.lock"), "");
+    Files.createDirectories(directory.resolve(".git"));
+    var files = WorkingFiles.of(directory, List.of(work));
+
+    Files.writeString(directory.resolve("changed.db"), "after, and longer");
+    Files.delete(directory.resolve("deleted.lock"));
+    Files.writeString(Files.createDirectories(directory.resolve("data")).resolve("made.txt"), "x");
+    Files.writeString(work.resolve("worker.log"), "the run's own");
+    Files.writeString(directory.resolve(".git/index"), "version control's");
+
+    assertThat(files.written()).containsExactly("changed.db", "data/made.txt", "deleted.lock");
+  }
+
+  /// A file rewritten with the same size is seen by when it was changed.
+  @Test
+  void aFileRewrittenAtTheSameSizeIsWritten() throws Exception {
+    var file = directory.resolve("execution_log.db");
+    Files.writeString(file, "same");
+    Files.setLastModifiedTime(file, FileTime.from(Instant.parse("2026-01-01T00:00:00Z")));
+    var files = WorkingFiles.of(directory, List.of(directory.resolve("build/mutastic")));
+
+    Files.writeString(file, "same");
+
+    assertThat(files.written()).containsExactly("execution_log.db");
+  }
+
+  @Test
+  void nothingWrittenIsNothing() throws Exception {
+    Files.writeString(directory.resolve("kept.txt"), "kept");
+
+    assertThat(WorkingFiles.of(directory, List.of(directory.resolve("build/mutastic"))).written()).isEmpty();
+  }
+
+  @Test
+  void theNoteNamesTwoFilesAndHowManyMore() {
+    assertThat(WorkingFiles.note(List.of("execution_log.db")))
+        .isEqualTo(
+            "tests write execution_log.db in the working directory, so mutants ran one at a time");
+    assertThat(WorkingFiles.note(List.of("a.db", "b.db")))
+        .startsWith("tests write a.db and b.db in the working directory");
+    assertThat(WorkingFiles.note(List.of("a.db", "a.db-shm", "a.db-wal", "b.lock")))
+        .startsWith("tests write a.db, a.db-shm and 2 more in the working directory");
+  }
+}
