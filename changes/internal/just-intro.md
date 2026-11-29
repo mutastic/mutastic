@@ -3,5 +3,5 @@
   read next, from `.github/intro.txt`. `just run` runs mutastic on samples/pricing, as
   mutastic-swift does: the command is run unless the first word names another, and the sample goes
   last unless an argument names a build, so `just run explain m855c8e3c` works as typed. `just
-  justfile-check` fails when the start-here text names a recipe or a path that isn't here, or a file shows a
+  justfile-check` fails when the intro names a recipe or a path that isn't here, or a file shows a
   second run.
