@@ -8,6 +8,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/protocol/Messages.java:10
    - while ((message = messages.poll()) != null && !message.equals(Protocol.EXIT_CODE)) {
    + while ((message = messages.poll()) != null && true) {
+   operator: mutastic/remove-conditional
    covered by: MessagesTest#countsEveryMessage; all still pass with the change
    fix: add a test where `message.equals(Protocol.EXIT_CODE)` is true, and assert what `beforeExit()` does then
    done when: mutastic verify m187e7e27 samples/constants passes
@@ -18,6 +19,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/protocol/Messages.java:18
    - if (Number.class.isAssignableFrom(type)) {
    + if (true) {
+   operator: mutastic/remove-conditional
    covered by: MessagesTest#numbersAreNumeric; all still pass with the change
    fix: add a test where `Number.class.isAssignableFrom(type)` is false, and assert what `numeric()` does then
    done when: mutastic verify m63a5e3c6 samples/constants passes
@@ -28,6 +30,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/protocol/Messages.java:21
    - return type == int.class || type == long.class;
    + return true || type == long.class;
+   operator: mutastic/remove-conditional
    covered by: MessagesTest#numbersAreNumeric; all still pass with the change
    fix: add a test where `type == int.class` is false, and assert what `numeric()` does then
    done when: mutastic verify medebe1f6 samples/constants passes
@@ -38,6 +41,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/protocol/Messages.java:21
    - return type == int.class || type == long.class;
    + return false || type == long.class;
+   operator: mutastic/remove-conditional
    covered by: MessagesTest#numbersAreNumeric; all still pass with the change
    fix: add a test where `type == int.class` is true, and assert what `numeric()` does then
    done when: mutastic verify me85bc7c6 samples/constants passes
@@ -48,6 +52,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/protocol/Messages.java:21
    - return type == int.class || type == long.class;
    + return type == int.class || true;
+   operator: mutastic/remove-conditional
    covered by: MessagesTest#numbersAreNumeric; all still pass with the change
    fix: add a test where `type == long.class` is false, and assert what `numeric()` does then
    done when: mutastic verify mb3874693 samples/constants passes
@@ -58,6 +63,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/protocol/Messages.java:21
    - return type == int.class || type == long.class;
    + return true;
+   operator: mutastic/return-value
    covered by: MessagesTest#numbersAreNumeric; all still pass with the change
    evidence: tests reach this return, but none fails when it returns `true`
    fix: add a test where `numeric()` returns `false` here, and assert it

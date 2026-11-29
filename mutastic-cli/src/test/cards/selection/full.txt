@@ -13,6 +13,7 @@
    │
    = mutant  - if (amount < 10) {
              + if (amount <= 10) {
+   = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
    = note: every test calls fee() away from the boundary
            inputs seen: 5, 25 (none is 10)
            covered by FeesTest#chargesTheRatePerTenStarted (its 1 covering test still passes)
@@ -39,6 +40,7 @@
     │
     = mutant  - return rate == null ? 1 : Integer.parseInt(rate);
               + return false ? 1 : Integer.parseInt(rate);
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by FeesTest#chargesTheRatePerTenStarted (its 1 covering test still passes)
     = help: add a test where rate == null is true, and assert what rate() does then
 

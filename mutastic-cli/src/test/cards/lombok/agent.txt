@@ -8,6 +8,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Customer.java:15
    - if (loyaltyPoints >= 1000) {
    + if (loyaltyPoints > 1000) {
+   operator: mutastic/boundary
    covered by: CustomerTest#manyPointsMakeGold; all still pass with the change
    fix: test `tier()` with `loyaltyPoints = 1000` and assert the result
    done when: mutastic verify m48de65a9 samples/lombok passes
@@ -18,6 +19,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Customer.java:15
    - if (loyaltyPoints >= 1000) {
    + if (true) {
+   operator: mutastic/remove-conditional
    covered by: CustomerTest#manyPointsMakeGold; all still pass with the change
    fix: add a test where `loyaltyPoints >= 1000` is false, and assert what `tier()` does then
    done when: mutastic verify m67e349a9 samples/lombok passes
@@ -28,6 +30,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Money.java:15
    - if (!currency.equals(other.currency)) {
    + if (false) {
+   operator: mutastic/remove-conditional
    covered by: MoneyTest#amountsInOneCurrencyAdd; all still pass with the change
    fix: add a test where `currency.equals(other.currency)` is false, and assert what `plus()` does then
    done when: mutastic verify mdfdd66e6 samples/lombok passes
@@ -38,6 +41,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Order.java:33
    - if (customer.getLoyaltyPoints() >= 1000 && total.getCents() > 10_000) {
    + if (customer.getLoyaltyPoints() > 1000 && total.getCents() > 10_000) {
+   operator: mutastic/boundary
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
    fix: test `discounted()` with `customer.getLoyaltyPoints() = 1000` and assert the result
    done when: mutastic verify m182ea7a2 samples/lombok passes
@@ -48,6 +52,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Order.java:33
    - if (customer.getLoyaltyPoints() >= 1000 && total.getCents() > 10_000) {
    + if (true && total.getCents() > 10_000) {
+   operator: mutastic/remove-conditional
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
    fix: add a test where `customer.getLoyaltyPoints() >= 1000` is false, and assert what `discounted()` does then
    done when: mutastic verify mbdb8919f samples/lombok passes
@@ -58,6 +63,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Order.java:33
    - if (customer.getLoyaltyPoints() >= 1000 && total.getCents() > 10_000) {
    + if (customer.getLoyaltyPoints() >= 1000 || total.getCents() > 10_000) {
+   operator: mutastic/logical-connector
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
    fix: add a test where one of `customer.getLoyaltyPoints() >= 1000` and `total.getCents() > 10_000` is true and the other false, and assert what `discounted()` does then
    done when: mutastic verify me642a9fd samples/lombok passes
@@ -68,6 +74,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Order.java:33
    - if (customer.getLoyaltyPoints() >= 1000 && total.getCents() > 10_000) {
    + if (customer.getLoyaltyPoints() >= 1000 && total.getCents() >= 10_000) {
+   operator: mutastic/boundary
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
    fix: test `discounted()` with `total.getCents() = 10000` and assert the result
    done when: mutastic verify mbf582574 samples/lombok passes
@@ -78,6 +85,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Order.java:33
    - if (customer.getLoyaltyPoints() >= 1000 && total.getCents() > 10_000) {
    change: `total.getCents() > 10000` is always true (not shown in the source)
+   operator: mutastic/remove-conditional
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
    fix: add a test where `total.getCents() > 10000` is false, and assert what `discounted()` does then
    done when: mutastic verify m2051408a samples/lombok passes
@@ -88,6 +96,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/OrderLine.java:15
    - @Getter @Setter @NonNull private String giftMessage = "";
    change: `giftMessage == null` is always false (not shown in the source)
+   operator: mutastic/remove-conditional
    covered by: OrderTest#theTotalAddsEveryLine; all still pass with the change
    fix: add a test where `giftMessage == null` is true, and assert what `setGiftMessage()` does then
    done when: mutastic verify m845ab3c5 samples/lombok passes
@@ -98,6 +107,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/orders/Receipts.java:17
    - public static void write(@NonNull Order order, Path file) {
    change: `order == null` is always false (not shown in the source)
+   operator: mutastic/remove-conditional
    covered by: ReceiptsTest#aReceiptKeepsTheTotal(java.nio.file.Path); all still pass with the change
    fix: add a test where `order == null` is true, and assert what `write()` does then
    done when: mutastic verify m147ffecc samples/lombok passes

@@ -8,6 +8,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Delivery.java:12
    - return total >= freeFrom;
    + return total > freeFrom;
+   operator: mutastic/boundary
    covered by: DeliveryTest#bigOrdersGoFree; all still pass with the change
    evidence: inputs seen: total = 50, with freeFrom = 20 (Delivery's field, from new Delivery(20))
    evidence: none has total == freeFrom
@@ -27,6 +28,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Delivery.java:12
    - return total >= freeFrom;
    + return true;
+   operator: mutastic/remove-conditional
    covered by: DeliveryTest#bigOrdersGoFree; all still pass with the change
    evidence: inputs seen: total = 50
    fix: add a test where `total >= freeFrom` is false, and assert what `isFree()` does then
@@ -45,6 +47,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Discounts.java:11
    - return total >= FREE_FROM ? 10 : 0;
    + return total > FREE_FROM ? 10 : 0;
+   operator: mutastic/boundary
    covered by: DiscountsTest#bigTotalsGetADiscount; all still pass with the change
    evidence: every test calls `discount()` away from the boundary
    evidence: inputs seen: 250 (none is 100)
@@ -64,6 +67,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Discounts.java:11
    - return total >= FREE_FROM ? 10 : 0;
    + return true ? 10 : 0;
+   operator: mutastic/remove-conditional
    covered by: DiscountsTest#bigTotalsGetADiscount; all still pass with the change
    evidence: inputs seen: total = 250
    fix: add a test where `total >= 100` is false, and assert what `discount()` does then
@@ -81,6 +85,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Discounts.java:15
    - return BULK_FROM <= count ? 5 : 0;
    + return BULK_FROM < count ? 5 : 0;
+   operator: mutastic/boundary
    covered by: DiscountsTest#bulkOrdersGetADiscount; all still pass with the change
    evidence: every test calls `bulk()` away from the boundary
    evidence: inputs seen: 80 (none is 50)
@@ -100,6 +105,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Discounts.java:15
    - return BULK_FROM <= count ? 5 : 0;
    + return true ? 5 : 0;
+   operator: mutastic/remove-conditional
    covered by: DiscountsTest#bulkOrdersGetADiscount; all still pass with the change
    evidence: inputs seen: count = 80
    fix: add a test where `50 <= count` is false, and assert what `bulk()` does then
@@ -117,6 +123,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Discounts.java:20
    - return chosen > 3 ? 2 : 1;
    + return chosen >= 3 ? 2 : 1;
+   operator: mutastic/boundary
    covered by: DiscountsTest#aBigChoiceHasTwoColumns; all still pass with the change
    fix: test `columns()` with `chosen = 3` and assert the result
    test to add in DiscountsTest:
@@ -133,6 +140,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Discounts.java:20
    - return chosen > 3 ? 2 : 1;
    + return true ? 2 : 1;
+   operator: mutastic/remove-conditional
    covered by: DiscountsTest#aBigChoiceHasTwoColumns; all still pass with the change
    fix: add a test where `chosen > 3` is false, and assert what `columns()` does then
    test to add in DiscountsTest:
@@ -149,6 +157,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Rates.java:10
    - if (daysLate <= 7) {
    + if (daysLate < 7) {
+   operator: mutastic/boundary
    covered by: RatesTest#lateFeesAccrueAfterAWeek; all still pass with the change
    evidence: every test calls `lateFee()` away from the boundary
    evidence: inputs seen: 2, 20 (none is 7)
@@ -167,6 +176,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/rates/Rates.java:18
    - return balance > 0;
    + return balance >= 0;
+   operator: mutastic/boundary
    covered by: RatesTest#aPositiveBalanceIsInCredit; all still pass with the change
    evidence: every test calls `inCredit()` away from the boundary
    evidence: inputs seen: 50 (none is 0)

@@ -9,6 +9,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn "Customer[" + name + "]";
               [32m+ [0mreturn "";
+    [2m=[0m operator  mutastic/return-value · https://docs.mutastic.io/java/operators/returns/#return-value
     [2m=[0m [1;34m[1mnote[0m[0m: tests reach this return, but none fails when it returns [1m""[0m
 
     [2mreproduce [0m mutastic run --only=mb7fe9c69 samples/configured
@@ -21,7 +22,6 @@
                 gets wrong: a `boolean` the other one, a number `0` (`1` where it returns `0`), an
                 `Optional`, string, collection or stream an empty one, anything else `null`. It goes
                 unnoticed when tests call the method but never look at what it returns.
-                [2mdocs: https://docs.mutastic.io/java/operators/returns/#return-value[0m
     [2m=[0m [1;34m[1marid    [0m[0m  mutastic:debug-representations: `toString()` and `hashCode()`, the lambdas they
                 define and the helpers only they call; in Rust, a `Debug` or a `Hash` impl.
                 [2mdocs: https://docs.mutastic.io/reference/arid/#debug-representations[0m

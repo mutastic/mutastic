@@ -543,6 +543,7 @@ public final class AgentText {
     lines.add(head(number, mutant, advice));
     lines.add("   at %s:%d".formatted(sources.file(mutant), sources.place(mutant).line()));
     addChange(lines, sources.diff(mutant, advice));
+    lines.add("   operator: " + mutant.operator().id());
     finding.others().forEach(other -> addOther(lines, other));
     lines.add(coveredBy(result));
     advice.notes().forEach(note -> lines.add("   evidence: " + note));

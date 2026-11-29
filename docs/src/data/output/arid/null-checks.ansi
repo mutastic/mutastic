@@ -7,6 +7,7 @@
  [2m13[0m [2m│[0m     orders.add(order);
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mObjects.requireNonNull(order);
+    [2m=[0m operator  mutastic/remove-discarded-call · https://docs.mutastic.io/java/operators/calls/#remove-discarded-call
 
     [2mreproduce [0m mutastic run --only=m3b47b4da samples/arid
 

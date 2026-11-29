@@ -132,7 +132,7 @@ class AgentTextTest {
             "1. missed " + boundary(0).id() + ": no test checks `discount()` at `total == 100`")
         .contains("   at src/main/java/com/example/Pricing.java:5")
         .contains("   - if (total >= 100) {")
-        .contains("   + if (total > 100) {")
+        .contains("   + if (total > 100) {\n   operator: mutastic/boundary\n")
         .contains("   covered by: PricingTest#a; all still pass with the change")
         .contains("   fix: test `discount()` with `total = 100` and assert the result")
         .contains("   done when: mutastic verify " + boundary(0).id() + " passes");

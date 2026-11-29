@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mtotal = total + tip;
              [32m+ [0mtotal = total - tip;
+   [2m=[0m operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
    [2m=[0m also    [1;31m✗[0m no test needs [1mtip[0m in [1mtotal + tip[0m in [1mwithTip()[0m [2m· m5a450f64[0m
              [32m+ [0mtotal = total;
    [2m=[0m also    [1;31m✗[0m no test checks the value [1mtotal[0m is given in [1mwithTip()[0m [2m· m3befb2c0[0m

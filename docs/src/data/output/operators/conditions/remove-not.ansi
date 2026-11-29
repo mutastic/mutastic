@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn values.stream().filter(Predicate.not(String::isEmpty)).count();
               [32m+ [0mreturn values.stream().filter(String::isEmpty).count();
+    [2m=[0m operator  predicate/remove-not · https://docs.mutastic.io/java/operators/conditions/#predicate-negation-removal
     [2m=[0m [1;34m[1mnote[0m[0m: covered by FieldsTest#anEmptyFieldIsntFilled (its 1 covering test still passes)
     [2m=[0m [32m[1mhelp[0m[0m: use a value the predicate accepts and one it rejects, and assert the result for each
 

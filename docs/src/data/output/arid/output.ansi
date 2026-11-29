@@ -7,6 +7,7 @@
  [2m9[0m [2m│[0m   }
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mSystem.out.println("total: " + total);
+   [2m=[0m operator  mutastic/remove-void-call · https://docs.mutastic.io/java/operators/calls/#remove-void-call
 
    [2mreproduce [0m mutastic run --only=m3d96ab6c samples/arid
 

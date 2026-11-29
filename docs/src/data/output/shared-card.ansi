@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn balance > 0;
               [32m+ [0mreturn balance >= 0;
+    [2m=[0m operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     [2m=[0m also    [1;31m✗[0m no test needs [1mbalance > 0[0m to be false in [1minCredit()[0m [2m· m05382fc9[0m
               [32m+ [0mreturn true;
     [2m=[0m [1;34m[1mnote[0m[0m: every test calls [1minCredit()[0m away from the boundary

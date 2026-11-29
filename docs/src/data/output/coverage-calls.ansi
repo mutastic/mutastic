@@ -7,6 +7,7 @@
  [2m19[0m [2m│[0m     return total - off;
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreceipt.add("discount " + off);
+    [2m=[0m operator  mutastic/remove-discarded-call · https://docs.mutastic.io/java/operators/calls/#remove-discarded-call
     [2m=[0m [1;34m[1mnote[0m[0m: inputs seen: quantity = 1; price = 50, 250
             [2mcovered by CheckoutTest#bigOrdersGetADiscount, CheckoutTest#smallOrdersPayFullPrice (all 2 covering tests still pass)[0m
     [2m=[0m [32m[1mhelp[0m[0m: assert what [1madd()[0m does: the state it changes or the call it makes

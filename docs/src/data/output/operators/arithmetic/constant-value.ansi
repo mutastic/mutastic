@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mreturn grams > 500;
              [32m+ [0mreturn grams > 501;
+   [2m=[0m operator  mutastic/constant-value · https://docs.mutastic.io/java/operators/arithmetic/#constant-value
    [2m=[0m [1;34m[1mnote[0m[0m: inputs seen: grams = 100, 500, 1000
            [2mcovered by PostageTest#heavyFromJustOver500 (its 1 covering test still passes)[0m
    [2m=[0m [32m[1mhelp[0m[0m: add a test near where [1m500[0m takes effect, whose result would differ with [1m501[0m, and assert it

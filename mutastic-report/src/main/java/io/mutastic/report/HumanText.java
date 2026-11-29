@@ -573,6 +573,7 @@ public final class HumanText {
     addHead(lines, advice, gutter, finding);
     lines.addAll(frame(mutant, advice, place, width));
     addBeforeAndAfter(lines, mutant, advice, gutter);
+    lines.add(operatorLine(mutant, gutter));
     finding.others().forEach(other -> addOther(lines, other, gutter));
     addNotes(lines, gutter, cardNotes(result, advice));
     addHelp(lines, finding, advice, gutter);
@@ -592,6 +593,17 @@ public final class HumanText {
     } else {
       lines.add(changeInWords(gutter, diff.removed() ? diff.change() : diff.unshown()));
     }
+  }
+
+  /// `= operator mutastic/boundary · its place in the docs`, as text to copy in any terminal; a
+  /// plugin's operator has no place there, so only its id.
+  private String operatorLine(Mutant mutant, String gutter) {
+    var operator = mutant.operator();
+    return " %s %s operator  %s"
+        .formatted(
+            gutter,
+            style.dim("="),
+            operator.id() + docs.url(operator).map(url -> " · " + url).orElse(""));
   }
 
   /// `= change the change in words`, for a change the card shows no `+` line for.
@@ -616,6 +628,7 @@ public final class HumanText {
     lines.add(" %s %s %s".formatted(gutter, style.dim(Glyphs.CORNER), location(mutant)));
     lines.addAll(frame(mutant, advice, place, width));
     addBeforeAndAfter(lines, mutant, advice, gutter);
+    lines.add(operatorLine(mutant, gutter));
     var notes = explainedNotes(result, advice);
     if (!notes.isEmpty()) {
       addNotes(lines, gutter, notes);

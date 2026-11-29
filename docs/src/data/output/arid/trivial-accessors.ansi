@@ -7,6 +7,7 @@
  [2m13[0m [2m│[0m   }
     [2m│[0m
     [2m=[0m change  [1msetName()[0m does nothing (not shown in the source)
+    [2m=[0m operator  mutastic/replace-body · https://docs.mutastic.io/java/operators/returns/#replace-body
 
     [2mreproduce [0m mutastic run --only=mb008a64d samples/arid
 

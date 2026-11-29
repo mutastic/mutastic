@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn new ThreadPoolExecutor(1, 4, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
               [32m+ [0mreturn new ThreadPoolExecutor(1, 4, 29, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    [2m=[0m operator  mutastic/constant-value · https://docs.mutastic.io/java/operators/arithmetic/#constant-value
 
     [2mreproduce [0m mutastic run --only=m6adab85f samples/arid
 
