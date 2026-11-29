@@ -20,7 +20,6 @@ docs-stamp
 fmt
 ids
 install
-intro
 justfile-check
 lint
 lock
@@ -38,6 +37,7 @@ run
 self-merge
 self-shard
 setup
+start-here
 test
 test-cli
 test-windows

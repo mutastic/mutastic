@@ -13,6 +13,7 @@
     │
     = mutant  - return a - b;
               + return a + b;
+    = operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
     = note: inputs seen: a = 10; b = 0
             covered by SubtractJUnit4Test#subtracts (its 1 covering test still passes)
     = help: use inputs where a - b and a + b differ, and assert the result
@@ -38,6 +39,7 @@
     │
     = mutant  - return a * b;
               + return a / b;
+    = operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
     = note: inputs seen: a = 1, 2; b = 1
             covered by CalculatorTest#multiplies(int, int, int) (its 1 covering test still passes)
     = help: use inputs where a * b and a / b differ, and assert the result
@@ -63,6 +65,7 @@
     │
     = mutant  - if (total >= 100) {
               + if (total > 100) {
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls discount() away from the boundary
             inputs seen: 50, 250 (none is 100)
             covered by CalculatorTest#discounts(int, int) (its 1 covering test still passes)
@@ -89,6 +92,7 @@
     │
     = mutant  - return n % 2 == 0;
               + return true;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: inputs seen: n = 2, 4
             covered by CalculatorTest#evens(int) (its 1 covering test still passes)
     = help: add a test where n % 2 == 0 is false, and assert what isEven() does then

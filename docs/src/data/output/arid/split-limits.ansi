@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mreturn line.split(":", 2)[1].strip();
              [32m+ [0mreturn line.split(":", 3)[1].strip();
+   [2m=[0m operator  mutastic/constant-value · https://docs.mutastic.io/java/operators/arithmetic/#constant-value
 
    [2mreproduce [0m mutastic run --only=m34ba4295 samples/arid
 

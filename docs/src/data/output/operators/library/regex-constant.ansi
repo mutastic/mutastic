@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mprivate static final Pattern DIGITS = Pattern.compile("^\\d+$");
              [32m+ [0mprivate static final Pattern DIGITS = Pattern.compile("\\d+$");
+   [2m=[0m operator  mutastic/regex-constant · https://docs.mutastic.io/java/operators/library/#regex-constant
    [2m=[0m also    [1;31m✗[0m no test tells [1m^\d+$[0m from [1m^\d+[0m in a static field or initialiser [2m· mda52fc08[0m
              [32m+ [0mprivate static final Pattern DIGITS = Pattern.compile("^\\d+");
    [2m=[0m [1;34m[1mnote[0m[0m: covered by OrderNumbersTest#digitsAreAnOrderNumber (its 1 covering test still passes)

@@ -7,6 +7,7 @@
  [2m14[0m [2m│[0m     return total;
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mthis.paid = true;
+    [2m=[0m operator  mutastic/remove-field-write · https://docs.mutastic.io/java/operators/calls/#remove-field-write
     [2m=[0m also    [1;31m✗[0m no test tells [1mtrue[0m from [1mfalse[0m in [1mpay()[0m [2m· md1c51f0e[0m
               [32m+ [0mthis.paid = false;
     [2m=[0m [1;34m[1mnote[0m[0m: covered by OrderTest#payingGivesTheTotal (its 1 covering test still passes)

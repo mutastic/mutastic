@@ -14,6 +14,7 @@
               [32m+ [0m    .sorted(Comparator.comparingInt(Player::score))
               [32m+ [0m    .map(Player::name)
               [32m+ [0m    .toList();
+    [2m=[0m operator  library/reverse-ordering · https://docs.mutastic.io/java/operators/library/#reverse-ordering
     [2m=[0m also    [1;31m✗[0m no test checks the order [1m.sorted()[0m gives in ranking() [2m· mea2dece6[0m
     [2m=[0m change  stage removed (not shown in the source)
     [2m=[0m [1;34m[1mnote[0m[0m: covered by LeaderboardTest#everyPlayerIsRanked (its 1 covering test still passes)

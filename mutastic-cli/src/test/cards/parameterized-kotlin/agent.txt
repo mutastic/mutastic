@@ -8,6 +8,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/kotlin/com/example/calc/Calculator.kt:11
    - if (total >= 100) {
    + if (total > 100) {
+   operator: mutastic/boundary
    covered by: CalculatorTest#discounts(int, int); all still pass with the change
    evidence: every test calls `discount()` away from the boundary
    evidence: inputs seen: 50, 250 (none is 100)
@@ -26,6 +27,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/kotlin/com/example/calc/Calculator.kt:17
    - fun isEven(n: Int): Boolean = n % 2 == 0
    + fun isEven(n: Int): Boolean = true
+   operator: mutastic/remove-conditional
    covered by: CalculatorTest#evens(int); all still pass with the change
    evidence: inputs seen: n = 2, 4
    fix: add a test where `n % 2 == 0` is false, and assert what `isEven()` does then
@@ -43,6 +45,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/kotlin/com/example/calc/Calculator.kt:4
    - fun add(a: Int, b: Int): Int = a + b
    + fun add(a: Int, b: Int): Int = a - b
+   operator: mutastic/math
    covered by: CalculatorTest#adds(int, int, int); all still pass with the change
    evidence: inputs seen: a = 100; b = 0
    fix: use inputs where `a + b` and `a - b` differ, and assert the result
@@ -60,6 +63,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/kotlin/com/example/calc/Calculator.kt:6
    - fun subtract(a: Int, b: Int): Int = a - b
    + fun subtract(a: Int, b: Int): Int = a + b
+   operator: mutastic/math
    covered by: CalculatorTest#subtracts with spaces(int, int, int); all still pass with the change
    evidence: inputs seen: a = 30; b = 0
    fix: use inputs where `a - b` and `a + b` differ, and assert the result
@@ -77,6 +81,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/kotlin/com/example/calc/Calculator.kt:8
    - fun multiply(a: Int, b: Int): Int = a * b
    + fun multiply(a: Int, b: Int): Int = a / b
+   operator: mutastic/math
    covered by: CalculatorTest#multiplies(int, int, int); all still pass with the change
    evidence: inputs seen: a = 1, 2; b = 1
    fix: use inputs where `a * b` and `a / b` differ, and assert the result

@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mlog.info("summed {} amounts in {} ms", amounts.size(), took);
               [32m+ [0mlog.info("", amounts.size(), took);
+    [2m=[0m operator  mutastic/string-constant · https://docs.mutastic.io/java/operators/library/#string-constant
 
     [2mreproduce [0m mutastic run --only=ma5436468 samples/sales
 

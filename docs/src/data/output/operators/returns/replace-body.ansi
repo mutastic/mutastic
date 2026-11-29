@@ -7,6 +7,7 @@
  [2m13[0m [2m│[0m     return points;
     [2m│[0m
     [2m=[0m change  [1mpoints()[0m does nothing but return [1m0[0m (not shown in the source)
+    [2m=[0m operator  mutastic/replace-body · https://docs.mutastic.io/java/operators/returns/#replace-body
     [2m=[0m [1;34m[1mnote[0m[0m: inputs seen: spent = 5
             [2mcovered by LoyaltyTest#smallSpendsEarnNothing (its 1 covering test still passes)[0m
     [2m=[0m [32m[1mhelp[0m[0m: add a test that calls [1mpoints()[0m and asserts a result other than [1m0[0m

@@ -13,6 +13,7 @@
     │
     = mutant  - if (total >= 100) {
               + if (total > 100) {
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls discount() away from the boundary
             inputs seen: 50, 250 (none is 100)
             covered by PricingTest#bigOrdersGetTenPercentOff, PricingTest#smallOrdersPayFullPrice (all 2 covering tests still pass)

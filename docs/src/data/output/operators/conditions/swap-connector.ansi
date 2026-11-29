@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mreturn shouted.and(isLong);
              [32m+ [0mreturn shouted.or(isLong);
+   [2m=[0m operator  predicate/swap-connector · https://docs.mutastic.io/java/operators/conditions/#predicate-connector-swap
    [2m=[0m [1;34m[1mnote[0m[0m: covered by ModerationTest#aLongShoutIsHeld (its 1 covering test still passes)
    [2m=[0m [32m[1mhelp[0m[0m: use a value one of the two predicates accepts and the other doesn't, and assert the result
 

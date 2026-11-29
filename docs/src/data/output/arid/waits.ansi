@@ -7,6 +7,7 @@
  [2m13[0m [2m│[0m       tries++;
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mThread.sleep(pauseMillis);
+    [2m=[0m operator  mutastic/remove-void-call · https://docs.mutastic.io/java/operators/calls/#remove-void-call
 
     [2mreproduce [0m mutastic run --only=m4474cbf8 samples/arid
 

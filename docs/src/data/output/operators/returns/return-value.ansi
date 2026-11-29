@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn points;
               [32m+ [0mreturn 0;
+    [2m=[0m operator  mutastic/return-value · https://docs.mutastic.io/java/operators/returns/#return-value
     [2m=[0m [1;34m[1mnote[0m[0m: tests reach this return, but none fails when it returns [1m0[0m
             [2minputs seen: spent = 5[0m
             [2mcovered by LoyaltyTest#smallSpendsEarnNothing (its 1 covering test still passes)[0m

@@ -13,6 +13,7 @@
     │
     = mutant  - if (Number.class.isAssignableFrom(type)) {
               + if (true) {
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by MessagesTest#numbersAreNumeric (its 1 covering test still passes)
     = help: add a test where Number.class.isAssignableFrom(type) is false, and assert what numeric() does then
 
@@ -30,6 +31,7 @@
     │
     = mutant  - return type == int.class || type == long.class;
               + return true || type == long.class;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by MessagesTest#numbersAreNumeric (its 1 covering test still passes)
     = help: add a test where type == int.class is false, and assert what numeric() does then
 
@@ -47,6 +49,7 @@
     │
     = mutant  - return type == int.class || type == long.class;
               + return false || type == long.class;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by MessagesTest#numbersAreNumeric (its 1 covering test still passes)
     = help: add a test where type == int.class is true, and assert what numeric() does then
 
@@ -64,6 +67,7 @@
     │
     = mutant  - return type == int.class || type == long.class;
               + return type == int.class || true;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by MessagesTest#numbersAreNumeric (its 1 covering test still passes)
     = help: add a test where type == long.class is false, and assert what numeric() does then
 
@@ -81,6 +85,7 @@
     │
     = mutant  - return type == int.class || type == long.class;
               + return true;
+    = operator  mutastic/return-value · https://docs.mutastic.io/java/operators/returns/#return-value
     = note: tests reach this return, but none fails when it returns true
             covered by MessagesTest#numbersAreNumeric (its 1 covering test still passes)
     = help: add a test where numeric() returns false here, and assert it
@@ -99,6 +104,7 @@
     │
     = mutant  - while ((message = messages.poll()) != null && !message.equals(Protocol.EXIT_CODE)) {
               + while ((message = messages.poll()) != null && true) {
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by MessagesTest#countsEveryMessage (its 1 covering test still passes)
     = help: add a test where message.equals(Protocol.EXIT_CODE) is true, and assert what beforeExit() does then
 

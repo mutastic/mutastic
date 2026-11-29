@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mreturn String.join(", ", columns);
              [32m+ [0mreturn String.join("", columns);
+   [2m=[0m operator  mutastic/string-constant · https://docs.mutastic.io/java/operators/library/#string-constant
    [2m=[0m [1;34m[1mnote[0m[0m: covered by HeadersTest#oneColumn (its 1 covering test still passes)
    [2m=[0m [32m[1mhelp[0m[0m: add a test whose result depends on [1m", "[0m, and assert it
 

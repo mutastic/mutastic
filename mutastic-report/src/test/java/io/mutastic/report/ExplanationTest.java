@@ -134,19 +134,12 @@ class ExplanationTest {
     assertThat(lastRun(math, Status.SKIPPED)).contains(", and the operator");
   }
 
-  /// The operator's row in the docs, as text any terminal can copy; in the running release's docs.
+  /// What the operator does; its row in the docs is on the card, beside `= mutant`, not again here.
   @Test
-  void theOperatorLinksToItsDocs() {
+  void theOperatorIsExplainedAndItsDocsAreOnTheCard() {
     assertThat(explanation.render(jump(List.of()), Optional.empty()))
-        .contains("docs: https://docs.mutastic.io/java/operators/conditions/#boundary\n");
-
-    var release =
-        new Explanation(
-            new SourceView(project, List.of(project.resolve("src/main/java"))),
-            Style.PLAIN,
-            new OperatorDocs("https://docs.mutastic.io/v1.0/"));
-    assertThat(release.render(jump(List.of()), Optional.empty()))
-        .contains("docs: https://docs.mutastic.io/v1.0/java/operators/conditions/#boundary\n");
+        .contains("= operator  mutastic/boundary: `<` becomes `<=`")
+        .doesNotContain("docs: https://docs.mutastic.io/java/operators/");
   }
 
   /// A plugin's operator has no row in the docs to link to.

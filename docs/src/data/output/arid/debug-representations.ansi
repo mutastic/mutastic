@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn "£" + pence / 100 + "." + String.format("%02d", pence % 100);
               [32m+ [0mreturn "£" + pence * 100 + "." + String.format("%02d", pence % 100);
+    [2m=[0m operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
 
     [2mreproduce [0m mutastic run --only=ma68347d0 samples/arid
 

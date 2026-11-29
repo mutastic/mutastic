@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mint[] counts = new int[7];
              [32m+ [0mint[] counts = new int[8];
+   [2m=[0m operator  mutastic/constant-value · https://docs.mutastic.io/java/operators/arithmetic/#constant-value
 
    [2mreproduce [0m mutastic run --only=m32a8834e samples/arid
 
