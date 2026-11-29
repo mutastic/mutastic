@@ -7,6 +7,14 @@ import org.junit.jupiter.api.Test
 
 class ShapesTest {
     @Test
+    fun talliesAdd() {
+        val tally = Tally()
+        tally.add(2)
+        tally.add(3)
+        assertEquals(5, tally.count)
+    }
+
+    @Test
     fun inlineCallsRun() {
         usesTwice(1)
         usesBump(1)

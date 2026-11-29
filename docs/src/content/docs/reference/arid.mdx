@@ -189,12 +189,14 @@ its id; in the Rust edition, a `Debug` or `Hash` impl's mutants are made and ski
 
 <AridRule id="mutastic:output" />
 
-A removed call to a logger, or a print to the console, `System.out` or `System.err`; every other
-mutant of such a call; a string that only goes into one, its format string included; a value
-worked out only for one, `arid: only feeds a log line`: `log.info("took {} ms", now - start)`, or
-the same through a local that nothing else reads; and a log level's check around nothing but
-output, `if (log.isDebugEnabled()) { log.debug(…); }`, as `arid: only decides whether output is
-written`. The loggers are SLF4J, its fluent builder included (`log.atInfo().log(…)`), Logback,
+A removed call to a logger, or a print to the console, `System.out` or `System.err`, a stack
+trace's `e.printStackTrace()` included; every other mutant of such a call; a string that only goes
+into one, its format string included; a value worked out only for one, `arid: only feeds a log
+line`: `log.info("took {} ms", now - start)`, or the same through a local that nothing else reads;
+and a log level's check around nothing but output, `if (log.isDebugEnabled()) { log.debug(…); }`,
+as `arid: only decides whether output is written`. A flag read for the same is too: a boolean
+field, `if (verbose)`, or a Kotlin property, `if (Debug.verbose) println(s)`, when its getter only
+gives the field and can't be overridden. A getter that does more keeps the check counted. The loggers are SLF4J, its fluent builder included (`log.atInfo().log(…)`), Logback,
 Log4j 2 and its builder, Log4j 1, `java.util.logging`, `System.Logger`, Commons Logging, JBoss
 Logging, kotlin-logging, Flogger and tinylog.
 
@@ -265,7 +267,9 @@ audit::record (…)`: see [Your own output calls](/guides/configuration/#your-ow
 `mutate:` and `@DoMutate` bring it back, by its id; a format string followed by a value worked out
 in the call (`log.info("took {} ms", now - start)`) is skipped as well; follows a value worked out
 for a log call, in both editions; a print to a stream the code is given counts, more loggers'
-calls are output, and so is a log level's check around nothing else.
+calls are output, and so is a log level's check around nothing else. 1.5.0: `printStackTrace()`, a
+flag's check around nothing but output, a Kotlin property's included, and kotlinc's `println` of a
+string template.
 
 ## Messages
 

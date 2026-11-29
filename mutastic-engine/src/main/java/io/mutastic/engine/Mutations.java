@@ -438,7 +438,7 @@ final class Mutations {
       this.defaultStandIns = kotlin ? KotlinDefaults.places(code) : Set.of();
       this.operands = method.code().map(Operands::new).orElseThrow();
       this.stores = new Stores(code);
-      this.outputs = new OutputCalls(code, method, outputRules);
+      this.outputs = new OutputCalls(code, method, outputRules, module);
       this.threads = new ThreadSettings(code, threads);
     }
 

@@ -380,6 +380,12 @@ final class TextConstants {
       if (instruction instanceof BranchInstruction branch) {
         return jump(branch);
       }
+      if (instruction.opcode() == Opcode.SWAP && depth <= 2) {
+        // The value and the one next to it change places, as kotlinc's `println("… $x")` puts
+        // `System.out` under the text it built.
+        depth = 3 - depth;
+        return true;
+      }
       var effect = effect(instruction);
       if (effect.takes() >= depth) {
         return false;
