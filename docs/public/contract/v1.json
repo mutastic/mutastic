@@ -2807,12 +2807,6 @@
     {
       "id": "N96",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "counts a mutant's failure by a test that depends on its order as a catch",
-          "issue": "https://github.com/mutastic/mutastic/issues/300",
-          "target": "1.5.0"
-        },
         "rust": {
           "kind": "pending",
           "does": "counts a mutant's failure by a test that depends on its order as a catch",
@@ -2823,6 +2817,19 @@
       "surface": "run",
       "summary": "A catch by a test that fails one at a time in declaration order counts only if it fails alone with the mutant too (decision 40)",
       "reason": "Found as a false catch in the Swift edition (swift-log's global logger, set up by one test, fails others that run after it); every edition's suites can hold such statics.",
+      "decision": 40
+    },
+    {
+      "id": "N97",
+      "editions": {
+        "java": {
+          "kind": "engine",
+          "does": "never has decision 40's suspects, and never prints its note"
+        }
+      },
+      "surface": "run",
+      "summary": "Decision 40's probe is the Java edition's coverage pass",
+      "reason": "The Java edition's coverage pass runs every test one at a time in the build's declaration order, so it is decision 40's probe; a test that fails there is rerun and either named flaky and left out (none of its catches count) or stops the run, which is stricter than decision 40, so Java never has suspects and never prints decision 40's note. Java's remaining order risk, mutant runs in a worker's long-lived class loader where an earlier run left a static set, is decision 39's to check.",
       "decision": 40
     }
   ]
