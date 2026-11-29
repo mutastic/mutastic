@@ -119,9 +119,16 @@ final class LikelyFlakyGuard {
     return byTest;
   }
 
-  /// Caught in one run and not the other, as a comparison of the two runs counts it.
-  private static boolean flipped(Status before, Status now) {
-    return before.detected() != now.detected() && before != Status.SKIPPED && now != Status.SKIPPED;
+  /// Caught in one run and not the other, between two runs that both ran the mutant's tests
+  /// (decision 27): a mutant no test reached in either run, or one skipped, names no test, so a
+  /// stale record of mutants not covered doesn't make every test that now catches one likely flaky.
+  static boolean flipped(Status before, Status now) {
+    return ranItsTests(before) && ranItsTests(now) && before.detected() != now.detected();
+  }
+
+  /// Whether the mutant's tests ran: caught, timed out or missed.
+  private static boolean ranItsTests(Status status) {
+    return status == Status.CAUGHT || status == Status.TIMED_OUT || status == Status.MISSED;
   }
 
   /// The mutants `test` caught that its failing on its own took away.
