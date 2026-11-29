@@ -27,7 +27,8 @@ just docs-output  # after changing an option, a command or what one prints: the 
                   # reference and the output they show
 just cards        # after changing a card's words: every card on the samples; read the diff
 just ids          # after a new operator: the kept ids; read the diff
-just run run samples/pricing  # builds the mutastic command, then runs it
+just run          # builds the mutastic command, then runs it on samples/pricing; a
+                  # command and arguments go after it: just run explain m855c8e3c
 ```
 
 The engine runs on JDK 25 (the ClassFile API); the worker is built for 17, the oldest JDK a

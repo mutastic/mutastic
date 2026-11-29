@@ -39,7 +39,9 @@ Useful along the way:
 ```sh
 just fmt                                         # format the code
 just test -p mutastic-cli --tests '*CommandTest' # one module's tests, or one class's
-just run run samples/pricing                     # the mutastic command, built from here, run
+just run                                         # the mutastic command, built from here, on samples/pricing
+just run explain m855c8e3c                       # a command, then its arguments; the sample is added
+just intro                                       # what the repository is and where things are
 ```
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit, and `samples/` holds the small
@@ -58,7 +60,9 @@ CI calls the same recipes. Each job runs its part of `just ci` as a recipe in th
 as `just test-cli 2/4` for a quarter of the CLI's tests, and the corpus runs `just corpus`, so a
 job that fails can be run here as CI ran it. Commits checks the justfile's format and that its
 verbs are those [.github/just-verbs.txt](.github/just-verbs.txt) lists: after adding or removing a
-recipe, run `just --summary | tr ' ' '\n' > .github/just-verbs.txt`.
+recipe, run `just --summary | tr ' ' '\n' > .github/just-verbs.txt`. It also checks that `just intro`'s
+text, [.github/intro.txt](.github/intro.txt), names only recipes and paths that are here, and that
+no file shows `just run` followed by a second `run`: run is the command unless another is named.
 
 ## Making a change
 
