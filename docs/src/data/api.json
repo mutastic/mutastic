@@ -1949,7 +1949,7 @@
             },
             {
               "name": "separateJvms",
-              "doc": "a note for each test class that runs one of the project's `main` classes in a JVM of its own, which neither mutants nor coverage reach"
+              "doc": "a note for each test class that runs one of the project's `main` classes in a JVM of its own, which neither mutants nor coverage reach, and one for files the tests write in the working directory, which makes the mutants run one at a time"
             },
             {
               "name": "unmatched",

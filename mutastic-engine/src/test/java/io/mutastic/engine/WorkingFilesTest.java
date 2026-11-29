@@ -50,7 +50,8 @@ class WorkingFilesTest {
   void nothingWrittenIsNothing() throws Exception {
     Files.writeString(directory.resolve("kept.txt"), "kept");
 
-    assertThat(WorkingFiles.of(directory, List.of(directory.resolve("build/mutastic"))).written()).isEmpty();
+    assertThat(WorkingFiles.of(directory, List.of(directory.resolve("build/mutastic"))).written())
+        .isEmpty();
   }
 
   @Test

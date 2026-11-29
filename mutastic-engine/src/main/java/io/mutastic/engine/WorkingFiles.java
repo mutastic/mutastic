@@ -38,8 +38,21 @@ final class WorkingFiles {
 
   private WorkingFiles(Path directory, List<Path> own) {
     this.directory = directory;
-    this.own = own.stream().map(each -> each.toAbsolutePath().normalize()).toList();
+    this.own = own.stream().map(each -> within(directory, each)).toList();
     this.before = listed();
+  }
+
+  /// Where `own` is from `directory`, with links followed, as `/var` is `/private/var` on macOS.
+  private static Path within(Path directory, Path own) {
+    return real(directory).relativize(real(own)).normalize();
+  }
+
+  private static Path real(Path path) {
+    try {
+      return path.toRealPath();
+    } catch (IOException e) {
+      return path.toAbsolutePath().normalize();
+    }
   }
 
   /// The files in `directory` now, all but those in `own`, mutastic's work directory as it may be
@@ -105,7 +118,7 @@ final class WorkingFiles {
       var name = dir.getFileName();
       boolean leftOut =
           !dir.equals(directory)
-              && (own.contains(dir.toAbsolutePath().normalize())
+              && (own.contains(directory.relativize(dir))
                   || (name != null && LEFT_OUT.contains(name.toString())));
       return leftOut ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
     }
