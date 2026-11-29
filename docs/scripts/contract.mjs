@@ -46,7 +46,7 @@ export function problems(contract) {
   const found = [];
   if (!names.includes(contract.reference)) found.push(`the reference '${contract.reference}' has no binding in editions`);
   const ids = contract.differences.map((d) => d.id);
-  for (const id of new Set(ids.filter((id, at) => ids.indexOf(id) !== at))) found.push(`the difference id ${id} is used twice`);
+  for (const id of new Set(ids.filter((id, at) => ids.indexOf(id) !== at))) found.push(`the difference id ${id} is used twice: give the later one the next free id`);
   const decisions = contract.decisions.map((d) => d.id);
   for (const id of new Set(decisions.filter((id, at) => decisions.indexOf(id) !== at))) {
     found.push(`the decision id ${id} is used twice: give the later one the next free id`);
