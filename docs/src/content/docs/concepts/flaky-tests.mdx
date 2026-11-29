@@ -141,8 +141,10 @@ in between: `same code`, `code changed` or `mutastic changed`.
 
 With the same code, tests and mutastic, every mutant should be caught or missed exactly as before.
 One that changed result points at the test that caught it, in whichever run it was caught: that
-test is named as `! likely flaky: …`, with the mutants whose results it changed. With anything
-changed, a different result is just the change at work, and nothing is named.
+test is named as `! likely flaky: …`, with the mutants whose results it changed. Only a mutant
+whose tests ran both times counts (caught, timed out or missed in each run): one no test reached in
+either run names no test. With anything changed, a different result is just the change at work,
+and nothing is named.
 
 Only a full run compares and records: a run of one mutant (`--only`, `verify`, `explain`) says
 nothing about the others, and a run of a change (`--since`) has a different score by design.
