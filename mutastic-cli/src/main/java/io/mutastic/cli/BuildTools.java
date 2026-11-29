@@ -50,6 +50,11 @@ final class BuildTools {
     return tools().stream().filter(tool -> tool.recognises(directory)).findFirst();
   }
 
+  /// The tool called `name`, `Gradle` or `Maven`, if mutastic ships with it.
+  static Optional<BuildTool> named(String name) {
+    return tools().stream().filter(tool -> tool.name().equals(name)).findFirst();
+  }
+
   private static List<BuildTool> tools() {
     return ServiceLoader.load(BuildTool.class).stream()
         .map(ServiceLoader.Provider::get)

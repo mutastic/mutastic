@@ -62,6 +62,41 @@ public interface BuildTool {
     return java.util.Optional.empty();
   }
 
+  /// A `mutastic` command as this tool's build plugin runs it, as the docs show it: `./gradlew
+  /// :core:mutasticRun -Pmutastic.threshold=70`. Empty when the tool has no plugin.
+  default java.util.Optional<String> pluginCommand(PluginCommand command) {
+    return java.util.Optional.empty();
+  }
+
+  /// A setting in this tool's build file, as the plugin takes it: `mutastic { threshold = 70 }`.
+  /// Empty when the tool has no plugin.
+  default java.util.Optional<String> pluginSetting(PluginSetting setting) {
+    return java.util.Optional.empty();
+  }
+
+  /// A `mutastic` command for a build plugin to run.
+  ///
+  /// @param command the command, `run` or `verify`
+  /// @param module the module, `:core`, or empty for the build in the directory
+  /// @param directory the directory as typed, or empty for where the person is
+  /// @param mutant the mutant's id, or empty
+  /// @param properties each option as a plugin property after `mutastic.`: `threshold=70`,
+  ///   `confirmCatches`, `suggestions=false`
+  record PluginCommand(
+      String command, String module, String directory, String mutant, List<String> properties) {
+    public PluginCommand {
+      properties = List.copyOf(properties);
+    }
+  }
+
+  /// A setting in a build file, as an option's example gives it.
+  ///
+  /// @param name the property, `threshold`
+  /// @param value its value as the example gives it
+  /// @param list whether it's a list, given one item
+  /// @param flag for a flag, whether it's on: empty for any other setting
+  record PluginSetting(String name, String value, boolean list, java.util.Optional<Boolean> flag) {}
+
   /// How `mutastic run` names `directory`, a directory one of its builds is in: by default the
   /// build in it, as a build that runs from any of its directories is named.
   default Address address(Path directory) {
