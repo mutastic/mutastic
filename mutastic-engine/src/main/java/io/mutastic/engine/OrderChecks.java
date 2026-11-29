@@ -15,13 +15,23 @@ import java.util.function.Supplier;
 /// order (decision 39). The covering tests a run picks for a mutant can fail together where the
 /// full suite passes, as one leaves state behind (a static, a global) that another trips on. A
 /// catch counts only if its test passes among the same tests, in the same order, with no mutant in:
-/// each selection that catches anything runs that way ([TestWorker#unmutatedRun]) until its test
-/// fails there or [#CLEAN_RUNS] times in all, and a selection run that often runs no more.
+/// each selection that catches anything runs that way ([TestWorker#unmutatedRun]) once, or until
+/// its test fails there or [#CLEAN_RUNS] times in all in a run with a likely flaky test
+/// ([#sampleFlaky]), and a selection run that often runs no more.
 final class OrderChecks {
-  /// How many times, at most, a selection runs with no mutant in before its test counts as passing
-  /// there: a runner that runs tests side by side orders them differently each time, so one run is
-  /// a coin flip for a test that fails after another only sometimes.
+  /// How many times, at most, a selection runs with no mutant in, in a run with a likely flaky
+  /// test, before its test counts as passing there: such a test fails some runs and passes others,
+  /// so one run is a coin flip. Without one, a run's order is the same each time, and one run says.
   static final int CLEAN_RUNS = 3;
+
+  /// How many times a selection runs with no mutant in, at most: once, until [#sampleFlaky].
+  private volatile int samples = 1;
+
+  /// From now on, each selection runs up to [#CLEAN_RUNS] times: the run has a likely flaky test,
+  /// one the coverage pass found flaky or one an earlier run named and the run watches.
+  void sampleFlaky() {
+    samples = CLEAN_RUNS;
+  }
 
   /// By selection, its runs with no mutant in so far, in the order they ran.
   private final Map<List<String>, List<TestWorker.Run>> runs = new ConcurrentHashMap<>();
@@ -34,11 +44,11 @@ final class OrderChecks {
 
   /// The test of `tests` that fails with no mutant in, run as `clean` runs them, when it's
   /// `catcher` or listed before it: then `catcher`'s catch isn't the mutant's doing. They run until
-  /// one does, or [#CLEAN_RUNS] times. Empty when the catch stands: they pass each time, or fail
-  /// only after it, or a run ran out of time.
+  /// one does, as many times as the run samples. Empty when the catch stands: they pass each time,
+  /// or fail only after it, or a run ran out of time.
   Optional<String> failingBy(List<String> tests, String catcher, Supplier<TestWorker.Run> clean) {
     int caught = tests.indexOf(catcher);
-    for (int sample = 0; sample < CLEAN_RUNS; sample++) {
+    for (int sample = 0; sample < samples; sample++) {
       var run = cleanRun(tests, sample, clean);
       if (run.status() == Status.MISSED) {
         continue;
@@ -56,12 +66,11 @@ final class OrderChecks {
   }
 
   /// Whether `test` passes among `tests`, the full suite, with no mutant in, run as `clean` runs
-  /// them, each of [#CLEAN_RUNS] times: they all pass, or stop at a test listed after it.
-  /// Otherwise, or when a run says nothing of it, it fails whatever the order, and isn't
-  /// order-dependent.
+  /// them, each time the run samples: they all pass, or stop at a test listed after it. Otherwise,
+  /// or when a run says nothing of it, it fails whatever the order, and isn't order-dependent.
   boolean passesIn(List<String> tests, String test, Supplier<TestWorker.Run> clean) {
     int at = tests.indexOf(test);
-    for (int sample = 0; sample < CLEAN_RUNS; sample++) {
+    for (int sample = 0; sample < samples; sample++) {
       var run = cleanRun(tests, sample, clean);
       if (run.status() == Status.MISSED) {
         continue;
@@ -78,12 +87,12 @@ final class OrderChecks {
     return true;
   }
 
-  /// Whether `test`, run on its own with no mutant in as `alone` runs it, passes each of
-  /// [#CLEAN_RUNS] times. One that fails among the others in the full suite too, but passes on its
-  /// own, fails only beside them, mutant or not: no catch.
+  /// Whether `test`, run on its own with no mutant in as `alone` runs it, passes each time the run
+  /// samples. One that fails among the others in the full suite too, but passes on its own, fails
+  /// only beside them, mutant or not: no catch.
   boolean passesAlone(String test, Supplier<TestWorker.Run> alone) {
     var tests = List.of(test);
-    for (int sample = 0; sample < CLEAN_RUNS; sample++) {
+    for (int sample = 0; sample < samples; sample++) {
       var run = cleanRun(tests, sample, alone);
       if (run.status() != Status.MISSED) {
         return false;

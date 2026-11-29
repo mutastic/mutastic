@@ -33,9 +33,30 @@ class OrderChecksTest {
     return () -> script[runs.getAndIncrement()];
   }
 
+  /// Checks for a run with a likely flaky test, which run each selection up to 3 times.
+  private static OrderChecks sampling() {
+    var checks = new OrderChecks();
+    checks.sampleFlaky();
+    return checks;
+  }
+
+  /// In a run with no likely flaky test, a selection runs once with no mutant in: its order is the
+  /// same each time, so a second run would say the same (decision 39, as amended in #307).
+  @Test
+  void aSelectionRunsOnceInARunWithNoFlakyTest() {
+    var checks = new OrderChecks();
+    var runs = new AtomicInteger();
+    var alone = new AtomicInteger();
+    var tests = List.of("A#a", "C#c");
+    assertThat(checks.failingBy(tests, "C#c", scripted(runs, passed(), failedAt("C#c")))).isEmpty();
+    assertThat(checks.passesAlone("C#c", scripted(alone, passed(), failedAt("C#c")))).isTrue();
+    assertThat(runs).hasValue(1);
+    assertThat(alone).hasValue(1);
+  }
+
   @Test
   void aTestThatFailsThereOnlySometimesIsRunAgainUntilItDoes() {
-    var checks = new OrderChecks();
+    var checks = sampling();
     var runs = new AtomicInteger();
     assertThat(
             checks.failingBy(
@@ -48,7 +69,7 @@ class OrderChecksTest {
 
   @Test
   void aSelectionThatPassesEachTimeIsRunThatOftenAndNoMore() {
-    var checks = new OrderChecks();
+    var checks = sampling();
     var runs = new AtomicInteger();
     var tests = List.of("A#a", "C#c");
     var script = scripted(runs, passed(), passed(), passed());
@@ -59,7 +80,7 @@ class OrderChecksTest {
 
   @Test
   void aTestPassesInTheSuiteOnlyIfItPassesThereEachTime() {
-    var checks = new OrderChecks();
+    var checks = sampling();
     var runs = new AtomicInteger();
     assertThat(
             checks.passesIn(
@@ -70,7 +91,7 @@ class OrderChecksTest {
 
   @Test
   void aTestPassesAloneOnlyIfItPassesEachTime() {
-    var checks = new OrderChecks();
+    var checks = sampling();
     var runs = new AtomicInteger();
     assertThat(checks.passesAlone("C#c", scripted(runs, passed(), passed(), passed()))).isTrue();
     assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);

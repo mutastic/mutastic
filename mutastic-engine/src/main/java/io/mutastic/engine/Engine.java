@@ -939,6 +939,7 @@ public final class Engine {
     var covered = coveragePass(project, plan, workers.getFirst(), listener);
     var written = workers.size() > 1 ? files.written() : List.<String>of();
     var pass = withWrites(covered, written);
+    sampleIfFlaky(plan.mutantRun(), pass);
     listener.coverageFinished(pass);
     var sideBySide = written.isEmpty() ? workers : workers.subList(0, 1);
     var results = new SideBySide(plan.mutants(), plan.mutantRun(), sideBySide, listener).runAll();
@@ -956,6 +957,16 @@ public final class Engine {
         Duration.ofNanos(System.nanoTime() - checkingStart),
         workers,
         named.likelyFlaky());
+  }
+
+  /// Runs each selection's checks with no mutant in up to [OrderChecks#CLEAN_RUNS] times when the
+  /// run has a likely flaky test, one the coverage pass found flaky or one the run watches; once
+  /// otherwise (decision 39). The Java edition has no decision 40 suspects: its coverage pass is
+  /// that probe, and a test that fails there is flaky or stops the run.
+  private static void sampleIfFlaky(MutantRun mutantRun, CoveragePass pass) {
+    if (!pass.flaky().isEmpty() || !mutantRun.confirming().history().watched().isEmpty()) {
+      mutantRun.orderChecks().sampleFlaky();
+    }
   }
 
   /// mutastic's work directory, where the workers' logs are: a relative one read from here, and
