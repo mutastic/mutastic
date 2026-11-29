@@ -16,7 +16,8 @@ import java.util.List;
 /// @param skippedCases the tests and cases skipped: turned off, or aborted by an assumption; -1
 ///   when not counted
 /// @param separateJvms a note for each test class that runs one of the project's `main` classes in
-///   a JVM of its own, which neither mutants nor coverage reach
+///   a JVM of its own, which neither mutants nor coverage reach, and one for files the tests write
+///   in the working directory, which makes the mutants run one at a time
 /// @param unmatched each test the run was told to leave out that names none of its tests
 @Internal
 public record CoveragePass(

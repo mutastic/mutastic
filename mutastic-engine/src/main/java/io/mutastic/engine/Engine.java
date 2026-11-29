@@ -931,9 +931,13 @@ public final class Engine {
   /// ([LikelyFlakyGuard]).
   private Ran ran(Project project, Plan plan, List<TestWorker> workers, Listener listener) {
     listener.mutantsFound(plan.mutants().size());
-    var pass = coveragePass(project, plan, workers.getFirst(), listener);
+    var files = WorkingFiles.of(project.workingDirectory(), work(project));
+    var covered = coveragePass(project, plan, workers.getFirst(), listener);
+    var written = workers.size() > 1 ? files.written() : List.<String>of();
+    var pass = withWrites(covered, written);
     listener.coverageFinished(pass);
-    var results = new SideBySide(plan.mutants(), plan.mutantRun(), workers, listener).runAll();
+    var sideBySide = written.isEmpty() ? workers : workers.subList(0, 1);
+    var results = new SideBySide(plan.mutants(), plan.mutantRun(), sideBySide, listener).runAll();
     long checkingStart = System.nanoTime();
     var ghosts = ghostsRun(plan, workers.getFirst(), listener);
     workers.forEach(TestWorker::close);
@@ -948,6 +952,25 @@ public final class Engine {
         Duration.ofNanos(System.nanoTime() - checkingStart),
         workers,
         named.likelyFlaky());
+  }
+
+  /// mutastic's work directory, where the workers' logs are: a relative one read from here, and
+  /// from the project's working directory, where the workers start.
+  private List<Path> work(Project project) {
+    return java.util.stream.Stream.of(log.toAbsolutePath(), project.workingDirectory().resolve(log))
+        .map(at -> java.util.Objects.requireNonNullElse(at.getParent(), at))
+        .toList();
+  }
+
+  /// The pass, with a note naming the files its tests wrote in the working directory, if they wrote
+  /// any: the mutants then run on one worker (decision 37).
+  private static CoveragePass withWrites(CoveragePass pass, List<String> written) {
+    if (written.isEmpty()) {
+      return pass;
+    }
+    var notes = new ArrayList<>(pass.separateJvms());
+    notes.add(WorkingFiles.note(written));
+    return pass.withSeparateJvms(notes);
   }
 
   /// What progress calls running the ghosts, after the mutants.

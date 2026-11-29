@@ -150,6 +150,18 @@ that share a lock, a database or a slow start run slower than they did alone. So
 caused by a port in use nor a timeout is trusted: that mutant runs again on its own once the others
 are done.
 
+The working directory is the one thing every worker shares: each starts in the module's directory,
+as the build's test task does, so tests can read files by a relative path. Tests that also write
+there, as an embedded database does with its file (`jdbc:sqlite:execution_log.db`), would delete or
+rewrite each other's file side by side, and a test failing for that would read as a catch. So the
+working directory is listed before the coverage pass and after it, mutastic's own work directory
+left out, and when the tests made, changed or deleted a file there, every mutant runs on one
+worker, and the run says so:
+
+```text
+note      tests write execution_log.db in the working directory, so mutants ran one at a time
+```
+
 Each worker has a temporary directory of its own, its `java.io.tmpdir`, deleted once the worker has
 gone. What a mutant's tests add to it is deleted once they've answered, so a file one mutant's tests
 leave there, as a mutant that removes a `Files.delete` does, can't make the next mutant's tests
