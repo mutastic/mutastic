@@ -1974,6 +1974,10 @@
     {
       "id": 36,
       "rule": "A check that only stops the program when a C call failed is arid, `arid: only checks a C call's result` (`mutastic:c-results`): a comparison of the call's result with a constant (a whole number, negative too, or a name in capitals), either directly or through a name the statement just before sets to the call, in a check whose failing branch only stops the program. Its comparison's mutants are skipped, and so are those of the branch that stops the program, which runs only when the call failed; the call, its arguments and the statement that makes it stay counted. An edition whose code calls no C function has no such check."
+    },
+    {
+      "id": 37,
+      "rule": "A run whose tests write a file in the working directory runs its mutants one at a time. The working directory is one every worker shares (Java's start in the module's directory; cargo runs a package's tests in the package's), so tests that keep state in a file there by a relative path, as an embedded database does, have the workers delete or rewrite each other's file, and a test that fails for that would read as a catch no test made. The edition lists the working directory before the coverage pass and after it, leaving out its own work directory and version control's; when the tests made, changed or deleted a file there, every mutant runs on one worker, and the run says so in a note naming the file, up to two and how many more: `tests write execution_log.db in the working directory, so mutants ran one at a time`. A file the tests delete again before the pass ends isn't seen."
     }
   ],
   "differences": [
@@ -2768,6 +2772,21 @@
       "summary": "The arid rule `mutastic:c-results`: a check that only stops the program when a C call failed",
       "reason": "Rust calls C functions directly, through `libc` or an `extern` block, and checks their results. The Java edition has none: bytecode calls no C function, bar JNI native methods, whose results Java code sees as Java values, so there is no C call's result to check.",
       "decision": 36
+    },
+    {
+      "id": "N95",
+      "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "runs mutants side by side whatever the tests write in the package's directory",
+          "issue": "https://github.com/mutastic/mutastic-rs/issues/56",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "run",
+      "summary": "Tests that write a file in the working directory run their mutants one at a time, with a note naming the file (decision 37)",
+      "reason": "Found as false catches in the Java corpus (persistasaurus's SQLite execution log, which each test deletes); the Rust edition takes the same rule.",
+      "decision": 37
     }
   ]
 }
