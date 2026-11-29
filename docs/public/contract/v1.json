@@ -2812,12 +2812,6 @@
           "does": "counts a mutant's failure by a test that depends on its order as a catch",
           "issue": "https://github.com/mutastic/mutastic/issues/300",
           "target": "1.5.0"
-        },
-        "rust": {
-          "kind": "pending",
-          "does": "counts a mutant's failure by a test that depends on its order as a catch",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/237",
-          "target": "1.5.0"
         }
       },
       "surface": "run",
