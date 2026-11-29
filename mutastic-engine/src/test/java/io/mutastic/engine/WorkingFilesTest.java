@@ -48,6 +48,17 @@ class WorkingFilesTest {
     assertThat(files.written()).containsExactly("execution_log.db");
   }
 
+  /// A work directory elsewhere, as a relative one read from another directory names it, or one on
+  /// another drive on Windows, leaves nothing out.
+  @Test
+  void aWorkDirectoryElsewhereLeavesNothingOut(@TempDir Path elsewhere) throws Exception {
+    var files = WorkingFiles.of(directory, List.of(elsewhere.resolve("build/mutastic")));
+
+    Files.writeString(directory.resolve("journal.txt"), "opened");
+
+    assertThat(files.written()).containsExactly("journal.txt");
+  }
+
   @Test
   void nothingWrittenIsNothing() throws Exception {
     Files.writeString(directory.resolve("kept.txt"), "kept");

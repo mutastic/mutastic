@@ -41,13 +41,16 @@ final class WorkingFiles {
 
   private WorkingFiles(Path directory, List<Path> own) {
     this.directory = directory;
-    this.own = own.stream().map(each -> within(directory, each)).toList();
+    this.own = own.stream().flatMap(each -> within(directory, each).stream()).toList();
     this.before = listed();
   }
 
-  /// Where `own` is from `directory`, with links followed, as `/var` is `/private/var` on macOS.
-  private static Path within(Path directory, Path own) {
-    return real(directory).relativize(real(own)).normalize();
+  /// Where `own` is from `directory`, with links followed, as `/var` is `/private/var` on macOS:
+  /// empty when it isn't inside it, as on another drive on Windows.
+  private static Optional<Path> within(Path directory, Path own) {
+    var from = real(directory);
+    var to = real(own);
+    return to.startsWith(from) ? Optional.of(from.relativize(to)) : Optional.empty();
   }
 
   private static Path real(Path path) {
