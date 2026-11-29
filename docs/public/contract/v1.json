@@ -1986,6 +1986,10 @@
     {
       "id": 39,
       "rule": "A catch counts only if the test that made it passes with no mutant in, run in the same selection and the same order as the mutant's run. The covering tests a run picks for a mutant can fail together where the full suite, in its order, passes: one leaves state behind (a static, a global) that another trips on, and run apart from the tests that set it right again, the second fails whatever the mutant does. So when a mutant's tests catch it, the same tests run again with no mutant in, in the same order and as the mutant's run started them (Java: on the same worker, in a class loader of its own; Rust: the same binary, names and test threads), until each test that failed against the mutant has failed there too, or 3 times in all, and the runs are kept for the run by the selection, its tests in order: a test fails there if it failed in any of them. A runner that runs tests side by side (Swift Testing in one process, libtest on its threads) orders them differently each run, so one run is a coin flip for a test that fails beside another only sometimes. It costs up to 3 runs for each distinct selection that catches anything, one when its catching tests fail there the first time: a selection already run that often runs nothing more, and a mutant nothing catches runs nothing extra. If the selection fails without the mutant on the catching test, or on a test before it, and that test passes in the full suite without the mutant, the catch doesn't count and the mutant is judged on the full suite instead: Java every test the coverage pass kept, in the order it ran them; Rust every test of the binary the run kept, in the order listed; an edition whose runner works by target or test class may take the whole target or class (Swift). The full suite's run without the mutant is kept the same way, and on the full suite a test that fails without the mutant too is no catch: the tests after it decide. A test that fails without the mutant in the selection and in the full suite (or whose full-suite run said nothing: it ran out of time or died) fails whatever the order, so it isn't order-dependent, and it runs on its own without the mutant, in the same way, kept by the test. If it fails there too, its catch stands, for the false-catch guard, which runs it on its own after the mutants (decision 27's `fails-alone`), and in Java that run is in a class loader of its own, so no static another test set reaches it. If it passes there, it fails only beside the other tests, mutant or not, which the guard never sees: no catch, and the tests after it decide. On swift-log, a sort comparator's `<` becoming `<=` on unique keys, equivalent, was caught that way by `TaskLocalLoggerTest/nestedMetadataAccumulates()`, which fails beside its selection with and without the mutant and passes on its own. Each test that failed without the mutant in such a selection is named order-dependent, with the tests listed before it there (when it was listed first, the others in it). That isn't flaky: it's never left out or watched, and its other catches stand unless their own selections fail without the mutant too. Every format says it. `run-finished` lists each in `orderDependent`, `{test, after, mutants}`, `mutants` the ids judged on the full suite because of it in the order found, only when there are any, and mutation.json has the same under `mutastic.orderDependent`. The human formats add a line after the likely-flaky lines: `! order-dependent: <test> fails after <after> when run without the full suite, with no mutant in; <n> mutants it failed against that way were judged on the full suite instead, and its other catches count` (`1 mutant it failed against that way was`), where `<after>` names up to 3 tests, joined with `, ` and ` and `, then ` and <k> more` for the rest. The agent format has the same line without `! `, among its head lines where the likely-flaky lines are. Why not `--confirm-catches`: it runs the catching test on its own against the mutant, where an order-dependent test passes, so it names the test likely flaky and none of its catches count, the real ones too; on swift-log that took the score from 73.0% to 41.7% and named 22 tests."
+    },
+    {
+      "id": 40,
+      "rule": "A run whose tests fail when run one at a time in declaration order, with no mutant in, is order-sensitive, and says so. Each edition's declaration order is its own: the Java edition's is its test classes and methods in the order the build lists them, the Rust edition's libtest's name order with one thread (`--test-threads=1`), and the Swift edition's Swift Testing's with `--no-parallel`. Once the tests are listed, the edition runs them so, once, and the tests that fail there are the run's suspects; none, and nothing more runs. With any, the run says so in a note after the coverage line: `tests depend on order: <n> fail when run one at a time in declaration order (<first> and <k> more), so a catch by one of them counts only if it fails alone with the mutant too` (`1 fails`, and `(<first>)` for one). In such a run, a mutant's failure by a suspect counts only if that test also fails run alone with the mutant in, once for each test and mutant; one that passes alone is dropped from that mutant's failures, and the mutant is judged on the others, or missed with none. The test isn't named likely flaky, and its other catches stand: the alone run decides that one failure only. A run that crashed stays failed. Why: tests that run side by side, or in an order that changes, can fail after another test leaves a static or a global set, whatever the mutant does, while the run of the same tests without the mutant passes in its own order, so decision 39's check doesn't see it (swift-log's equivalent md41c000f read as caught about one run in seven; none in 90 after, its score unchanged). Confirming every catch alone (`--confirm-catches`) would name every such test flaky and drop all its catches (swift-log's score fell from 74.2% to 58.5%); running every mutant one at a time would lose the catches of tests that fail in that order whatever the mutant does, but fail alone with it."
     }
   ],
   "differences": [
@@ -2814,6 +2818,27 @@
         "capture:quickstart-run",
         "capture:format-agent"
       ]
+    },
+    {
+      "id": "N96",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "counts a mutant's failure by a test that depends on its order as a catch",
+          "issue": "https://github.com/mutastic/mutastic/issues/300",
+          "target": "1.5.0"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "counts a mutant's failure by a test that depends on its order as a catch",
+          "issue": "https://github.com/mutastic/mutastic-rs/issues/237",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "run",
+      "summary": "A catch by a test that fails one at a time in declaration order counts only if it fails alone with the mutant too (decision 40)",
+      "reason": "Found as a false catch in the Swift edition (swift-log's global logger, set up by one test, fails others that run after it); every edition's suites can hold such statics.",
+      "decision": 40
     }
   ]
 }
