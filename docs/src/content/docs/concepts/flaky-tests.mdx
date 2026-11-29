@@ -188,10 +188,11 @@ and there the second test can fail whatever the mutant does. Counted as a catch,
 caught that no test caught.
 
 So a catch counts only if its test passes with no mutant in, among the same tests in the same
-order. When a mutant's tests catch it, they run once more with no mutant in, and the result is kept
-for that list of tests: a run pays once for each distinct list that catches anything, and nothing
-for a mutant nothing catches. If the test that caught it fails there too, the mutant is judged on
-the full suite instead, and the test is named:
+order. When a mutant's tests catch it, they run again with no mutant in, until the tests that
+caught it fail there too or 3 times in all, as a runner that runs tests side by side orders them
+differently each time. The runs are kept for that list of tests: a run pays up to 3 times for each
+distinct list that catches anything, and nothing for a mutant nothing catches. If the test that
+caught it fails there too, the mutant is judged on the full suite instead, and the test is named:
 
 ```text
 ! order-dependent: LocalLoggerTest#traceAndAbove() fails after GlobalLoggerTest#bootstrap() when run without the full suite, with no mutant in; 1 mutant it failed against that way was judged on the full suite instead, and its other catches count
@@ -204,6 +205,9 @@ real ones too. To fix one, make the test that leaves state behind put it back, o
 set up what it needs. `--format=jsonl`'s `run-finished` lists each in `orderDependent`, with the
 tests before it and the mutants judged on the full suite, and mutation.json has the same under
 `mutastic.orderDependent`.
+
+A test that fails beside the others in the full suite too, with no mutant in, but passes on its
+own, isn't named: it fails beside them whatever the mutant does, so its failure there is no catch.
 
 ## Confirming catches
 
