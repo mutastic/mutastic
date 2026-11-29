@@ -1969,7 +1969,7 @@
     },
     {
       "id": 36,
-      "rule": "A check that only stops the program when a C call failed is arid, `arid: only checks a C call's result` (`mutastic:c-results`): a comparison of the call's result with a constant (a whole number, negative too, or a name in capitals), either directly or through a name the statement just before sets to the call, in a check whose failing branch only stops the program. Its comparison's mutants are skipped; the call, its arguments and the statement that makes it stay counted. An edition whose code calls no C function has no such check."
+      "rule": "A check that only stops the program when a C call failed is arid, `arid: only checks a C call's result` (`mutastic:c-results`): a comparison of the call's result with a constant (a whole number, negative too, or a name in capitals), either directly or through a name the statement just before sets to the call, in a check whose failing branch only stops the program. Its comparison's mutants are skipped, and so are those of the branch that stops the program, which runs only when the call failed; the call, its arguments and the statement that makes it stay counted. An edition whose code calls no C function has no such check."
     }
   ],
   "differences": [
