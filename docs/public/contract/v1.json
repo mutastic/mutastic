@@ -2782,21 +2782,6 @@
       "decision": 36
     },
     {
-      "id": "N95",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "runs mutants side by side whatever the tests write in the package's directory",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/56",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "run",
-      "summary": "Tests that write a file in the working directory run their mutants one at a time, with a note naming the file (decision 37)",
-      "reason": "Found as false catches in the Java corpus (persistasaurus's SQLite execution log, which each test deletes); the Rust edition takes the same rule.",
-      "decision": 37
-    },
-    {
       "id": "C9",
       "editions": {
         "rust": {
