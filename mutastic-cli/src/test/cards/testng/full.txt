@@ -13,6 +13,7 @@
    │
    = mutant  - if (days >= 30) {
              + if (days > 30) {
+   = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
    = note: every test calls lateFee() away from the boundary
            inputs seen: 1, 60 (none is 30)
            covered by RatesTest#aLongWayLateHasAFee (its 1 covering test still passes)

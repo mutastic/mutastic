@@ -8,6 +8,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/selection/Fees.java:6
    - if (amount < 10) {
    + if (amount <= 10) {
+   operator: mutastic/boundary
    covered by: FeesTest#chargesTheRatePerTenStarted; all still pass with the change
    evidence: every test calls `fee()` away from the boundary
    evidence: inputs seen: 5, 25 (none is 10)
@@ -26,6 +27,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/selection/Fees.java:14
    - return rate == null ? 1 : Integer.parseInt(rate);
    + return false ? 1 : Integer.parseInt(rate);
+   operator: mutastic/remove-conditional
    covered by: FeesTest#chargesTheRatePerTenStarted; all still pass with the change
    fix: add a test where `rate == null` is true, and assert what `rate()` does then
    done when: mutastic verify m71d455f1 samples/selection passes

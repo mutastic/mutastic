@@ -70,6 +70,7 @@ class HumanTextTest {
            │
            = mutant  - if (total >= 100) {
                      + if (total > 100) {
+           = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
            = note: every test calls discount() away from the boundary
                    inputs seen: 50, 250 (none is 100)
                    covered by PricingTest#bigOrders (its 1 covering test still passes)
@@ -541,7 +542,17 @@ class HumanTextTest {
     assertThat(linked)
         .contains(
             "\u001b]8;;https://docs.mutastic.io/v1.0/java/operators/conditions/#boundary\u001b\\^");
-    assertThat(plain).doesNotContain("\u001b").doesNotContain("docs.mutastic.io");
+    assertThat(linked)
+        .contains(
+            "= operator  mutastic/boundary ·"
+                + " https://docs.mutastic.io/v1.0/java/operators/conditions/#boundary\n");
+    // Without links, the docs are only the operator's line, as text to copy.
+    assertThat(plain)
+        .doesNotContain("\u001b")
+        .contains(
+            "= operator  mutastic/boundary ·"
+                + " https://docs.mutastic.io/java/operators/conditions/#boundary\n");
+    assertThat(plain.split("docs\\.mutastic\\.io", -1)).hasSize(2);
   }
 
   @Test

@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mreturn subtotal + shipping;
              [32m+ [0mreturn subtotal - shipping;
+   [2m=[0m operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
    [2m=[0m also    [1;31m✗[0m no test needs [1mshipping[0m in [1msubtotal + shipping[0m in [1mtotal()[0m [2m· m46de907a[0m
              [32m+ [0mreturn subtotal;
    [2m=[0m [1;34m[1mnote[0m[0m: inputs seen: subtotal = 30; shipping = 0

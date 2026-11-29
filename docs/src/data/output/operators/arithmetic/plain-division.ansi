@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn Math.floorMod(steps, count);
               [32m+ [0mreturn steps % count;
+    [2m=[0m operator  library/plain-division · https://docs.mutastic.io/java/operators/arithmetic/#plain-division
     [2m=[0m [1;34m[1mnote[0m[0m: inputs seen: steps = 4; count = 3
             [2mcovered by CarouselTest#movingPastTheLastSlideWrapsRound (its 1 covering test still passes)[0m
     [2m=[0m [32m[1mhelp[0m[0m: add a test with a negative number that doesn't divide exactly, and assert the result

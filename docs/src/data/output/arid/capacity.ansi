@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mvar pairs = new ArrayList<Integer>(values.size() * 2);
               [32m+ [0mvar pairs = new ArrayList<Integer>(values.size() / 2);
+    [2m=[0m operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
 
     [2mreproduce [0m mutastic run --only=m06b94eb4 samples/arid
 

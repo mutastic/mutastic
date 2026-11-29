@@ -104,14 +104,10 @@ public final class Explanation {
     arid.bringBack().lines().forEach(line -> rows.add(INDENT + "  " + line));
   }
 
-  /// `mutastic/boundary: what it does`, then where the docs say more, as text to copy in any
-  /// terminal; a plugin's operator has no place there.
-  private List<String> operator(Mutant mutant) {
+  /// `mutastic/boundary: what it does`. Its place in the docs is on the card, beside `= mutant`.
+  private static List<String> operator(Mutant mutant) {
     var operator = mutant.operator();
-    var lines = new ArrayList<String>();
-    lines.add(operator.id() + ": " + operator.explanation());
-    docs.url(operator).ifPresent(url -> lines.add("docs: " + url));
-    return lines;
+    return List.of(operator.id() + ": " + operator.explanation());
   }
 
   private String heading() {

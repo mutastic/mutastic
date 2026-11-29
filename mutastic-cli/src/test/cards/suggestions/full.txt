@@ -13,6 +13,7 @@
     │
     = mutant  - return total >= freeFrom;
               + return total > freeFrom;
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: inputs seen: total = 50, with freeFrom = 20 (Delivery's field, from new Delivery(20))
             none has total == freeFrom
             covered by DeliveryTest#bigOrdersGoFree (its 1 covering test still passes)
@@ -40,6 +41,7 @@
     │
     = mutant  - return total >= freeFrom;
               + return true;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: inputs seen: total = 50
             covered by DeliveryTest#bigOrdersGoFree (its 1 covering test still passes)
     = help: add a test where total >= freeFrom is false, and assert what isFree() does then
@@ -68,6 +70,7 @@
     │
     = mutant  - return total >= FREE_FROM ? 10 : 0;
               + return total > FREE_FROM ? 10 : 0;
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls discount() away from the boundary
             inputs seen: 250 (none is 100)
             the edge is FREE_FROM (Discounts.FREE_FROM = 100)
@@ -95,6 +98,7 @@
     │
     = mutant  - return total >= FREE_FROM ? 10 : 0;
               + return true ? 10 : 0;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: inputs seen: total = 250
             covered by DiscountsTest#bigTotalsGetADiscount (its 1 covering test still passes)
     = help: add a test where total >= 100 is false, and assert what discount() does then
@@ -120,6 +124,7 @@
     │
     = mutant  - return BULK_FROM <= count ? 5 : 0;
               + return BULK_FROM < count ? 5 : 0;
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls bulk() away from the boundary
             inputs seen: 80 (none is 50)
             the edge is BULK_FROM (Discounts's private BULK_FROM = 50)
@@ -147,6 +152,7 @@
     │
     = mutant  - return BULK_FROM <= count ? 5 : 0;
               + return true ? 5 : 0;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: inputs seen: count = 80
             covered by DiscountsTest#bulkOrdersGetADiscount (its 1 covering test still passes)
     = help: add a test where 50 <= count is false, and assert what bulk() does then
@@ -172,6 +178,7 @@
     │
     = mutant  - return chosen > 3 ? 2 : 1;
               + return chosen >= 3 ? 2 : 1;
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by DiscountsTest#aBigChoiceHasTwoColumns (its 1 covering test still passes)
     = help: test columns() with chosen = 3 and assert the result
 
@@ -196,6 +203,7 @@
     │
     = mutant  - return chosen > 3 ? 2 : 1;
               + return true ? 2 : 1;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: covered by DiscountsTest#aBigChoiceHasTwoColumns (its 1 covering test still passes)
     = help: add a test where chosen > 3 is false, and assert what columns() does then
 
@@ -222,6 +230,7 @@
     │
     = mutant  - return balance > 0;
               + return balance >= 0;
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls inCredit() away from the boundary
             inputs seen: 50 (none is 0)
             covered by RatesTest#aPositiveBalanceIsInCredit (its 1 covering test still passes)
@@ -248,6 +257,7 @@
     │
     = mutant  - return balance > 0;
               + return true;
+    = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
     = note: inputs seen: balance = 50
             covered by RatesTest#aPositiveBalanceIsInCredit (its 1 covering test still passes)
     = help: add a test where balance > 0 is false, and assert what inCredit() does then
@@ -273,6 +283,7 @@
     │
     = mutant  - if (daysLate <= 7) {
               + if (daysLate < 7) {
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls lateFee() away from the boundary
             inputs seen: 2, 20 (none is 7)
             covered by RatesTest#lateFeesAccrueAfterAWeek (its 1 covering test still passes)
@@ -299,6 +310,7 @@
     │
     = mutant  - return price + new Random().nextInt(5);
               + return price - new Random().nextInt(5);
+    = operator  mutastic/math · https://docs.mutastic.io/java/operators/arithmetic/#math
     = note: inputs seen: price = 100
             covered by RatesTest#jitterIsAPrice (its 1 covering test still passes)
     = help: use inputs where price + new Random().nextInt(5) and price - new Random().nextInt(5) differ, and assert the result
@@ -319,6 +331,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return (true || start <= day) && day < end;
+   = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
    = note: inputs seen: day = 5
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
    = help: add a test where start == null is false, and assert what openOn() does then
@@ -345,6 +358,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return (false || start <= day) && day < end;
+   = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
    = note: inputs seen: day = 5
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
    = help: add a test where start == null is true, and assert what openOn() does then
@@ -363,6 +377,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return (start == null || start < day) && day < end;
+   = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
    = note: inputs seen: day = 5, with start = 1 (Window's field, from new Window(1, 10))
            none has day == start
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
@@ -390,6 +405,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return (start == null || true) && day < end;
+   = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
    = note: inputs seen: day = 5
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
    = help: add a test where start <= day is false, and assert what openOn() does then
@@ -416,6 +432,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return (start == null || start <= day) && day <= end;
+   = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
    = note: inputs seen: day = 5, with end = 10 (Window's field, from new Window(1, 10))
            none has day == end
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
@@ -443,6 +460,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return (start == null || start <= day) && true;
+   = operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
    = note: inputs seen: day = 5, with end = 10 (Window's field, from new Window(1, 10))
            none has day == end
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
@@ -470,6 +488,7 @@
    │
    = mutant  - return (start == null || start <= day) && day < end;
              + return true;
+   = operator  mutastic/return-value · https://docs.mutastic.io/java/operators/returns/#return-value
    = note: tests reach this return, but none fails when it returns true
            inputs seen: day = 5
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)

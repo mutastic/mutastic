@@ -7,6 +7,7 @@
  [2m19[0m [2m│[0m   }
     [2m│[0m
     [2m=[0m change  the constant [1m67108864[0m becomes [1m1[0m (not shown in the source)
+    [2m=[0m operator  mutastic/constant-value · https://docs.mutastic.io/java/operators/arithmetic/#constant-value
 
     [2mreproduce [0m mutastic run --only=m638dca75 samples/arid
 

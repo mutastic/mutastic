@@ -8,6 +8,7 @@
    [2m│[0m
    [2m=[0m mutant  [1;31m- [0mreturn paid && inStock;
              [32m+ [0mreturn true && inStock;
+   [2m=[0m operator  mutastic/remove-conditional · https://docs.mutastic.io/java/operators/conditions/#remove-conditional
    [2m=[0m also    [1;31m✗[0m no test checks [1mcanShip()[0m with one of [1mpaid[0m and [1minStock[0m true and the other false [2m· mf79dc8de[0m
              [32m+ [0mreturn paid || inStock;
    [2m=[0m also    [1;31m✗[0m no test needs [1minStock[0m to be false in [1mcanShip()[0m [2m· mf006c884[0m

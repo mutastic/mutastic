@@ -9,6 +9,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mif (left > 0) {
               [32m+ [0mif (left != 0) {
+    [2m=[0m operator  mutastic/comparison · https://docs.mutastic.io/java/operators/conditions/#comparison
 
     [2mreproduce [0m mutastic run --only=m46ea303d samples/stock
 
@@ -23,7 +24,6 @@
                 of its edge: `<` becomes `!=`, `<=` becomes `==`, `==` becomes `<=` and `>=`, `!=`
                 becomes `<` and `>`, and the same for `>` and `>=`. It goes unnoticed when no test
                 checks the side of the comparison where the two disagree.
-                [2mdocs: https://docs.mutastic.io/java/operators/conditions/#comparison[0m
     [2m=[0m [1;34m[1mid      [0m[0m  m46ea303d: `m` and the first 8 hex digits of its fingerprint, 46ea303d5ca50669, a
                 SHA-256 of the class, method, site and change, and the operator
                 [2mno line number goes in, so the id stays the same when code above it moves[0m

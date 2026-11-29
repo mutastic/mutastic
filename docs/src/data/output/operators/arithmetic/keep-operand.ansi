@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn steps % slots;
               [32m+ [0mreturn steps;
+    [2m=[0m operator  mutastic/keep-operand · https://docs.mutastic.io/java/operators/arithmetic/#keep-operand
     [2m=[0m [1;34m[1mnote[0m[0m: inputs seen: steps = 3, with slots = 10 (Wheel's field, from new Wheel(10))
             [2mnone has steps == slots[0m
             [2mcovered by WheelTest#threeStepsOn (its 1 covering test still passes)[0m

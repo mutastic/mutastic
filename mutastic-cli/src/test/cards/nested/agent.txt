@@ -8,6 +8,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/nested/Shipping.java:53
    - return new Comparator<>() {
    change: returns `null` instead (not shown in the source)
+   operator: mutastic/return-value
    covered by: ShippingTest#cheapestComesFirstSomehow; all still pass with the change
    evidence: tests reach this return, but none fails when it returns `null`
    fix: assert the value `cheapestFirst()` returns on this path
@@ -19,6 +20,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/nested/Shipping.java:77
    - return weights.stream().filter(weight -> weight >= heavyFrom).count();
    + return weights.stream().filter(weight -> weight > heavyFrom).count();
+   operator: mutastic/boundary
    covered by: ShippingTest#heavyOnesAreCountedWellOverTheLimit; all still pass with the change
    fix: test a lambda in `heavyOnes()` with `weight = heavyFrom` and assert the result
    done when: mutastic verify m3a700d03 samples/nested passes
@@ -29,6 +31,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/nested/Shipping.java:56
    - return left - right;
    + return 0;
+   operator: mutastic/return-value
    covered by: ShippingTest#cheapestComesFirstSomehow; all still pass with the change
    evidence: tests reach this return, but none fails when it returns `0`
    fix: assert the value `compare()` in an anonymous class returns on this path, with inputs where it isn't `0`
@@ -40,6 +43,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/nested/Shipping.java:47
    - return weight >= heavyFrom;
    + return weight > heavyFrom;
+   operator: mutastic/boundary
    covered by: ShippingTest$Parcels#heavyIsWellOverTheLimit; all still pass with the change
    fix: test `heavy()` with `weight = heavyFrom` and assert the result
    test to add in ShippingTest.Parcels:
@@ -56,6 +60,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/nested/Shipping.java:25
    - if (distance >= 100) {
    + if (distance > 100) {
+   operator: mutastic/boundary
    covered by: ShippingTest$Zones#farIsSurcharged; all still pass with the change
    fix: test `surcharge()` with `distance = 100` and assert the result
    test to add in ShippingTest.Zones:
@@ -72,6 +77,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    at src/main/java/com/example/nested/Shipping.java:56
    - return left - right;
    + return left + right;
+   operator: mutastic/math
    covered by: ShippingTest#cheapestComesFirstSomehow; all still pass with the change
    fix: use inputs where `left - right` and `left + right` differ, and assert the result
    done when: mutastic verify m39ac4d93 samples/nested passes

@@ -7,6 +7,7 @@
  [2m15[0m [2m│[0m     }
     [2m│[0m
     [2m=[0m change  [1mpauseTenths * 100[0m becomes [1mpauseTenths[0m (not shown in the source)
+    [2m=[0m operator  mutastic/keep-operand · https://docs.mutastic.io/java/operators/arithmetic/#keep-operand
 
     [2mreproduce [0m mutastic run --only=m5fa09958 samples/arid
 

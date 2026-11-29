@@ -8,6 +8,7 @@
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn payments.stream().gather(Gatherers.scan(() -> 0, Integer::sum)).toList();
               [32m+ [0mreturn payments.stream().gather(Gatherers.fold(() -> 0, Integer::sum)).toList();
+    [2m=[0m operator  stream/swap-fold-scan · https://docs.mutastic.io/java/operators/streams/#swap-fold-scan
     [2m=[0m [1;34m[1mnote[0m[0m: covered by StatementTest#aPayment (its 1 covering test still passes)
     [2m=[0m [32m[1mhelp[0m[0m: use more than one element, and assert every result
 
