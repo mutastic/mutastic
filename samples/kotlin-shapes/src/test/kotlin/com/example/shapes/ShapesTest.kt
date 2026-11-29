@@ -38,4 +38,16 @@ class ShapesTest {
         countOf(intArrayOf(1))
         assertThrows(NullPointerException::class.java) { lengthOf(null) }
     }
+
+    @Test
+    fun nullsRun() {
+        lengthOrNull("a")
+        orDefault("a")
+        lengthOrZero("a")
+        classOf(String::class.java)
+        required("a")
+        describe()
+        isLast(Indexed(0), listOf(1, 2))
+        sameText("a", "b")
+    }
 }

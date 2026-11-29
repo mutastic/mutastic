@@ -192,8 +192,16 @@ public final class SourceView {
   }
 
   private Advice advice(Mutant mutant, java.util.Map<String, List<Long>> seen) {
-    var advice = bytecodeAdvice(written(mutant), seen);
-    return isKotlin(mutant) ? advice.reworded(asKotlinWrites(mutant)) : advice;
+    if (!isKotlin(mutant)) {
+      return bytecodeAdvice(written(mutant), seen);
+    }
+    var line = rawLine(mutant);
+    var advice =
+        mutant.operator() == BuiltIn.REMOVE_CONDITIONAL
+            ? KotlinNulls.of(mutant, Inputs.of(mutant, seen), line)
+                .orElseGet(() -> bytecodeAdvice(written(mutant), seen))
+            : bytecodeAdvice(written(mutant), seen);
+    return advice.reworded(asKotlinWrites(mutant)).reworded(KotlinNames.on(line));
   }
 
   /// The mutant with its operands as its statement writes them: a string javac wrote in by the name

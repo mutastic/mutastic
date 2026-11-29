@@ -424,6 +424,96 @@ class KotlinShapesTest {
     assertVerified(alwaysFalse.getFirst().id());
   }
 
+  private static final String NULLS = "src/main/kotlin/com/example/shapes/Nulls.kt";
+
+  /// A claim a card makes of a mutant, by its method and its jump, and a test that catches the
+  /// mutant if the claim is true.
+  private record Claim(String method, String bytecode, String words, String test) {}
+
+  /// A null check's card says what the check does with it gone, in the source's words, not "the
+  /// `==` check" on a line with no `==`: and each claim is shown true by the test it implies, which
+  /// catches the mutant.
+  @Test
+  void aNullChecksCardSaysWhatTheSourcesCheckDoes() throws Exception {
+    var claims =
+        List.of(
+            new Claim(
+                "lengthOrNull",
+                "IFNULL -> always jump",
+                "the `?.` call never runs",
+                "assertEquals(1, lengthOrNull(\"a\"))"),
+            new Claim(
+                "lengthOrNull",
+                "IFNULL -> never jump",
+                "the `?.` call runs even on `null`",
+                "assertEquals(null, lengthOrNull(null))"),
+            new Claim(
+                "orDefault",
+                "IFNONNULL -> never jump",
+                "the `?:` default is always used",
+                "assertEquals(\"a\", orDefault(\"a\"))"),
+            new Claim(
+                "orDefault",
+                "IFNONNULL -> always jump",
+                "the `?:` default is never used",
+                "assertEquals(\"default\", orDefault(null))"),
+            new Claim(
+                "required",
+                "IFNONNULL -> always jump",
+                "`requireNotNull` lets a `null` through",
+                "assertThrows(IllegalArgumentException::class.java) { required(null) }"));
+    var ids = claims.stream().map(KotlinShapesTest::idOf).toList();
+    var cards = cardsOf("nulls", String.join(",", ids));
+    for (var claim : claims) {
+      assertThat(cards).as(claim.method()).contains(claim.words());
+    }
+    assertThat(cards).doesNotContain("check is always");
+    var tests = claims.stream().map(Claim::test).collect(java.util.stream.Collectors.joining("\n"));
+    addTest("@Test\nfun theNullChecksClaimsAreTrue() {\n%s\n}\n".formatted(tests.indent(4)));
+    assertVerified(String.join(",", ids));
+  }
+
+  /// What the line reads as properties and `==`, not the getters and `Intrinsics.areEqual` that
+  /// kotlinc wrote, nor a companion's `Companion`.
+  @Test
+  void theNamesAreTheSources() throws IOException {
+    var ids =
+        List.of(
+            idOf(new Claim("describe", "", "", "")),
+            idOf(new Claim("isLast", "", "", "")),
+            idOf(new Claim("sameText", "", "", "")));
+    assertThat(cardsOf("names", String.join(",", ids)))
+        .contains("`Settings.verbose`", "`item.index == items.size - 1`", "`a == b`")
+        .doesNotContain("Companion", "getIndex", "size()", "Intrinsics");
+  }
+
+  /// The mutant of a method in `Nulls.kt` that removes its condition, its jump changed as the claim
+  /// says when the claim names one.
+  private static String idOf(Claim claim) {
+    return mutants.stream()
+        .filter(mutant -> mutant.file().endsWith(NULLS.substring(NULLS.lastIndexOf('/') + 1)))
+        .filter(mutant -> mutant.method().equals(claim.method()))
+        .filter(mutant -> mutant.operator().equals("mutastic/remove-conditional"))
+        .filter(mutant -> claim.bytecode().isEmpty() || mutant.bytecode().equals(claim.bytecode()))
+        .map(Seen::id)
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("no " + claim + "\n" + mutants));
+  }
+
+  /// The cards of the mutants, from a run of only those, in a copy of the sample of its own: the
+  /// shared one gains tests that catch them.
+  private static String cardsOf(String copy, String ids) throws IOException {
+    var fresh = Samples.copy(SAMPLES.resolve("kotlin-shapes"), work.resolve(copy));
+    return Samples.mutastic(
+            "run",
+            fresh.toString(),
+            "--operators=all",
+            "--only=" + ids,
+            "--format=agent",
+            "--report=none")
+        .out();
+  }
+
   private static void addTest(String test) throws IOException {
     var path = project.resolve("src/test/kotlin/com/example/shapes/ShapesTest.kt");
     var source = Files.readString(path);
