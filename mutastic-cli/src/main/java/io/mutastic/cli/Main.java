@@ -19,6 +19,7 @@ import io.mutastic.engine.RunRecord;
 import io.mutastic.engine.RunRecords;
 import io.mutastic.engine.Shard;
 import io.mutastic.engine.TestTimes;
+import io.mutastic.engine.tests.PropertyLibraries;
 import io.mutastic.output.Correction;
 import io.mutastic.output.Style;
 import io.mutastic.report.AgentText;
@@ -421,7 +422,7 @@ public final class Main {
   /// run. Not for shares put back together, which run no test.
   private static void propertyNote(Command command, Prepared prepared, PrintStream err) {
     if (command.fromShards().isEmpty()) {
-      PropertyTests.of(prepared.project())
+      PropertyLibraries.of(prepared.project())
           .flatMap(PropertyTests::note)
           .ifPresent(note -> err.print(note + "\n"));
     }
@@ -1705,7 +1706,7 @@ public final class Main {
       var events =
           new JsonEvents(output.out(), prepared.sources(), command.threshold())
               .leavingOut(prepared.leftOut());
-      events.runStarted(prepared.project().name(), PropertyTests.of(prepared.project()));
+      events.runStarted(prepared.project().name(), PropertyLibraries.of(prepared.project()));
       explainedEvents(events, report, twin, result);
       events.mutantExplained(result.mutant(), lastRun);
       return PASSED;
@@ -2423,7 +2424,7 @@ public final class Main {
   private static Display jsonl(
       Command command, Prepared prepared, Output output, Optional<FailOnNew> judged) {
     var events = events(command, prepared, output, judged);
-    events.runStarted(prepared.project().name(), PropertyTests.of(prepared.project()));
+    events.runStarted(prepared.project().name(), PropertyLibraries.of(prepared.project()));
     if (!command.testsFrom().isEmpty()) {
       // Each mutant's result is known only once every module's tests have run: all at the end.
       return new Display(
@@ -2509,7 +2510,7 @@ public final class Main {
                       shareOf(command, prepared),
                       operatorDocs())
                   .leavingOut(prepared.leftOut());
-          events.runStarted(prepared.project().name(), PropertyTests.of(prepared.project()));
+          events.runStarted(prepared.project().name(), PropertyLibraries.of(prepared.project()));
           report.results().forEach(events::mutantFinished);
           events.runFinished(report, kept.comparison(), listed(prepared, kept.written()), false);
         });

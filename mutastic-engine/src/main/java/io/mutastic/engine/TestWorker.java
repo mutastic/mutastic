@@ -5,9 +5,9 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import io.mutastic.api.BuildJava;
 import io.mutastic.api.Mutant;
 import io.mutastic.api.Project;
-import io.mutastic.api.PropertyTests;
 import io.mutastic.api.Status;
 import io.mutastic.api.TestCase;
+import io.mutastic.engine.tests.PropertyLibraries;
 import io.mutastic.engine.tests.StartFailure;
 import io.mutastic.engine.tests.TestFrameworks;
 import java.io.BufferedReader;
@@ -939,7 +939,8 @@ final class TestWorker implements AutoCloseable {
     command.add(temp.jvmArg());
     command.addAll(project.jvmArgs());
     // After the project's own, so every framework draws from the one seed.
-    PropertyTests.of(project).ifPresent(properties -> command.addAll(properties.jvmArgs()));
+    PropertyLibraries.of(project)
+        .ifPresent(properties -> command.addAll(PropertyLibraries.jvmArgs(properties)));
     command.addAll(measured());
     command.addAll(systemLoader());
     command.add("-javaagent:" + workerJar);
