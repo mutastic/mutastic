@@ -10,8 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/// What the tests made, changed or deleted in the working directory, mutastic's own work directory
-/// and version control's left out (decision 37).
+/// What the tests made, changed or deleted in the working directory, mutastic's own work directory,
+/// version control's and the build tools' left out (decision 37).
 class WorkingFilesTest {
   @TempDir Path directory;
 
@@ -29,6 +29,8 @@ class WorkingFilesTest {
     Files.writeString(Files.createDirectories(directory.resolve("data")).resolve("made.txt"), "x");
     Files.writeString(work.resolve("worker.log"), "the run's own");
     Files.writeString(directory.resolve(".git/index"), "version control's");
+    Files.writeString(
+        Files.createDirectories(directory.resolve(".gradle/9.2")).resolve("lock"), "Gradle's");
 
     assertThat(files.written()).containsExactly("changed.db", "data/made.txt", "deleted.lock");
   }

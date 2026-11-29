@@ -26,8 +26,11 @@ final class WorkingFiles {
   /// The most files listed: past it, the directory isn't compared.
   static final int MOST = 50_000;
 
-  /// Directories never listed: version control's, and the packages a JavaScript build fetches.
-  private static final Set<String> LEFT_OUT = Set.of(".git", ".hg", ".svn", "node_modules");
+  /// Directories never listed: version control's; the build tools' own, which their daemons may
+  /// still be writing to as the pass runs (Gradle's `.gradle`, Kotlin's `.kotlin`); and the
+  /// packages a JavaScript build fetches.
+  private static final Set<String> LEFT_OUT =
+      Set.of(".git", ".hg", ".svn", ".gradle", ".kotlin", ".mvn", "node_modules");
 
   /// When a file was last changed, and its size: either differs once it's rewritten.
   private record Stamp(long size, java.nio.file.attribute.FileTime modified) {}
