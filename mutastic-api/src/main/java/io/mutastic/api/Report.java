@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
 /// @param unmatched each test the run was told to leave out that names none of its tests, so it
 ///   left nothing out
 /// @param orderDependent the tests that failed with no mutant in among a mutant's tests, in their
-///   order, so the mutant was judged on the full suite (decision 36)
+///   order, so the mutant was judged on the full suite (decision 39)
 @Internal
 public record Report(
     String project,
@@ -428,14 +428,10 @@ public record Report(
   /// mutants: a mutant is caught if either caught it, missed rather than not covered if either
   /// reached it, and covered by the tests of both.
   public Report merge(Report other) {
-    var theirs = new java.util.HashMap<String, MutantResult>();
-    other.results().forEach(result -> theirs.put(result.mutant().id(), result));
-    var merged =
-        results.stream().map(mine -> combined(mine, theirs.get(mine.mutant().id()))).toList();
     return new Report(
         project,
         jdk,
-        merged,
+        resultsWith(other),
         tests + other.tests(),
         both(flaky, other.flaky()),
         coverage.plus(other.coverage()),
@@ -452,6 +448,13 @@ public record Report(
         both(watched, other.watched()),
         unmatchedByBoth(other),
         both(orderDependent, other.orderDependent()));
+  }
+
+  /// Each of this run's results combined with `other`'s for the same mutant.
+  private List<MutantResult> resultsWith(Report other) {
+    var theirs = new java.util.HashMap<String, MutantResult>();
+    other.results().forEach(result -> theirs.put(result.mutant().id(), result));
+    return results.stream().map(mine -> combined(mine, theirs.get(mine.mutant().id()))).toList();
   }
 
   /// The tests left out that named none of this run's tests nor `other`'s: one that named another

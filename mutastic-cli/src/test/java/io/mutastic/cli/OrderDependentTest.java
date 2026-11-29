@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /// Test classes that pass only in the order the build runs them, in the `order-dependent` sample
-/// (decision 36): `ABootstrapTest` sets a static of `Loggers` for the whole JVM, `BResetTest` puts
+/// (decision 39): `ABootstrapTest` sets a static of `Loggers` for the whole JVM, `BResetTest` puts
 /// it back, and `CLocalLoggerTest` needs it as it was. A mutant only A and C reach runs them as A,
 /// then C, the slowest, and C fails whatever the mutant does. `sorted()`'s `<` becoming `<=` is
 /// equivalent, its names never equal: counted as C's catch, it was caught by no test. Now the two

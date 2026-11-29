@@ -53,7 +53,7 @@ class AgentTextTest {
   }
 
   /// An order-dependent test's line names up to 3 of the tests before it, then how many more, and
-  /// counts the mutants judged on the full suite (decision 36).
+  /// counts the mutants judged on the full suite (decision 39).
   @Test
   void anOrderDependentLineNamesUpToThreeTestsBeforeIt() {
     java.util.function.BiFunction<List<String>, Integer, String> line =

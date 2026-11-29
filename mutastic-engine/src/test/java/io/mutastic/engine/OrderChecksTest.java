@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
-/// What a mutant's tests do with no mutant in, by selection (decision 36).
+/// What a mutant's tests do with no mutant in, by selection (decision 39).
 class OrderChecksTest {
   private static TestWorker.Run passed() {
     return new TestWorker.Run(Status.MISSED, 3);

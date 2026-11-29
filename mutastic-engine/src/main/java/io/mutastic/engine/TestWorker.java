@@ -412,7 +412,7 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// `tests` in order until one fails, with no mutant in: what a mutant's tests do without it
-  /// (decision 36). In the worker's loader, as the mutant's run was, and a failure there again with
+  /// (decision 39). In the worker's loader, as the mutant's run was, and a failure there again with
   /// every class loaded anew, as in one run of the build, so a static an earlier run left set isn't
   /// taken for one. It fails only if both runs do: a new loader alone fails every Spring test that
   /// injects a bean, as Spring's cached context holds the old loader's.
@@ -532,7 +532,7 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// The same, in a class loader of its own with every class loaded anew: on its own as a build
-  /// that ran only it would run it, so no static another test set reaches it (decision 36).
+  /// that ran only it would run it, so no static another test set reaches it (decision 39).
   Run unmutatedFresh(String test, Duration timeout) {
     return unmutated("FRESH", test, timeout);
   }

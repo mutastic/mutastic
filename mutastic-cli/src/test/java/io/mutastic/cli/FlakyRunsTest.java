@@ -25,7 +25,7 @@ class FlakyRunsTest {
             "run", project.toString(), "--format=agent", "--workers=1", "--confirm-catches");
 
     // The first run takes its lucky catches at face value: the test fails on its own too, every
-    // other time, so they're left to the false-catch guard (decision 36), and there's nothing to
+    // other time, so they're left to the false-catch guard (decision 39), and there's nothing to
     // compare with yet. Which runs it fails in, and so how many catches it takes, depends on how
     // often the run's checks run it, which isn't what this test is about.
     assertThat(first.out()).doesNotContain("vs last run", "likely flaky");

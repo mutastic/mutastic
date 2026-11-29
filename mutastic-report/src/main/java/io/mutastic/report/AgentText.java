@@ -392,29 +392,34 @@ public final class AgentText {
   /// catches count; then each test watched since an earlier run named it.
   private static void appendSuspects(StringBuilder out, Report report) {
     for (var named : report.likelyFlaky()) {
-      var changed = named.mutants(LikelyFlaky.CHANGED);
-      if (!changed.isEmpty()) {
-        out.append(
-            ("likely flaky: %s; with the code unchanged, whether it catches %s changed since the last"
-                    + " run. Its catches can't be trusted until it's fixed. %s\n")
-                .formatted(shortName(named.test()), Untrusted.values(changed), noneCount(named)));
-      }
-      var unconfirmed = named.mutants(LikelyFlaky.NOT_REPEATED);
-      if (!unconfirmed.isEmpty()) {
-        out.append(
-            "likely flaky: %s; its %s of %s didn't repeat when run again, so the other covering tests decided. %s\n"
-                .formatted(
-                    shortName(named.test()),
-                    unconfirmed.size() == 1 ? "catch" : "catches",
-                    Untrusted.values(unconfirmed),
-                    noneCount(named)));
-      }
+      appendLikelyFlaky(out, named);
     }
     for (var named : report.orderDependent()) {
       out.append("order-dependent: %s\n".formatted(orderDependentLine(named)));
     }
     for (var watched : report.watched()) {
       out.append("watched: %s\n".formatted(watchedLine(watched)));
+    }
+  }
+
+  /// What a likely flaky test's catches did: changed since the last run, or didn't repeat.
+  private static void appendLikelyFlaky(StringBuilder out, LikelyFlaky named) {
+    var changed = named.mutants(LikelyFlaky.CHANGED);
+    if (!changed.isEmpty()) {
+      out.append(
+          ("likely flaky: %s; with the code unchanged, whether it catches %s changed since the last"
+                  + " run. Its catches can't be trusted until it's fixed. %s\n")
+              .formatted(shortName(named.test()), Untrusted.values(changed), noneCount(named)));
+    }
+    var unconfirmed = named.mutants(LikelyFlaky.NOT_REPEATED);
+    if (!unconfirmed.isEmpty()) {
+      out.append(
+          "likely flaky: %s; its %s of %s didn't repeat when run again, so the other covering tests decided. %s\n"
+              .formatted(
+                  shortName(named.test()),
+                  unconfirmed.size() == 1 ? "catch" : "catches",
+                  Untrusted.values(unconfirmed),
+                  noneCount(named)));
     }
   }
 
@@ -427,11 +432,9 @@ public final class AgentText {
         .formatted(rerun, rerun == 1 ? "mutant" : "mutants", WatchedTest.CONFIRMATIONS);
   }
 
-  /// `PricingTest#bigOrders, likely flaky in an earlier run: each catch it made had to repeat 3
-  /// times; 1 of 3 runs held`, and `…, so it's no longer watched` once it has held enough.
   /// `CLocalLoggerTest#aLocalLogger() fails after ABootstrapTest#bootstrap() when run without the
   /// full suite, with no mutant in; 1 mutant it failed against that way was judged on the full
-  /// suite instead, and its other catches count` (decision 36). Up to 3 of the tests before it are
+  /// suite instead, and its other catches count` (decision 39). Up to 3 of the tests before it are
   /// named, then how many more.
   static String orderDependentLine(io.mutastic.api.OrderDependent named) {
     var shown = shortNames(named.after().stream().limit(3).toList());
@@ -457,6 +460,8 @@ public final class AgentText {
         : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
   }
 
+  /// `PricingTest#bigOrders, likely flaky in an earlier run: each catch it made had to repeat 3
+  /// times; 1 of 3 runs held`, and `…, so it's no longer watched` once it has held enough.
   static String watchedLine(WatchedTest watched) {
     return "%s, likely flaky in an earlier run: each catch it made had to repeat %d times; %d of %d runs held%s"
         .formatted(

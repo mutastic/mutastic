@@ -3,7 +3,7 @@ package io.mutastic.api;
 import java.util.List;
 
 /// A test that failed with no mutant in among the tests a mutant ran, in their order, where the
-/// full suite passes (decision 36): one that trips on what a test before it left behind. Its
+/// full suite passes (decision 39): one that trips on what a test before it left behind. Its
 /// failures there weren't catches, and those mutants were judged on the full suite instead. Not
 /// flaky: its other catches count.
 ///

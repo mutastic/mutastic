@@ -12,10 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /// What a mutant's tests do with no mutant in, kept for the run by the selection, the tests in
-/// order (decision 36). The covering tests a run picks for a mutant can fail together where the
+/// order (decision 39). The covering tests a run picks for a mutant can fail together where the
 /// full suite passes, as one leaves state behind (a static, a global) that another trips on. A
 /// catch counts only if its test passes among the same tests, in the same order, with no mutant in:
-/// each selection that catches anything runs that way, in a class loader of its own, until its test
+/// each selection that catches anything runs that way ([TestWorker#unmutatedRun]) until its test
 /// fails there or [#CLEAN_RUNS] times in all, and a selection run that often runs no more.
 final class OrderChecks {
   /// How many times, at most, a selection runs with no mutant in before its test counts as passing

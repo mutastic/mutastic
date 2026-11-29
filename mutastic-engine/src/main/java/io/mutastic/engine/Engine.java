@@ -1124,15 +1124,14 @@ public final class Engine {
     var models = classesIn(project.classes(), context);
     var found = found(project, options, context, models);
     var mutants = found.mutants();
-    var mutations = found.mutations();
     var coverage = new Coverage(context);
-    var ghosts = ghostsFor(options, models, mutations);
+    var ghosts = ghostsFor(options, models, found.mutations());
     var instrumented =
         instrumentMutated(models, withGhosts(mutants, ghosts), coverage, options.auditArid());
     var mutantRun =
         new MutantRun(
             models,
-            mutations,
+            found.mutations(),
             new Limits(coverage, options.timeoutCeiling()),
             new Confirming(options.confirmCatches(), options.history()),
             options.suggestions(),
@@ -1648,7 +1647,7 @@ public final class Engine {
   /// @param staleState the tests whose catch is run again in a fresh loader before it counts, as
   ///   their run can see state an earlier run left
   /// @param orderChecks what each selection of tests that caught a mutant does with no mutant in
-  ///   (decision 36)
+  ///   (decision 39)
   private record MutantRun(
       Map<String, ClassModel> models,
       Mutations mutations,
@@ -1754,9 +1753,7 @@ public final class Engine {
           resultOf(trial, covering, tested, inputs)
               .withDuplicateClass(tested.run().unjudged().stream().findFirst());
       if (killMatrix && tested.run().status() == Status.CAUGHT) {
-        result =
-            result.withCaughtByAll(
-                everyCatcher(trial, covering, tested.run(), staleState, orderChecks));
+        result = result.withCaughtByAll(everyCatcher(trial, covering, tested.run()));
       }
       if (suggestions && isOnAnInstruction(mutant) && tested.run().status() == Status.MISSED) {
         var receiver = receiverFor(mutant, result.coveredBy().getFirst());
@@ -1778,25 +1775,13 @@ public final class Engine {
     /// that failed but isn't among `covering` (a class failing as a whole) ends it there.
     ///
     /// A catcher whose catch is stale ([#isStale]) isn't one, and the tests after it go on.
-    private static List<String> everyCatcher(
-        Trial trial,
-        List<String> covering,
-        TestWorker.Run first,
-        StaleState staleState,
-        OrderChecks orderChecks) {
+    private List<String> everyCatcher(Trial trial, List<String> covering, TestWorker.Run first) {
       var catchers = new ArrayList<String>();
       var run = first;
       var rest = covering;
       while (run.status() == Status.CAUGHT && run.failedTest().isPresent()) {
         var catcher = run.failedTest().get();
-        var tests = rest;
-        boolean orderDependent =
-            orderChecks
-                .failingBy(
-                    tests,
-                    catcher,
-                    () -> trial.worker().unmutatedRun(tests, trial.limits().forTests(tests)))
-                .isPresent();
+        boolean orderDependent = failingWithout(trial, rest, catcher).isPresent();
         if (!orderDependent && !isStale(trial, catcher, staleState)) {
           catchers.add(catcher);
         }
@@ -1841,20 +1826,20 @@ public final class Engine {
       var catcher = run.failedTest().orElseThrow();
       var failing = failingWithout(trial, tests, catcher);
       if (failing.isPresent() && onSuite) {
-        return testedAfter(trial, tests, run, Optional.empty(), true);
+        return testedAfter(trial, tests, run, true);
       }
       if (failing.isPresent() && passesInTheSuite(trial, failing.get())) {
         orderChecks.name(failing.get(), tests, trial.mutant().id());
         return after(run, testConfirmed(trial, coverage().tests(), true));
       }
       if (failing.isPresent() && passesAlone(trial, catcher)) {
-        return testedAfter(trial, tests, run, Optional.empty(), onSuite);
+        return testedAfter(trial, tests, run, onSuite);
       }
       if (!confirming.repeats(run, () -> trial.run(List.of(catcher)))) {
-        return testedAfter(trial, tests, run, Optional.of(catcher), onSuite);
+        return testedAfter(trial, tests, run, onSuite).withUnconfirmed(Optional.of(catcher));
       }
       return isStale(trial, catcher, staleState)
-          ? testedAfter(trial, tests, run, Optional.empty(), onSuite)
+          ? testedAfter(trial, tests, run, onSuite)
           : new Tested(run, Optional.empty());
     }
 
@@ -1869,7 +1854,7 @@ public final class Engine {
 
     /// Whether `catcher`, whose tests fail with no mutant in, in the selection and in the full
     /// suite, passes on its own with no mutant in: then it fails only beside the others, mutant or
-    /// not, which the false-catch guard never sees, and it's no catch (decision 36). One that fails
+    /// not, which the false-catch guard never sees, and it's no catch (decision 39). One that fails
     /// on its own too keeps its catch, for the guard. Run as the guard runs it: in the worker's
     /// loader, and a failure there again in a loader of its own.
     private boolean passesAlone(Trial trial, String catcher) {
@@ -1884,10 +1869,10 @@ public final class Engine {
           });
     }
 
-    /// The test of `tests` that fails with no mutant in, on the code as it is and in a loader of
-    /// its own, when it's `catcher` or listed before it: then the catch is no catch, and the mutant
-    /// is judged on the full suite (decision 36). Run up to [OrderChecks#CLEAN_RUNS] times for each
-    /// selection.
+    /// The test of `tests` that fails with no mutant in, on the code as it is
+    /// ([TestWorker#unmutatedRun]), when it's `catcher` or listed before it: then the catch is no
+    /// catch, and the mutant is judged on the full suite (decision 39). Run up to
+    /// [OrderChecks#CLEAN_RUNS] times for each selection.
     private Optional<String> failingWithout(Trial trial, List<String> tests, String catcher) {
       return orderChecks.failingBy(
           tests, catcher, () -> trial.worker().unmutatedRun(tests, limits.forTests(tests)));
@@ -1924,18 +1909,14 @@ public final class Engine {
     /// Not a catch: the tests after the one that failed decide, as if it had passed. With
     /// `onSuite`, they're of the full suite.
     private Tested testedAfter(
-        Trial trial,
-        List<String> covering,
-        TestWorker.Run run,
-        Optional<String> unconfirmed,
-        boolean onSuite) {
+        Trial trial, List<String> covering, TestWorker.Run run, boolean onSuite) {
       int at = covering.indexOf(run.failedTest().orElseThrow());
       var rest = at < 0 && onSuite ? List.<String>of() : covering.subList(at + 1, covering.size());
       var after =
           rest.isEmpty()
               ? new Tested(new TestWorker.Run(Status.MISSED, 0), Optional.empty())
               : testConfirmed(trial, rest, onSuite);
-      return after(run, after).withUnconfirmed(unconfirmed);
+      return after(run, after);
     }
 
     /// What the tests run after `run` found, with `run`'s tests counted too.
@@ -2479,10 +2460,6 @@ public final class Engine {
 
     Mutant mutant() {
       return mutant;
-    }
-
-    Limits limits() {
-      return limits;
     }
 
     byte[] bytes() {

@@ -499,7 +499,7 @@ public final class JsonEvents {
     fields.put("unrelatedCatches", unrelatedCatches(report));
   }
 
-  /// The tests named order-dependent, as `run-finished` and mutation.json give them (decision 36).
+  /// The tests named order-dependent, as `run-finished` and mutation.json give them (decision 39).
   static List<Map<String, Object>> orderDependent(Report report) {
     return report.orderDependent().stream()
         .map(

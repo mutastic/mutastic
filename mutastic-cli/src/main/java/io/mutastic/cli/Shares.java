@@ -284,9 +284,7 @@ final class Shares {
             events.getFirst().jdk(),
             results,
             events.stream().mapToInt(ShareEvents::tests).max().orElse(0),
-            List.copyOf(
-                new LinkedHashSet<>(
-                    events.stream().flatMap(share -> share.flaky().stream()).toList())),
+            flakyIn(events),
             longest(events.stream().map(ShareEvents::coverage)),
             workers,
             workers + replaced,
@@ -297,6 +295,12 @@ final class Shares {
             events.stream().flatMap(share -> share.flakyEvidence().stream()).distinct().toList())
         .withLikelyFlaky(likelyFlaky(events))
         .withOrderDependent(orderDependent(events));
+  }
+
+  /// The tests any share named flaky, once each, in the order the shares name them.
+  private static List<String> flakyIn(List<ShareEvents> events) {
+    return List.copyOf(
+        new LinkedHashSet<>(events.stream().flatMap(share -> share.flaky().stream()).toList()));
   }
 
   /// The tests any share named order-dependent, once each: the tests before it where the first
