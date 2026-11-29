@@ -131,7 +131,20 @@
           "properties": {
             "masks": { "type": "string" },
             "head": { "$ref": "#/$defs/shapes" },
-            "entry": { "$ref": "#/$defs/shapes" }
+            "entry": { "$ref": "#/$defs/shapes" },
+            "tail": { "$ref": "#/$defs/shapes" },
+            "caught": {
+              "type": "object",
+              "description": "The agent format at 100%: each edition's pricing fixture, run with `operators`, has every mutant caught; its head is these shapes, and no line fits a head shape `without` names.",
+              "required": ["rule", "operators", "head", "without"],
+              "additionalProperties": false,
+              "properties": {
+                "rule": { "type": "string" },
+                "operators": { "type": "string" },
+                "head": { "$ref": "#/$defs/shapes" },
+                "without": { "type": "array", "items": { "type": "string" } }
+              }
+            }
           }
         }
       }

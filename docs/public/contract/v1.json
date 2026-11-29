@@ -1466,7 +1466,33 @@
           "name": "fence-close",
           "pattern": "^<<end mutastic-data [0-9a-f]{8}>>$"
         }
-      ]
+      ],
+      "caught": {
+        "rule": "At 100%, with nothing missed and nothing unreached, the verdict comes without `rules:`, `decline:`, `tasks:` or the fence: there's nothing for the rules to govern and nothing to quote. Only `vs last run:`, `reports:` and any notes follow it (decision 35). Each edition checks it on its own pricing fixture run with these `operators`, which leave out its one missed mutant, so every mutant there is caught.",
+        "operators": "defaults,-mutastic/boundary",
+        "head": [
+          {
+            "name": "verdict",
+            "pattern": "^mutastic: PASS · score 100(\\.0)?% \\(threshold \\d+\\) · 0 missed, 0 not covered, \\d+ caught of \\d+ mutants?$"
+          },
+          {
+            "name": "vs-last-run",
+            "pattern": "^vs last run: .+$",
+            "repeat": "?"
+          },
+          {
+            "name": "reports",
+            "pattern": "^reports: [^·]+( · [^·]+)*$",
+            "repeat": "?"
+          }
+        ],
+        "without": [
+          "rules",
+          "decline",
+          "tasks",
+          "fence-open"
+        ]
+      }
     }
   },
   "schemas": {
@@ -1925,6 +1951,10 @@
     {
       "id": 34,
       "rule": "`mutants` lists its mutants by their place in the source: by file, then line, then column, as each line shows them, and mutants at one place in the order the edition finds them. Only the order changes: which mutants there are, their ids and what a run scores are as they were. The column is each edition's own: where its engine places the change, so mutants at one place in one edition may be at two in another."
+    },
+    {
+      "id": 35,
+      "rule": "At 100%, with nothing missed and nothing unreached, the agent format writes the verdict and only `vs last run:`, `reports:` and notes after it: no `rules:`, `decline:` or `tasks:` line and no fence, as nothing is left for the rules to govern or to quote (`output.agent.caught`)."
     }
   ],
   "differences": [

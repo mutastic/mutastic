@@ -628,8 +628,43 @@ class ContractTest {
     assertThat(CONTRACT.unrecorded(found, List.of("agent"))).isEmpty();
   }
 
+  /// At 100% the verdict comes without the rules or the fence (decision 35): pricing without its
+  /// one missed operator, on a copy of its own so its run record is no other test's last run.
+  @Test
+  void theAgentFormatAtFullMarksHasOnlyTheVerdictsLines() throws Exception {
+    var agent = CONTRACT.get("output").get("agent");
+    var caught = agent.get("caught");
+    var copy = Samples.copy(SAMPLE, work.resolve("caught"));
+    var run =
+        Samples.mutastic(
+            "run",
+            copy.toString(),
+            "--format=agent",
+            "--operators=" + caught.get("operators").asString());
+    var lines = masked(run.out(), copy).lines().toList();
+    var found = new ArrayList<Found>();
+    new Lines(lines, found, "agent-caught:").sequence(caught.get("head"), true);
+    var without = strings(caught.get("without"));
+    for (var shape : agent.get("head").values()) {
+      var name = shape.get("name").asString();
+      var pattern = Pattern.compile(shape.get("pattern").asString());
+      if (without.contains(name)) {
+        lines.stream()
+            .filter(line -> pattern.matcher(line).find())
+            .findFirst()
+            .ifPresent(line -> found.add(new Found("agent-caught:" + name, "`" + line + "`")));
+      }
+    }
+
+    assertThat(CONTRACT.unrecorded(found, List.of("agent-caught"))).isEmpty();
+  }
+
   /// The ids as `<id>`, and the fixture's directory, as given or relative to here, as `<dir>`.
   private static String masked(String output) {
+    return masked(output, project);
+  }
+
+  private static String masked(String output, Path project) {
     var relative = Path.of("").toAbsolutePath().relativize(project).toString();
     return IDS.matcher(output.replace(project.toString(), "<dir>"))
         .replaceAll("<id>")
@@ -654,9 +689,16 @@ class ContractTest {
     private final List<Found> found;
     int at;
 
+    private final String prefix;
+
     Lines(List<String> lines, List<Found> found) {
+      this(lines, found, "agent:");
+    }
+
+    Lines(List<String> lines, List<Found> found, String prefix) {
       this.lines = lines;
       this.found = found;
+      this.prefix = prefix;
     }
 
     boolean more() {
@@ -683,7 +725,7 @@ class ContractTest {
           }
           found.add(
               new Found(
-                  "agent:" + shape.get("name").asString(),
+                  prefix + shape.get("name").asString(),
                   "line %d `%s`".formatted(at + 1, more() ? lines.get(at) : "<end>")));
           return false;
         }
