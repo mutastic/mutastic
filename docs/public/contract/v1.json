@@ -1924,7 +1924,7 @@
     },
     {
       "id": 34,
-      "rule": "`mutants` lists its mutants by their place in the source: by file, then line, then column, as each line shows them, and mutants at one place in the order the edition finds them. Only the order changes: which mutants there are, their ids and what a run scores are as they were."
+      "rule": "`mutants` lists its mutants by their place in the source: by file, then line, then column, as each line shows them, and mutants at one place in the order the edition finds them. Only the order changes: which mutants there are, their ids and what a run scores are as they were. The column is each edition's own: where its engine places the change, so mutants at one place in one edition may be at two in another."
     }
   ],
   "differences": [
@@ -2677,24 +2677,6 @@
       ]
     },
     {
-      "id": "C6",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "lists them in the order it finds them",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "human output",
-      "summary": "`mutants` lists the pricing fixture's mutants by their place in the source: file, then line, then column",
-      "reason": "Decided on 28 Nov 2026: both editions list by source position, in place of bytecode order (Java) or the order found (Rust). The Java edition does; the Rust edition follows once its crate split, which moves the commands, is done.",
-      "decision": 34,
-      "items": [
-        "capture:mutants"
-      ]
-    },
-    {
       "id": "C7",
       "editions": {
         "rust": {
@@ -2708,6 +2690,22 @@
       "decision": 33,
       "items": [
         "capture:errors-config"
+      ]
+    },
+    {
+      "id": "C8",
+      "editions": {
+        "rust": {
+          "kind": "engine",
+          "does": "gives a mutant the column its changed code starts at, from its syntax tree: `remove-conditional` at the condition, `return-value` at the value returned, `constant-value` at the literal"
+        }
+      },
+      "surface": "human output",
+      "summary": "`mutants` lists by file, line and column (decision 34), and a mutant's column is the changed token, or its statement where the token isn't found once in it",
+      "reason": "Bytecode carries no columns, so the Java edition finds the changed token in the source text (`>=`, a called method's name, `return`), else gives the statement; the Rust edition has the syntax tree, and gives where the changed code starts. So the pricing fixture's `if` has its `remove-conditional` mutants at the operator in Java and at the condition, before the operator, in Rust, and the order at one place is the order each edition finds them. The mutants, their ids and the scores are the same.",
+      "decision": 34,
+      "items": [
+        "capture:mutants"
       ]
     }
   ]
