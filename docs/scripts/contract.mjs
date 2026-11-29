@@ -47,6 +47,13 @@ export function problems(contract) {
   if (!names.includes(contract.reference)) found.push(`the reference '${contract.reference}' has no binding in editions`);
   const ids = contract.differences.map((d) => d.id);
   for (const id of new Set(ids.filter((id, at) => ids.indexOf(id) !== at))) found.push(`the difference id ${id} is used twice`);
+  const decisions = contract.decisions.map((d) => d.id);
+  for (const id of new Set(decisions.filter((id, at) => decisions.indexOf(id) !== at))) {
+    found.push(`the decision id ${id} is used twice: give the later one the next free id`);
+  }
+  for (const d of contract.differences) {
+    if (d.decision !== undefined && !decisions.includes(d.decision)) found.push(`${d.id} cites decision ${d.decision}, which isn't in decisions`);
+  }
   const slots = contract.differences.filter((d) => d.each === true).map((d) => d.id);
   for (const d of contract.differences) {
     for (const [name, deviation] of Object.entries(d.editions ?? {})) {

@@ -107,6 +107,16 @@ test('a binding that leaves out a slot, or names what the contract lacks, fails'
   assert.ok(found.some((p) => p.includes("S3 names 'kotlin'")));
 });
 
+test('a decision id used twice, or a difference citing one there is not, fails', () => {
+  const contract = copy(shipped);
+  const last = contract.decisions.at(-1);
+  contract.decisions.push({ ...last });
+  contract.differences.push({ id: 'S9', surface: 'x', summary: 'x', reason: 'x', decision: 9999, items: [] });
+  const found = problems(contract);
+  assert.ok(found.includes(`the decision id ${last.id} is used twice: give the later one the next free id`), found.join('\n'));
+  assert.ok(found.includes("S9 cites decision 9999, which isn't in decisions"), found.join('\n'));
+});
+
 test('no edition releases with a pending entry it has not registered', () => {
   const contract = withSwift();
   assert.deepEqual(releaseProblems(contract, 'swift', '1.5.0'), []);
