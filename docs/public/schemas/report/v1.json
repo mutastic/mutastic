@@ -47,6 +47,18 @@
         "score": { "type": ["number", "null"], "description": "The mutation score, as the run reported it, to one decimal place; null when nothing was scored." },
         "threshold": { "type": "number", "description": "The score the run had to reach." },
         "passed": { "type": "boolean", "description": "Whether the run passed, as its exit code says: on the threshold, or with `--fail-on-new` on new misses." },
+        "orderDependent": {
+          "type": "array",
+          "description": "Tests that fail with no mutant in when only a mutant's tests run, in their order, but pass in the full suite, as the events' `orderDependent` gives them (decision 36). Only when there are any.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "test": { "type": "string" },
+              "after": { "type": "array", "items": { "type": "string" } },
+              "mutants": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
         "toolchain": {
           "type": "object",
           "description": "What built and ran the tests: `jdk` 17, `rustc` 1.94.0.",

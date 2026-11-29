@@ -179,6 +179,32 @@ fails with no mutant in.
 </div>
 </EditionTabs>
 
+## A test that fails after another
+
+Some suites pass only in their own order: one test leaves state behind (a static, a global, a
+logger set up once), and another fails when it runs after it without the tests in between that set
+things right again. The full suite passes, but a mutant's run picks only the tests that reach it,
+and there the second test can fail whatever the mutant does. Counted as a catch, that's a mutant
+caught that no test caught.
+
+So a catch counts only if its test passes with no mutant in, among the same tests in the same
+order. When a mutant's tests catch it, they run once more with no mutant in, and the result is kept
+for that list of tests: a run pays once for each distinct list that catches anything, and nothing
+for a mutant nothing catches. If the test that caught it fails there too, the mutant is judged on
+the full suite instead, and the test is named:
+
+```text
+! order-dependent: LocalLoggerTest#traceAndAbove() fails after GlobalLoggerTest#bootstrap() when run without the full suite, with no mutant in; 1 mutant it failed against that way was judged on the full suite instead, and its other catches count
+```
+
+That isn't flaky. The test isn't left out or watched, and its other catches count unless their own
+tests fail without the mutant too. `--confirm-catches` can't tell the two apart: run on its own
+against the mutant, the test passes, so its catch looks flaky and none of its catches count, the
+real ones too. To fix one, make the test that leaves state behind put it back, or make the other
+set up what it needs. `--format=jsonl`'s `run-finished` lists each in `orderDependent`, with the
+tests before it and the mutants judged on the full suite, and mutation.json has the same under
+`mutastic.orderDependent`.
+
 ## Confirming catches
 
 With [`--confirm-catches`](/reference/run/#confirm-catches) (or, in the Java edition,
