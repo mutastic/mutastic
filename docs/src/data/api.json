@@ -921,6 +921,26 @@
             },
             {
               "kind": "method",
+              "name": "pluginCommand",
+              "anchor": "plugincommand",
+              "signature": "default Optional<String> pluginCommand(BuildTool.PluginCommand command)",
+              "doc": "A `mutastic` command as this tool's build plugin runs it, as the docs show it: `./gradlew\n:core:mutasticRun -Pmutastic.threshold=70`. Empty when the tool has no plugin.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "pluginSetting",
+              "anchor": "pluginsetting",
+              "signature": "default Optional<String> pluginSetting(BuildTool.PluginSetting setting)",
+              "doc": "A setting in this tool's build file, as the plugin takes it: `mutastic { threshold = 70 }`.\nEmpty when the tool has no plugin.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "address",
               "anchor": "address",
               "signature": "default BuildTool.Address address(Path directory)",
@@ -1045,6 +1065,64 @@
               "throws": []
             }
           ]
+        },
+        {
+          "name": "BuildTool.PluginCommand",
+          "slug": "buildtool-plugincommand",
+          "kind": "record",
+          "signature": "record PluginCommand(\n    String command,\n    String module,\n    String directory,\n    String mutant,\n    List<String> properties)",
+          "summary": "A `mutastic` command for a build plugin to run.",
+          "doc": "A `mutastic` command for a build plugin to run.",
+          "params": [
+            {
+              "name": "command",
+              "doc": "the command, `run` or `verify`"
+            },
+            {
+              "name": "module",
+              "doc": "the module, `:core`, or empty for the build in the directory"
+            },
+            {
+              "name": "directory",
+              "doc": "the directory as typed, or empty for where the person is"
+            },
+            {
+              "name": "mutant",
+              "doc": "the mutant's id, or empty"
+            },
+            {
+              "name": "properties",
+              "doc": "each option as a plugin property after `mutastic.`: `threshold=70`, `confirmCatches`, `suggestions=false`"
+            }
+          ],
+          "members": []
+        },
+        {
+          "name": "BuildTool.PluginSetting",
+          "slug": "buildtool-pluginsetting",
+          "kind": "record",
+          "signature": "record PluginSetting(\n    String name,\n    String value,\n    boolean list,\n    Optional<Boolean> flag)",
+          "summary": "A setting in a build file, as an option's example gives it.",
+          "doc": "A setting in a build file, as an option's example gives it.",
+          "params": [
+            {
+              "name": "name",
+              "doc": "the property, `threshold`"
+            },
+            {
+              "name": "value",
+              "doc": "its value as the example gives it"
+            },
+            {
+              "name": "list",
+              "doc": "whether it's a list, given one item"
+            },
+            {
+              "name": "flag",
+              "doc": "for a flag, whether it's on: empty for any other setting"
+            }
+          ],
+          "members": []
         },
         {
           "name": "BuildTool.Request",
