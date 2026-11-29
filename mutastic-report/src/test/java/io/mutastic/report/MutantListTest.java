@@ -97,6 +97,35 @@ class MutantListTest {
         List.of());
   }
 
+  /// By file, then line, then column, whatever order they were found in; mutants at one place keep
+  /// theirs.
+  @Test
+  void mutantsGoByTheirPlaceInTheSource() {
+    var later = mutant("com/example/Billing", Optional.empty());
+    var below =
+        new Mutant(
+            "com/example/Accounts",
+            "size",
+            "()I",
+            0,
+            7,
+            BuiltIn.RETURN_VALUE,
+            "IRETURN",
+            "return 0",
+            Optional.empty(),
+            List.of(),
+            List.of());
+    var earlier = mutant("com/example/Accounts", Optional.empty());
+    var beside = mutant("com/example/Accounts", Optional.of("arid: a trivial getter"));
+    var list = new MutantList(new SourceView(project, List.of()));
+
+    assertThat(
+            list.of(List.of(later, below, earlier, beside))
+                .lines()
+                .map(line -> line.substring(0, line.indexOf(" "))))
+        .containsExactly(earlier.id(), beside.id(), below.id(), later.id(), "4");
+  }
+
   @Test
   void noMutantsIsACountOfNone() {
     var list = new MutantList(new SourceView(project, List.of()));

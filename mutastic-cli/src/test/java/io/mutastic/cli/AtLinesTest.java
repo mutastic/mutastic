@@ -54,7 +54,7 @@ class AtLinesTest {
 
     assertThat(ids(listed.out()))
         .containsExactly(
-            "mabd5e44c", "mf7bb3882", "m2de3396d", "m73f3386e", "m091729b1", "m39e3e756");
+            "mf7bb3882", "mabd5e44c", "m2de3396d", "m73f3386e", "m091729b1", "m39e3e756");
   }
 
   @Test
@@ -205,7 +205,7 @@ class AtLinesTest {
             "--at=app/src/main/java/com/example/app/Checkout.java:9");
 
     assertThat(listed.exit()).as(listed.err()).isZero();
-    assertThat(ids(listed.out())).containsExactly("m9584932c", "m9f77afb0");
+    assertThat(ids(listed.out())).containsExactly("m9f77afb0", "m9584932c");
   }
 
   /// Code kotlinc copies in from an inline function is on the lines of the file it was copied from,

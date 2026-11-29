@@ -1693,7 +1693,7 @@
   },
   "twins": {
     "rule": "Two mutants at one place are twins when they always do the same: the same code, or changes no value the code can have there tells apart. Of twins in one run, one runs, and each other is skipped as `twin: same as <id>`, naming it, so the place counts once in the score: a twin is out of it, as any skipped mutant is, and the one that runs counts as it ends. A twin's id stays its own and keeps working: `verify`, `run --only` and `explain` run the one it's the same as, `mutastic ignore` records the decision for that one, an ignore of either holds for both, and a run that has a twin but not the one it's the same as (`--since`, the gate) runs that one too.",
-    "runs": "The one that runs is the first of the twins in the defaults, then stronger, then extended, in the order `mutastic mutants` lists them. A mutant whose twins aren't in the run's operators, or are skipped for another reason, runs as any mutant does.",
+    "runs": "The one that runs is the first of the twins in the defaults, then stronger, then extended, in the order the edition finds them. A mutant whose twins aren't in the run's operators, or are skipped for another reason, runs as any mutant does.",
     "skip": "^twin: same as m[0-9a-f]{8}$",
     "events": "mutant-finished for a twin: `status` `Ignored`, `statusReason` the skip, `skipKind` `twin` and `sameAs` the id of the one that runs. run-finished counts it in `ignored`.",
     "report": "mutation.json: `status` `Ignored` and `statusReason` the skip.",
@@ -1913,6 +1913,18 @@
     {
       "id": 31,
       "rule": "proptastic, the family's property-testing library, is seeded and read as decision 25 says, by rules of its own, as the two are made to fit. It's found by what the tests link, never by a name: in Java its entry point's class, `io.proptastic.Proptastic`, on the test classpath, in a jar whatever it's called or in a directory of classes; in Rust the `proptastic` package in the package's resolved dependencies (its Cargo.lock), as a dependency of its own or through a crate that wraps it. `propertyTests` names it `proptastic`. It takes the run's seed as it reads seeds, `0x` and lower-case hex digits of the decimal `seed` (`0` is `0x0`), which `run-started` still says in decimal; a person's own seed is `0x` and hex digits too. Every test process of a run, the coverage pass's and each mutant's, also has its saved failures, events, corpus and colour off: Java `-Dproptastic.replay=false`, `-Dproptastic.events=false`, `-Dproptastic.corpus=off` and `-Dproptastic.color=never`, Rust the same settings as environment variables, `PROPTASTIC_REPLAY=false`, `PROPTASTIC_EVENTS=false`, `PROPTASTIC_CORPUS=off` and `PROPTASTIC_COLOR=never`. So a run's inputs hang on the code and the seed alone, and no run writes the person's files: a saved failure would be replayed first by every run after it, a mutant's event would overwrite the person's, and a corpus that grew between two runs would make them draw differently with the code unchanged. A mutant's run stops at the first counterexample: Java `proptastic.shrink=false`, Rust `PROPTASTIC_SHRINK=false`. mutastic relies on proptastic keying a property's random stream on the test's signature or name alone, never its class or module (proptastic's own contract, decision 12): the Java edition runs renamed copies of test classes (`ListsTest__m3`), and the same seed must draw there what it drew in the coverage pass. The caught input is proptastic's counterexample fact, read only from its report: the line after its header (`<test> failed after N tries (seed 0x…)`, or `<test> failed on …` for a pinned example or a flaky input), `  shrunk counterexample: <input>` or `  counterexample: <input>`, the key two spaces in as the longest. Stacked, the key ends its line and the input is the lines below it, four spaces in, joined onto one line as decision 25's `caughtInput` is. Java reads it only from `io.proptastic.core.PropertyFailure` or a cause of it, Rust only under a header that names the failing test (the last part of its path). It's unshrunk, so a run of mutants named by id runs the property again with shrinking on, only when the header says `failed after` and the key has no `shrunk`: a pinned example or a flaky input never shrinks. A change to what proptastic prints there, or to the settings it reads, is a contract change on both sides: proptastic's first, then this one and its Rust pull request."
+    },
+    {
+      "id": 32,
+      "rule": "A directory that isn't there is said as typed, and where it was looked for when typed relative: `there's no directory fixtures/pricing/nosuch in /home/you/project.` Then what to test instead, ending in the command again on it: a package or directory beside it a slip away from its name (`There's a directory called fixtures/pricing. To test it:`); else the package the directory would be in, the nearest at or above where it would be (`The package there is pricing, in fixtures/pricing. To test it:`, `here` for a name typed alone), a workspace's packages in Rust, the build's directory named by its directory's name in Java; else `Name a directory that holds a project:` and the command with `<project directory>`."
+    },
+    {
+      "id": 33,
+      "rule": "A word in `operators:` or `--operators` that names no set, namespace or operator: `<word> isn't an operator mutastic has.`, then ` There's one called <close>.` when one is close; then `It takes a set (defaults, stronger, extended or all), a namespace (…) or an operator's id. To see each id:` and `  mutastic mutants --operators=all`. In `mutastic.yaml` it follows the file and line, `mutastic.yaml line 3: `."
+    },
+    {
+      "id": 34,
+      "rule": "`mutants` lists its mutants by their place in the source: by file, then line, then column, as each line shows them, and mutants at one place in the order the edition finds them. Only the order changes: which mutants there are, their ids and what a run scores are as they were."
     }
   ],
   "differences": [
@@ -2603,12 +2615,11 @@
       },
       "surface": "docs",
       "summary": "The docs' error captures type the mistakes the contract's errorCases type: `verfiy`, `agnt`, `strem`, `nosuch`",
-      "reason": "Not a difference in what the editions do: the Rust docs' captures were typed with other mistakes, so their lines can't be compared.",
+      "reason": "Not a difference in what the editions do: the Rust release the docs pin typed its captures with other mistakes, so their lines can't be compared. The Java edition now says a missing directory and an unknown operator in `mutastic.yaml` as the Rust edition does (decisions 32 and 33), so the three match once the docs pin a Rust release whose captures type the contract's mistakes (mutastic-rs #207); the config capture is C7's.",
       "items": [
         "capture:errors-unknown-command",
         "capture:errors-option-value",
-        "capture:errors-no-directory",
-        "capture:errors-config"
+        "capture:errors-no-directory"
       ]
     },
     {
@@ -2670,16 +2681,33 @@
       "editions": {
         "rust": {
           "kind": "pending",
-          "does": "lists them in another order",
+          "does": "lists them in the order it finds them",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
           "target": "1.5.0"
         }
       },
       "surface": "human output",
-      "summary": "`mutants` lists the pricing fixture's mutants in one order",
-      "reason": "An order drift found by the capture comparison; which edition's way stays is for the issue.",
+      "summary": "`mutants` lists the pricing fixture's mutants by their place in the source: file, then line, then column",
+      "reason": "Decided on 28 Nov 2026: both editions list by source position, in place of bytecode order (Java) or the order found (Rust). The Java edition does; the Rust edition follows once its crate split, which moves the commands, is done.",
+      "decision": 34,
       "items": [
         "capture:mutants"
+      ]
+    },
+    {
+      "id": "C7",
+      "editions": {
+        "rust": {
+          "kind": "engine",
+          "does": "names bigdecimal, library, mutastic, optional and stream"
+        }
+      },
+      "surface": "errors",
+      "summary": "An unknown operator's message names the edition's own namespaces: Java's library, mutastic, optional, predicate and stream",
+      "reason": "Each edition has the operators its language needs, so the namespaces decision 33's line lists are its own; the rest of the line, and the error, are the same.",
+      "decision": 33,
+      "items": [
+        "capture:errors-config"
       ]
     }
   ]

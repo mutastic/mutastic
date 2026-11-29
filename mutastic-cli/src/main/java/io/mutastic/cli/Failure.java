@@ -164,8 +164,7 @@ record Failure(int exit, String code, String said) {
   }
 
   /// A directory that isn't there, as the Rust edition says it: as typed, and where it was looked
-  /// for when it was typed relative; then a directory beside it a slip away, with the command again
-  /// on it.
+  /// for when it was typed relative; then what to test instead, with the command again on it.
   private static String missingDirectory(String message, List<String> args) {
     var lead = "there's no directory ";
     if (!message.startsWith(lead)) {
@@ -181,12 +180,63 @@ record Failure(int exit, String code, String said) {
       return message;
     }
     var typed = given.get();
+    var here = java.nio.file.Path.of("").toAbsolutePath();
     var headline =
         java.nio.file.Path.of(typed).isAbsolute()
             ? "there's no directory %s.".formatted(typed)
-            : "there's no directory %s in %s."
-                .formatted(typed, java.nio.file.Path.of("").toAbsolutePath());
-    return beside(missing, typed, args).map(line -> headline + "\n" + line).orElse(headline);
+            : "there's no directory %s in %s.".formatted(typed, here);
+    return headline + "\n" + instead(missing, typed, args, here);
+  }
+
+  /// What to test in place of `missing`: a directory beside it a slip away from its name; else the
+  /// project it would be in; else a directory to name.
+  private static String instead(
+      java.nio.file.Path missing, String typed, List<String> args, java.nio.file.Path here) {
+    return beside(missing, typed, args)
+        .or(() -> project(missing, typed, args, here))
+        .orElseGet(
+            () ->
+                "Name a directory that holds a project:\n  mutastic "
+                    + again(typed, "<project directory>", args));
+  }
+
+  /// The project the directory `missing` would be in belongs to, the nearest build at or above its
+  /// parent, and the command again on it, if there's one: named as the Rust edition names a
+  /// package, by its directory's name.
+  private static Optional<String> project(
+      java.nio.file.Path missing, String typed, List<String> args, java.nio.file.Path here) {
+    var parent = missing.getParent();
+    if (parent == null) {
+      return Optional.empty();
+    }
+    return BuildTools.nearest(parent)
+        .map(
+            build -> {
+              var dir = shown(typed, here, build);
+              var name = build.getFileName() == null ? dir : build.getFileName().toString();
+              var which =
+                  java.nio.file.Path.of(typed).getParent() == null
+                      ? "The package here"
+                      : "The package there";
+              var place = dir.equals(".") ? "" : ", in " + dir;
+              return "%s is %s%s. To test it:\n  mutastic %s"
+                  .formatted(which, name, place, again(typed, dir, args));
+            });
+  }
+
+  /// `dir` as the person would type it where they are: from here, or whole when they typed a whole
+  /// path.
+  private static String shown(String typed, java.nio.file.Path here, java.nio.file.Path dir) {
+    if (java.nio.file.Path.of(typed).isAbsolute()) {
+      return dir.toString();
+    }
+    var relative = Main.slashed(here.normalize().relativize(dir));
+    return relative.isEmpty() ? "." : relative;
+  }
+
+  /// The command line again, with `instead` for the directory typed.
+  private static String again(String typed, String instead, List<String> args) {
+    return Correction.of(typed, instead).in(args).orElse("run " + Correction.quoted(instead));
   }
 
   /// A directory beside `missing` a slip away from its name, and the command again on it, if
@@ -207,7 +257,7 @@ record Failure(int exit, String code, String said) {
                   .map(
                       line ->
                           "There's a directory called %s. To test it:\n  mutastic %s"
-                              .formatted(close, line));
+                              .formatted(instead, line));
             });
   }
 

@@ -44,7 +44,7 @@ class ErrorsPageTest {
     shown("unknown-option", project, "run", project.toString(), "--formt=agent");
     shown("option-value", project, "run", project.toString(), "--format", "agnt");
     shown("unknown-command", project, "verfiy", "m855c8e3c", project.toString());
-    shown("no-directory", project, "run", project.resolve("nosuch").toString());
+    missing(project);
     shown("unknown-id", project, "verify", "m855c83ec", project.toString());
     shown(
         "no-mutant-at",
@@ -97,6 +97,26 @@ class ErrorsPageTest {
         Samples.copy(SAMPLES.resolve("toolchain-missing"), work.resolve("toolchain-missing"));
 
     shown("build-jdk", project, "run", project.toString());
+  }
+
+  /// A directory typed relative, so the message says where it looked; the page reads it as typed
+  /// from a checkout in your home directory, as the Rust edition's reads its own.
+  private static void missing(Path project) throws Exception {
+    var here = Path.of("").toAbsolutePath();
+    var typed = Main.slashed(here.relativize(project.resolve("nosuch")));
+    var run = Samples.mutastic(TERMINAL, "run", typed);
+    var event = run.out().strip().lines().toList().getLast();
+
+    assertThat(event)
+        .as(run.err())
+        .contains("\"reason\":\"run-failed\"", "\"code\":\"no-directory\"");
+    var said = DocsOutputTest.fromItsMessage(run);
+    var output =
+        said.out()
+            .replace(Main.slashed(here.relativize(project)), "samples/" + project.getFileName())
+            .replace(here.toString(), "/home/you/mutastic");
+    DocsOutputTest.shown(
+        "errors-no-directory.ansi", project, new Samples.Result(said.exit(), output, ""));
   }
 
   /// The event an agent reads for one of them, whole.

@@ -165,7 +165,11 @@ class NewOperatorsTest {
         .doesNotContain("stream/swap-match");
     assertThat(ids(List.of("mutastic/boundary"))).containsExactly("mutastic/boundary");
     assertThatThrownBy(() -> ids(List.of("streams")))
-        .hasMessage("no operator or set is called streams. There's one called stream.");
+        .hasMessageStartingWith(
+            "streams isn't an operator mutastic has. There's one called stream.\n"
+                + "It takes a set (defaults, stronger, extended or all), a namespace (")
+        .hasMessageEndingWith(
+            ") or an operator's id. To see each id:\n  mutastic mutants --operators=all");
   }
 
   private static List<String> ids(List<String> chosen) {

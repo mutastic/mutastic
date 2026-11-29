@@ -55,11 +55,11 @@ class OperatorSetTest {
   }
 
   @Test
-  void aWordThatNamesNothingListsTheSetsFirst() {
+  void aWordThatNamesNothingSaysWhatAWordMayName() {
     assertThatThrownBy(() -> ids(List.of("everything")))
         .hasMessageStartingWith(
-            "no operator or set is called everything; there are defaults, stronger, extended,"
-                + " all, acme,");
+            "everything isn't an operator mutastic has.\nIt takes a set (defaults, stronger,"
+                + " extended or all), a namespace (acme, ");
   }
 
   private static List<String> ids(List<String> chosen) {

@@ -99,4 +99,30 @@ class RunningElsewhereTest {
       assertThat(files).isEmpty(); // no build/mutastic left behind
     }
   }
+
+  /// A directory that isn't there, as the Rust edition says it: one beside it with a close name;
+  /// else the project it would be in; else a directory to name.
+  @Test
+  void aMissingDirectoryOffersWhatThereIsToTest() throws Exception {
+    var project = Samples.copy(SAMPLE, work.resolve("pricing"));
+    var nowhere = Files.createDirectories(work.resolve("nowhere"));
+
+    var close = Samples.mutastic("run", work.resolve("pricng").toString(), "--format=brief");
+    var inside = Samples.mutastic("run", project.resolve("nosuch").toString());
+    var outside = Samples.mutastic("run", nowhere.resolve("nosuch").toString());
+
+    assertThat(close.exit()).isEqualTo(Main.USAGE);
+    assertThat(close.err())
+        .contains(
+            "there's no directory %1$s/pricng.\nThere's a directory called %1$s/pricing. To test it:\n  mutastic run %1$s/pricing --format=brief\n"
+                .formatted(work));
+    assertThat(inside.err())
+        .contains(
+            "there's no directory %1$s/nosuch.\nThe package there is pricing, in %1$s. To test it:\n  mutastic run %1$s\n"
+                .formatted(project));
+    assertThat(outside.err())
+        .contains(
+            "there's no directory %s/nosuch.\nName a directory that holds a project:\n  mutastic run <project directory>\n"
+                .formatted(nowhere));
+  }
 }

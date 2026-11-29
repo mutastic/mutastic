@@ -33,6 +33,18 @@ final class BuildTools {
     return enclosing(directory, tools()).map(found -> found.tool().address(found.build()));
   }
 
+  /// The nearest build at or above `directory`, an existing one: its directory, if there's one.
+  static Optional<Path> nearest(Path directory) {
+    if (!Files.isDirectory(directory)) {
+      return Optional.empty();
+    }
+    var tools = tools();
+    if (tools.stream().anyMatch(tool -> tool.recognises(directory))) {
+      return Optional.of(directory);
+    }
+    return enclosing(directory, tools).map(Enclosing::build);
+  }
+
   /// The tool whose build `directory` is, if any recognises it.
   static Optional<BuildTool> find(Path directory) {
     return tools().stream().filter(tool -> tool.recognises(directory)).findFirst();
