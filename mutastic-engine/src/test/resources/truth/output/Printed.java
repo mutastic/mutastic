@@ -19,6 +19,8 @@ class Printed {
   private io.github.oshai.kotlinlogging.KLogger klogger;
   private com.google.common.flogger.FluentLogger flogger;
   private int saved;
+  private static boolean verbose;
+  private boolean chatty;
   private final AuditLog audit = new AuditLog();
 
   Printed(PrintStream out) {
@@ -98,6 +100,11 @@ class Printed {
     return a + 11;
   }
 
+  int onlyPrintStackTrace(int a) {
+    new IllegalStateException("a is " + a).printStackTrace();
+    return a + 14;
+  }
+
   int keptAField(int a) {
     out.println("a is " + a);
     return a + 1;
@@ -174,6 +181,28 @@ class Printed {
       jboss.tracef("a is %d", a);
     }
     return a + 5;
+  }
+
+  int guardStaticFlag(int a) {
+    if (verbose) {
+      System.out.println("a is " + a);
+    }
+    return a + 6;
+  }
+
+  int guardFieldFlag(int a) {
+    if (chatty) {
+      System.err.println(a);
+    }
+    return a + 7;
+  }
+
+  int keptGuardAFlagAndAStore(int a) {
+    if (verbose) {
+      saved++;
+      System.out.println("a is " + a);
+    }
+    return a + 1;
   }
 
   int keptGuardAStore(int a) {

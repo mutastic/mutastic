@@ -61,7 +61,7 @@ class OutputTruthTest {
     var found = found(compiled(release, debug), Policy.NONE);
 
     var only = removals(found, "only");
-    assertThat(only.stream().map(Mutant::methodName).distinct()).hasSize(14);
+    assertThat(only.stream().map(Mutant::methodName).distinct()).hasSize(15);
     assertThat(only)
         .filteredOn(mutant -> !mutant.skipped().equals(Optional.of(OutputCalls.REASON)))
         .extracting(OutputTruthTest::shown)
@@ -97,14 +97,14 @@ class OutputTruthTest {
     var found = found(compiled(release, debug), Policy.NONE);
 
     var guards = conditions(found, "guard");
-    assertThat(guards.stream().map(Mutant::methodName).distinct()).hasSize(6);
+    assertThat(guards.stream().map(Mutant::methodName).distinct()).hasSize(8);
     assertThat(guards)
         .filteredOn(mutant -> !mutant.skipped().equals(Optional.of(OutputCalls.GUARD)))
         .extracting(OutputTruthTest::shown)
         .isEmpty();
 
     var kept = conditions(found, "keptGuard");
-    assertThat(kept.stream().map(Mutant::methodName).distinct()).hasSize(7);
+    assertThat(kept.stream().map(Mutant::methodName).distinct()).hasSize(8);
     assertThat(found)
         .filteredOn(mutant -> mutant.methodName().startsWith("keptGuard"))
         .filteredOn(mutant -> mutant.skipped().equals(Optional.of(OutputCalls.GUARD)))
@@ -116,7 +116,7 @@ class OutputTruthTest {
                 .map(Mutant::methodName)
                 .distinct())
         .as("a counted check in each")
-        .hasSize(7);
+        .hasSize(8);
   }
 
   /// A print to a stream the code is given, as a field, a parameter or a local of one, is caught by
@@ -144,7 +144,15 @@ class OutputTruthTest {
   @CsvSource({"8, -g:none", "11, -g", "17, -g:none", "21, -g", "25, -g"})
   void anAridOneChangesOnlyTheConsoleOrTheLog(String release, String debug) throws Exception {
     var classes = compiled(release, debug);
-    var console = Set.of("onlySystemOut", "onlySystemErr", "onlyPrintf", "onlyChosenText");
+    var console =
+        Set.of(
+            "onlySystemOut",
+            "onlySystemErr",
+            "onlyPrintf",
+            "onlyChosenText",
+            "onlyPrintStackTrace",
+            "guardStaticFlag",
+            "guardFieldFlag");
     var mutants =
         found(classes, Policy.NONE).stream()
             .filter(
@@ -158,7 +166,7 @@ class OutputTruthTest {
                     REMOVALS.contains(mutant.operator())
                         || mutant.operator() == BuiltIn.REMOVE_CONDITIONAL)
             .toList();
-    assertThat(mutants.stream().map(Mutant::methodName).distinct()).hasSize(6);
+    assertThat(mutants.stream().map(Mutant::methodName).distinct()).hasSize(9);
     for (var mutant : mutants) {
       assertThat(given(mutated(classes, mutant), mutant.methodName()))
           .as(shown(mutant))

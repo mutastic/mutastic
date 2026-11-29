@@ -39,7 +39,12 @@ class KotlinOutputTest {
           "Placer$WhenMappings",
           "Align",
           "Style",
-          "Cell");
+          "Cell",
+          "Debug",
+          "Debug$Companion",
+          "Trace",
+          "Counted",
+          "Tally");
 
   /// Each test finds its own, for its own classes, not shared from a `@BeforeAll`: a mutant is only
   /// run against the tests that reach its line, and what a `@BeforeAll` reaches is no test's.
@@ -249,5 +254,35 @@ class KotlinOutputTest {
     }
     assertThat(running("ResourcesKt", "released$lambda$0"))
         .anyMatch(mutant -> mutant.original().contains("StringBuilder.append"));
+  }
+
+  /// klaxon's `if (Debug.verbose) println(s)`: a Kotlin property read through its getter, a
+  /// companion's (`Debug.Companion.getVerbose()`, through kotlinc's `access$getVerbose$cp`) or an
+  /// `object`'s (`Trace.INSTANCE.getOn()`), that only decides whether a line is printed is output,
+  /// as a log level's check is. A getter that does more, `Counted.loud` counting its reads, keeps
+  /// the check counted.
+  @Test
+  void aKotlinPropertyThatOnlyDecidesWhetherALineIsPrintedIsOutput() {
+    assertThat(of("Tally", "log"))
+        .filteredOn(mutant -> mutant.operator() == io.mutastic.api.BuiltIn.REMOVE_CONDITIONAL)
+        .isNotEmpty()
+        .allSatisfy(mutant -> assertThat(mutant.skipped()).contains(OutputCalls.GUARD));
+    var add =
+        of("Tally", "add")
+            .filter(mutant -> mutant.operator() == io.mutastic.api.BuiltIn.REMOVE_CONDITIONAL)
+            .toList();
+    assertThat(add)
+        .filteredOn(mutant -> mutant.line() == 35)
+        .isNotEmpty()
+        .allSatisfy(mutant -> assertThat(mutant.skipped()).contains(OutputCalls.GUARD));
+    assertThat(add)
+        .filteredOn(mutant -> mutant.line() == 36)
+        .isNotEmpty()
+        .allSatisfy(mutant -> assertThat(mutant.skipped()).isEmpty());
+    assertThat(of("Tally", "add"))
+        .as("println of a template, System.out under the text")
+        .filteredOn(mutant -> mutant.original().contains("println"))
+        .hasSize(2)
+        .allSatisfy(mutant -> assertThat(mutant.skipped()).contains(OutputCalls.REASON));
   }
 }

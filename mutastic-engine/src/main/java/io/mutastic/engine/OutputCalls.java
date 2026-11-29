@@ -1,6 +1,7 @@
 package io.mutastic.engine;
 
 import io.mutastic.api.Rule;
+import java.lang.classfile.ClassModel;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.Instruction;
 import java.lang.classfile.Label;
@@ -13,6 +14,7 @@ import java.lang.classfile.instruction.InvokeInstruction;
 import java.lang.classfile.instruction.LabelTarget;
 import java.lang.classfile.instruction.LoadInstruction;
 import java.lang.classfile.instruction.LookupSwitchInstruction;
+import java.lang.classfile.instruction.ReturnInstruction;
 import java.lang.classfile.instruction.StoreInstruction;
 import java.lang.classfile.instruction.TableSwitchInstruction;
 import java.lang.constant.ConstantDescs;
@@ -36,9 +38,14 @@ import java.util.Set;
 /// those are skipped with the method and the reason, `arid: only calls AuditLog#info (<reason>)`,
 /// and a value only fed to one with `arid: only feeds AuditLog#info (<reason>)`.
 ///
+/// `e.printStackTrace()` is output too: it prints to the console's error stream. One of a class of
+/// the module's that declares its own `printStackTrace()` stays counted.
+///
 /// A log-level check is output too when all it decides is whether output is written: `if
 /// (log.isDebugEnabled()) { log.debug(…); }`, each statement of its body one of these calls. A body
-/// that does anything else, a store, a call of the code's own, keeps the check counted.
+/// that does anything else, a store, a call of the code's own, keeps the check counted. So is a
+/// flag read for the same: a boolean field, `if (verbose)`, or a Kotlin property read through its
+/// getter, `if (Debug.verbose)`, when the getter only gives the field and can't be overridden.
 final class OutputCalls {
   static final String REASON = "arid: only writes output";
   static final String GUARD = "arid: only decides whether output is written";
@@ -90,9 +97,22 @@ final class OutputCalls {
   /// Each label, and where it is in the code.
   private final Map<Label, Integer> labels = new HashMap<>();
 
+  /// The module's classes by internal name, for a flag's getter and a `printStackTrace()` of the
+  /// module's own: empty when they aren't known.
+  private final Map<String, ClassModel> module;
+
   OutputCalls(List<CodeElement> code, MethodModel method, List<Rule> rules) {
+    this(code, method, rules, Map.of());
+  }
+
+  OutputCalls(
+      List<CodeElement> code,
+      MethodModel method,
+      List<Rule> rules,
+      Map<String, ClassModel> module) {
     this.code = code;
     this.rules = List.copyOf(rules);
+    this.module = module;
     for (int at = 0; at < code.size(); at++) {
       if (code.get(at) instanceof LabelTarget target) {
         labels.put(target.label(), at);
@@ -121,7 +141,35 @@ final class OutputCalls {
     return code.get(at) instanceof InvokeInstruction call
         && (LOGGERS.contains(call.owner().asInternalName())
             || console.contains(at)
+            || printsStackTrace(call)
             || projects(call).isPresent());
+  }
+
+  /// `e.printStackTrace()`, which prints to `System.err`: unless the module's class it's called on,
+  /// or one above it, declares its own.
+  private boolean printsStackTrace(InvokeInstruction call) {
+    if (call.opcode() != Opcode.INVOKEVIRTUAL
+        || !call.name().equalsString("printStackTrace")
+        || !call.type().equalsString("()V")) {
+      return false;
+    }
+    var at = call.owner().asInternalName();
+    while (module.containsKey(at)) {
+      var model = module.get(at);
+      if (declares(model, "printStackTrace", "()V")) {
+        return false;
+      }
+      at = model.superclass().map(entry -> entry.asInternalName()).orElse("");
+    }
+    return true;
+  }
+
+  private static boolean declares(ClassModel model, String name, String descriptor) {
+    return model.methods().stream()
+        .anyMatch(
+            method ->
+                method.methodName().equalsString(name)
+                    && method.methodType().equalsString(descriptor));
   }
 
   /// Why the mutant at `code[at]` is output, if it is: a call that only writes it, or a log-level
@@ -147,7 +195,8 @@ final class OutputCalls {
   private Optional<String> said(int at, String verb) {
     if (!(code.get(at) instanceof InvokeInstruction call)
         || LOGGERS.contains(call.owner().asInternalName())
-        || console.contains(at)) {
+        || console.contains(at)
+        || printsStackTrace(call)) {
       return Optional.empty();
     }
     var owner = call.owner().asInternalName();
@@ -202,18 +251,113 @@ final class OutputCalls {
     return slots;
   }
 
-  /// `if (log.isDebugEnabled()) { … }`: a jump on what a logger's check just gave, past a body each
-  /// statement of which only writes output, which nothing else jumps into.
+  /// `if (log.isDebugEnabled()) { … }`: a jump on what a logger's check, or a flag, just gave, past
+  /// a body each statement of which only writes output, which nothing else jumps into.
   private boolean guardsOnlyOutput(BranchInstruction branch, int at) {
     if ((branch.opcode() != Opcode.IFEQ && branch.opcode() != Opcode.IFNE)
         || at == 0
-        || !(code.get(at - 1) instanceof InvokeInstruction check)
-        || !check.typeSymbol().returnType().equals(ConstantDescs.CD_boolean)
-        || !writes(at - 1)) {
+        || !(levelCheck(at - 1) || flag(at - 1))) {
       return false;
     }
     var end = labels.get(branch.target());
     return end != null && end > at + 1 && enteredOnlyFromTop(at, end) && onlyOutput(at + 1, end);
+  }
+
+  /// A logger's boolean check, `log.isDebugEnabled()`, at `code[at]`.
+  private boolean levelCheck(int at) {
+    return code.get(at) instanceof InvokeInstruction check
+        && check.typeSymbol().returnType().equals(ConstantDescs.CD_boolean)
+        && writes(at);
+  }
+
+  /// A boolean read with no effect but its value, at `code[at]`: a static field, `verbose`; an
+  /// instance's, `this.verbose`, of what a load just gave; or a Kotlin property's getter, called on
+  /// an object or companion just read, `Debug.Companion.getVerbose()`, that only gives a field.
+  private boolean flag(int at) {
+    return switch (code.get(at)) {
+      case FieldInstruction field ->
+          field.typeSymbol().equals(ConstantDescs.CD_boolean)
+              && (field.opcode() == Opcode.GETSTATIC
+                  || (field.opcode() == Opcode.GETFIELD && readsALoad(at)));
+      case InvokeInstruction getter ->
+          getter.type().equalsString("()Z")
+              && (getter.opcode() == Opcode.INVOKESTATIC
+                  || (getter.opcode() == Opcode.INVOKEVIRTUAL && onAnObjectRead(at)))
+              && onlyGivesAField(getter);
+      default -> false;
+    };
+  }
+
+  /// What `code[at]` reads from is what a load just gave.
+  private boolean readsALoad(int at) {
+    return at > 0 && code.get(at - 1) instanceof LoadInstruction;
+  }
+
+  /// What `code[at]` is called on is a load's, or a static field's, an `object`'s `INSTANCE` or a
+  /// companion.
+  private boolean onAnObjectRead(int at) {
+    return readsALoad(at) || (at > 0 && isStaticRead(code.get(at - 1)));
+  }
+
+  private static boolean isStaticRead(CodeElement element) {
+    return element instanceof FieldInstruction field && field.opcode() == Opcode.GETSTATIC;
+  }
+
+  /// Whether the module's method `getter` calls, which only it can run, only gives a boolean field.
+  private boolean onlyGivesAField(InvokeInstruction getter) {
+    return getterOf(getter).filter(code -> givesAField(code, true)).isPresent();
+  }
+
+  /// The instructions of the module's method `call` runs, when it can run no other: static, final
+  /// or private, or of a final class, as kotlinc makes an `object`'s and a companion's.
+  private Optional<List<Instruction>> getterOf(InvokeInstruction call) {
+    var model = module.get(call.owner().asInternalName());
+    if (model == null) {
+      return Optional.empty();
+    }
+    return model.methods().stream()
+        .filter(each -> each.methodName().equals(call.name()))
+        .filter(each -> each.methodType().equals(call.type()))
+        .filter(
+            each ->
+                call.opcode() == Opcode.INVOKESTATIC
+                    || model.flags().has(AccessFlag.FINAL)
+                    || each.flags().has(AccessFlag.FINAL)
+                    || each.flags().has(AccessFlag.PRIVATE))
+        .flatMap(each -> each.code().stream())
+        .map(
+            code ->
+                code.elementList().stream()
+                    .filter(Instruction.class::isInstance)
+                    .map(Instruction.class::cast)
+                    .toList())
+        .findFirst();
+  }
+
+  /// A field read, of `this` or a static, and the return: or, `once`, a call of the module's static
+  /// method that's that, as a companion's getter calls the `access$getVerbose$cp` kotlinc writes.
+  private boolean givesAField(List<Instruction> code, boolean once) {
+    return switch (code.size()) {
+      case 2 ->
+          returnsInt(code.get(1))
+              && (isStaticRead(code.get(0))
+                  || (once
+                      && code.get(0) instanceof InvokeInstruction call
+                      && call.opcode() == Opcode.INVOKESTATIC
+                      && call.type().equalsString("()Z")
+                      && getterOf(call).filter(inner -> givesAField(inner, false)).isPresent()));
+      case 3 ->
+          code.get(0) instanceof LoadInstruction self
+              && self.slot() == 0
+              && code.get(1) instanceof FieldInstruction read
+              && read.opcode() == Opcode.GETFIELD
+              && returnsInt(code.get(2));
+      default -> false;
+    };
+  }
+
+  private static boolean returnsInt(CodeElement element) {
+    return element instanceof ReturnInstruction ret && ret.opcode() == Opcode.IRETURN;
   }
 
   /// No jump, switch or exception handler from outside `(from, to)` lands inside it, and no handler
