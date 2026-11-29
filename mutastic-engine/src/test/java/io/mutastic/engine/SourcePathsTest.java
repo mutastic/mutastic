@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mutastic.api.BuiltIn;
 import io.mutastic.api.Mutant;
+import io.mutastic.engine.code.SourcePaths;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;

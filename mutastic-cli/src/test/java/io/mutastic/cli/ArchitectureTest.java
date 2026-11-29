@@ -94,8 +94,9 @@ class ArchitectureTest {
           .dependOnClassesThat()
           .resideInAnyPackage("io.mutastic.report..", "io.mutastic.output..", "io.mutastic.cli..");
 
-  /// A part of the engine in a package of its own (`io.mutastic.engine.tests`, the test frameworks)
-  /// stands on the api alone: the engine's core uses it, never the other way round.
+  /// A part of the engine in a package of its own (`io.mutastic.engine.tests`, the test frameworks;
+  /// `io.mutastic.engine.kotlin`, what kotlinc writes) stands on the api and `engine.code` alone:
+  /// the engine's core uses it, never the other way round.
   @ArchTest
   static final ArchRule enginePartsKnowNothingOfTheCore =
       noClasses()
@@ -108,7 +109,24 @@ class ArchitectureTest {
   /// Nor does one part know another: each is the engine's to combine.
   @ArchTest
   static final ArchRule enginePartsStandApart =
-      slices().matching("io.mutastic.engine.(*)..").should().notDependOnEachOther();
+      slices()
+          .matching("io.mutastic.engine.(*)..")
+          .should()
+          .notDependOnEachOther()
+          .ignoreDependency(
+              resideInAPackage("io.mutastic.engine.."),
+              resideInAPackage("io.mutastic.engine.code.."));
+
+  /// What the parts share about code (`io.mutastic.engine.code`) names nothing else of the engine.
+  @ArchTest
+  static final ArchRule engineCodeStandsAlone =
+      noClasses()
+          .that()
+          .resideInAPackage("io.mutastic.engine.code..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "io.mutastic.engine", "io.mutastic.engine.kotlin..", "io.mutastic.engine.tests..");
 
   /// The report renders a run from the result model, whoever ran it and however.
   @ArchTest

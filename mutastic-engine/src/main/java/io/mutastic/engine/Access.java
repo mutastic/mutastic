@@ -3,6 +3,7 @@ package io.mutastic.engine;
 import static java.util.Objects.requireNonNull;
 
 import io.mutastic.api.Mutant;
+import io.mutastic.engine.kotlin.KotlinGenerated;
 import java.lang.classfile.Attributes;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.MethodModel;

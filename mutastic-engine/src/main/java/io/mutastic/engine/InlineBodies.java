@@ -3,6 +3,7 @@ package io.mutastic.engine;
 import io.mutastic.api.Filter;
 import io.mutastic.api.Project;
 import io.mutastic.api.Skip;
+import io.mutastic.engine.kotlin.KotlinGenerated;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.classfile.Attributes;

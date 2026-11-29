@@ -1,6 +1,7 @@
 package io.mutastic.engine;
 
 import io.mutastic.api.Project;
+import io.mutastic.engine.code.SourcePaths;
 import java.lang.classfile.ClassModel;
 import java.nio.file.Path;
 import java.util.ArrayList;

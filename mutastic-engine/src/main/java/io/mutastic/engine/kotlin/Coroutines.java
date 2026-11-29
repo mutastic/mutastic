@@ -1,4 +1,4 @@
-package io.mutastic.engine;
+package io.mutastic.engine.kotlin;
 
 import io.mutastic.api.BuiltIn;
 import io.mutastic.api.Operator;
@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 ///   reading them back
 /// - the `Unit` a suspend function returns when it ends: nothing in the source says to, and a
 ///   caller can't see it
-final class Coroutines {
+public final class Coroutines {
   private static final String CONTINUATION = "Lkotlin/coroutines/Continuation;";
   private static final String DEBUG_METADATA = "Lkotlin/coroutines/jvm/internal/DebugMetadata;";
   private static final String INTRINSICS = "kotlin/coroutines/intrinsics/IntrinsicsKt";
@@ -53,7 +53,8 @@ final class Coroutines {
   private static final Set<Operator> WHOLE_METHOD =
       Set.of(BuiltIn.REPLACE_BODY, BuiltIn.NULL_PARAMETER);
 
-  static final String REASON = "generated: kotlinc's coroutine state, not this function's logic";
+  public static final String REASON =
+      "generated: kotlinc's coroutine state, not this function's logic";
 
   private final List<Instruction> instructions = new ArrayList<>();
 
@@ -74,13 +75,14 @@ final class Coroutines {
 
   /// Whether `operator` changing the instruction at this place in the code would be changing the
   /// machinery.
-  static boolean changes(Operator operator, Set<Integer> machinery, int place) {
+  public static boolean changes(Operator operator, Set<Integer> machinery, int place) {
     return machinery.contains(place) && !WHOLE_METHOD.contains(operator);
   }
 
   /// The places in the code of the method's machinery: none in a method that isn't a suspend
   /// function.
-  static Set<Integer> machinery(ClassModel model, MethodModel method, List<CodeElement> code) {
+  public static Set<Integer> machinery(
+      ClassModel model, MethodModel method, List<CodeElement> code) {
     boolean reads =
         code.stream()
             .anyMatch(

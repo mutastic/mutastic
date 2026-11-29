@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mutastic.api.Mutant;
 import io.mutastic.api.Policy;
+import io.mutastic.engine.kotlin.Coroutines;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.classfile.ClassFile;

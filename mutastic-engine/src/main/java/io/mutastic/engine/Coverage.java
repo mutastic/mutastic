@@ -6,6 +6,7 @@ import static java.lang.constant.ConstantDescs.CD_void;
 
 import io.mutastic.api.ClassMutator;
 import io.mutastic.api.Mutant;
+import io.mutastic.engine.kotlin.KotlinNames;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.CodeBuilder;
