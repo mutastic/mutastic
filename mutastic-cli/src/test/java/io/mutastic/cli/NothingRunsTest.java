@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -93,6 +94,32 @@ class NothingRunsTest {
         .contains("mutastic: no test ran in pricing, so there's nothing to judge a mutant by.")
         .doesNotContain("internal error");
     assertThat(run.out()).doesNotContain("Score");
+  }
+
+  /// Tests left out, every one, by `--exclude-tests` stop the run as tests that didn't run, said as
+  /// what left them out, not as tests the JUnit Platform couldn't run: a class left out whole, or
+  /// each of its methods.
+  @Test
+  void everyTestLeftOutSaysSo() throws Exception {
+    var project = Samples.copy(SAMPLE, work.resolve("pricing"));
+    var methods =
+        "com.example.pricing.PricingTest#bigOrdersGetTenPercentOff,"
+            + "com.example.pricing.PricingTest#smallOrdersPayFullPrice,"
+            + "com.example.pricing.PricingTest#shippingIsFreeFromTheThreshold";
+
+    for (var leftOut : List.of("com.example.pricing.PricingTest", methods)) {
+      var run =
+          Samples.mutastic(
+              "run", project.toString(), "--report=none", "--exclude-tests=" + leftOut);
+
+      assertThat(run.exit()).isEqualTo(Main.USAGE);
+      assertThat(run.err())
+          .contains(
+              "mutastic: no test ran in pricing: every test it runs was left out by"
+                  + " --exclude-tests or mutastic.yaml's exclude-tests:, so there's nothing to"
+                  + " judge a mutant by. Leave out fewer than all of them. Left out: com.example")
+          .doesNotContain("JUnit Platform");
+    }
   }
 
   /// Tests that ran and passed while the coverage pass recorded nothing measured nothing: the run

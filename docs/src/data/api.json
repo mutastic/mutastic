@@ -569,6 +569,25 @@
             },
             {
               "kind": "method",
+              "name": "retiredJava",
+              "anchor": "retiredjava",
+              "signature": "static Optional<String> retiredJava(String tool, List<String> log)",
+              "doc": "Why a build failed when javac refused the Java it compiles for: the JDK, which no longer\ncompiles it, not the build tool, which a build run with the tool on the PATH would otherwise\nbe blamed for. Empty when javac said no such thing.",
+              "params": [
+                {
+                  "name": "tool",
+                  "doc": "`Gradle` or `Maven`"
+                },
+                {
+                  "name": "log",
+                  "doc": "what the build said, a line at a time"
+                }
+              ],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "noToolchain",
               "anchor": "notoolchain",
               "signature": "static String noToolchain(BuildErrors.Missing missing, String run, BuildArguments arguments, Path log)",

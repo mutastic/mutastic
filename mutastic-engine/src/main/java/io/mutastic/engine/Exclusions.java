@@ -32,10 +32,23 @@ final class Exclusions {
   List<UnmatchedExclusion> unmatched(
       List<String> testClasses, Collection<String> leftOut, Collection<String> ran) {
     return names.stream()
-        .filter(name -> testClasses.stream().noneMatch(cls -> TestNames.leavesOutClass(name, cls)))
-        .filter(name -> leftOut.stream().noneMatch(test -> TestNames.leavesOut(name, test)))
+        .filter(name -> !leftOutBy(name, testClasses, leftOut))
         .map(name -> new UnmatchedExclusion(name, Nearest.name(name, named(testClasses, ran))))
         .toList();
+  }
+
+  /// The names that left out a test: a test class of it, or a test the worker left out for it.
+  ///
+  /// @param testClasses the module's top-level test classes, by full name
+  /// @param leftOut the tests the worker left out
+  List<String> matched(List<String> testClasses, Collection<String> leftOut) {
+    return names.stream().filter(name -> leftOutBy(name, testClasses, leftOut)).toList();
+  }
+
+  private static boolean leftOutBy(
+      String name, List<String> testClasses, Collection<String> leftOut) {
+    return testClasses.stream().anyMatch(cls -> TestNames.leavesOutClass(name, cls))
+        || leftOut.stream().anyMatch(test -> TestNames.leavesOut(name, test));
   }
 
   /// Every way a run names these tests and test classes, for a close name to be one of: each by its

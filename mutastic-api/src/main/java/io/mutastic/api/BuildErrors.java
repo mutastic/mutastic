@@ -3,6 +3,7 @@ package io.mutastic.api;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -67,6 +68,39 @@ public final class BuildErrors {
     }
     var why = errors.isEmpty() ? likely.map(cause -> cause + "\n").orElse("") : "";
     return said + "\n" + why + seeing(build, here);
+  }
+
+  /// javac refusing a Java it no longer compiles: `Source option 5 is no longer supported. Use 8 or
+  /// later.`, the same of its `Target option`, or `release version 5 not supported`.
+  private static final Pattern RETIRED =
+      Pattern.compile(
+          "(?:Source|Target) option (?<option>[\\d.]+) is no longer supported\\."
+              + "(?: Use (?<oldest>[\\d.]+) or later\\.)?"
+              + "|release version (?<release>[\\d.]+) not supported");
+
+  /// Why a build failed when javac refused the Java it compiles for: the JDK, which no longer
+  /// compiles it, not the build tool, which a build run with the tool on the PATH would otherwise
+  /// be blamed for. Empty when javac said no such thing.
+  ///
+  /// @param tool `Gradle` or `Maven`
+  /// @param log what the build said, a line at a time
+  public static Optional<String> retiredJava(String tool, List<String> log) {
+    for (String line : log) {
+      var found = RETIRED.matcher(line);
+      if (found.find()) {
+        var java =
+            Objects.requireNonNullElseGet(found.group("option"), () -> found.group("release"));
+        var oldest =
+            Optional.ofNullable(found.group("oldest"))
+                .map(version -> version + " or later, as javac says")
+                .orElse("one it compiles");
+        return Optional.of(
+            ("The build compiles for Java %s, which its JDK's javac no longer compiles: it's the"
+                    + " JDK, not %s. Raise the build's source and target, or its release, to %s.")
+                .formatted(java, tool, oldest));
+      }
+    }
+    return Optional.empty();
   }
 
   /// Where the build's output is, and the command that builds it as mutastic did.

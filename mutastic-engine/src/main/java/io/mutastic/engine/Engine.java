@@ -163,6 +163,16 @@ public final class Engine {
               .formatted(project.name()));
     }
 
+    /// Every test the build runs was left out by the run's names (`--exclude-tests`,
+    /// `exclude-tests:`): said as that, with the names, not as tests the platform didn't run.
+    NoTestsRan(Project project, List<String> leftOut) {
+      super(
+          ("no test ran in %s: every test it runs was left out by --exclude-tests or"
+                  + " mutastic.yaml's exclude-tests:, so there's nothing to judge a mutant by."
+                  + " Leave out fewer than all of them. Left out: %s")
+              .formatted(project.name(), String.join(", ", leftOut)));
+    }
+
     /// The tests couldn't start: the platform found no engine for them, or an engine failed to find
     /// them. The worker's exception is the headline, then what the framework says to change.
     NoTestsRan(Project project, StartFailure failure, Path log) {
@@ -1339,9 +1349,12 @@ public final class Engine {
   ///   coverage pass can't see
   private void measured(
       Project project, Plan plan, boolean recordedNothing, List<String> separate) {
-    int tests = plan.mutantRun().coverage().testCount();
+    var coverage = plan.mutantRun().coverage();
+    int tests = coverage.testCount();
     if (tests == 0) {
-      throw new NoTestsRan(project);
+      var leftOut =
+          plan.exclusions().matched(testClassesIn(project.testClasses()), coverage.leftOut());
+      throw leftOut.isEmpty() ? new NoTestsRan(project) : new NoTestsRan(project, leftOut);
     }
     if (recordedNothing && plan.whole()) {
       throw new NothingCovered(project, tests, plan.instrumented().size(), log, separate);
