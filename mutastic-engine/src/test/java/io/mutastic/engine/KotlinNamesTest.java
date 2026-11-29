@@ -2,6 +2,7 @@ package io.mutastic.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.mutastic.engine.kotlin.KotlinNames;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

@@ -1,4 +1,4 @@
-package io.mutastic.engine;
+package io.mutastic.engine.kotlin;
 
 import io.mutastic.api.Filter;
 import io.mutastic.api.Skip;
@@ -13,7 +13,7 @@ import java.util.Optional;
 /// compiled the class, and no line number in the code says it wrote the method. Likewise a
 /// `lateinit` property's getter, as [KotlinChecks] tells it: the line it has is the property's. The
 /// checks it writes into methods are for [KotlinChecks].
-final class KotlinGenerated implements Filter {
+public final class KotlinGenerated implements Filter {
   private static final String METADATA = "Lkotlin/Metadata;";
 
   @Override
@@ -37,7 +37,7 @@ final class KotlinGenerated implements Filter {
   }
 
   /// Whether kotlinc compiled the class, as its `@kotlin.Metadata` says.
-  static boolean isKotlin(ClassModel owner) {
+  public static boolean isKotlin(ClassModel owner) {
     return owner
         .findAttribute(Attributes.runtimeVisibleAnnotations())
         .map(

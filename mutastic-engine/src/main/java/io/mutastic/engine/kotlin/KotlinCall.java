@@ -1,6 +1,7 @@
-package io.mutastic.engine;
+package io.mutastic.engine.kotlin;
 
 import io.mutastic.api.Mutant;
+import io.mutastic.engine.code.SourcePaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.classfile.AnnotationValue;
@@ -27,8 +28,8 @@ import java.util.regex.Pattern;
 /// @param name the method's name as the source writes it
 /// @param property whether it's read as a property, with no brackets
 /// @param extension whether the first argument goes before the dot
-record KotlinCall(Kind kind, String name, boolean property, boolean extension) {
-  enum Kind {
+public record KotlinCall(Kind kind, String name, boolean property, boolean extension) {
+  public enum Kind {
     /// A file's top-level function: on nothing.
     TOP_LEVEL,
     /// `@JvmStatic`: on the class.
@@ -42,7 +43,7 @@ record KotlinCall(Kind kind, String name, boolean property, boolean extension) {
   /// How `mutant`'s method is called in Kotlin: empty when it can't be said.
   ///
   /// @param roots the project's source directories, which hold the file it's declared in
-  static Optional<KotlinCall> of(ClassModel model, Mutant mutant, List<Path> roots) {
+  public static Optional<KotlinCall> of(ClassModel model, Mutant mutant, List<Path> roots) {
     return model.methods().stream()
         .filter(method -> method.methodName().equalsString(mutant.methodName()))
         .filter(method -> method.methodType().equalsString(mutant.descriptor()))
@@ -155,7 +156,7 @@ record KotlinCall(Kind kind, String name, boolean property, boolean extension) {
   }
 
   /// The call: `made` is what it's made on, `Box(4).In(1)`, or the class's name, or nothing.
-  String written(String made, List<String> arguments) {
+  public String written(String made, List<String> arguments) {
     var given = extension ? arguments.subList(1, arguments.size()) : arguments;
     var on = extension ? receiver(arguments.getFirst()) + "." : made.isEmpty() ? "" : made + ".";
     return on + name + (property ? "" : "(" + String.join(", ", given) + ")");

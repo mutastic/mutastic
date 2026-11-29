@@ -1,5 +1,6 @@
 package io.mutastic.engine;
 
+import io.mutastic.engine.code.StackProducers;
 import java.lang.classfile.CodeBuilder;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.Instruction;

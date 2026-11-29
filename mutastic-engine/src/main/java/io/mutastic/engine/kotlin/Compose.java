@@ -1,5 +1,6 @@
-package io.mutastic.engine;
+package io.mutastic.engine.kotlin;
 
+import io.mutastic.engine.code.StackProducers;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.Instruction;
 import java.lang.classfile.Label;
@@ -42,7 +43,7 @@ import java.util.Set;
 ///   `Composer.Empty`), followed through the code as values on the stack and in locals;
 /// - the masks given to another composable function it calls, or to a composable lambda: a
 ///   `FunctionN.invoke` given the `Composer`, then its boxed `$changed`.
-final class Compose {
+public final class Compose {
   private static final ClassDesc COMPOSER = ClassDesc.of("androidx.compose.runtime.Composer");
 
   /// The Compose runtime's bookkeeping, by owner: what a person never calls themselves.
@@ -59,7 +60,7 @@ final class Compose {
   private static final Set<String> MASK_FIELDS =
       Set.of("$changed", "$default", "$changed1", "$default1");
 
-  static final String REASON =
+  public static final String REASON =
       "generated: the Compose compiler's bookkeeping, not this function's logic";
 
   /// One value on the stack: whether it comes from a mask or the runtime, and the instructions that
@@ -94,7 +95,7 @@ final class Compose {
 
   /// The places in the code of what the Compose compiler wrote: none in a method that isn't a
   /// composable function, or a composable lambda's body.
-  static Set<Integer> machinery(MethodModel method, List<CodeElement> code) {
+  public static Set<Integer> machinery(MethodModel method, List<CodeElement> code) {
     var masks = maskSlots(method);
     if (masks.isEmpty()) {
       return Set.of();
@@ -109,7 +110,7 @@ final class Compose {
   }
 
   /// The slots of the `int` masks after the `Composer`, when the method takes one; none otherwise.
-  static Set<Integer> maskSlots(MethodModel method) {
+  public static Set<Integer> maskSlots(MethodModel method) {
     var type = method.methodTypeSymbol();
     var parameters = type.parameterList();
     int composer = parameters.indexOf(COMPOSER);

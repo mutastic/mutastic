@@ -525,13 +525,6 @@ final class SiteSkips {
   /// The next `count` instructions after `code[at]`, stopping at a label: past one, other code can
   /// jump in.
   static List<Instruction> instructionsAfter(List<CodeElement> code, int at, int count) {
-    var found = new ArrayList<Instruction>();
-    for (var element : significantAfter(code, at, count + 1)) {
-      if (element instanceof LabelTarget || found.size() == count) {
-        break;
-      }
-      found.add((Instruction) element);
-    }
-    return found;
+    return io.mutastic.engine.code.Instructions.after(code, at, count);
   }
 }

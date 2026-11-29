@@ -2,6 +2,7 @@ package io.mutastic.engine;
 
 import io.mutastic.api.Mutant;
 import io.mutastic.api.Suggestion;
+import io.mutastic.engine.kotlin.KotlinGenerated;
 import java.io.IOException;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.FieldModel;

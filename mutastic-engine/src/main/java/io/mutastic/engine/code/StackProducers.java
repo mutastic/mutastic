@@ -1,4 +1,4 @@
-package io.mutastic.engine;
+package io.mutastic.engine.code;
 
 import java.lang.classfile.Instruction;
 import java.lang.classfile.instruction.ArrayLoadInstruction;
@@ -17,17 +17,17 @@ import java.util.Optional;
 /// Which instruction put a value a call takes on the stack, read back from the instructions before
 /// it in a straight line. Values, not slots: a `long` is one. Empty when the code before it does
 /// something this doesn't follow, a `dup` or a jump, so no guess is made.
-final class StackProducers {
+public final class StackProducers {
   private StackProducers() {}
 
   /// What one instruction takes off the stack and puts on, in values.
-  record Effect(int pops, int pushes) {}
+  public record Effect(int pops, int pushes) {}
 
   /// The instruction that pushed the value `below` places under the top before `instructions[at]`
   /// runs: 1 is its last argument, and for a call with `n` arguments, `n` is its first and `n + 1`
   /// its receiver. `jumpTargets` are the places a jump can land, where nothing before is the only
   /// way in.
-  static Optional<Integer> producer(
+  public static Optional<Integer> producer(
       List<Instruction> instructions, int at, int below, java.util.Set<Integer> jumpTargets) {
     int depth = below;
     for (int before = at - 1; before >= 0; before--) {
@@ -47,7 +47,7 @@ final class StackProducers {
     return Optional.empty();
   }
 
-  static Optional<Effect> effect(Instruction instruction) {
+  public static Optional<Effect> effect(Instruction instruction) {
     return switch (instruction) {
       case LoadInstruction _, ConstantInstruction _, NewObjectInstruction _ ->
           Optional.of(new Effect(0, 1));

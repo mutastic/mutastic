@@ -3,6 +3,7 @@ package io.mutastic.engine;
 import io.mutastic.api.Ignore;
 import io.mutastic.api.Mutant;
 import io.mutastic.api.Project;
+import io.mutastic.engine.code.SourcePaths;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.classfile.ClassModel;

@@ -1,5 +1,6 @@
 package io.mutastic.engine;
 
+import io.mutastic.engine.kotlin.KotlinNames;
 import java.lang.classfile.Attributes;
 import java.lang.classfile.MethodModel;
 import java.lang.constant.ClassDesc;

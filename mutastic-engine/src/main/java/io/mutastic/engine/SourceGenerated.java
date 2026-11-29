@@ -1,5 +1,6 @@
 package io.mutastic.engine;
 
+import io.mutastic.engine.code.SourcePaths;
 import java.io.IOException;
 import java.lang.classfile.Attributes;
 import java.lang.classfile.ClassModel;

@@ -1,5 +1,6 @@
-package io.mutastic.engine;
+package io.mutastic.engine.kotlin;
 
+import io.mutastic.engine.code.Instructions;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.Instruction;
 import java.lang.classfile.Label;
@@ -24,7 +25,7 @@ import java.util.Optional;
 /// where they said it shouldn't, which a test can see: so those run. The exception is `x!!.size`,
 /// where the very next step reads the value: without the check that step throws the same
 /// `NullPointerException`, and nothing runs between them, so the mutant can't be told apart.
-final class KotlinChecks {
+public final class KotlinChecks {
   private static final String INTRINSICS = "kotlin/jvm/internal/Intrinsics";
   private static final String UNINITIALIZED = "throwUninitializedPropertyAccessException";
 
@@ -32,7 +33,7 @@ final class KotlinChecks {
 
   /// Why the instruction at `code[at]` shouldn't have mutants, if it's part of one of kotlinc's own
   /// checks or a `!!` that makes no difference.
-  static Optional<String> reason(List<CodeElement> code, int at) {
+  public static Optional<String> reason(List<CodeElement> code, int at) {
     var element = code.get(at);
     if (element instanceof InvokeInstruction call) {
       return reasonForCall(call, code, at);
@@ -98,7 +99,7 @@ final class KotlinChecks {
 
   /// One of the checks kotlinc writes in. Not `checkNotNull`, which is `!!` or `as`, or
   /// `Intrinsics.areEqual`, which is `==`.
-  static boolean isInserted(Instruction instruction) {
+  public static boolean isInserted(Instruction instruction) {
     if (!(instruction instanceof InvokeInstruction call)
         || !call.owner().asInternalName().equals(INTRINSICS)) {
       return false;
@@ -164,7 +165,7 @@ final class KotlinChecks {
   }
 
   private static Optional<Instruction> nextInstruction(List<CodeElement> code, int at) {
-    return SiteSkips.instructionsAfter(code, at, 1).stream().findFirst();
+    return Instructions.after(code, at, 1).stream().findFirst();
   }
 
   /// A `lateinit` property's getter after its read of the field.
@@ -182,7 +183,7 @@ final class KotlinChecks {
   /// A `lateinit` property's getter, all of it, as kotlinc writes one: read the field, give it back
   /// if it's set, or else report it. Nothing else has this shape, as the source can't give a
   /// `lateinit` a getter of its own.
-  static boolean isLateinitGetter(MethodModel method) {
+  public static boolean isLateinitGetter(MethodModel method) {
     var opcodes =
         method.code().stream()
             .flatMap(code -> code.elementStream())

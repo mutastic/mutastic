@@ -4,6 +4,7 @@ import io.mutastic.api.ClassMutator;
 import io.mutastic.api.Mutant;
 import io.mutastic.api.Operator;
 import io.mutastic.api.Project;
+import io.mutastic.engine.code.SourcePaths;
 import io.mutastic.engine.tests.TestFrameworks;
 import java.io.IOException;
 import java.io.UncheckedIOException;

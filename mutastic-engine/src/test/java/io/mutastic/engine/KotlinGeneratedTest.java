@@ -3,6 +3,8 @@ package io.mutastic.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mutastic.api.Skip;
+import io.mutastic.engine.kotlin.KotlinChecks;
+import io.mutastic.engine.kotlin.KotlinGenerated;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
 import java.lang.classfile.Instruction;

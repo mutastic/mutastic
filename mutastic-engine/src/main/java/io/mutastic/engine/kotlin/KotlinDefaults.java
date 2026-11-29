@@ -1,5 +1,6 @@
-package io.mutastic.engine;
+package io.mutastic.engine.kotlin;
 
+import io.mutastic.engine.code.StackProducers;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.Instruction;
 import java.lang.classfile.Label;
@@ -23,16 +24,17 @@ import java.util.Set;
 /// left out, and a zero or a `null` in each of their places. The callee works the defaults out
 /// itself, so none of these values is read as passed: changing one asks for a test of nothing the
 /// person wrote. Told by the call's descriptor, and only constants are taken.
-final class KotlinDefaults {
+public final class KotlinDefaults {
   private static final String MARKER = "Lkotlin/jvm/internal/DefaultConstructorMarker;";
   private static final String OBJECT = "Ljava/lang/Object;";
 
-  static final String REASON = "generated: kotlinc's stand-in for an argument left to its default";
+  public static final String REASON =
+      "generated: kotlinc's stand-in for an argument left to its default";
 
   private KotlinDefaults() {}
 
   /// The places in the code of each such mask, and of each stand-in its mask marks.
-  static Set<Integer> places(List<CodeElement> code) {
+  public static Set<Integer> places(List<CodeElement> code) {
     var instructions = new ArrayList<Instruction>();
     var places = new ArrayList<Integer>();
     var targets = targets(code, instructions, places);
@@ -122,7 +124,7 @@ final class KotlinDefaults {
 
   /// How many masks a call takes with this many receivers: `n` arguments that may be left out have
   /// a mask for every 32 of them, all `int`s. None if the parameters can't be read that way.
-  static int masks(MethodTypeDesc type, int receivers) {
+  public static int masks(MethodTypeDesc type, int receivers) {
     var parameters = type.parameterList();
     int argumentsAndMasks = parameters.size() - 1 - receivers;
     for (int masks = 1; masks <= argumentsAndMasks; masks++) {
