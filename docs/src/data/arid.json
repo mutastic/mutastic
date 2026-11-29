@@ -386,6 +386,26 @@
       },
       "mutate": "arid: [mutastic:gatherer-sizes]",
       "annotation": "@DoMutate(arid = \"mutastic:gatherer-sizes\")"
+    },
+    {
+      "id": "mutastic:c-results",
+      "anchor": "c-results",
+      "url": "https://docs.mutastic.io/reference/arid/#c-results",
+      "editions": [
+        "rust"
+      ],
+      "scope": "site",
+      "description": "A check that a C call succeeded, where failing only stops the program: the comparison of the call's result, or of a name the statement just before sets to it, with a constant. No test can make the C library fail there.",
+      "reasons": {
+        "rust": [
+          "arid: only checks a C call's result"
+        ]
+      },
+      "examples": {
+        "rust": "if unsafe { libc::pthread_mutex_lock(lock) } != 0 { panic!(\"lock failed\"); }"
+      },
+      "mutate": "arid: [mutastic:c-results]",
+      "annotation": "@DoMutate(arid = \"mutastic:c-results\")"
     }
   ]
 }
