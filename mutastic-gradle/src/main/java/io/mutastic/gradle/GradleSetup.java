@@ -169,18 +169,21 @@ final class GradleSetup {
             log(request.workDirectory())));
   }
 
-  /// The build failed: Gradle's errors, and the Gradle on the PATH when that's likely why.
+  /// The build failed: Gradle's errors, and the JDK, or else the Gradle on the PATH, when that's
+  /// likely why.
   private static SetupFailed buildFailed(Build build, BuildTool.Request request, String output) {
+    var lines = output.lines().toList();
+    var jdk = BuildErrors.retiredJava("Gradle", lines);
     return new SetupFailed(
-        "build-failed",
+        jdk.isPresent() ? "build-jdk" : "build-failed",
         BuildErrors.failed(
             new BuildErrors.Build(
                 "Gradle",
                 name(build.directory(), request.module()),
                 log(request.workDirectory()),
                 built(build.directory(), request) + build.arguments().buildEnding()),
-            output.lines().toList(),
-            likely(build.directory(), path())));
+            lines,
+            jdk.or(() -> likely(build.directory(), path()))));
   }
 
   /// Why a build run with the Gradle on the PATH likely failed: it may not be the Gradle the build

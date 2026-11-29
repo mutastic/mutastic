@@ -134,16 +134,23 @@ final class MavenSetup {
     if (toolchain.isPresent()) {
       return noToolchain(request, arguments, toolchain.get(), log);
     }
-    var built = built(request, arguments);
     return SetupFailed.noSuite(output.stream())
-        .orElseGet(
-            () ->
-                new SetupFailed(
-                    "build-failed",
-                    BuildErrors.failed(
-                        new BuildErrors.Build("Maven", name(directory, module), log, built),
-                        output,
-                        likely(directory))));
+        .orElseGet(() -> buildFailed(request, arguments, output, log));
+  }
+
+  /// The build failed: Maven's errors, and the JDK, or else the Maven on the PATH, when that's
+  /// likely why.
+  private static SetupFailed buildFailed(
+      BuildTool.Request request, BuildArguments arguments, List<String> output, Path log) {
+    var directory = request.directory();
+    var built = built(request, arguments);
+    var jdk = BuildErrors.retiredJava("Maven", output);
+    return new SetupFailed(
+        jdk.isPresent() ? "build-jdk" : "build-failed",
+        BuildErrors.failed(
+            new BuildErrors.Build("Maven", name(directory, request.module()), log, built),
+            output,
+            jdk.or(() -> likely(directory))));
   }
 
   /// The build's toolchain asks for a JDK `~/.m2/toolchains.xml` has none of: the run again, with a

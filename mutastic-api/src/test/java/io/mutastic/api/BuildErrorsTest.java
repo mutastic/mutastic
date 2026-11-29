@@ -212,6 +212,29 @@ class BuildErrorsTest {
         .doesNotContain("It ran with");
   }
 
+  /// javac refusing a Java it no longer compiles is the JDK's doing, not the build tool's:
+  /// joda-time, written for Java 5, run with the Maven on the PATH, was blamed on that Maven.
+  @Test
+  void aJavaTheJdkNoLongerCompilesBlamesTheJdk() {
+    var log =
+        List.of(
+            "[ERROR] COMPILATION ERROR : ",
+            "[ERROR] Source option 5 is no longer supported. Use 8 or later.",
+            "[ERROR] Target option 5 is no longer supported. Use 8 or later.");
+
+    assertThat(BuildErrors.retiredJava("Maven", log))
+        .hasValue(
+            "The build compiles for Java 5, which its JDK's javac no longer compiles: it's the JDK,"
+                + " not Maven. Raise the build's source and target, or its release, to 8 or later,"
+                + " as javac says.");
+    assertThat(BuildErrors.retiredJava("Gradle", List.of("error: release version 6 not supported")))
+        .hasValue(
+            "The build compiles for Java 6, which its JDK's javac no longer compiles: it's the JDK,"
+                + " not Gradle. Raise the build's source and target, or its release, to one it"
+                + " compiles.");
+    assertThat(BuildErrors.retiredJava("Maven", List.of("[ERROR] cannot find symbol"))).isEmpty();
+  }
+
   /// A JDK the toolchain asks for that the tool found none of: which, what to do, the run again
   /// with the argument that says where one is, after any typed after `--`, and how to give it to
   /// every run.
