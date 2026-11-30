@@ -3097,7 +3097,10 @@
       "summary": "A card's `= operator` line links to the operator in the edition's own docs: `docs.mutastic.io/swift/operators/…`",
       "reason": "Each edition's operators page shows its own language's code, and the Swift edition's docs are a section of their own, as the Java edition's are (`/java/…`). The capture comparison masks no edition's name in a link, so the line differs from Java's by the section's name alone.",
       "items": [
-        "capture:quickstart-run"
+        "capture:quickstart-run",
+        "capture:test-first-run",
+        "capture:test-first-refactor-run-100",
+        "capture:test-first-refactor-run-250"
       ]
     },
     {
@@ -3112,38 +3115,28 @@
       "reason": "Swift Testing's ids are the function's, with its parentheses, and `--exclude-tests`, the report and the events take the same id; the capture comparison masks the name but keeps the `()` (N18).",
       "items": [
         "capture:quickstart-verify",
-        "capture:format-agent"
+        "capture:format-agent",
+        "capture:test-first-verify",
+        "capture:test-first-agent-run",
+        "capture:test-first-refactor-verify-100",
+        "capture:test-first-refactor-verify-250",
+        "capture:test-first-red",
+        "capture:test-first-refactor-red-100",
+        "capture:test-first-refactor-red-250"
       ]
     },
     {
-      "id": "S12",
+      "id": "S15",
       "editions": {
         "swift": {
-          "kind": "pending",
-          "does": "has no test-first guides, so no capture of their scenarios",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/76",
-          "target": "1.5.1"
+          "kind": "engine"
         }
       },
       "surface": "docs",
-      "summary": "The test-first walk-through's guides, and their captures",
-      "reason": "Brian, 30 Nov: the Swift edition gets the test-first guides for parity, in 1.5.1 rather than its first release.",
+      "summary": "The test-first refactor's table holds its tiers as tuples, so the run after it has no arid mutant to skip",
+      "reason": "Java's guide makes each tier a record, whose generated accessors `from()` and `credit()` give two mutants mutastic skips as arid; Swift's holds them as named tuples, which have no accessors, so nothing is skipped. The mutants on the loop are the same.",
       "items": [
-        "capture:test-first-run",
-        "capture:test-first-red",
-        "capture:test-first-verify",
-        "capture:test-first-again",
-        "capture:test-first-agent-open",
-        "capture:test-first-agent-run",
-        "capture:test-first-agent-check",
-        "capture:test-first-refactor-before",
-        "capture:test-first-refactor-after",
-        "capture:test-first-refactor-red-100",
-        "capture:test-first-refactor-red-250",
-        "capture:test-first-refactor-run-100",
-        "capture:test-first-refactor-run-250",
-        "capture:test-first-refactor-verify-100",
-        "capture:test-first-refactor-verify-250"
+        "capture:test-first-refactor-after"
       ]
     }
   ]
