@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fingerprint, manifestFile, readManifest } from './shared-sources.mjs';
 import { source } from './rust-docs.mjs';
-import { SHARED } from '../src/edition-pages.mjs';
+import { sharedPaths } from '../src/edition-table.mjs';
 
 const dir = source();
 if (dir === undefined) {
@@ -27,7 +27,7 @@ try {
 }
 
 const manifest = readManifest();
-const shared = new Set(SHARED.map(([page]) => page));
+const shared = new Set(sharedPaths());
 const only = process.argv.slice(2);
 for (const page of only) {
   if (!manifest[page]) {
@@ -38,7 +38,7 @@ for (const page of only) {
 let failed = false;
 for (const [page, entry] of Object.entries(manifest)) {
   if (!shared.has(page)) {
-    console.error(`[stamp-shared] '${page}' isn't a shared page (SHARED in src/edition-pages.mjs)`);
+    console.error(`[stamp-shared] '${page}' isn't a shared page (a shared row in src/edition-pages.mjs)`);
     failed = true;
     continue;
   }
