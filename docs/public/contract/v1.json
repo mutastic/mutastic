@@ -3057,26 +3057,18 @@
       ]
     },
     {
-      "id": "S4",
+      "id": "S13",
       "editions": {
         "swift": {
           "kind": "pending",
-          "does": "gives a `help:` line, and `fix:` in the agent format, naming the function and the value to test, with no code",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/60",
-          "target": "1.6.0"
+          "does": "gives an Xcode project's missed mutants no suggested test: only a SwiftPM package's build has the probes that find one",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/85",
+          "target": "1.5.1"
         }
       },
       "surface": "events",
-      "summary": "A missed mutant's suggested test, inputs and evidence: `suggestedTest`, `suggestion` and `inputs` on mutant-finished, and in mutation.json",
-      "reason": "The Swift edition writes no suggested test yet.",
-      "items": [
-        "event:mutant-finished:suggestedTest*",
-        "event:mutant-finished:suggestion*",
-        "event:mutant-finished:inputs*",
-        "report:files.*.mutants[].mutastic.suggestedTest*",
-        "report:files.*.mutants[].mutastic.inputs*",
-        "report:files.*.mutants[].mutastic.evidence"
-      ]
+      "summary": "A missed mutant's suggested test in an Xcode project: `suggestedTest` and `suggestion`, as a SwiftPM package's have",
+      "reason": "The probes a suggested test is found by are written and run by the SwiftPM build and runner; an Xcode project's build and its runs through xcodebuild have none yet."
     },
     {
       "id": "S7",
