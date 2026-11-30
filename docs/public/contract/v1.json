@@ -3013,12 +3013,6 @@
           "does": "writes no limitMs on a timed-out mutant's mutant-finished",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/242",
           "target": "1.5.0"
-        },
-        "swift": {
-          "kind": "pending",
-          "does": "writes no limitMs on a timed-out mutant's mutant-finished",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/64",
-          "target": "1.5.0"
         }
       },
       "surface": "events",
@@ -3125,23 +3119,6 @@
       "editions": {
         "swift": {
           "kind": "pending",
-          "does": "runs with no tests, every mutant not covered, and fails on the score, exit 1",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/62",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "errors",
-      "summary": "Every test left out by `--exclude-tests` stops the run with `no-tests` (the error case allout)",
-      "reason": "Not built yet in the Swift edition.",
-      "items": [
-        "error:allout:*"
-      ]
-    },
-    {
-      "id": "S7",
-      "editions": {
-        "swift": {
-          "kind": "pending",
           "does": "takes only the package's own directory: one inside it, or one that isn't there, is refused (the case's `{dir}/src` is Rust's layout, which the Swift sample hasn't)",
           "issue": "https://github.com/mutastic/mutastic-swift/issues/63",
           "target": "1.5.0"
@@ -3153,21 +3130,6 @@
       "items": [
         "error:subdir:*"
       ]
-    },
-    {
-      "id": "S8",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "holds no lock: two runs on one package share its work directory",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/64",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "run",
-      "summary": "A run holds its work directory's lock, and one that waits for another says so (decision 41)",
-      "decision": 41,
-      "reason": "The lock is the core's (`work_lock`), newer than the core the Swift edition pins; it comes with the next core bump."
     }
   ]
 }
