@@ -35,6 +35,16 @@ public final class Gradle implements BuildTool {
   }
 
   @Override
+  public java.util.Optional<String> pluginCommand(PluginCommand command) {
+    return java.util.Optional.of(GradlePluginSpelling.command(command));
+  }
+
+  @Override
+  public java.util.Optional<String> pluginSetting(PluginSetting setting) {
+    return java.util.Optional.of(GradlePluginSpelling.setting(setting));
+  }
+
+  @Override
   public String name() {
     return "Gradle";
   }

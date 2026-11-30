@@ -137,7 +137,9 @@ note that says so, `its tests ran for the most a mutant's tests may, 10m00s (tim
 <div slot="java">
 
 Each worker is a JVM of its own, as Gradle's parallel test forks are, and runs the tests that reach
-the mutant fastest first, one at a time, so their limits add up. Classes load once per worker, and
+the mutant fastest first, one at a time, so their limits add up; and once the run is past ten
+seconds, a test that runs past its own limit stops it, so a test that hangs times out at its own
+limit, not at the run's. Classes load once per worker, and
 each mutant is swapped in by class redefinition, so nothing restarts between mutants. Redefinition
 never reruns a static initialiser, so a mutant on a line the tests only ran while its class was loading runs in a fresh class loader,
 against every test that reaches its class. A test that keeps state in a static (a count of its

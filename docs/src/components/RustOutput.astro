@@ -4,7 +4,7 @@
 // each one true to what mutastic prints; scripts/rust-docs.mjs copies them to
 // src/data/rust/captures/, so a page here shows that output, never a copy of its text. Without
 // the Rust edition's pages it shows nothing, as the Rust side of a page isn't shown then, nor on a
-// page still waiting for its Rust side (AWAITING_RUST in src/edition-pages.mjs), whose output the
+// page still waiting for its Rust side (`awaiting` on its row in src/edition-pages.mjs), whose output the
 // pinned release hasn't got yet.
 import { Aside, Code } from '@astrojs/starlight/components';
 import pin from '../../rust-edition.json';
@@ -31,7 +31,8 @@ const captures = import.meta.glob<string>('../data/rust/captures/**/*.{ansi,txt}
   import: 'default',
   eager: true,
 });
-const rust = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes !== undefined;
+const rust =
+  (Astro.locals as { editionPanes?: EditionPanes }).editionPanes?.editions.some(({ id }) => id === 'rust') === true;
 const at = (kind: string) => captures[`../data/rust/captures/${name}.${kind}`];
 const whole = at('ansi') ?? at('txt');
 const plainLine = (line: string) => line.replace(/\x1b\[[0-9;]*m/g, '');

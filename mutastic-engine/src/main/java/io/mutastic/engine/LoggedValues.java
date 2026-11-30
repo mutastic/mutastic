@@ -71,6 +71,12 @@ final class LoggedValues {
           BuiltIn.BOOLEAN_CONSTANT,
           BuiltIn.STRING_CONSTANT);
 
+  /// Whether `operator`'s mutant changes only a value worked out, as one of a log line's: an
+  /// operator, a constant, one of `Math`'s for another.
+  static boolean changesAValue(Operator operator) {
+    return VALUES.contains(operator) || operator.id().equals("library/swap-math");
+  }
+
   /// The operators whose change is the value a local is left with.
   private static final Set<Operator> LOCALS =
       Set.of(BuiltIn.FLIP_INCREMENT, BuiltIn.REMOVE_ASSIGNMENT);
@@ -598,7 +604,7 @@ final class LoggedValues {
   }
 
   /// A method that gives a value from what it's given, and changes none of it.
-  private static boolean onlyGivesAValue(String owner, String name) {
+  static boolean onlyGivesAValue(String owner, String name) {
     if (VALUE_CLASSES.contains(owner)) {
       return true;
     }

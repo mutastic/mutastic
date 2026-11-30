@@ -65,6 +65,7 @@ import org.junit.platform.launcher.core.LauncherFactory;
 /// | `SUGGEST <class> <method> <descriptor> <base64> <inputs> <receiver>`: find inputs where a mutant changes the result; inputs are `1;2\|3;4`, `-` for none; the receiver is `-` for a static method, else a constructor descriptor whose arguments start each input, or for an inner class its outer class's receiver, `>`, then its own | `SUGGESTED <inputs> <today> <with mutant> <stuck or ->`, or `SUGGESTED -` |
 /// | `COVER` answers `UNSTARTED <exception> <message> <cause> <cause's message>` in place of `DONE` when the tests can't start: no engine runs them, or an engine fails to find them | |
 /// | `EXIT` | nothing; the worker exits |
+/// | each test of a `RUN` or `FRESH` as it starts | `RUNNING <n>`, its place among them from 1, so a test that hangs is stopped at its own limit |
 /// | a test ends the JVM (`System.exit`) during `RUN` or `FRESH` | `EXITED <test>` as it goes, in place of `RESULT`; the engine reads the status from the process |
 ///
 /// A test is `com.example.PricingTest#method` or a class name. The engine kills the worker if it
@@ -565,6 +566,8 @@ public final class Worker {
     int ran = 0;
     for (String test : tests) {
       ran++;
+      // So the engine can stop a test that hangs at its own limit, not at the run's.
+      protocol.println("RUNNING\t" + ran);
       var ending = runOne(test, ran, loader);
       if (ending != null) {
         protocol.println(ending);

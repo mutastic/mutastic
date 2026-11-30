@@ -79,7 +79,9 @@
             "arid: only feeds a log line",
             "arid: only decides whether output is written",
             "arid: only calls <call> (<reason>)",
-            "arid: only feeds <call> (<reason>)"
+            "arid: only feeds <call> (<reason>)",
+            "arid: only calls a method that only writes output",
+            "arid: only feeds a method that only writes output"
           ],
           "example": "System.out.println(\"Saved \" + id);"
         },
@@ -1250,6 +1252,20 @@
       "env": {
         "MUTASTIC_FORMAT": "jsonl"
       }
+    },
+    {
+      "id": "allout",
+      "args": [
+        "run",
+        "{dir}",
+        "--exclude-tests=tests,pricing,PricingTest"
+      ],
+      "exit": 2,
+      "code": "no-tests",
+      "env": {
+        "MUTASTIC_FORMAT": "jsonl"
+      },
+      "note": "Every test left out by --exclude-tests: each edition's fixture's tests are among these names (the Rust edition's test modules, the Java edition's test class), and the others name nothing there, which is said and passed over. The run stops with no-tests, naming what was left out, rather than finding nothing covered"
     }
   ],
   "help": {
@@ -1937,7 +1953,7 @@
     },
     {
       "id": 26,
-      "rule": "A mutant's time limit comes from each test that reaches it, by its own time: how long it takes run plainly, with no mutant in and nothing recorded. Where the coverage pass's recording makes a test far slower than it runs plainly (Rust: one that made 100,000 calls on a thread and took 50 ms or more there), the test runs once more plainly to time it; any other is counted at its time in the coverage pass. Each test may take five times its own time and a second. Tests that run side by side, as a Rust binary's do, share their limits out rather than add them up: the run's limit is the longest test's limit, plus the others' added up and divided by how many tests run at once in one worker's share of the machine (one at a time, their sum). No run of a mutant's tests is stopped sooner than 10 s. Above them all is the ceiling, the most one mutant's tests may take in all: `mutastic.yaml`'s `timeout-ceiling:`, a whole number above 0 with its unit (`s`, `m` or `h`: `30m`, `90s`, `2h`), else ten minutes or twenty times the whole suite's own time, whichever is longer. A mutant stopped at the ceiling is timed out with a note that says so, `ran for the most a mutant's tests may, <time> (timeout-ceiling:)` (`<time>` as `10m00s`): its card says `its tests ran for the most a mutant's tests may, 10m00s (timeout-ceiling:)`."
+      "rule": "A mutant's time limit comes from each test that reaches it, by its own time: how long it takes run plainly, with no mutant in and nothing recorded. Where the coverage pass's recording makes a test far slower than it runs plainly (Rust: one that made 100,000 calls on a thread and took 50 ms or more there), the test runs once more plainly to time it; any other is counted at its time in the coverage pass. Each test may take five times its own time and a second. Tests that run side by side, as a Rust binary's do, share their limits out rather than add them up: the run's limit is the longest test's limit, plus the others' added up and divided by how many tests run at once in one worker's share of the machine (one at a time, their sum). No run of a mutant's tests is stopped sooner than 10 s. Where the runner runs one test at a time and can tell which is running (Java's worker always, saying each as it starts; Rust's near unsafe code, where libtest runs its tests one at a time and names each), a test that runs past its own limit, once the run is past those 10 s, stops the run: a test that hangs times out at its own limit, not at the run's. A runner that can't tell keeps to the run's limit. Above them all is the ceiling, the most one mutant's tests may take in all: `mutastic.yaml`'s `timeout-ceiling:`, a whole number above 0 with its unit (`s`, `m` or `h`: `30m`, `90s`, `2h`), else ten minutes or twenty times the whole suite's own time, whichever is longer. A mutant stopped at the ceiling is timed out with a note that says so, `ran for the most a mutant's tests may, <time> (timeout-ceiling:)` (`<time>` as `10m00s`): its card says `its tests ran for the most a mutant's tests may, 10m00s (timeout-ceiling:)`."
     },
     {
       "id": 27,
@@ -1985,11 +2001,15 @@
     },
     {
       "id": 39,
-      "rule": "A catch counts only if the test that made it passes with no mutant in, run in the same selection and the same order as the mutant's run. The covering tests a run picks for a mutant can fail together where the full suite, in its order, passes: one leaves state behind (a static, a global) that another trips on, and run apart from the tests that set it right again, the second fails whatever the mutant does. So when a mutant's tests catch it, the same tests run again with no mutant in, in the same order and as the mutant's run started them (Java: on the same worker, in a class loader of its own; Rust: the same binary, names and test threads), until each test that failed against the mutant has failed there too, or 3 times in all, and the runs are kept for the run by the selection, its tests in order: a test fails there if it failed in any of them. A runner that runs tests side by side (Swift Testing in one process, libtest on its threads) orders them differently each run, so one run is a coin flip for a test that fails beside another only sometimes. It costs up to 3 runs for each distinct selection that catches anything, one when its catching tests fail there the first time: a selection already run that often runs nothing more, and a mutant nothing catches runs nothing extra. If the selection fails without the mutant on the catching test, or on a test before it, and that test passes in the full suite without the mutant, the catch doesn't count and the mutant is judged on the full suite instead: Java every test the coverage pass kept, in the order it ran them; Rust every test of the binary the run kept, in the order listed; an edition whose runner works by target or test class may take the whole target or class (Swift). The full suite's run without the mutant is kept the same way, and on the full suite a test that fails without the mutant too is no catch: the tests after it decide. A test that fails without the mutant in the selection and in the full suite (or whose full-suite run said nothing: it ran out of time or died) fails whatever the order, so it isn't order-dependent, and it runs on its own without the mutant, in the same way, kept by the test. If it fails there too, its catch stands, for the false-catch guard, which runs it on its own after the mutants (decision 27's `fails-alone`), and in Java that run is in a class loader of its own, so no static another test set reaches it. If it passes there, it fails only beside the other tests, mutant or not, which the guard never sees: no catch, and the tests after it decide. On swift-log, a sort comparator's `<` becoming `<=` on unique keys, equivalent, was caught that way by `TaskLocalLoggerTest/nestedMetadataAccumulates()`, which fails beside its selection with and without the mutant and passes on its own. Each test that failed without the mutant in such a selection is named order-dependent, with the tests listed before it there (when it was listed first, the others in it). That isn't flaky: it's never left out or watched, and its other catches stand unless their own selections fail without the mutant too. Every format says it. `run-finished` lists each in `orderDependent`, `{test, after, mutants}`, `mutants` the ids judged on the full suite because of it in the order found, only when there are any, and mutation.json has the same under `mutastic.orderDependent`. The human formats add a line after the likely-flaky lines: `! order-dependent: <test> fails after <after> when run without the full suite, with no mutant in; <n> mutants it failed against that way were judged on the full suite instead, and its other catches count` (`1 mutant it failed against that way was`), where `<after>` names up to 3 tests, joined with `, ` and ` and `, then ` and <k> more` for the rest. The agent format has the same line without `! `, among its head lines where the likely-flaky lines are. Why not `--confirm-catches`: it runs the catching test on its own against the mutant, where an order-dependent test passes, so it names the test likely flaky and none of its catches count, the real ones too; on swift-log that took the score from 73.0% to 41.7% and named 22 tests."
+      "rule": "A catch counts only if the test that made it passes with no mutant in, run in the same selection and the same order as the mutant's run. The covering tests a run picks for a mutant can fail together where the full suite, in its order, passes: one leaves state behind (a static, a global) that another trips on, and run apart from the tests that set it right again, the second fails whatever the mutant does. So when a mutant's tests catch it, the same tests run again with no mutant in, in the same order and as the mutant's run started them (Java: on the same worker, in a class loader of its own; Rust: the same binary, names and test threads), until each test that failed against the mutant has failed there too, or once in all, or up to 3 times in a run that is order-sensitive (decision 40) or has a likely-flaky test (one the coverage pass found flaky, or one `last-runs/flaky-watch.tsv` watches), and the runs are kept for the run by the selection, its tests in order: a test fails there if it failed in any of them. A runner that runs tests side by side (Swift Testing in one process, libtest on its threads) orders them differently each run, so one run is a coin flip for a test that fails beside another only sometimes: those are the runs that are order-sensitive or have a likely-flaky test, and the others run each selection once, as a deterministic order shows such a failure the first time. It costs one run for each distinct selection that catches anything, and in those runs up to 3, one when its catching tests fail there the first time (on base64, 3 runs for every selection took its share from 137 s to 345 s with no result changed): a selection already run that often runs nothing more, and a mutant nothing catches runs nothing extra. If the selection fails without the mutant on the catching test, or on a test before it, and that test passes in the full suite without the mutant, the catch doesn't count and the mutant is judged on the full suite instead: Java every test the coverage pass kept, in the order it ran them; Rust every test of the binary the run kept, in the order listed; an edition whose runner works by target or test class may take the whole target or class (Swift). The full suite's run without the mutant is kept the same way, and on the full suite a test that fails without the mutant too is no catch: the tests after it decide. A test that fails without the mutant in the selection and in the full suite (or whose full-suite run said nothing: it ran out of time or died) fails whatever the order, so it isn't order-dependent, and it runs on its own without the mutant, in the same way, kept by the test. If it fails there too, its catch stands, for the false-catch guard, which runs it on its own after the mutants (decision 27's `fails-alone`), and in Java that run is in a class loader of its own, so no static another test set reaches it. If it passes there, it fails only beside the other tests, mutant or not, which the guard never sees: no catch, and the tests after it decide. On swift-log, a sort comparator's `<` becoming `<=` on unique keys, equivalent, was caught that way by `TaskLocalLoggerTest/nestedMetadataAccumulates()`, which fails beside its selection with and without the mutant and passes on its own. Each test that failed without the mutant in such a selection is named order-dependent, with the tests listed before it there (when it was listed first, the others in it). That isn't flaky: it's never left out or watched, and its other catches stand unless their own selections fail without the mutant too. Every format says it. `run-finished` lists each in `orderDependent`, `{test, after, mutants}`, `mutants` the ids judged on the full suite because of it in the order found, only when there are any, and mutation.json has the same under `mutastic.orderDependent`. The human formats add a line after the likely-flaky lines: `! order-dependent: <test> fails after <after> when run without the full suite, with no mutant in; <n> mutants it failed against that way were judged on the full suite instead, and its other catches count` (`1 mutant it failed against that way was`), where `<after>` names up to 3 tests, joined with `, ` and ` and `, then ` and <k> more` for the rest. The agent format has the same line without `! `, among its head lines where the likely-flaky lines are. Why not `--confirm-catches`: it runs the catching test on its own against the mutant, where an order-dependent test passes, so it names the test likely flaky and none of its catches count, the real ones too; on swift-log that took the score from 73.0% to 41.7% and named 22 tests."
     },
     {
       "id": 40,
       "rule": "A run whose tests fail when run one at a time in declaration order, with no mutant in, is order-sensitive, and says so. Each edition's declaration order is its own: the Java edition's is its test classes and methods in the order the build lists them, the Rust edition's libtest's name order with one thread (`--test-threads=1`), and the Swift edition's Swift Testing's with `--no-parallel`. Once the tests are listed, the edition runs them so, once, and the tests that fail there are the run's suspects; none, and nothing more runs. With any, the run says so in a note after the coverage line: `tests depend on order: <n> fail when run one at a time in declaration order (<first> and <k> more), so a catch by one of them counts only if it fails alone with the mutant too` (`1 fails`, and `(<first>)` for one). In such a run, a mutant's failure by a suspect counts only if that test also fails run alone with the mutant in, once for each test and mutant; one that passes alone is dropped from that mutant's failures, and the mutant is judged on the others, or missed with none. The test isn't named likely flaky, and its other catches stand: the alone run decides that one failure only. A run that crashed stays failed. Why: tests that run side by side, or in an order that changes, can fail after another test leaves a static or a global set, whatever the mutant does, while the run of the same tests without the mutant passes in its own order, so decision 39's check doesn't see it (swift-log's equivalent md41c000f read as caught about one run in seven; none in 90 after, its score unchanged). Confirming every catch alone (`--confirm-catches`) would name every such test flaky and drop all its catches (swift-log's score fell from 74.2% to 58.5%); running every mutant one at a time would lose the catches of tests that fail in that order whatever the mutant does, but fail alone with it."
+    },
+    {
+      "id": 41,
+      "rule": "One run at a time in a module's work directory. Two runs on one module at once (an agent's gate and a person's run) would write each other's build, coverage and records in the middle of a run, so a mutant could be judged by the other run's reach: a false catch, or a share's record left all not covered. So a run holds a lock on the file `lock` in the work directory (Java's `build/mutastic` or `target/mutastic`, Rust's `target/mutastic`, Swift's `.build/mutastic`) from its first run until its process ends, its reports and records included, and the system lets it go when the process ends, however it ends. A second run waits for it, and says so once on stderr, in the edition's word for what the directory holds: `mutastic: waiting for another mutastic run on this <module|package> to finish (<dir>/lock)`. A run in a process that already holds the directory doesn't wait on itself: a gate runs more than one run in one process. A process that only counts tests for the gate (the Rust edition's, started by the build while a gate holds the lock) takes no lock, or it would wait on the run that started it. A Ctrl-C while waiting leaves the `lock` file, as an empty file, but nothing holding it. A file system that can't lock files holds nothing, and the run goes on. An edition that keeps the coverage pass's files in the work directory (Rust's `coverage/`) clears them as the pass starts, so a file an earlier run left, as a run stopped midway does, is never read for this one's."
     }
   ],
   "differences": [
@@ -2805,21 +2825,6 @@
       ]
     },
     {
-      "id": "N96",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "counts a mutant's failure by a test that depends on its order as a catch",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/237",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "run",
-      "summary": "A catch by a test that fails one at a time in declaration order counts only if it fails alone with the mutant too (decision 40)",
-      "reason": "Found as a false catch in the Swift edition (swift-log's global logger, set up by one test, fails others that run after it); every edition's suites can hold such statics.",
-      "decision": 40
-    },
-    {
       "id": "N97",
       "editions": {
         "java": {
@@ -2831,6 +2836,36 @@
       "summary": "Decision 40's probe is the Java edition's coverage pass",
       "reason": "The Java edition's coverage pass runs every test one at a time in the build's declaration order, so it is decision 40's probe; a test that fails there is rerun and either named flaky and left out (none of its catches count) or stops the run, which is stricter than decision 40, so Java never has suspects and never prints decision 40's note. Java's remaining order risk, mutant runs in a worker's long-lived class loader where an earlier run left a static set, is decision 39's to check.",
       "decision": 40
+    },
+    {
+      "id": "N98",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "runs a selection's check without the mutant up to 3 times in every run",
+          "issue": "https://github.com/mutastic/mutastic/issues/305",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "run",
+      "summary": "A selection's check without the mutant runs once, and up to 3 times only in an order-sensitive run or one with a likely-flaky test (decision 39)",
+      "reason": "The same results, fewer runs: three for every selection that caught anything took the Rust edition's base64 share from 137 s to 345 s.",
+      "decision": 39
+    },
+    {
+      "id": "N99",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "stops with an I/O error where the file system can't lock",
+          "issue": "https://github.com/mutastic/mutastic/issues/309",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "run",
+      "summary": "Where the file system can't lock files, a run holds no lock and goes on (decision 41)",
+      "reason": "A network mount, say, shouldn't stop a run; the Rust edition goes on without the lock.",
+      "decision": 41
     }
   ]
 }

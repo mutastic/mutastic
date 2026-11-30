@@ -37,6 +37,16 @@ public final class Maven implements BuildTool {
   }
 
   @Override
+  public java.util.Optional<String> pluginCommand(PluginCommand command) {
+    return java.util.Optional.of(MavenPluginSpelling.command(command));
+  }
+
+  @Override
+  public java.util.Optional<String> pluginSetting(PluginSetting setting) {
+    return java.util.Optional.of(MavenPluginSpelling.setting(setting));
+  }
+
+  @Override
   public String name() {
     return "Maven";
   }

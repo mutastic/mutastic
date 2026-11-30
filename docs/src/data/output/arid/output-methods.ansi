@@ -1,0 +1,21 @@
+ [46;30;1m SKIPPED [0m [1marid: only calls a method that only writes output[0m
+    [2m┌─[0m src/main/java/com/example/arid/Totals.java:17
+    [2m│[0m
+ [2m16[0m [2m│[0m     }
+ [2m17[0m [2m│[0m     said(total);
+    [2m│[0m     [1;31m^^^^ call removed[0m
+ [2m18[0m [2m│[0m     return total;
+    [2m│[0m
+    [2m=[0m mutant  [1;31m- [0msaid(total);
+    [2m=[0m operator  mutastic/remove-void-call · https://docs.mutastic.io/java/operators/calls/#remove-void-call
+
+    [2mreproduce [0m mutastic run --only=mbb474626 samples/arid
+
+    [2m=[0m [1;34m[1marid    [0m[0m  mutastic:output: Code that only writes output: a log line, or text printed to the
+                console, and a value worked out for nothing else.
+                [2mdocs: https://docs.mutastic.io/reference/arid/#output[0m
+                [2mto run it, add to mutastic.yaml:[0m
+                  rules:
+                    - mutate: com.example.arid.Totals#sum
+                      arid: [mutastic:output]
+                      reason: <why a test should check it>

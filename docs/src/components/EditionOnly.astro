@@ -1,18 +1,20 @@
 ---
-// A part of a page both editions share that's about one of them only, such as Lombok for Java or
+// A part of a page every edition shares that's about one of them only, such as Lombok for Java or
 // a crashed test process for Rust: shown when that edition is the reader's, from the switch or an
-// edition tab. Its headings leave the page's contents with it. Without the Rust edition's pages,
-// the Java parts are the page as it always was, and the Rust parts aren't there.
+// edition tab. Its headings leave the page's contents with it. Without another edition's pages,
+// the home edition's parts are the page as it always was, and the others' aren't there.
+import { home } from '../editions';
 import type { EditionPanes } from '../route-editions';
 
 interface Props {
-  edition: 'java' | 'rust';
+  /** An edition's id, from EDITIONS in src/edition-pages.mjs. */
+  edition: string;
 }
 const { edition } = Astro.props;
-const rust = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes !== undefined;
+const panes = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes;
 ---
 
-{rust ? <div data-edition-only={edition}><slot /></div> : edition === 'java' && <slot />}
+{panes !== undefined ? panes.editions.some(({ id }) => id === edition) && <div data-edition-only={edition}><slot /></div> : edition === home && <slot />}
 
 <script>
   // Each heading's entry in the page's contents goes with its part: tagged as the part is, so the

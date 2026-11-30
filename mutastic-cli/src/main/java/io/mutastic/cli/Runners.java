@@ -1,21 +1,16 @@
 package io.mutastic.cli;
 
+import io.mutastic.api.BuildTool;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/// A `mutastic` command as each build plugin runs it, for the docs: `mutastic run . :core
-/// --threshold=70` is `./gradlew :core:mutasticRun -Pmutastic.threshold=70` and `mvn mutastic:run
-/// -Dmutastic.threshold=70 -pl core`. Each option becomes its `mutastic.` property, read from
-/// [Options], so the forms can't name a property the plugins don't pass on.
+/// A `mutastic` command as each build plugin runs it, for the docs, as each [BuildTool] spells it:
+/// `mutastic run . :core --threshold=70` is `./gradlew :core:mutasticRun -Pmutastic.threshold=70`
+/// and `mvn mutastic:run -Dmutastic.threshold=70 -pl core`. Each option becomes its `mutastic.`
+/// property, read from [Options], so the forms can't name a property the plugins don't pass on.
 final class Runners {
   private Runners() {}
-
-  /// What a list setting's items are called in a POM: `<reports><report>xml</report></reports>`.
-  private static final Map<String, String> ITEMS =
-      Map.of("testsFrom", "module", "reports", "report");
 
   /// `mutastic run --threshold=70`, read: its command, the options with their values, the mutant's
   /// id, the directory and the module.
@@ -47,81 +42,57 @@ final class Runners {
 
   /// Empty for a command the plugins don't run.
   static String gradle(String commandLine) {
-    if (!byThePlugins(commandLine)) {
-      return "";
-    }
-    var read = read(commandLine);
-    var task =
-        "mutastic"
-            + read.command.substring(0, 1).toUpperCase(Locale.ROOT)
-            + read.command.substring(1);
-    var words =
-        new ArrayList<>(
-            List.of("./gradlew", read.module + (read.module.isEmpty() ? "" : ":") + task));
-    if (!read.id.isEmpty()) {
-      words.add("-Pmutastic.mutant=" + read.id);
-    }
-    read.settings.forEach(setting -> words.add("-Pmutastic." + setting.property()));
-    if (!read.directory.isEmpty()) {
-      words.addAll(List.of("-p", read.directory));
-    }
-    return String.join(" ", words);
+    return spelled("Gradle", commandLine);
   }
 
   /// Empty for a command the plugins don't run.
   static String maven(String commandLine) {
+    return spelled("Maven", commandLine);
+  }
+
+  /// The command as the build tool named `tool`'s plugin runs it: empty for a command the plugins
+  /// don't run.
+  private static String spelled(String tool, String commandLine) {
     if (!byThePlugins(commandLine)) {
       return "";
     }
     var read = read(commandLine);
-    var words = new ArrayList<>(List.of("mvn", "mutastic:" + read.command));
-    if (!read.id.isEmpty()) {
-      words.add("-Dmutastic.mutant=" + read.id);
-    }
-    read.settings.forEach(setting -> words.add("-Dmutastic." + setting.property()));
-    if (!read.directory.isEmpty()) {
-      words.addAll(List.of("-f", read.directory));
-    }
-    if (!read.module.isEmpty()) {
-      words.addAll(List.of("-pl", read.module.substring(1)));
-    }
-    return String.join(" ", words);
+    var command =
+        new BuildTool.PluginCommand(
+            read.command,
+            read.module,
+            read.directory,
+            read.id,
+            read.settings.stream().map(Setting::property).toList());
+    return BuildTools.named(tool).flatMap(found -> found.pluginCommand(command)).orElse("");
   }
 
   /// The option's setting in `build.gradle.kts`, as its example sets it: `mutastic { threshold = 70
   /// }`. Empty when it isn't a build-file setting.
   static String gradleBuild(Option option) {
-    var setting = setting(option);
-    if (setting == null) {
-      return "";
-    }
-    var value =
-        option.kind() == Option.Kind.REPEATED
-            ? "listOf(\"" + setting.value() + "\")"
-            : option.kind() == Option.Kind.FLAG
-                ? String.valueOf(!option.negated())
-                : setting.value().matches("-?\\d+")
-                    ? setting.value()
-                    : "\"" + setting.value() + "\"";
-    return "mutastic {\n    %s = %s\n}".formatted(option.property(), value);
+    return built("Gradle", option);
   }
 
   /// The option's setting in the plugin's `<configuration>`, as its example sets it. Empty when it
   /// isn't a build-file setting.
   static String mavenBuild(Option option) {
+    return built("Maven", option);
+  }
+
+  private static String built(String tool, Option option) {
     var setting = setting(option);
     if (setting == null) {
       return "";
     }
-    var name = option.property();
-    var value =
-        option.kind() == Option.Kind.FLAG ? String.valueOf(!option.negated()) : setting.value();
-    var element =
-        option.kind() == Option.Kind.REPEATED
-            ? "<%s>\n    <%s>%s</%s>\n  </%s>"
-                .formatted(name, ITEMS.get(name), value, ITEMS.get(name), name)
-            : "<%s>%s</%s>".formatted(name, value, name);
-    return "<configuration>\n  %s\n</configuration>".formatted(element);
+    var asked =
+        new BuildTool.PluginSetting(
+            option.property(),
+            setting.value(),
+            option.kind() == Option.Kind.REPEATED,
+            option.kind() == Option.Kind.FLAG
+                ? java.util.Optional.of(!option.negated())
+                : java.util.Optional.empty());
+    return BuildTools.named(tool).flatMap(found -> found.pluginSetting(asked)).orElse("");
   }
 
   /// The setting the option's example gives it, or null when the plugins take it on the command

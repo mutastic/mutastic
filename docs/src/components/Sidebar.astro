@@ -1,6 +1,6 @@
 ---
 // The sidebar, one edition at a time: the edition switch, that edition's groups, then the groups
-// both editions share under their own heading. On a shared page both editions' groups are here,
+// every edition shares under their own heading. On a shared page every edition's groups are here,
 // and the reader's last edition (remembered in this browser) shows one. See route-editions.ts.
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
@@ -11,6 +11,17 @@ import EditionSwitch from './EditionSwitch.astro';
 const { sidebar } = Astro.locals.starlightRoute;
 const panes = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes;
 const edition = panes?.edition;
+const ids = panes?.editions.map((e) => e.id) ?? [];
+const labels = Object.fromEntries(panes?.editions.map((e) => [e.id, e.label]) ?? []);
+// The other editions' sidebars, previous and next, and a shared page's parts for one edition
+// alone, hidden: each edition's rule, and the home edition's while no other is chosen.
+const [first, ...others] = ids;
+const notOthers = others.map((id) => `:not([data-edition='${id}'])`).join('');
+const hidden = (attribute: string) => [
+  `:root${notOthers} [${attribute}]:not([${attribute}='${first}'])`,
+  ...others.map((id) => `:root[data-edition='${id}'] [${attribute}]:not([${attribute}='${id}'])`),
+];
+const hide = `${[...hidden('data-edition-pane'), ...hidden('data-edition-only')].join(',\n')} {\n  display: none;\n}`;
 ---
 
 <SidebarPersister>
@@ -24,31 +35,31 @@ const edition = panes?.edition;
           read. The page's edition tabs (Starlight's, synced by the key `edition`) open on the same
           one, as Starlight restores a synced tab from this key before it draws them.
         */}
-        <script is:inline define:vars={{ edition }}>
+        <script is:inline define:vars={{ edition, ids, labels }}>
           var e = edition;
           try {
-            if (e === 'shared') e = localStorage.getItem('mutastic-edition') === 'rust' ? 'rust' : 'java';
-            else localStorage.setItem('mutastic-edition', e);
-            localStorage.setItem('starlight-synced-tabs__edition', e === 'rust' ? 'Rust' : 'Java');
+            if (e === 'shared') {
+              var last = localStorage.getItem('mutastic-edition');
+              e = ids.indexOf(last) === -1 ? ids[0] : last;
+            } else localStorage.setItem('mutastic-edition', e);
+            localStorage.setItem('starlight-synced-tabs__edition', labels[e]);
           } catch (_) {
-            if (e === 'shared') e = 'java';
+            if (e === 'shared') e = ids[0];
           }
           document.documentElement.dataset.edition = e;
         </script>
+        <style is:inline set:html={hide}></style>
         <EditionSwitch panes={panes} />
         {edition === 'shared' ? (
-          <>
-            <div class="edition-pane" data-edition-pane="java">
-              <SidebarSublist sublist={panes.java} />
+          ids.map((id) => (
+            <div class="edition-pane" data-edition-pane={id}>
+              <SidebarSublist sublist={panes.groups[id]} />
             </div>
-            <div class="edition-pane" data-edition-pane="rust">
-              <SidebarSublist sublist={panes.rust} />
-            </div>
-          </>
+          ))
         ) : (
-          <SidebarSublist sublist={edition === 'rust' ? panes.rust : panes.java} />
+          <SidebarSublist sublist={panes.groups[edition!]} />
         )}
-        <p class="shared-heading">Both editions</p>
+        <p class="shared-heading">{ids.length === 2 ? 'Both editions' : 'Every edition'}</p>
         <SidebarSublist sublist={panes.shared} />
       </>
     )
@@ -58,16 +69,6 @@ const edition = panes?.edition;
 <div class="md:sl-hidden">
   <MobileMenuFooter />
 </div>
-
-<style is:global>
-  /* The other edition's sidebar, previous and next, and a shared page's parts for it alone. */
-  :root[data-edition='rust'] [data-edition-pane='java'],
-  :root:not([data-edition='rust']) [data-edition-pane='rust'],
-  :root[data-edition='rust'] [data-edition-only='java'],
-  :root:not([data-edition='rust']) [data-edition-only='rust'] {
-    display: none;
-  }
-</style>
 
 <style>
   .shared-heading {

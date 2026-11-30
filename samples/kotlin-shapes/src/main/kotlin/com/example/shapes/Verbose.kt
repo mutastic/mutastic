@@ -31,12 +31,25 @@ class Tally {
 
     fun add(n: Int) {
         log("adding $n")
+        say("added")
+        loud("loudly")
         count += n
         if (Trace.on) println("count $count")
         if (Counted.loud) println("loud")
     }
 
+    // A call of each of these is arid: it only prints, behind a flag. A public one starts with
+    // kotlinc's check of its parameter, which decides nothing a Kotlin caller can pass.
     private fun log(s: String) {
         if (Debug.verbose) println(s)
+    }
+
+    fun say(s: String) {
+        if (Debug.verbose) println(s)
+    }
+
+    // Its flag's getter counts its reads, so a call of it does more than print, and is counted.
+    private fun loud(s: String) {
+        if (Counted.loud) println(s)
     }
 }

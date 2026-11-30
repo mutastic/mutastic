@@ -117,6 +117,14 @@ test('a decision id used twice, or a difference citing one there is not, fails',
   assert.ok(found.includes("S9 cites decision 9999, which isn't in decisions"), found.join('\n'));
 });
 
+test('a difference id used twice fails, as two pull requests each taking the next free one would', () => {
+  const contract = copy(shipped);
+  const last = contract.differences.at(-1);
+  contract.differences.push({ ...last });
+  const found = problems(contract);
+  assert.ok(found.includes(`the difference id ${last.id} is used twice: give the later one the next free id`), found.join('\n'));
+});
+
 test('no edition releases with a pending entry it has not registered', () => {
   const contract = withSwift();
   assert.deepEqual(releaseProblems(contract, 'swift', '1.5.0'), []);

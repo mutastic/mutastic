@@ -1,8 +1,9 @@
 ---
-// Java or Rust, at the top of the sidebar. Choosing the other edition opens the same topic there
-// when it has one, or its overview, saying so first, when it doesn't. On a page both editions
-// share it swaps the sidebar, and the page's edition tabs, in place. The choice is remembered in
-// this browser.
+// One side for each edition, at the top of the sidebar. Choosing another edition opens the same
+// topic there when it has one, or its overview, saying so first, when it doesn't. On a page every
+// edition shares it swaps the sidebar, and the page's edition tabs, in place. The choice is
+// remembered in this browser.
+import { listed } from '../edition-table.mjs';
 import type { EditionPanes } from '../route-editions';
 
 interface Props {
@@ -10,24 +11,41 @@ interface Props {
 }
 const { panes } = Astro.props;
 const shared = panes.edition === 'shared';
-const other = panes.edition === 'java' ? 'rust' : panes.edition === 'rust' ? 'java' : undefined;
-const note = other ? panes.links[other].note : undefined;
-const sides = [
-  { edition: 'java', label: 'Java', sub: 'and Kotlin' },
-  { edition: 'rust', label: 'Rust', sub: 'Cargo' },
-] as const;
+const home = panes.editions[0];
+// The editions with no page on this topic, which the switch opens at their overview.
+const missing = shared ? [] : panes.editions.filter(({ id }) => panes.links[id].note !== undefined);
+const names = listed(missing.map(({ label }) => label), 'or');
+// The home edition has every topic it will have; another may yet have one.
+const yet = missing.some(({ id }) => id !== home.id) ? ' yet' : '';
+const note =
+  missing.length === 0
+    ? undefined
+    : missing.length === 1
+      ? `No ${names} page on this topic${yet}: ${names} opens at its overview.`
+      : `No ${names} page on this topic${yet}: each opens at its overview.`;
+// Where the thumb sits under each edition but the home one, which it starts at.
+const thumb = panes.editions
+  .slice(1)
+  .map(({ id }, at) => `:root[data-edition='${id}'] .edition-switch .thumb { transform: translateX(${(at + 1) * 100}%); }`);
+// The chosen edition's side, lit: the home edition's while no other is chosen.
+const others = panes.editions.slice(1).map(({ id }) => `:not([data-edition='${id}'])`).join('');
+const lit = [
+  `:root${others} .edition-switch a[data-edition='${home.id}']`,
+  ...panes.editions.slice(1).map(({ id }) => `:root[data-edition='${id}'] .edition-switch a[data-edition='${id}']`),
+];
+const css = [...thumb, `${lit.join(',\n')} {\n  color: var(--sl-color-white);\n}`].join('\n');
 ---
 
-<div class="edition-switch" role="group" aria-label="Edition">
+<div class="edition-switch" role="group" aria-label="Edition" style={`--editions: ${panes.editions.length}`}>
   <span class="thumb" aria-hidden="true"></span>
   {
-    sides.map(({ edition, label, sub }) => {
-      const link = panes.links[edition];
-      const current = panes.edition === edition;
+    panes.editions.map(({ id, label, sub }) => {
+      const link = panes.links[id];
+      const current = panes.edition === id;
       return (
         <a
           href={link.href}
-          data-edition={edition}
+          data-edition={id}
           data-inplace={shared ? '' : undefined}
           aria-current={current ? 'page' : undefined}
           title={link.note}
@@ -39,13 +57,20 @@ const sides = [
     })
   }
 </div>
-{note && <p class="switch-note">{panes.edition === 'java' ? 'No Rust page on this topic yet: Rust opens at its overview.' : 'No Java page on this topic: Java opens at its overview.'}</p>}
+<style is:inline set:html={css}></style>
+{note && <p class="switch-note">{note}</p>}
 
 <script>
   // The switch and a page's edition tabs (Starlight's, synced by the key `edition`) are one choice:
   // choosing an edition in either shows it in both, and both are remembered in this browser.
-  type Edition = 'java' | 'rust';
-  const LABELS: Record<Edition, string> = { java: 'Java', rust: 'Rust' };
+  type Edition = string;
+  // Each edition's label, as its tab is labelled: read from the switch's own sides.
+  const LABELS: Record<Edition, string> = Object.fromEntries(
+    [...document.querySelectorAll<HTMLAnchorElement>('.edition-switch a')].map((side) => [
+      side.dataset.edition!,
+      side.querySelector('.label')?.textContent?.trim() ?? '',
+    ]),
+  );
   const TABS = 'starlight-tabs[data-sync-key="edition"]';
   const inPlace = document.querySelector('.edition-switch a[data-inplace]') !== null;
 
@@ -106,7 +131,7 @@ const sides = [
   .edition-switch {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(var(--editions, 2), 1fr);
     gap: 0;
     padding: 0.25rem;
     margin-bottom: 1.25rem;
@@ -117,14 +142,11 @@ const sides = [
   .thumb {
     position: absolute;
     inset: 0.25rem auto 0.25rem 0.25rem;
-    width: calc(50% - 0.25rem);
+    width: calc((100% - 0.5rem) / var(--editions, 2));
     border-radius: 0.5rem;
     background: var(--sl-color-accent-low);
     box-shadow: inset 0 0 0 1px var(--sl-color-accent);
     transition: transform 180ms ease;
-  }
-  :global(:root[data-edition='rust']) .thumb {
-    transform: translateX(100%);
   }
   a {
     position: relative;
@@ -151,10 +173,6 @@ const sides = [
   .sub {
     font-size: var(--sl-text-2xs, 0.7rem);
     opacity: 0.8;
-  }
-  :global(:root:not([data-edition='rust'])) a[data-edition='java'],
-  :global(:root[data-edition='rust']) a[data-edition='rust'] {
-    color: var(--sl-color-white);
   }
   .switch-note {
     margin: -0.75rem 0 1.25rem;
