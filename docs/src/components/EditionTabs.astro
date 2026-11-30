@@ -15,7 +15,8 @@ import type { EditionPanes } from '../route-editions';
 // A page still waiting for its Rust side shows its Java side to both, as it does without the Rust
 // edition's pages: see components/RustAwaiting.astro.
 const rust =
-  (Astro.locals as { editionPanes?: EditionPanes }).editionPanes !== undefined && !awaitsRust(Astro.locals);
+  (Astro.locals as { editionPanes?: EditionPanes }).editionPanes?.editions.some(({ id }) => id === 'rust') === true &&
+  !awaitsRust(Astro.locals);
 ---
 
 {

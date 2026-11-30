@@ -1,7 +1,8 @@
-// The mutastic-rs pages each shared concept's Rust side was written from, and a fingerprint of
-// each as it was then: src/shared-sources.json. The shared pages' prose about the Rust edition is
-// the site's own, so when one of those pages changes in mutastic-rs, the shared page may no longer
-// say what it does. scripts/check-editions.mjs compares the fingerprints with the Rust docs being
+// The pages each shared concept's side for an edition was written from, and a fingerprint of each
+// as it was then: the edition's `sources` manifest in EDITIONS (src/edition-pages.mjs), for the
+// Rust edition src/shared-sources.json, of mutastic-rs's pages. The shared pages' prose about an
+// edition is the site's own, so when one of those pages changes in the edition's repository, the
+// shared page may no longer say what it does. scripts/check-editions.mjs compares the fingerprints with the Rust docs being
 // built; `npm run stamp-shared` records them again once the shared page is brought up to date.
 //
 // A source is a page, `concepts/results.md`, or one section of it, `troubleshooting.md#a-test-is-flaky`
@@ -14,11 +15,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const manifestFile = fileURLToPath(new URL('../src/shared-sources.json', import.meta.url));
+const docs = fileURLToPath(new URL('../', import.meta.url));
 
-/** The manifest: `{ "concepts/results": { commit, sources: { "concepts/results.md": "<hash>" } } }`. */
-export function readManifest() {
-  return JSON.parse(readFileSync(manifestFile, 'utf8'));
+/** The manifest's path, `src/shared-sources.json` under docs/ unless another is named. */
+export const manifestPath = (file = 'src/shared-sources.json') => join(docs, file);
+
+/** The Rust edition's manifest, as stamp-shared writes it. */
+export const manifestFile = manifestPath();
+
+/** A manifest: `{ "concepts/results": { commit, sources: { "concepts/results.md": "<hash>" } } }`. */
+export function readManifest(file = undefined) {
+  return JSON.parse(readFileSync(manifestPath(file), 'utf8'));
 }
 
 /** A heading's anchor as GitHub writes it: `A \`?\` that fails` → `a--that-fails`. */
@@ -95,9 +102,9 @@ export function fingerprint(dir, source) {
  * Each source whose fingerprint differs from the manifest's, or that's gone:
  * `[{ page, source, commit, gone }]`.
  */
-export function staleSources(dir) {
+export function staleSources(dir, file = undefined) {
   const stale = [];
-  for (const [page, { commit, sources }] of Object.entries(readManifest())) {
+  for (const [page, { commit, sources }] of Object.entries(readManifest(file))) {
     for (const [source, recorded] of Object.entries(sources)) {
       const now = fingerprint(dir, source);
       if (now !== recorded) stale.push({ page, source, commit, gone: now === undefined });
