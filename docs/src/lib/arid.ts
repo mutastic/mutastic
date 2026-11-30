@@ -4,7 +4,7 @@
 // is typed by hand and a rule added to the engine is on the page the day it ships.
 import data from '../data/arid.json';
 
-export type Edition = 'java' | 'rust';
+export type Edition = 'java' | 'rust' | 'swift';
 
 export interface AridRule {
   id: string;

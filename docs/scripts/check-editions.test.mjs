@@ -87,6 +87,13 @@ function contractWithSwift() {
   return contract;
 }
 
+/** The contract as it was before Swift had a binding. */
+function contractWithoutSwift() {
+  const contract = load();
+  delete contract.editions.swift;
+  return contract;
+}
+
 /** Each edition's docs as a loader returns them, with every page the table names. */
 function loadedFor(table, ids) {
   return Object.fromEntries(
@@ -246,7 +253,7 @@ test('the checks hold every edition, Swift with no edit to them', async () => {
   assert.deepEqual(await check(loadedFor(table, ['rust'])), []);
 
   // Without a binding in the contract, Swift doesn't join.
-  const unbound = await check(loadedFor(table, ['rust']), { contract: load() });
+  const unbound = await check(loadedFor(table, ['rust']), { contract: contractWithoutSwift() });
   assert.deepEqual(unbound, ['the Swift edition (EDITIONS in src/edition-pages.mjs) has no binding in public/contract/v1.json']);
 });
 

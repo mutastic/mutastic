@@ -4,7 +4,7 @@
 import { rules, title } from '../lib/arid';
 import { markdown } from '../lib/markdown';
 
-const names = { java: 'Java', rust: 'Rust' } as const;
+const names = { java: 'Java', rust: 'Rust', swift: 'Swift' } as const;
 const rows = await Promise.all(
   rules.map(async (rule) => ({
     rule,
