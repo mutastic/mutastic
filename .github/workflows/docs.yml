@@ -59,6 +59,9 @@ jobs:
       # proof that another edition joins with only its binding, fixture, pin and differences.
       - run: node scripts/contract.mjs check
       - run: node --test scripts/contract.test.mjs
+      # The docs' edition table and its checks, including the proof that another edition joins
+      # with only its entry and its column.
+      - run: node --test scripts/check-editions.test.mjs
       # A run by hand that asks: every published release line's docs, for docs.mutastic.io.
       # Anything else: this checkout's, as next. (Not `cond && '' || …`: an empty string counts as
       # false in an expression, and picks the other side.)
