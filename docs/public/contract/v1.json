@@ -3123,7 +3123,8 @@
       "summary": "A test is named with `()`, as Swift Testing names it: `PricingTests.bigOrdersGetTenPercentOff()`",
       "reason": "Swift Testing's ids are the function's, with its parentheses, and `--exclude-tests`, the report and the events take the same id; the capture comparison masks the name but keeps the `()` (N18).",
       "items": [
-        "capture:quickstart-verify"
+        "capture:quickstart-verify",
+        "capture:format-agent"
       ]
     },
     {
