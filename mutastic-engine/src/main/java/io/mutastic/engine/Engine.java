@@ -284,6 +284,12 @@ public final class Engine {
     /// Not serialised: nothing sends this exception anywhere, it's reported where it's caught.
     private final transient List<String> failing;
 
+    /// Each name the run was told to leave out that named none of its tests, with the project's
+    /// name: the tests ran, so the refusal says so (decision 28). None until the pass adds them.
+    private final transient List<io.mutastic.api.UnmatchedExclusion> unmatched;
+
+    private final String project;
+
     /// @param baseline the coverage pass's failures: each test's exception and causes, and message
     /// @param services the JDK services the project provides that the worker can't install: each a
     ///   likely reason tests that pass in the build fail here
@@ -305,9 +311,35 @@ public final class Engine {
     private final String code;
 
     private BaselineFailed(String code, String message, List<String> failing) {
+      this(code, message, failing, List.of(), "");
+    }
+
+    private BaselineFailed(
+        String code,
+        String message,
+        List<String> failing,
+        List<io.mutastic.api.UnmatchedExclusion> unmatched,
+        String project) {
       super(message);
       this.code = code;
       this.failing = List.copyOf(failing);
+      this.unmatched = List.copyOf(unmatched);
+      this.project = project;
+    }
+
+    /// The same, with the names the run was told to leave out that named none of `project`'s tests.
+    BaselineFailed withUnmatched(List<io.mutastic.api.UnmatchedExclusion> names, String project) {
+      return new BaselineFailed(code, String.valueOf(getMessage()), failing, names, project);
+    }
+
+    /// Each name the run was told to leave out that named none of its tests.
+    public List<io.mutastic.api.UnmatchedExclusion> unmatched() {
+      return unmatched;
+    }
+
+    /// The project whose tests [#unmatched] named none of.
+    public String project() {
+      return project;
     }
 
     /// `red-baseline`; `tests-stopped` when a test ended their JVM; `tests-timed-out` when they ran
@@ -351,7 +383,7 @@ public final class Engine {
           output < 0
               ? message + "\n" + line
               : message.substring(0, output) + "\n" + line + message.substring(output);
-      return new BaselineFailed(code, said, failing);
+      return new BaselineFailed(code, said, failing, unmatched, project);
     }
 
     /// The same, ending in the command that runs the first failing test alone in its build.
@@ -360,7 +392,9 @@ public final class Engine {
           code,
           "%s To run %s alone:\n  %s"
               .formatted(getMessage(), failing.size() == 1 ? "it" : "the first", command),
-          failing);
+          failing,
+          unmatched,
+          project);
     }
 
     private static String said(
@@ -1298,7 +1332,14 @@ public final class Engine {
   /// runs none: every mutant is not covered there too.
   private CoveragePass coveragePass(
       Project project, Plan plan, TestWorker first, Listener listener) {
-    return measuredPass(project, plan, first, listener).withUnmatched(unmatched(project, plan));
+    try {
+      return measuredPass(project, plan, first, listener).withUnmatched(unmatched(project, plan));
+    } catch (BaselineFailed red) {
+      // Its tests ran, so a name that left out nothing is said with the refusal (decision 28).
+      throw red.code().equals("red-baseline")
+          ? red.withUnmatched(unmatched(project, plan), project.name())
+          : red;
+    }
   }
 
   /// The coverage pass, before it's checked for names that left out nothing.

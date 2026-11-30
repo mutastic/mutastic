@@ -331,11 +331,24 @@ public final class Main {
     return command.format().orElse(terminal.defaultFormat()).equals("agent");
   }
 
+  /// The red baseline `red`, with a line for each name the run was told to leave out that named
+  /// none of its tests: they ran, so it's said (decision 28).
+  private static Engine.BaselineFailed withLeftOutNothing(Engine.BaselineFailed red) {
+    var failed = red;
+    for (var none : red.unmatched()) {
+      failed =
+          failed.then(
+              "left out nothing: " + io.mutastic.report.AgentText.unmatched(none, red.project()));
+    }
+    return failed;
+  }
+
   /// The tests failing with no mutant in, ending in the way past them: for a person, leaving each
   /// out with a reason, or for this run; never on its own, as stopping is the default. An agent is
   /// never offered it, as a test left out may be a broken one hidden: it's told to find out which
   /// is wrong, and leave that call to the person.
-  static Engine.BaselineFailed wayPast(Engine.BaselineFailed failed, boolean agent) {
+  static Engine.BaselineFailed wayPast(Engine.BaselineFailed red, boolean agent) {
+    var failed = withLeftOutNothing(red);
     var names =
         failed.failing().stream()
             .filter(test -> !test.startsWith("["))

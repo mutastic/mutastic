@@ -333,10 +333,16 @@ public final class AgentText {
   /// told to leave out that left out nothing, and the test it's close to, offered and never acted
   /// on.
   public static String unmatched(io.mutastic.api.UnmatchedExclusion none, Report report) {
+    return unmatched(none, report.project());
+  }
+
+  /// [#unmatched(io.mutastic.api.UnmatchedExclusion, Report)] of a run of `project` that has no
+  /// report: one its red baseline stopped.
+  public static String unmatched(io.mutastic.api.UnmatchedExclusion none, String project) {
     return "%s names no test of %s.%s"
         .formatted(
             Untrusted.value(none.test()),
-            Untrusted.value(report.project()),
+            Untrusted.value(project),
             none.closest()
                 .map(close -> " There's one called %s.".formatted(Untrusted.value(close)))
                 .orElse(""));
