@@ -1527,7 +1527,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "6517146343d4613b3e841031b35bcc19838aa4a1f1364c5785ac7ccdf023ba41"
+      "sha256": "268d46c9a38970d14418b321535a3b4f53356eb234a7845f287c525c9e06b872"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2874,6 +2874,26 @@
       "summary": "Where the file system can't lock files, a run holds no lock and goes on (decision 41)",
       "reason": "A network mount, say, shouldn't stop a run; the Rust edition goes on without the lock.",
       "decision": 41
+    },
+    {
+      "id": "N100",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "writes no limitMs on a timed-out mutant's mutant-finished",
+          "issue": "https://github.com/mutastic/mutastic/issues/312",
+          "target": "1.5.0"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "writes no limitMs on a timed-out mutant's mutant-finished",
+          "issue": "https://github.com/mutastic/mutastic-rs/issues/242",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "events",
+      "summary": "A timed-out mutant's mutant-finished has limitMs, the limit its tests were stopped at",
+      "reason": "Added to the events schema: beside durationMs, it tells a mutant stopped at its limit from one whose run went on past it, which the Swift edition's Kingfisher timeouts needed worked out by hand."
     }
   ]
 }
