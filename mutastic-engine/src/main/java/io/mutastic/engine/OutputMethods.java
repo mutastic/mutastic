@@ -142,25 +142,36 @@ final class OutputMethods {
     var outputs = new OutputCalls(code, method, rules, module);
     for (int at = 0; at < code.size(); at++) {
       if (code.get(at) instanceof InvokeInstruction call
-          && call.typeSymbol().returnType().equals(ConstantDescs.CD_void)
+          && !returns(call)
           && target(call).filter(qualifying::contains).isPresent()) {
-        int takes = TextConstants.Follow.effect(call).takes();
-        int from = start(code, at, takes, targeted);
-        if (from < 0 || (from > 0 && code.get(from - 1) instanceof IncrementInstruction)) {
-          continue;
-        }
-        var walk = new Walk(code, outputs, false, 0);
-        if (walk.over(from, at) && walk.height() == takes) {
-          for (int each = from; each < at; each++) {
-            if (code.get(each) instanceof Instruction) {
-              marked.put(each, FEEDS);
-            }
-          }
-          marked.put(at, CALLS);
-        }
+        mark(new Walk(code, outputs, false, 0), at, targeted, marked);
       }
     }
     return marked;
+  }
+
+  /// Marks the call at `code[at]`, a call of a qualifying method, and what's worked out for it,
+  /// when what it's given has no side effect: no store, no field write, no call of the module's, no
+  /// jump into it, no `++i` before.
+  private static void mark(Walk walk, int at, Set<Label> targeted, Map<Integer, String> marked) {
+    var code = walk.code;
+    int takes = TextConstants.Follow.effect((InvokeInstruction) code.get(at)).takes();
+    int from = start(code, at, takes, targeted);
+    if (from < 0 || (from > 0 && code.get(from - 1) instanceof IncrementInstruction)) {
+      return;
+    }
+    if (walk.over(from, at) && walk.height() == takes) {
+      for (int each = from; each < at; each++) {
+        if (code.get(each) instanceof Instruction) {
+          marked.put(each, FEEDS);
+        }
+      }
+      marked.put(at, CALLS);
+    }
+  }
+
+  private static boolean returns(InvokeInstruction call) {
+    return !call.typeSymbol().returnType().equals(ConstantDescs.CD_void);
   }
 
   /// Where the values a call takes start being worked out: back from it, past what only puts them
@@ -230,18 +241,28 @@ final class OutputMethods {
       for (var method : model.methods()) {
         if (method.methodName().equalsString(name)
             && method.methodType().equalsString(descriptor)) {
-          boolean closed =
-              opcode == Opcode.INVOKESTATIC
-                  || opcode == Opcode.INVOKESPECIAL
-                  || closed(method.flags())
-                  || model.flags().has(AccessFlag.FINAL)
-                  || !overridden(owner, at, name, descriptor);
-          return closed ? Optional.of(key(at, method)) : Optional.empty();
+          return runsOnlyIt(opcode, owner, model, method)
+              ? Optional.of(key(at, method))
+              : Optional.empty();
         }
       }
       at = model.superclass().map(entry -> entry.asInternalName()).orElse(null);
     }
     return Optional.empty();
+  }
+
+  /// Whether a call of `opcode` on `owner` can run only `method`, of `model`: static, `super.` or
+  /// private, the method or its class final, or no class of the module below overriding it.
+  private boolean runsOnlyIt(Opcode opcode, String owner, ClassModel model, MethodModel method) {
+    return opcode == Opcode.INVOKESTATIC
+        || opcode == Opcode.INVOKESPECIAL
+        || closed(method.flags())
+        || model.flags().has(AccessFlag.FINAL)
+        || !overridden(
+            owner,
+            model.thisClass().asInternalName(),
+            method.methodName().stringValue(),
+            method.methodType().stringValue());
   }
 
   private static boolean closed(AccessFlags flags) {
@@ -418,6 +439,13 @@ final class OutputMethods {
               case GETFIELD -> take(1) && push(false);
               default -> false;
             };
+        default -> stepOver(instruction, at);
+      };
+    }
+
+    /// The rest: arrays and objects made and filled, the stack moved, a call, a return or a jump.
+    private boolean stepOver(Instruction instruction, int at) {
+      return switch (instruction) {
         case ArrayLoadInstruction _ -> take(2) && push(false);
         case ArrayStoreInstruction _ -> arrayStore();
         case NewPrimitiveArrayInstruction _, NewReferenceArrayInstruction _ ->
@@ -482,58 +510,69 @@ final class OutputMethods {
       }
       boolean receiver = takes > 0 && stack.get(stack.size() - takes);
       take(takes);
+      if (isBuilder(call.owner().asInternalName())) {
+        return builds(call, receiver);
+      }
+      boolean fine =
+          LoggedValues.onlyGivesAValue(call.owner().asInternalName(), call.name().stringValue())
+              || (body && onlyOutput(call, at));
+      return fine && (!returns(call) || push(false));
+    }
+
+    /// A call of a string builder's: one that reads it, or adds to one made here, which then gives
+    /// back that builder.
+    private boolean builds(InvokeInstruction call, boolean receiver) {
       var owner = call.owner().asInternalName();
-      var name = call.name().stringValue();
-      boolean returns = !call.typeSymbol().returnType().equals(ConstantDescs.CD_void);
-      if (isBuilder(owner)) {
-        boolean reads = name.equals("toString") || name.equals("length");
-        return (reads || receiver)
-            && (!returns
-                || push(
-                    !reads
-                        && receiver
-                        && call.typeSymbol()
-                            .returnType()
-                            .descriptorString()
-                            .equals("L" + owner + ";")));
-      }
-      if (body && outputs.writes(at)) {
-        writes = true;
-        return !returns || push(false);
-      }
-      if (LoggedValues.onlyGivesAValue(owner, name) || (body && outputs.readsAFlag(at))) {
-        return !returns || push(false);
-      }
-      if (body && checksAParameter(call)) {
-        return true;
-      }
-      if (body && !returns && target(call).filter(qualifying::contains).isPresent()) {
+      boolean reads = call.name().equalsString("toString") || call.name().equalsString("length");
+      var gives = call.typeSymbol().returnType().descriptorString();
+      return (reads || receiver)
+          && (!returns(call) || push(!reads && receiver && gives.equals("L" + owner + ";")));
+    }
+
+    /// In the method's body, a call that writes output, or calls a method that only does, or reads
+    /// a flag, or is kotlinc's check of a parameter.
+    private boolean onlyOutput(InvokeInstruction call, int at) {
+      if (outputs.writes(at)
+          || (!returns(call) && target(call).filter(qualifying::contains).isPresent())) {
         writes = true;
         return true;
       }
-      return false;
+      return outputs.readsAFlag(at) || checksAParameter(call);
     }
 
     private boolean jump(BranchInstruction jump, int at) {
       int target = labels.getOrDefault(jump.target(), -1);
-      int tested =
-          switch (jump.opcode()) {
-            case GOTO, GOTO_W -> 0;
-            case IF_ICMPEQ,
-                IF_ICMPNE,
-                IF_ICMPLT,
-                IF_ICMPGE,
-                IF_ICMPGT,
-                IF_ICMPLE,
-                IF_ACMPEQ,
-                IF_ACMPNE ->
-                2;
-            default -> 1;
-          };
-      if (target <= at || !take(tested)) {
+      int tested = tested(jump.opcode());
+      if (target <= at || !take(tested) || !carryTo(jump.target())) {
         return false;
       }
-      var before = ahead.get(jump.target());
+      if (tested == 0) {
+        reached = false;
+        stack = new ArrayList<>();
+      }
+      return true;
+    }
+
+    /// How many values a jump of `opcode` tests: none for a `goto`.
+    private static int tested(Opcode opcode) {
+      return switch (opcode) {
+        case GOTO, GOTO_W -> 0;
+        case IF_ICMPEQ,
+            IF_ICMPNE,
+            IF_ICMPLT,
+            IF_ICMPGE,
+            IF_ICMPGT,
+            IF_ICMPLE,
+            IF_ACMPEQ,
+            IF_ACMPNE ->
+            2;
+        default -> 1;
+      };
+    }
+
+    /// Carries the stack to where a jump lands, a value fresh there only if fresh on every way in.
+    private boolean carryTo(Label label) {
+      var before = ahead.get(label);
       var carried = new ArrayList<>(stack);
       if (before != null) {
         if (before.size() != carried.size()) {
@@ -543,11 +582,7 @@ final class OutputMethods {
           carried.set(each, carried.get(each) && before.get(each));
         }
       }
-      ahead.put(jump.target(), carried);
-      if (tested == 0) {
-        reached = false;
-        stack = new ArrayList<>();
-      }
+      ahead.put(label, carried);
       return true;
     }
 
