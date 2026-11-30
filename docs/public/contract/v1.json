@@ -2824,21 +2824,6 @@
       "summary": "A catch by a test that fails one at a time in declaration order counts only if it fails alone with the mutant too (decision 40)",
       "reason": "Found as a false catch in the Swift edition (swift-log's global logger, set up by one test, fails others that run after it); every edition's suites can hold such statics.",
       "decision": 40
-    },
-    {
-      "id": "N98",
-      "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "runs a selection's check without the mutant up to 3 times in every run",
-          "issue": "https://github.com/mutastic/mutastic/issues/305",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "run",
-      "summary": "A selection's check without the mutant runs once, and up to 3 times only in an order-sensitive run or one with a likely-flaky test (decision 39)",
-      "reason": "The same results, fewer runs: three for every selection that caught anything took the Rust edition's base64 share from 137 s to 345 s.",
-      "decision": 39
     }
   ]
 }
