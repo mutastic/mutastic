@@ -377,6 +377,128 @@
         "N92": "their `PROPTASTIC_SEED`, inherited as it is, and one proptastic can't read names proptastic unseeded",
         "N93": "only under its header naming the failing test"
       }
+    },
+    "swift": {
+      "name": "Swift",
+      "repository": "https://github.com/mutastic/mutastic-swift",
+      "contract": {
+        "reads": "pin",
+        "pins": "contract/pins"
+      },
+      "selector": {
+        "unit": "a SwiftPM package, or an Xcode project's scheme",
+        "difference": "N1"
+      },
+      "buildTools": [
+        "SwiftPM",
+        "Xcode"
+      ],
+      "sources": {
+        "languages": [
+          "Swift"
+        ],
+        "extensions": [
+          "swift"
+        ]
+      },
+      "testLibraries": [
+        "Swift Testing: `@Test` functions, and `@Suite` types' `@Test` methods",
+        "XCTest: an `XCTestCase`'s `test…` methods"
+      ],
+      "fixture": "samples/pricing",
+      "captures": "docs/output",
+      "masks": {
+        "toolchain": "swift [\\d.]+",
+        "work": "\\.build/mutastic",
+        "unit": "Files",
+        "level": "change",
+        "tests": "\\w+Tests",
+        "failed": "failed",
+        "function": "function",
+        "code": [
+          "@Test",
+          "#expect",
+          "func ",
+          "public ",
+          "let ",
+          "var ",
+          "import "
+        ]
+      },
+      "errorNames": {
+        "no-build-tool": "no-build-tool",
+        "build-root": "build-root"
+      },
+      "arid": {
+        "mutastic:output": {
+          "reasons": [
+            "arid: only writes output",
+            "arid: only calls a function that only writes output",
+            "arid: only feeds a function that only writes output"
+          ],
+          "example": "logger.info(\"saved \\(id)\")"
+        },
+        "mutastic:messages": {
+          "reasons": [
+            "arid: only a failed check's message"
+          ],
+          "example": "precondition(total >= 0, \"a total of \\(total)\")"
+        },
+        "mutastic:capacity": {
+          "reasons": [
+            "arid: only sizes a collection's first allocation"
+          ],
+          "example": "names.reserveCapacity(orders.count * 2)"
+        },
+        "mutastic:c-results": {
+          "reasons": [
+            "arid: only checks a C call's result"
+          ],
+          "example": "guard pthread_mutex_lock(&lock) == 0 else { fatalError(\"lock failed\") }"
+        }
+      },
+      "twins": [
+        "The same code: a returned comparison, `return n > 0`, made `true` or `false` by mutastic/return-value and by mutastic/remove-conditional."
+      ],
+      "says": {
+        "N1": "DIR itself, a SwiftPM package or a directory holding an Xcode project, whose scheme `--scheme` names when it has several",
+        "N8": "none: no SwiftPM plugin or Xcode build phase runs it",
+        "N10": "the SwiftPM package's directory, the one with its Package.swift",
+        "N12": "`Files`",
+        "N14": "`on swift 6.3.3`",
+        "N15": "under .build/mutastic; tests.log",
+        "N16": "`Pricing.discount()`",
+        "N17": "`= change` and the source site",
+        "N18": "no suggested test yet, a `help:` line naming the function and the value to test; test ids as Swift Testing and XCTest name them, `PricingTests.bigOrdersGetTenPercentOff()`",
+        "N19": "`fix:`, naming the function and the value to test, with no code",
+        "N22": "`source`",
+        "N23": "Swift names: the type and the function",
+        "N24": "`assertion`, or `crash: <signal>`",
+        "N25": "`[]` with `outside: false`",
+        "N26": "`description`",
+        "N27": "`projectRoot` is the package's directory",
+        "N28": "`assertion`",
+        "N32": "Swift Testing's or XCTest's output, and a `swift test` command",
+        "N33": "mutastic-swift, git, swift, xcrun",
+        "N35": "`Pricing.**`, `Pricing.discount`",
+        "N40": "a Swift name",
+        "N41": "by function name",
+        "N42": ".build/mutastic",
+        "N43": "`.disabled`, or XCTest's `XCTSkip`",
+        "N44": "`#expect`, `#require` and XCTest's `XCTAssert…`",
+        "N45": "has no library/reverse-ordering",
+        "N46": "swaps `first`, `removeFirst`, `popFirst`, `dropFirst` and `prefix` with their other ends",
+        "N47": "has no library/plain-division",
+        "N48": "a `true` or `false` argument",
+        "N51": "a test that ends its test process, a test past its limit, no `@Test` or `test…` method that ran",
+        "N50": "a test, or a type or module of tests",
+        "A6": "`a count`",
+        "G39": "takes no rules file",
+        "N90": "doesn't: the Swift edition has no proptastic",
+        "N91": "doesn't: the Swift edition has no proptastic",
+        "N92": "doesn't: the Swift edition has no proptastic",
+        "N93": "doesn't: the Swift edition has no proptastic"
+      }
     }
   },
   "reference": "java",
@@ -1260,14 +1382,14 @@
       "args": [
         "run",
         "{dir}",
-        "--exclude-tests=tests,pricing,PricingTest"
+        "--exclude-tests=tests,pricing,PricingTest,PricingTests"
       ],
       "exit": 2,
       "code": "no-tests",
       "env": {
         "MUTASTIC_FORMAT": "jsonl"
       },
-      "note": "Every test left out by --exclude-tests: each edition's fixture's tests are among these names (the Rust edition's test modules, the Java edition's test class), and the others name nothing there, which is said and passed over. The run stops with no-tests, naming what was left out, rather than finding nothing covered"
+      "note": "Every test left out by --exclude-tests: each edition's fixture's tests are among these names (the Rust edition's test modules, the Java edition's test class, the Swift edition's test target), and the others name nothing there, which is said and passed over. The run stops with no-tests, naming what was left out, rather than finding nothing covered"
     }
   ],
   "help": {
@@ -2173,6 +2295,9 @@
       "editions": {
         "rust": {
           "kind": "engine"
+        },
+        "swift": {
+          "kind": "engine"
         }
       },
       "surface": "human output",
@@ -2234,6 +2359,10 @@
         "rust": {
           "kind": "engine",
           "does": "`profile{…}` and `unsafe` on run-started, `location.column` on mutant-finished, and `build{…}`, `notMutated{…}` and `runtimeError` on run-finished"
+        },
+        "swift": {
+          "kind": "engine",
+          "does": "`location.column` on mutant-finished, and `build{…}`, `notMutated{…}` and `runtimeError` on run-finished, the core's as the Rust edition's"
         }
       },
       "surface": "events",
@@ -2330,6 +2459,10 @@
         "rust": {
           "kind": "engine",
           "does": "`no-cargo`, `workspace-root`, `proc-macro`, `copy-build-failed`, `java-edition`, `swift-edition`, `both-editions`"
+        },
+        "swift": {
+          "kind": "engine",
+          "does": "`no-site-finder`, `no-xcode`, `not-yet`, `both-editions`, `copy-build-failed`, and for Xcode projects `scheme-ambiguous`, `xcode-too-old`, `runner-failed`, `resolve-failed`, `apple-only-on-linux`"
         }
       },
       "surface": "errors",
@@ -2354,6 +2487,10 @@
       "id": "N34",
       "editions": {
         "rust": {
+          "kind": "dated",
+          "until": "2.0.0"
+        },
+        "swift": {
           "kind": "dated",
           "until": "2.0.0"
         }
@@ -2543,6 +2680,9 @@
       "id": "G38",
       "editions": {
         "rust": {
+          "kind": "engine"
+        },
+        "swift": {
           "kind": "engine"
         }
       },
@@ -2873,11 +3013,161 @@
           "does": "writes no limitMs on a timed-out mutant's mutant-finished",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/242",
           "target": "1.5.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "writes no limitMs on a timed-out mutant's mutant-finished",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/64",
+          "target": "1.5.0"
         }
       },
       "surface": "events",
       "summary": "A timed-out mutant's mutant-finished has limitMs, the limit its tests were stopped at",
       "reason": "Added to the events schema: beside durationMs, it tells a mutant stopped at its limit from one whose run went on past it, which the Swift edition's Kingfisher timeouts needed worked out by hand."
+    },
+    {
+      "id": "S1",
+      "editions": {
+        "swift": {
+          "kind": "engine"
+        }
+      },
+      "surface": "command line",
+      "summary": "`--scheme=SCHEME` and `--build-system=swiftpm|xcode`",
+      "reason": "An Xcode project's scheme, which a run names when the project has several, and which build a directory with both a Package.swift and an Xcode project uses: neither has a counterpart in Gradle, Maven or Cargo.",
+      "items": [
+        "option:--scheme",
+        "option:--build-system",
+        "takes:*:--scheme",
+        "takes:*:--build-system"
+      ]
+    },
+    {
+      "id": "S2",
+      "editions": {
+        "swift": {
+          "kind": "engine"
+        }
+      },
+      "surface": "configuration",
+      "summary": "Environment: MUTASTIC_SWIFT_SYNSITES, and the front door's MUTASTIC_JAVA_ENGINE, MUTASTIC_JAVA_RELEASES, MUTASTIC_SWIFT_ENGINE, MUTASTIC_COLUMNS and JAVA_HOME",
+      "reason": "The site finder, a SwiftPM binary found beside mutastic-swift unless the variable names one. The others are the front door's, which runs the Swift edition; the Swift edition lists them so its reference names every variable a run reads, as the Rust edition's does (N11).",
+      "items": [
+        "env:MUTASTIC_SWIFT_SYNSITES",
+        "env:MUTASTIC_JAVA_ENGINE",
+        "env:MUTASTIC_JAVA_RELEASES",
+        "env:MUTASTIC_SWIFT_ENGINE",
+        "env:MUTASTIC_COLUMNS",
+        "env:JAVA_HOME"
+      ]
+    },
+    {
+      "id": "S3",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "makes no twins: each runs and counts",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/59",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "run",
+      "summary": "Twins: of two mutants that always do the same, one runs and the other is skipped (the contract's twins)",
+      "reason": "The Swift edition finds no twins yet.",
+      "items": [
+        "twin:none"
+      ]
+    },
+    {
+      "id": "S4",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "gives a `help:` line, and `fix:` in the agent format, naming the function and the value to test, with no code",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/60",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "events",
+      "summary": "A missed mutant's suggested test and inputs, and a catch's failure origin and evidence: `suggestedTest`, `suggestion`, `inputs` and `failureOrigin` on mutant-finished, and in mutation.json",
+      "reason": "The Swift edition writes no suggested test yet.",
+      "items": [
+        "event:mutant-finished:suggestedTest*",
+        "event:mutant-finished:suggestion*",
+        "event:mutant-finished:inputs*",
+        "event:mutant-finished:failureOrigin",
+        "report:files.*.mutants[].mutastic.suggestedTest*",
+        "report:files.*.mutants[].mutastic.inputs*",
+        "report:files.*.mutants[].mutastic.failureOrigin",
+        "report:files.*.mutants[].mutastic.evidence"
+      ]
+    },
+    {
+      "id": "S5",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "writes each test file's tests without the file's source or a test's location",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/61",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "reports",
+      "summary": "mutation.json's `testFiles`: each file's `source`, and each test's `location`",
+      "reason": "The Swift edition's report doesn't read the test files yet.",
+      "items": [
+        "report:testFiles.*.source",
+        "report:testFiles.*.tests[].location*"
+      ]
+    },
+    {
+      "id": "S6",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "runs with no tests, every mutant not covered, and fails on the score, exit 1",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/62",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "errors",
+      "summary": "Every test left out by `--exclude-tests` stops the run with `no-tests` (the error case allout)",
+      "reason": "Not built yet in the Swift edition.",
+      "items": [
+        "error:allout:*"
+      ]
+    },
+    {
+      "id": "S7",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "takes only the package's own directory: one inside it, or one that isn't there, is refused (the case's `{dir}/src` is Rust's layout, which the Swift sample hasn't)",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/63",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "command line",
+      "summary": "A directory inside a single-package build walks up to it (decision 6, the error case subdir)",
+      "reason": "Not built yet in the Swift edition.",
+      "items": [
+        "error:subdir:*"
+      ]
+    },
+    {
+      "id": "S8",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "holds no lock: two runs on one package share its work directory",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/64",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "run",
+      "summary": "A run holds its work directory's lock, and one that waits for another says so (decision 41)",
+      "decision": 41,
+      "reason": "The lock is the core's (`work_lock`), newer than the core the Swift edition pins; it comes with the next core bump."
     }
   ]
 }
