@@ -1432,18 +1432,24 @@ public final class HumanText {
     return onScore(report, report.count(Status.MISSED));
   }
 
-  /// PASS when the score reaches the threshold, else FAIL with why.
+  /// PASS when the score reaches the threshold, else FAIL with why. Every mutant was caught only
+  /// when none was missed and none is out of the tests' reach: a mutant no test reaches wasn't
+  /// caught either, so a pass with some says how many.
   private String onScore(Report report, long missed) {
+    long notCovered = report.count(Status.NOT_COVERED);
     if (report.passes(threshold)) {
+      var counted =
+          notCovered == 0
+              ? "%d %s".formatted(missed, words.undetected)
+              : "%d %s, %d %s".formatted(missed, words.undetected, notCovered, words.notCovered);
       return passed(
           style.green(
-              missed == 0
+              missed == 0 && notCovered == 0
                   ? words.allDetected
                   : threshold <= 0
                       // A threshold of 0 passes every run: there's nothing to be above.
-                      ? "%d %s, with no threshold set.".formatted(missed, words.undetected)
-                      : "%d %s, above the threshold of %d."
-                          .formatted(missed, words.undetected, threshold)));
+                      ? "%s, with no threshold set.".formatted(counted)
+                      : "%s, above the threshold of %d.".formatted(counted, threshold)));
     }
     return failed(
         "Below the threshold of %d: %d %s, %d %s."
