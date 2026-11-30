@@ -34,6 +34,7 @@
         "TestNG"
       ],
       "fixture": "samples/pricing",
+      "subdir": "src",
       "captures": "docs/src/data/output",
       "masks": {
         "toolchain": "JDK \\d+",
@@ -236,6 +237,7 @@
         "libtest: `#[test]` and the attributes that expand to it (`#[tokio::test]`, `#[rstest]`, `#[test_case(..)]`); doc tests don't run"
       ],
       "fixture": "fixtures/pricing",
+      "subdir": "src",
       "captures": "docs/output",
       "masks": {
         "toolchain": "rustc [\\d.]+",
@@ -406,6 +408,7 @@
         "XCTest: an `XCTestCase`'s `test…` methods"
       ],
       "fixture": "samples/pricing",
+      "subdir": "Sources/Pricing",
       "captures": "docs/output",
       "masks": {
         "toolchain": "swift [\\d.]+",
@@ -1327,7 +1330,7 @@
       "id": "subdir",
       "args": [
         "run",
-        "{dir}/src"
+        "{dir}/{subdir}"
       ],
       "exit": 0,
       "env": {
@@ -3106,23 +3109,6 @@
       "items": [
         "report:testFiles.*.source",
         "report:testFiles.*.tests[].location*"
-      ]
-    },
-    {
-      "id": "S6",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "takes only the package's own directory: one inside it, or one that isn't there, is refused (the case's `{dir}/src` is Rust's layout, which the Swift sample hasn't)",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/63",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "command line",
-      "summary": "A directory inside a single-package build walks up to it (decision 6, the error case subdir)",
-      "reason": "Not built yet in the Swift edition.",
-      "items": [
-        "error:subdir:*"
       ]
     }
   ]

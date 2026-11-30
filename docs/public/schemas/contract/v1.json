@@ -66,7 +66,7 @@
     },
     "errorCases": {
       "type": "array",
-      "description": "Command lines run on the fixture, and what each must end with. `{dir}` is the fixture's copy as typed, `{id}` its missed mutant, `{empty}` the absolute path of an empty directory. Every case runs with its `env`.",
+      "description": "Command lines run on the fixture, and what each must end with. `{dir}` is the fixture's copy as typed, `{subdir}` the binding's directory inside it, `{id}` its missed mutant, `{empty}` the absolute path of an empty directory. Every case runs with its `env`.",
       "items": {
         "type": "object",
         "required": ["id", "args", "exit", "env"],
@@ -262,7 +262,7 @@
     "binding": {
       "type": "object",
       "description": "What is an edition's own: everything the shared entries leave to the language.",
-      "required": ["name", "repository", "contract", "selector", "buildTools", "sources", "testLibraries", "fixture", "captures", "masks", "errorNames", "arid", "twins", "says"],
+      "required": ["name", "repository", "contract", "selector", "buildTools", "sources", "testLibraries", "fixture", "subdir", "captures", "masks", "errorNames", "arid", "twins", "says"],
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "description": "As the docs name it: Java, Rust." },
@@ -299,6 +299,7 @@
         },
         "testLibraries": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
         "fixture": { "type": "string", "description": "The pricing fixture its checks run on, in its repository." },
+        "subdir": { "type": "string", "description": "A directory inside the fixture's project, from the fixture's top, that isn't a project of its own: `{subdir}` in an error case, where decision 6 walks up from it." },
         "captures": { "type": "string", "description": "Where its docs' captured output lives, in its repository." },
         "masks": {
           "type": "object",
