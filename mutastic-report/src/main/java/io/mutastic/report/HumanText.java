@@ -1002,6 +1002,9 @@ public final class HumanText {
       lines.add(staleIgnoresWarning(report));
     }
     report.unmatched().forEach(none -> lines.add(unmatchedWarning(none, report)));
+    if (NoneReached.in(report)) {
+      lines.add(" %s %s".formatted(style.amber("!"), NoneReached.text(report)));
+    }
     RepeatedIgnores.in(report)
         .forEach(
             repeated ->

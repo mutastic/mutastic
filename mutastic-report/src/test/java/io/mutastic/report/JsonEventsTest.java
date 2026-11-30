@@ -70,6 +70,21 @@ class JsonEventsTest {
     Schemas.checkEvents(bytes.toString(StandardCharsets.UTF_8));
   }
 
+  /// `run-finished` has `noTestReached` only for a run whose tests reached none of its mutants.
+  @Test
+  void aRunWhoseTestsReachedNoneOfItsMutantsIsFlagged() {
+    events.runFinished(
+        report(
+            List.of(
+                result(boundary(0), Status.NOT_COVERED), result(boundary(1), Status.NOT_COVERED)),
+            List.of(),
+            List.of()));
+    assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("\"noTestReached\":true");
+    bytes.reset();
+    events.runFinished(report(List.of(result(boundary(0), Status.CAUGHT)), List.of(), List.of()));
+    assertThat(bytes.toString(StandardCharsets.UTF_8)).doesNotContain("noTestReached");
+  }
+
   /// With `--experimental=ghosts`, a run that found none has an empty list; one that didn't look,
   /// none at all.
   @Test

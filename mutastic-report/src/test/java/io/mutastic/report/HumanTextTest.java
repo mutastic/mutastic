@@ -214,6 +214,10 @@ class HumanTextTest {
                 RUN);
     assertThat(none.strip().lines().toList().getLast())
         .isEqualTo("     Score  0.0%  [PASS] 0 missed, 2 not covered, with no threshold set.");
+    // No test reached any of them, which the warnings say (decision 43).
+    assertThat(none.lines().toList())
+        .contains(
+            " ! no test reached any of the 2 mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.");
 
     var most =
         new HumanText(sources, 40, Style.PLAIN, HumanText.Detail.FULL, Vocabulary.PLAIN)
@@ -224,7 +228,7 @@ class HumanTextTest {
                     withStatus(Status.NOT_COVERED)),
                 Optional.empty(),
                 RUN);
-    assertThat(most).doesNotContain("Every mutant was caught");
+    assertThat(most).doesNotContain("Every mutant was caught").doesNotContain("no test reached");
     assertThat(most.strip().lines().toList().getLast())
         .startsWith(
             "     Score  66.7%  [PASS] 0 missed, 1 not covered, above the threshold of 40.");

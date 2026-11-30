@@ -679,6 +679,9 @@ public final class JsonEvents {
     }
     // The score of the code some test reaches: how well the tests check what they run.
     fields.put("coveredScore", rounded(report.coveredScore()));
+    if (NoneReached.in(report)) {
+      fields.put("noTestReached", true);
+    }
   }
 
   private boolean passed(Report report, boolean oneMutant) {

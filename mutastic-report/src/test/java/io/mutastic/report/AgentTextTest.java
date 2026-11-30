@@ -97,6 +97,33 @@ class AgentTextTest {
                 + " covered, 2 caught of 4 mutants (1 more skipped)");
   }
 
+  /// A run whose tests reached none of its mutants says so among the head lines (decision 43); one
+  /// that reached any doesn't.
+  @Test
+  void aRunWhoseTestsReachedNoneOfItsMutantsSaysSo() {
+    var none =
+        text.render(
+            report(
+                List.of(
+                    result(boundary(0), Status.NOT_COVERED),
+                    result(boundary(1), Status.NOT_COVERED),
+                    result(boundary(2).skippedFor("arid: only logs"), Status.SKIPPED)),
+                List.of(),
+                List.of()));
+    // A skipped mutant isn't scored, so it's neither reached nor counted.
+    assertThat(none.lines().toList())
+        .contains(
+            "no test reached any of the 2 mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.");
+    var some =
+        text.render(
+            report(
+                List.of(
+                    result(boundary(0), Status.CAUGHT), result(boundary(1), Status.NOT_COVERED)),
+                List.of(),
+                List.of()));
+    assertThat(some).doesNotContain("no test reached");
+  }
+
   @Test
   void oneMutantIsSingular() {
     var output =

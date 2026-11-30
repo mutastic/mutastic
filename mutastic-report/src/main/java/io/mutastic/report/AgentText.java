@@ -93,11 +93,7 @@ public final class AgentText {
         report.results().stream().filter(result -> result.status() == Status.NOT_COVERED).toList();
     var out = new StringBuilder();
     appendVerdict(out, report, missed.size(), notCovered.size());
-    appendFlaky(out, report);
-    appendStaleIgnores(out, report);
-    appendUnmatched(out, report);
-    RepeatedIgnores.in(report)
-        .forEach(repeated -> out.append("note: %s\n".formatted(RepeatedIgnores.text(repeated))));
+    appendWarnings(out, report);
     comparison.ifPresent(found -> appendVsLastRun(out, report, found));
     out.append(reports(reports));
     appendSuspects(out, report);
@@ -107,6 +103,19 @@ public final class AgentText {
     }
     appendGhosts(out, report);
     return out.toString();
+  }
+
+  /// The head lines after the verdict that warn: the flaky tests, the ignores gone stale, the names
+  /// that left out nothing, a run whose tests reached none of its mutants, and ignores repeated.
+  private void appendWarnings(StringBuilder out, Report report) {
+    appendFlaky(out, report);
+    appendStaleIgnores(out, report);
+    appendUnmatched(out, report);
+    if (NoneReached.in(report)) {
+      out.append(NoneReached.text(report)).append('\n');
+    }
+    RepeatedIgnores.in(report)
+        .forEach(repeated -> out.append("note: %s\n".formatted(RepeatedIgnores.text(repeated))));
   }
 
   /// Each mutant asked for by id, its fate first; then the tests that fail on their own, and the
