@@ -1,4 +1,4 @@
-// The contract's tooling, and the proof that it takes another edition cleanly: a dummy `swift`
+// The contract's tooling, and the proof that it takes another edition cleanly: a dummy `zig`
 // edition (test data here, never shipped) joins with a binding block, a fixture's capture, a pin
 // and its own differences, and no shared entry is edited.
 //
@@ -14,73 +14,73 @@ import { differencesOf, editions, load, newest, problems, prune, releaseProblems
 const shipped = load();
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
-/** Swift's binding block: everything a third language is asked for, and nothing else. */
-function swiftBinding(contract) {
+/** A fourth edition's binding block, Zig's: everything another language is asked for, and nothing else. */
+function zigBinding(contract) {
   const slots = contract.differences.filter((d) => d.each === true).map((d) => d.id);
   return {
-    name: 'Swift',
-    repository: 'https://github.com/mutastic/mutastic-swift',
+    name: 'Zig',
+    repository: 'https://github.com/mutastic/mutastic-zig',
     contract: { reads: 'pin', pins: 'contract/pins' },
-    selector: { unit: 'a SwiftPM product or an Xcode scheme', slot: '[--scheme=SCHEME]', difference: 'N1' },
-    buildTools: ['SwiftPM', 'Xcode'],
-    sources: { languages: ['Swift'], extensions: ['swift'] },
-    testLibraries: ['Swift Testing', 'XCTest'],
+    selector: { unit: 'a step of build.zig', slot: '[--step=STEP]', difference: 'N1' },
+    buildTools: ['zig build'],
+    sources: { languages: ['Zig'], extensions: ['zig'] },
+    testLibraries: ['zig test'],
     fixture: 'fixtures/pricing',
     captures: 'docs/output',
     masks: {
-      toolchain: 'Swift [\\d.]+',
-      work: '.build/mutastic',
+      toolchain: 'Zig [\\d.]+',
+      work: '.zig-cache/mutastic',
       unit: 'Files',
       level: 'source',
-      tests: '\\w+Tests',
+      tests: '\\w+_test',
       failed: 'failed',
       function: 'function',
-      code: ['@Test', 'func ', 'let ', 'import ', '#expect'],
+      code: ['test "', 'fn ', 'const ', 'pub ', '@import'],
     },
     // Decision 12: a new edition uses the generic names.
     errorNames: Object.fromEntries(contract.errorPairs.map(({ code }) => [code, code])),
     arid: {
-      'mutastic:output': { reasons: ['arid: only writes output'], example: 'print("saved \\(id)")' },
+      'mutastic:output': { reasons: ['arid: only writes output'], example: 'std.debug.print("saved {d}", .{id});' },
     },
     twins: ['A returned comparison made `true` or `false` by two operators.'],
-    says: Object.fromEntries(slots.map((id) => [id, `Swift's way for ${id}`])),
+    says: Object.fromEntries(slots.map((id) => [id, `Zig's way for ${id}`])),
   };
 }
 
-/** Swift's own differences: what it deviates in, each naming only swift. */
-const swiftDifferences = [
+/** Zig's own differences: what it deviates in, each naming only zig. */
+const zigDifferences = [
   {
-    id: 'S1',
-    editions: { swift: { kind: 'engine' } },
+    id: 'Z1',
+    editions: { zig: { kind: 'engine' } },
     surface: 'command line',
-    summary: '`--destination=DEST`',
-    reason: "Xcode's destinations: a simulator or a Mac.",
-    items: ['option:--destination', 'takes:*:--destination'],
+    summary: '`--target=TRIPLE`',
+    reason: "Zig's cross-compilation targets.",
+    items: ['option:--target', 'takes:*:--target'],
   },
   {
-    id: 'S2',
-    editions: { swift: { kind: 'pending', issue: 'https://github.com/mutastic/mutastic-swift/issues/1', target: '1.6.0' } },
+    id: 'Z2',
+    editions: { zig: { kind: 'pending', issue: 'https://github.com/mutastic/mutastic-zig/issues/1', target: '1.6.0' } },
     surface: 'human output',
     summary: 'The `Arid audit` row',
     items: ['row:Arid audit'],
   },
 ];
 
-/** The shipped contract with Swift added as a new edition adds itself. */
-function withSwift() {
+/** The shipped contract with Zig added as a new edition adds itself. */
+function withZig() {
   const contract = copy(shipped);
-  contract.editions.swift = swiftBinding(contract);
-  contract.differences.push(...copy(swiftDifferences));
+  contract.editions.zig = zigBinding(contract);
+  contract.differences.push(...copy(zigDifferences));
   return contract;
 }
 
 test('the shipped contract holds', () => {
   assert.deepEqual(problems(shipped), []);
-  assert.deepEqual(editions(shipped), ['java', 'rust']);
+  assert.deepEqual(editions(shipped), ['java', 'rust', 'swift']);
 });
 
-test('a third edition is a binding block and its differences, with no shared entry edited', () => {
-  const contract = withSwift();
+test('a fourth edition is a binding block and its differences, with no shared entry edited', () => {
+  const contract = withZig();
   assert.deepEqual(problems(contract), []);
   for (const key of Object.keys(shipped)) {
     if (key === 'editions' || key === 'differences') continue;
@@ -88,33 +88,33 @@ test('a third edition is a binding block and its differences, with no shared ent
   }
   for (const name of editions(shipped)) assert.deepEqual(contract.editions[name], shipped.editions[name], `${name}'s binding`);
   assert.deepEqual(contract.differences.slice(0, shipped.differences.length), shipped.differences, 'the differences already there');
-  // Swift has every slot, its own deviations, and none of Java's or Rust's.
-  const swift = differencesOf(contract, 'swift').map((d) => d.id);
-  assert.ok(swift.includes('N12') && swift.includes('S1') && swift.includes('S2'));
-  assert.ok(!swift.includes('N2') && !swift.includes('N4'), "Java's --tests-from and Rust's --unsafe aren't Swift's");
+  // Zig has every slot, its own deviations, and none of Java's, Rust's or Swift's.
+  const zig = differencesOf(contract, 'zig').map((d) => d.id);
+  assert.ok(zig.includes('N12') && zig.includes('Z1') && zig.includes('Z2'));
+  assert.ok(!zig.includes('N2') && !zig.includes('N4') && !zig.includes('S1'), "Java's --tests-from, Rust's --unsafe and Swift's --scheme aren't Zig's");
 });
 
 test('a binding that leaves out a slot, or names what the contract lacks, fails', () => {
-  const contract = withSwift();
-  delete contract.editions.swift.says.N12;
-  contract.editions.swift.arid['mutastic:nothing-here'] = { reasons: ['arid: no'], example: 'x' };
-  delete contract.editions.swift.errorNames['build-root'];
-  contract.differences.push({ id: 'S3', editions: { kotlin: { kind: 'engine' } }, surface: 'x', summary: 'x', reason: 'x' });
+  const contract = withZig();
+  delete contract.editions.zig.says.N12;
+  contract.editions.zig.arid['mutastic:nothing-here'] = { reasons: ['arid: no'], example: 'x' };
+  delete contract.editions.zig.errorNames['build-root'];
+  contract.differences.push({ id: 'Z3', editions: { kotlin: { kind: 'engine' } }, surface: 'x', summary: 'x', reason: 'x' });
   const found = problems(contract);
-  assert.ok(found.some((p) => p.startsWith("swift doesn't say its way for the slot N12")), found.join('\n'));
+  assert.ok(found.some((p) => p.startsWith("zig doesn't say its way for the slot N12")), found.join('\n'));
   assert.ok(found.some((p) => p.includes('mutastic:nothing-here')));
   assert.ok(found.some((p) => p.includes('errorNames has no name for build-root')));
-  assert.ok(found.some((p) => p.includes("S3 names 'kotlin'")));
+  assert.ok(found.some((p) => p.includes("Z3 names 'kotlin'")));
 });
 
 test('a decision id used twice, or a difference citing one there is not, fails', () => {
   const contract = copy(shipped);
   const last = contract.decisions.at(-1);
   contract.decisions.push({ ...last });
-  contract.differences.push({ id: 'S9', surface: 'x', summary: 'x', reason: 'x', decision: 9999, items: [] });
+  contract.differences.push({ id: 'Z9', surface: 'x', summary: 'x', reason: 'x', decision: 9999, items: [] });
   const found = problems(contract);
   assert.ok(found.includes(`the decision id ${last.id} is used twice: give the later one the next free id`), found.join('\n'));
-  assert.ok(found.includes("S9 cites decision 9999, which isn't in decisions"), found.join('\n'));
+  assert.ok(found.includes("Z9 cites decision 9999, which isn't in decisions"), found.join('\n'));
 });
 
 test('a difference id used twice fails, as two pull requests each taking the next free one would', () => {
@@ -126,15 +126,16 @@ test('a difference id used twice fails, as two pull requests each taking the nex
 });
 
 test('no edition releases with a pending entry it has not registered', () => {
-  const contract = withSwift();
-  assert.deepEqual(releaseProblems(contract, 'swift', '1.5.0'), []);
-  assert.deepEqual(releaseProblems(contract, 'swift', '1.6.0'), [], 'a target of this release still holds');
-  assert.match(releaseProblems(contract, 'swift', '1.6.1')[0], /^S2 is pending for swift, planned for 1\.6\.0, which has gone by/);
-  delete contract.differences.at(-1).editions.swift.target;
-  assert.match(releaseProblems(contract, 'swift', '1.5.0')[0], /^S2 is pending for swift and isn't registered/);
-  assert.match(problems(contract).join('\n'), /S2 is pending for swift without a target/);
+  const contract = withZig();
+  assert.deepEqual(releaseProblems(contract, 'zig', '1.5.0'), []);
+  assert.deepEqual(releaseProblems(contract, 'zig', '1.6.0'), [], 'a target of this release still holds');
+  assert.match(releaseProblems(contract, 'zig', '1.6.1')[0], /^Z2 is pending for zig, planned for 1\.6\.0, which has gone by/);
+  delete contract.differences.at(-1).editions.zig.target;
+  assert.match(releaseProblems(contract, 'zig', '1.5.0')[0], /^Z2 is pending for zig and isn't registered/);
+  assert.match(problems(contract).join('\n'), /Z2 is pending for zig without a target/);
   assert.match(releaseProblems(shipped, 'rust', '2.0.0')[0], /^N34 ends for rust at 2\.0\.0/);
-  assert.deepEqual(releaseProblems(shipped, 'swift', '1.5.0'), ['the contract has no binding for swift']);
+  assert.deepEqual(releaseProblems(shipped, 'zig', '1.5.0'), ['the contract has no binding for zig']);
+  assert.deepEqual(releaseProblems(shipped, 'swift', '1.5.0'), [], "Swift's pending entries are each registered for 1.5.0 or later");
 });
 
 test("a pin is a file of the edition's own, and the newest wins", () => {
@@ -143,7 +144,7 @@ test("a pin is a file of the edition's own, and the newest wins", () => {
   const pin = (name, commit, position, date) =>
     writeFileSync(join(root, 'contract', 'pins', name), `${JSON.stringify({ commit: commit.repeat(40), date, position }, null, 2)}\n`);
   pin('first.json', 'a', 3, '2026-11-26T10:00:00Z');
-  pin('swift-joins.json', 'b', 7, '2026-11-25T10:00:00Z');
+  pin('zig-joins.json', 'b', 7, '2026-11-25T10:00:00Z');
   pin('same-place.json', 'c', 7, '2026-11-26T10:00:00Z');
   const pins = Object.fromEntries(readdirSync(join(root, 'contract', 'pins')).map((n) => [n, `{"commit":"${'d'.repeat(40)}"}`]));
   assert.throws(() => newest(pins), /needs a position/);
@@ -151,22 +152,22 @@ test("a pin is a file of the edition's own, and the newest wins", () => {
   assert.deepEqual(readdirSync(join(root, 'contract', 'pins')), ['same-place.json']);
 });
 
-test("a third edition's capture is masked by its binding and compared with the reference's", () => {
-  const contract = withSwift();
+test("a new edition's capture is masked by its binding and compared with the reference's", () => {
+  const contract = withZig();
   const m = masks(contract);
-  assert.equal(mask('     Tests  3 on Swift 6.0 · 4 workers', m), ' tests <n> on <toolchain> · <n> worker');
-  assert.equal(mask('Sources/Pricing/Pricing.swift:12:5 m855c8e3c', m), '<file> <id>');
-  // Swift names its capture by the scenario (captures.json has no Swift name): Java's words, as
-  // Swift would print them.
-  const docs = mkdtempSync(join(tmpdir(), 'swift-docs-'));
+  assert.equal(mask('     Tests  3 on Zig 0.15.1 · 4 workers', m), ' tests <n> on <toolchain> · <n> worker');
+  assert.equal(mask('src/pricing.zig:12:5 m855c8e3c', m), '<file> <id>');
+  // Zig names its capture by the scenario (captures.json has no Zig name): Java's words, as Zig
+  // would print them.
+  const docs = mkdtempSync(join(tmpdir(), 'zig-docs-'));
   mkdirSync(join(docs, 'output'), { recursive: true });
   const scenarios = { samePath: [], scenarios: { 'errors-unknown-option': readMapping().scenarios['errors-unknown-option'] } };
   const java = readFileSync(new URL('../src/data/output/errors-unknown-option.ansi', import.meta.url), 'utf8');
   writeFileSync(join(docs, 'output', 'errors-unknown-option.txt'), java.replaceAll('samples/pricing', 'fixtures/pricing'));
-  assert.deepEqual(captureProblems(docs, 'swift', contract, scenarios), []);
-  // A Swift capture that says it otherwise fails until a difference naming swift records it.
+  assert.deepEqual(captureProblems(docs, 'zig', contract, scenarios), []);
+  // A Zig capture that says it otherwise fails until a difference naming zig records it.
   writeFileSync(join(docs, 'output', 'errors-unknown-option.txt'), 'mutastic: unknown option --verbose\n');
-  assert.match(captureProblems(docs, 'swift', contract, scenarios)[0], /the swift capture errors-unknown-option differs from java's/);
-  contract.differences.push({ id: 'S9', editions: { swift: { kind: 'engine' } }, surface: 'errors', summary: 'x', reason: 'x', items: ['capture:errors-unknown-option'] });
-  assert.deepEqual(captureProblems(docs, 'swift', contract, scenarios), []);
+  assert.match(captureProblems(docs, 'zig', contract, scenarios)[0], /the zig capture errors-unknown-option differs from java's/);
+  contract.differences.push({ id: 'Z9', editions: { zig: { kind: 'engine' } }, surface: 'errors', summary: 'x', reason: 'x', items: ['capture:errors-unknown-option'] });
+  assert.deepEqual(captureProblems(docs, 'zig', contract, scenarios), []);
 });
