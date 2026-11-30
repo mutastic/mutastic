@@ -426,11 +426,11 @@ final class TestWorker implements AutoCloseable {
   /// taken for one. It fails only if both runs do: a new loader alone fails every Spring test that
   /// injects a bean, as Spring's cached context holds the old loader's.
   Run unmutatedRun(List<String> tests, Duration timeout) {
-    var run = result("RUN", tests, timeout);
+    var run = result("RUN", tests, new Budget(timeout, List.of()));
     if (run.status() != Status.CAUGHT) {
       return run;
     }
-    var fresh = result("FRESH", tests, timeout);
+    var fresh = result("FRESH", tests, new Budget(timeout, List.of()));
     return fresh.status() == Status.MISSED || fresh.status() == Status.TIMED_OUT ? fresh : run;
   }
 
