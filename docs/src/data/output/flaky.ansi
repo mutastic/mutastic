@@ -1,13 +1,12 @@
  [33m! flaky:[0m StockTest#aSaleReducesStock failed, then passed when run again; left out of this run
- [33m! likely flaky:[0m StockTest#restockingWorks; with the code unchanged, whether it catches m4b6a65ac changed since the last run. None of its catches count: 2 mutants it reached ran again without it, and the next runs confirm each catch it makes 3 times.
- [33m! likely flaky:[0m StockTest#restockingWorks; its catches of m4b6a65ac, mb3b4bcf9 didn't repeat when run again. None of its catches count: 2 mutants it reached ran again without it, and the next runs confirm each catch it makes 3 times.
+ [33m! likely flaky:[0m StockTest#restockingWorks; with the code unchanged, whether it catches mb3b4bcf9 changed since the last run. None of its catches count: 2 mutants it reached ran again without it, and the next runs confirm each catch it makes 3 times.
 
  [2m  Classes[0m  [32m[1m0 clean[0m[0m[2m | [0m[1;31m[1m1 with misses[0m[0m[2m (1)[0m
  [2m  Mutants[0m  [32m✓ [1m3 caught[0m[0m[2m · [0m[33m○ 4 not covered[0m[2m · [0m[2m2 skipped (2 twin)[0m[2m (9)[0m
  [2m    Flaky[0m  1 test left out
  [2mTest runs[0m  3[2m (3 without coverage selection)[0m
- [2m Start at[0m  16:15:33
- [2m Duration[0m  2.4s [2m(setup 0ms, build 506ms, coverage 294ms, mutants 239ms, checking 1.4s, reports 3ms)[0m
+ [2m Start at[0m  13:02:13
+ [2m Duration[0m  2.3s [2m(setup 0ms, build 400ms, coverage 199ms, mutants 137ms, checking 1.6s, reports 15ms)[0m
  [2m    Tests[0m  1 on JDK 17 · 1 worker
  [2m  Reports[0m  samples/flaky/build/mutastic/mutation.json[2m · [0msamples/flaky/build/mutastic/mutation.html
- [2m    Score[0m  [1;31m[1m42.9%[0m[0m  [41;30;1m FAIL [0m [1;31mBelow the threshold of 80: 0 missed, 4 not covered.[0m  [1;31m▼ 14.3 vs last run[0m[2m (same code)[0m[2m  · 100.0% where tests reach[0m
+ [2m    Score[0m  [1;31m[1m42.9%[0m[0m  [41;30;1m FAIL [0m [1;31mBelow the threshold of 80: 0 missed, 4 not covered.[0m  [1;31m▼ 28.6 vs last run[0m[2m (same code)[0m[2m  · 100.0% where tests reach[0m

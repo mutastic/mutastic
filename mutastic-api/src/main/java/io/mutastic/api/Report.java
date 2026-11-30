@@ -32,6 +32,8 @@ import org.jspecify.annotations.Nullable;
 ///   [WatchedTest#CONFIRMATIONS] more times each
 /// @param unmatched each test the run was told to leave out that names none of its tests, so it
 ///   left nothing out
+/// @param orderDependent the tests that failed with no mutant in among a mutant's tests, in their
+///   order, so the mutant was judged on the full suite (decision 39)
 @Internal
 public record Report(
     String project,
@@ -51,9 +53,11 @@ public record Report(
     Duration checking,
     List<LikelyFlaky> likelyFlaky,
     List<WatchedTest> watched,
-    List<UnmatchedExclusion> unmatched) {
+    List<UnmatchedExclusion> unmatched,
+    List<OrderDependent> orderDependent) {
 
   public Report {
+    orderDependent = List.copyOf(orderDependent);
     unmatched = List.copyOf(unmatched);
     likelyFlaky = List.copyOf(likelyFlaky);
     watched = List.copyOf(watched);
@@ -63,6 +67,48 @@ public record Report(
     results = List.copyOf(results);
     flaky = List.copyOf(flaky);
     audited = List.copyOf(audited);
+  }
+
+  /// A run that named no test order-dependent.
+  public Report(
+      String project,
+      int jdk,
+      List<MutantResult> results,
+      int tests,
+      List<String> flaky,
+      Duration coverage,
+      int workers,
+      int started,
+      Duration took,
+      List<MutantResult> audited,
+      Optional<ChangedLines> scope,
+      List<Ignore> staleIgnores,
+      List<FlakyTest> flakyEvidence,
+      Optional<List<Ghost>> ghosts,
+      Duration checking,
+      List<LikelyFlaky> likelyFlaky,
+      List<WatchedTest> watched,
+      List<UnmatchedExclusion> unmatched) {
+    this(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        List.of());
   }
 
   /// A run where every test it was told to leave out named one of its tests.
@@ -289,7 +335,8 @@ public record Report(
         checking,
         likelyFlaky,
         watched,
-        unmatched);
+        unmatched,
+        orderDependent);
   }
 
   /// The same run, naming these tests likely flaky.
@@ -312,7 +359,32 @@ public record Report(
         checking,
         named,
         watched,
-        unmatched);
+        unmatched,
+        orderDependent);
+  }
+
+  /// The same run, naming these tests order-dependent.
+  public Report withOrderDependent(List<OrderDependent> named) {
+    return new Report(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        named);
   }
 
   /// The same run, saying what became of the tests it watched.
@@ -335,7 +407,8 @@ public record Report(
         checking,
         likelyFlaky,
         watching,
-        unmatched);
+        unmatched,
+        orderDependent);
   }
 
   /// The tests named likely flaky that reached the mutant `id` and were left out of its run again.
@@ -355,14 +428,10 @@ public record Report(
   /// mutants: a mutant is caught if either caught it, missed rather than not covered if either
   /// reached it, and covered by the tests of both.
   public Report merge(Report other) {
-    var theirs = new java.util.HashMap<String, MutantResult>();
-    other.results().forEach(result -> theirs.put(result.mutant().id(), result));
-    var merged =
-        results.stream().map(mine -> combined(mine, theirs.get(mine.mutant().id()))).toList();
     return new Report(
         project,
         jdk,
-        merged,
+        resultsWith(other),
         tests + other.tests(),
         both(flaky, other.flaky()),
         coverage.plus(other.coverage()),
@@ -377,7 +446,15 @@ public record Report(
         checking.plus(other.checking()),
         both(likelyFlaky, other.likelyFlaky()),
         both(watched, other.watched()),
-        unmatchedByBoth(other));
+        unmatchedByBoth(other),
+        both(orderDependent, other.orderDependent()));
+  }
+
+  /// Each of this run's results combined with `other`'s for the same mutant.
+  private List<MutantResult> resultsWith(Report other) {
+    var theirs = new java.util.HashMap<String, MutantResult>();
+    other.results().forEach(result -> theirs.put(result.mutant().id(), result));
+    return results.stream().map(mine -> combined(mine, theirs.get(mine.mutant().id()))).toList();
   }
 
   /// The tests left out that named none of this run's tests nor `other`'s: one that named another

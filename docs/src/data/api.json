@@ -3447,6 +3447,25 @@
           ]
         },
         {
+          "name": "OrderDependent",
+          "slug": "orderdependent",
+          "kind": "record",
+          "signature": "@Internal record OrderDependent(String test, List<String> after, List<String> mutants)",
+          "summary": "A test that failed with no mutant in among the tests a mutant ran, in their order, where the full suite passes (decision 39): one that trips on what a test before it left behind.",
+          "doc": "A test that failed with no mutant in among the tests a mutant ran, in their order, where the\nfull suite passes (decision 39): one that trips on what a test before it left behind. Its\nfailures there weren't catches, and those mutants were judged on the full suite instead. Not\nflaky: its other catches count.",
+          "params": [
+            {
+              "name": "after",
+              "doc": "the tests listed before it where it first failed that way; when it was listed first, the others there"
+            },
+            {
+              "name": "mutants",
+              "doc": "the mutants judged on the full suite because it failed without them, by id, in the order found"
+            }
+          ],
+          "members": []
+        },
+        {
           "name": "Policy",
           "slug": "policy",
           "kind": "record",
@@ -3726,7 +3745,7 @@
           "name": "Report",
           "slug": "report",
           "kind": "record",
-          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched)",
+          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent)",
           "summary": "A finished run: every mutant's result, in the order they were found.",
           "doc": "A finished run: every mutant's result, in the order they were found.",
           "params": [
@@ -3785,6 +3804,10 @@
             {
               "name": "unmatched",
               "doc": "each test the run was told to leave out that names none of its tests, so it left nothing out"
+            },
+            {
+              "name": "orderDependent",
+              "doc": "the tests that failed with no mutant in among a mutant's tests, in their order, so the mutant was judged on the full suite (decision 39)"
             }
           ],
           "members": [
@@ -3792,6 +3815,16 @@
               "kind": "constructor",
               "name": "Report",
               "anchor": "report",
+              "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched)",
+              "doc": "A run that named no test order-dependent.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "constructor",
+              "name": "Report",
+              "anchor": "report-2",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched)",
               "doc": "A run where every test it was told to leave out named one of its tests.",
               "params": [],
@@ -3801,7 +3834,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-2",
+              "anchor": "report-3",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking)",
               "doc": "A run that named no test likely flaky and watched none.",
               "params": [],
@@ -3811,7 +3844,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-3",
+              "anchor": "report-4",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts)",
               "doc": "A run whose checking after the mutants wasn't timed: one put together from shares, say.",
               "params": [],
@@ -3821,7 +3854,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-4",
+              "anchor": "report-5",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence)",
               "doc": "A run without ghosts.",
               "params": [],
@@ -3831,7 +3864,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-5",
+              "anchor": "report-6",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores)",
               "doc": "A run with nothing known of why its flaky tests are flaky.",
               "params": [],
@@ -3841,7 +3874,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-6",
+              "anchor": "report-7",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took)",
               "doc": "A run without an audit.",
               "params": [],
@@ -3874,6 +3907,16 @@
               "anchor": "withlikelyflaky",
               "signature": "Report withLikelyFlaky(List<LikelyFlaky> named)",
               "doc": "The same run, naming these tests likely flaky.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "withOrderDependent",
+              "anchor": "withorderdependent",
+              "signature": "Report withOrderDependent(List<OrderDependent> named)",
+              "doc": "The same run, naming these tests order-dependent.",
               "params": [],
               "returns": "",
               "throws": []

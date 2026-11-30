@@ -48,7 +48,9 @@ final class Coverage {
   private final Map<String, Set<Integer>> linesByTest = new HashMap<>();
   private int casesRan = -1;
   private int casesSkipped = -1;
-  private final Map<String, Duration> durations = new HashMap<>();
+
+  /// Each test's time, in the order the pass ran them: [#tests] is the full suite in its order.
+  private final Map<String, Duration> durations = new java.util.LinkedHashMap<>();
 
   /// Lines the tests ran only while a class was loading: see [#onlyAtLoad].
   private final Set<Integer> onlyAtLoad = new HashSet<>();
