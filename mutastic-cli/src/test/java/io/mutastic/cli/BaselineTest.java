@@ -91,4 +91,23 @@ class BaselineTest {
             "\nmutastic: com.example.pricing.PricingTest#bigOrdersGetTenPercentOff fails without any"
                 + " mutant, so mutastic can't judge one.\nIt failed: expected: <26> but was: <25>\n");
   }
+
+  /// A name the run was told to leave out that names no test is said with the refusal: the tests
+  /// ran (decision 28), and it may be why a test meant to be left out still failed. It comes before
+  /// where their output is, so the command that runs the test alone stays last.
+  @Test
+  void aRedBaselineSaysANameThatLeftOutNothing() throws Exception {
+    var project = Samples.copy(SAMPLES.resolve("pricing"), work.resolve("pricing-left-out"));
+    var test = project.resolve("src/test/java/com/example/pricing/PricingTest.java");
+    Files.writeString(
+        test, Files.readString(test).replace("assertEquals(25, ", "assertEquals(26, "));
+
+    var run = Samples.mutastic("run", project.toString(), "--exclude-tests=NoSuchTest");
+
+    assertThat(run.exit()).isEqualTo(Main.TESTS_FAIL);
+    assertThat(run.err()).contains("\nleft out nothing: NoSuchTest names no test of ");
+    assertThat(run.err().indexOf("left out nothing:"))
+        .isLessThan(run.err().indexOf("To run without it"))
+        .isLessThan(run.err().indexOf("output is in"));
+  }
 }

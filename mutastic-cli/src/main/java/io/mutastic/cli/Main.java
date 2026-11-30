@@ -335,7 +335,13 @@ public final class Main {
   /// out with a reason, or for this run; never on its own, as stopping is the default. An agent is
   /// never offered it, as a test left out may be a broken one hidden: it's told to find out which
   /// is wrong, and leave that call to the person.
-  static Engine.BaselineFailed wayPast(Engine.BaselineFailed failed, boolean agent) {
+  static Engine.BaselineFailed wayPast(Engine.BaselineFailed red, boolean agent) {
+    var failed = red;
+    for (var none : red.unmatched()) {
+      failed =
+          failed.then(
+              "left out nothing: " + io.mutastic.report.AgentText.unmatched(none, red.project()));
+    }
     var names =
         failed.failing().stream()
             .filter(test -> !test.startsWith("["))
