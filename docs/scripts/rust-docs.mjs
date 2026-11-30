@@ -2,18 +2,10 @@
 // src/content/docs/rust/ for the build to pick up. That folder is ignored by git: the pages are
 // never committed here, only this loader. Without the pages the site is built as it always is.
 //
-// Which mutastic-rs is read:
-//   MUTASTIC_RS_DOCS=<dir>     that docs/ folder, e.g. a checkout being edited.
-//   MUTASTIC_RS_DOCS=pinned    the release named in docs/rust-edition.json, fetched by its commit.
-//   MUTASTIC_RS_DOCS=          (empty) none: the section is off.
-//   unset, a local build       ~/Code/mutastic-rs/docs when it's there, else the pinned release.
-//   unset, a release or CI     the pinned release, only once rust-edition.json says "publish":
-//   build (DOCS_VERSION)       true. Until then the published site has no Rust section.
-//
-// The pin travels with each release's docs: a release line is rebuilt from its own tag, so it
-// shows the Rust release it was published with. Move it with each Rust release. It names the
-// release's commit, as the Java edition is tagged before the Rust one, and its version, which
-// that commit's Cargo.toml has to say, so a pin can't name a commit of another release.
+// Which mutastic-rs is read: MUTASTIC_RS_DOCS, a docs/ folder or `pinned`, else the release
+// docs/rust-edition.json pins, as scripts/edition-source.mjs reads the Rust edition's `docs` in
+// EDITIONS (src/edition-pages.mjs). The pin names the release's commit, as the Java edition is
+// tagged before the Rust one, and its version, which that commit's Cargo.toml has to say.
 //
 // Its commands come as data, not pages: docs/commands.json, written from the Rust CLI's own
 // declarations in the Java edition's shape, with each command's captured output in
@@ -28,17 +20,16 @@
 // from before colour was captured has `.txt`), and shown the way the other pages show theirs. The
 // page's own copy of the block is the same output without colour, for GitHub.
 //
-// The concepts both editions share (SHARED in src/edition-pages.mjs) are the site's own pages,
+// The concepts every edition shares (the shared rows in src/edition-pages.mjs) are the site's own pages,
 // written once with edition tabs. The mutastic-rs page each stands for stays there, for GitHub,
 // and is left out here: a link to it goes to the shared page, and the Rust sidebar lists the
 // shared page in its place. The shared pages show the Rust edition's output from its captures,
 // every block in output/, copied to src/data/rust/captures/ (see components/RustOutput.astro).
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AWAITING_RUST, SHARED } from '../src/edition-pages.mjs';
+import { awaitingOf, sharedPaths, sharedRows } from '../src/edition-table.mjs';
+import { pinnedVersion, source as sourceOf } from './edition-source.mjs';
 
 const target = fileURLToPath(new URL('../src/content/docs/rust/', import.meta.url));
 /** Where the commands' data goes: commands.json, and each command's output in output/. */
@@ -47,65 +38,31 @@ const data = fileURLToPath(new URL('../src/data/rust/', import.meta.url));
 const MARKER = '.written-by-rust-docs';
 /** Where the section's pages are served, under the site's base. */
 const SECTION = 'rust';
+/** This edition, in EDITIONS (src/edition-pages.mjs). */
+const EDITION = 'rust';
 /** Each mutastic-rs page a shared page stands for, `concepts/results.md`, and the shared page's path. */
-const SHARED_PAGES = new Map(SHARED.filter(([, rust]) => rust).map(([site, rust]) => [`${rust}.md`, site]));
-
-const pinFile = fileURLToPath(new URL('../rust-edition.json', import.meta.url));
-const cache = fileURLToPath(new URL('../node_modules/.cache/mutastic-rs/', import.meta.url));
-
-/** The release docs/rust-edition.json pins, `v1.1.0`, or undefined when there's no pin. */
-export function pinnedRef() {
-  return existsSync(pinFile) ? `v${JSON.parse(readFileSync(pinFile, 'utf8')).version}` : undefined;
-}
+const SHARED_PAGES = new Map(
+  sharedRows()
+    .filter((row) => row.stands?.[EDITION])
+    .map((row) => [`${row.stands[EDITION]}.md`, row.shared]),
+);
 
 /**
- * The shared pages still waiting for their Rust side (AWAITING_RUST in src/edition-pages.mjs): the
- * pin is still the release named, and the Rust docs being built don't have the page it stands for.
+ * The shared pages still waiting for their Rust side (`awaiting` the Rust edition on their row in
+ * src/edition-pages.mjs): the pin is still the release named, and the Rust docs being built don't
+ * have the page it stands for.
  */
 function awaitingRust(known) {
-  const rustPage = new Map(SHARED.map(([site, rust]) => [site, rust && `${rust}.md`]));
-  return AWAITING_RUST.filter(([page, ref]) => ref === pinnedRef() && !known.has(rustPage.get(page))).map(
-    ([page]) => page,
-  );
-}
-
-/** The pinned release's docs/ folder, fetched by its commit the first time it's needed. */
-function pinned() {
-  const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
-  if (!/^[0-9a-f]{40}$/.test(pin.commit ?? '')) {
-    throw new Error(`docs/rust-edition.json's commit is '${pin.commit}', not a commit's full hash`);
-  }
-  const into = join(cache, pin.commit);
-  if (!existsSync(join(into, 'docs', 'README.md'))) {
-    rmSync(into, { recursive: true, force: true });
-    mkdirSync(into, { recursive: true });
-    const git = (...args) => execFileSync('git', ['-c', 'advice.detachedHead=false', '-C', into, ...args]);
-    git('init', '--quiet');
-    git('fetch', '--quiet', '--depth', '1', pin.repository, pin.commit);
-    git('checkout', '--quiet', 'FETCH_HEAD');
-    console.log(`[rust-docs] fetched mutastic-rs ${pin.version} at ${pin.commit}`);
-  }
-  const version = readFileSync(join(into, 'Cargo.toml'), 'utf8').match(/^version = "(?<version>[^"]+)"/m)?.groups
-    ?.version;
-  if (version !== pin.version) {
-    throw new Error(`docs/rust-edition.json pins ${pin.version} at ${pin.commit}, whose Cargo.toml is ${version}`);
-  }
-  return join(into, 'docs');
+  const version = pinnedVersion(EDITION);
+  return sharedRows()
+    .filter((row) => awaitingOf(row).some((entry) => entry.edition === EDITION && entry.release === version))
+    .filter((row) => !known.has(row.stands?.[EDITION] && `${row.stands[EDITION]}.md`))
+    .map((row) => row.shared);
 }
 
 /** The mutastic-rs docs folder to read, or undefined when there's none. */
 export function source() {
-  const named = process.env.MUTASTIC_RS_DOCS;
-  if (named === '') return undefined;
-  if (named === 'pinned') return pinned();
-  if (named !== undefined) return named.replace(/^~(?=\/|$)/, homedir());
-  if (process.env.DOCS_VERSION) {
-    if (!existsSync(pinFile)) return undefined;
-    return JSON.parse(readFileSync(pinFile, 'utf8')).publish === true ? pinned() : undefined;
-  }
-  const local = join(homedir(), 'Code', 'mutastic-rs', 'docs');
-  if (existsSync(join(local, 'README.md'))) return local;
-  return existsSync(pinFile) ? pinned() : undefined;
+  return sourceOf(EDITION);
 }
 
 /** The commands' reference as a page for GitHub; the site writes its own from commands.json. */
@@ -215,7 +172,7 @@ const LAYOUT = [
   ['Getting started', [['', 'Overview'], ['install', 'Install'], ['getting-started', 'Quickstart'], ['editions', 'Java and Rust together']]],
   // A page both editions share is listed by its mutastic-rs page, which it stands for, or by its
   // own path from the site's root when mutastic-rs has none, or the pinned release has none yet
-  // (AWAITING_RUST in src/edition-pages.mjs): '/concepts/flaky-tests'.
+  // (`awaiting` on its row in src/edition-pages.mjs): '/concepts/flaky-tests'.
   ['Concepts', [
     ['concepts/results', 'Results and the score'],
     ['coverage-and-mutants', 'Coverage and mutants'],
@@ -283,12 +240,12 @@ function sharedListed() {
 }
 
 /**
- * The shared pages (SHARED in src/edition-pages.mjs) the Rust sidebar doesn't list. A shared page
+ * The shared pages (the shared rows in src/edition-pages.mjs) the Rust sidebar doesn't list. A shared page
  * is the site's own, so nothing puts it under "More" when LAYOUT leaves it out: it's only missing.
  */
 export function sharedUnlisted() {
   const listed = sharedListed();
-  return SHARED.map(([page]) => page).filter((page) => !listed.has(page));
+  return sharedPaths().filter((page) => !listed.has(page));
 }
 
 function sidebar(known, commands, base) {
@@ -403,3 +360,6 @@ export function rustDocs(base = '/') {
     dir,
   };
 }
+
+/** The loader scripts/check-editions.mjs calls for this edition, as `loader` in EDITIONS names it. */
+export { rustDocs as editionDocs };

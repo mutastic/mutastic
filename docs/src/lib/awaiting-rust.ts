@@ -1,5 +1,5 @@
-// Whether the page being built is a shared page still waiting for its Rust side: AWAITING_RUST in
-// src/edition-pages.mjs, as scripts/rust-docs.mjs found it for the Rust docs being built, in
+// Whether the page being built is a shared page still waiting for its Rust side: `awaiting` on its
+// row in src/edition-pages.mjs, as scripts/rust-docs.mjs found it for the Rust docs being built, in
 // src/data/rust/awaiting.json. Such a page shows its Java side to both editions.
 const written = import.meta.glob<string[]>('../data/rust/awaiting.json', {
   eager: true,

@@ -59,5 +59,6 @@ else
   # shellcheck disable=SC2086 # one page to a word
   printf '  /%s/\n' $pages
 fi
-# What else the move needs, such as an AWAITING_RUST entry for the release before.
+# What else the move needs, such as taking out a row's `awaiting` for the release before
+# (docs/src/edition-pages.mjs).
 MUTASTIC_RS_DOCS=pinned node scripts/check-editions.mjs

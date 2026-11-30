@@ -10,10 +10,12 @@ import org.jspecify.annotations.Nullable;
 ///
 /// A test's own time is how long it took in the coverage pass. Each test may take five times that
 /// and a second ([#ofTest]), and a worker runs a mutant's tests one at a time, so a run's limit is
-/// its tests' limits added up, never under [#FLOOR]. Above them all is the ceiling, the most one
-/// mutant's tests may take in all: `timeout-ceiling:` in `mutastic.yaml`, else ten minutes or
-/// twenty times the whole suite's own time, whichever is longer. A mutant stopped there is timed
-/// out with a note that says so ([io.mutastic.api.MutantResult#ceiling()]).
+/// its tests' limits added up, never under [#FLOOR]; and once a run is past the floor, a test that
+/// runs past its own limit stops it, so one that hangs times out at its own limit, not the run's.
+/// Above them all is the ceiling, the most one mutant's tests may take in all: `timeout-ceiling:`
+/// in `mutastic.yaml`, else ten minutes or twenty times the whole suite's own time, whichever is
+/// longer. A mutant stopped there is timed out with a note that says so
+/// ([io.mutastic.api.MutantResult#ceiling()]).
 public final class Limits {
   /// No run of a mutant's tests is stopped sooner, unless the ceiling is lower.
   static final Duration FLOOR = Duration.ofSeconds(10);
@@ -61,6 +63,12 @@ public final class Limits {
     var owns = new java.util.ArrayList<Duration>();
     tests.forEach(test -> owns.add(coverage.timeOf(test)));
     return of(owns);
+  }
+
+  /// Each of `tests`' own limits, in order: a test that runs past its own stops the run, once it's
+  /// past [#FLOOR] (decision 26).
+  List<Duration> ownLimits(List<String> tests) {
+    return tests.stream().map(test -> ofTest(coverage.timeOf(test))).toList();
   }
 
   /// The limit of a run of every test, as a mutant of a whole class has.

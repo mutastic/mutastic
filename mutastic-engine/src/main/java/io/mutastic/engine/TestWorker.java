@@ -61,6 +61,9 @@ final class TestWorker implements AutoCloseable {
   /// Said for each test that failed only on a class the JVM refused as defined twice.
   private static final String UNJUDGED = "UNJUDGED\t";
 
+  /// Said as each test of a run starts, with its place among them from 1.
+  private static final String RUNNING = "RUNNING\t";
+
   private final Project project;
 
   /// [#sharedTests], once read.
@@ -408,25 +411,50 @@ final class TestWorker implements AutoCloseable {
   }
 
   Run run(String className, byte[] bytes, List<String> tests, Duration timeout) {
-    return staged("RUN", () -> stage(className, bytes), tests, timeout);
+    return run(className, bytes, tests, new Budget(timeout, List.of()));
+  }
+
+  /// `tests` against the mutant within `budget`: the run's limit, and each test's own, at which a
+  /// test that hangs is stopped once the run is past [Limits#FLOOR] (decision 26).
+  Run run(String className, byte[] bytes, List<String> tests, Budget budget) {
+    return staged("RUN", () -> stage(className, bytes), tests, budget);
   }
 
   /// The same, with every class loaded anew, so the class's static initialiser runs mutated.
-  Run runFresh(String className, byte[] bytes, List<String> tests, Duration timeout) {
-    return staged("FRESH", () -> stage(className, bytes), tests, timeout);
+  Run runFresh(String className, byte[] bytes, List<String> tests, Budget budget) {
+    return staged("FRESH", () -> stage(className, bytes), tests, budget);
+  }
+
+  /// How long a run may take: in all, `run`; and each test, as it starts, the limit at its place in
+  /// `ownLimits`. A test past its own limit stops the run once it's past [Limits#FLOOR]; with no
+  /// own limits, only the run's limit stops it.
+  record Budget(Duration run, List<Duration> ownLimits) {
+    Budget {
+      ownLimits = List.copyOf(ownLimits);
+    }
+
+    /// What's left of it for the tests after the first `ran`, as a test's exit with status 0 leaves
+    /// them to a new worker.
+    Budget after(int ran) {
+      return new Budget(
+          run, ownLimits.size() > ran ? ownLimits.subList(ran, ownLimits.size()) : List.of());
+    }
   }
 
   /// A test whose code ends the JVM with status 0 hasn't failed: Gradle's test task and cargo test
   /// both pass, though no test after it runs. So it's not a catch, and the tests after it run on a
   /// new worker, as they would in a build that ran them first: `stage` gives it the mutant.
-  private Run staged(String command, Runnable stage, List<String> tests, Duration timeout) {
+  private Run staged(String command, Runnable stage, List<String> tests, Budget budget) {
     stage.run();
-    var run = result(command, tests, timeout);
+    var run = result(command, tests, budget);
     if (!run.exitedAsAPass()) {
       return run;
     }
     var rest = tests.subList(run.testsRun(), tests.size());
-    var after = rest.isEmpty() ? new Run(Status.MISSED, 0) : staged(command, stage, rest, timeout);
+    var after =
+        rest.isEmpty()
+            ? new Run(Status.MISSED, 0)
+            : staged(command, stage, rest, budget.after(run.testsRun()));
     return new Run(
             after.status(),
             after.failedTest(),
@@ -440,10 +468,10 @@ final class TestWorker implements AutoCloseable {
         .withUnjudged(after.unjudged());
   }
 
-  private Run result(String command, List<String> tests, Duration timeout) {
+  private Run result(String command, List<String> tests, Budget budget) {
     exitedDuring = null;
     unjudged.clear();
-    var answer = testsRun(command + "	" + String.join("	", tests), timeout);
+    var answer = testsRun(command + "	" + String.join("	", tests), budget);
     if (answer.isEmpty()) {
       return ended(tests).withUnjudged(unjudged);
     }
@@ -603,10 +631,14 @@ final class TestWorker implements AutoCloseable {
   /// it as these did ([WorkerTemp#deleteAllBut]); a worker that didn't answer is killed, and its
   /// directory goes with it.
   private Optional<String> testsRun(String command, Duration timeout) {
+    return testsRun(command, new Budget(timeout, List.of()));
+  }
+
+  private Optional<String> testsRun(String command, Budget budget) {
     var current = running();
     var before = current.temp().contents();
     send(command);
-    var answer = await(timeout);
+    var answer = await(new Deadline(budget));
     if (answer.isPresent()) {
       current.temp().deleteAllBut(before);
     }
@@ -678,28 +710,85 @@ final class TestWorker implements AutoCloseable {
   /// The running worker's next answer, or empty if it gave none in time, stopped, or none is
   /// running.
   private Optional<String> await(Duration timeout) {
+    return await(new Deadline(new Budget(timeout, List.of())));
+  }
+
+  /// The same, by `deadline`, which each test's start moves.
+  private Optional<String> await(Deadline deadline) {
     var current = running;
     if (current == null) {
       return Optional.empty();
     }
     try {
-      var answer = current.answers().poll(timeout.toNanos(), TimeUnit.NANOSECONDS);
-      if (AGED.equals(answer)) {
-        aged = true;
-        return await(timeout);
+      for (var answer = deadline.poll(current.answers());
+          answer != null;
+          answer = deadline.poll(current.answers())) {
+        if (!aside(answer, deadline)) {
+          return Optional.of(answer).filter(line -> !line.equals(STOPPED));
+        }
       }
-      if (answer != null && answer.startsWith(EXITED)) {
-        exitedDuring = answer.substring(EXITED.length());
-        return await(timeout);
-      }
-      if (answer != null && answer.startsWith(UNJUDGED)) {
-        unjudged.add(answer.substring(UNJUDGED.length()));
-        return await(timeout);
-      }
-      return Optional.ofNullable(answer).filter(line -> !line.equals(STOPPED));
+      return Optional.empty();
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       return Optional.empty();
+    }
+  }
+
+  /// Whether `line` is said aside from the answer: that the worker has aged, that a test ended the
+  /// JVM, a test that couldn't be judged, or a test starting, which moves `deadline`.
+  private boolean aside(String line, Deadline deadline) {
+    if (AGED.equals(line)) {
+      aged = true;
+    } else if (line.startsWith(EXITED)) {
+      exitedDuring = line.substring(EXITED.length());
+    } else if (line.startsWith(UNJUDGED)) {
+      unjudged.add(line.substring(UNJUDGED.length()));
+    } else if (line.startsWith(RUNNING)) {
+      deadline.started(line.substring(RUNNING.length()));
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  /// When a run's wait ends: at the run's limit, or once the run is past [Limits#FLOOR], when the
+  /// test running has had its own limit.
+  private static final class Deadline {
+    private final Budget budget;
+    private final long start = System.nanoTime();
+    private long testEnd = Long.MAX_VALUE;
+
+    Deadline(Budget budget) {
+      this.budget = budget;
+    }
+
+    /// The next line within the deadline, or null once it's passed.
+    @Nullable String poll(BlockingQueue<String> answers) throws InterruptedException {
+      long left = end() - System.nanoTime();
+      return left <= 0 ? null : answers.poll(left, TimeUnit.NANOSECONDS);
+    }
+
+    /// The `place`th test, from 1, has started: it may take its own limit from now.
+    void started(String place) {
+      int at;
+      try {
+        at = Integer.parseInt(place.strip()) - 1;
+      } catch (NumberFormatException e) {
+        return;
+      }
+      var own = budget.ownLimits();
+      testEnd = at >= 0 && at < own.size() ? addTo(System.nanoTime(), own.get(at)) : Long.MAX_VALUE;
+    }
+
+    private long end() {
+      long runEnd = addTo(start, budget.run());
+      long floor = addTo(start, Limits.FLOOR);
+      return Math.min(runEnd, Math.max(testEnd, floor));
+    }
+
+    private static long addTo(long nanos, Duration duration) {
+      long add = duration.toNanos();
+      return nanos > Long.MAX_VALUE - add ? Long.MAX_VALUE : nanos + add;
     }
   }
 
