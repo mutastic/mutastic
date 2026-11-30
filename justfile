@@ -141,11 +141,11 @@ docs-stamp +PAGES:
 docs-compare *RUST_DOCS:
     node docs/scripts/compare-captures.mjs "$@"
 
-# Checks the editions' contract beyond its schema, and tests its tooling
+# Checks the editions' contract beyond its schema, and tests its tooling and the docs' edition table
 [group('docs')]
 contract-check:
     node docs/scripts/contract.mjs check
-    node --test docs/scripts/contract.test.mjs
+    node --test docs/scripts/contract.test.mjs docs/scripts/check-editions.test.mjs
 
 # The release, in RELEASING.md's order. Agents may run release-status, release-prepare,
 # release-check, release-verify, release-hold and candidate; release, release-portal and

@@ -32,11 +32,11 @@ const notLatest = (version !== '' && version !== latest) || base !== '/';
 /** The Rust edition's section, when its pages are there to read: see scripts/rust-docs.mjs. */
 const loaded = rustDocs(base);
 const rust = loaded?.sidebar;
-// The two editions line up: every page the edition switch opens exists, and every Rust page has
-// its place in the sidebar, as does every shared page, and no Rust page a shared concept was written from has changed since.
-// A release or CI build stops when they don't.
+// The editions line up: every page the edition switch opens exists, and every Rust page has its
+// place in the sidebar, as does every shared page, and no Rust page a shared concept was written
+// from has changed since. A release or CI build stops when they don't.
 if (loaded) {
-  await checkEditions(loaded.pages, loaded.unplaced, loaded.shared, loaded.dir, loaded.unlisted, loaded.awaiting);
+  await checkEditions({ rust: loaded });
 }
 
 /** Root-relative links in the Markdown, `/concepts/results/`, under this build's base path. */
