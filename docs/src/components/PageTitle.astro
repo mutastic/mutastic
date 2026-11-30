@@ -5,13 +5,13 @@ import Default from '@astrojs/starlight/components/PageTitle.astro';
 import type { EditionPanes } from '../route-editions';
 
 const panes = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes;
-const edition = panes?.edition;
+const edition = panes?.editions.find(({ id }) => id === panes.edition);
 ---
 
 {
-  edition && edition !== 'shared' && (
-    <p class="edition-chip" data-edition={edition}>
-      {edition === 'rust' ? 'Rust edition' : 'Java edition'}
+  edition && (
+    <p class="edition-chip" data-edition={edition.id}>
+      {`${edition.label} edition`}
     </p>
   )
 }

@@ -1,5 +1,5 @@
 ---
-// Previous and next. On a concept both editions share, each edition's sidebar has its own order,
+// Previous and next. On a concept every edition shares, each edition's sidebar has its own order,
 // so both are here and the reader's edition shows one, as the sidebar does (see
 // route-editions.ts). Everywhere else, Starlight's own.
 import Default from '@astrojs/starlight/components/Pagination.astro';
@@ -10,7 +10,7 @@ const panes = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes;
 const both = panes?.pagination;
 const { dir } = Astro.locals.starlightRoute;
 const isRtl = dir === 'rtl';
-const editions = ['java', 'rust'] as const;
+const editions = panes?.editions.map(({ id }) => id) ?? [];
 ---
 
 {
@@ -18,7 +18,7 @@ const editions = ['java', 'rust'] as const;
     <Default />
   ) : (
     editions.map((edition) => {
-      const { prev, next } = both[edition];
+      const { prev, next } = both[edition]!;
       return (
         <div class="pagination-links print:hidden" dir={dir} data-edition-pane={edition}>
           {prev && (

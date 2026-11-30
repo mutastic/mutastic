@@ -1,20 +1,37 @@
-// The site's two editions, Java and Rust, and how a page in one finds its counterpart in the other.
+// The site's editions (EDITIONS in edition-pages.mjs), and how a page in one finds its counterpart
+// in another.
 //
-// Every page belongs to one edition by its path: /rust/… is Rust, the coding agents' pages and the
-// concepts written once for both (SHARED in edition-pages.mjs) are shared, and the rest is Java. The sidebar shows one edition at a time (see
-// route-editions.ts), and the switch at its top opens the same topic in the other edition when
-// there is one, or that edition's overview when there isn't.
+// Every page belongs to one edition by its path: under an edition's root (/rust/…) it's that
+// edition's, the coding agents' pages and the concepts written once for every edition (the shared
+// rows in edition-pages.mjs) are shared, and the rest is the home edition's. The sidebar shows one
+// edition at a time (see route-editions.ts), and the switch at its top opens the same topic in
+// another edition when there is one, or that edition's overview when there isn't. The table is
+// read by edition-table.mjs, which the build's checks share.
 
+import { EDITIONS } from './edition-pages.mjs';
 import {
-  JAVA_ONLY_WAY,
-  JAVA_OPERATORS,
-  PAIRS,
-  RUST_ONLY_WAY,
-  RUST_OPERATORS,
-  SHARED,
-} from './edition-pages.mjs';
+  editionOf as editionOfPath,
+  homeOf,
+  isShared as isSharedPath,
+  switchLinks as linksFrom,
+} from './edition-table.mjs';
 
-export type Edition = 'java' | 'rust' | 'shared';
+/** An edition's id, `java`, or `shared` for a page every edition shares. */
+export type Edition = string;
+
+/** An edition as EDITIONS in edition-pages.mjs gives it: what the switch shows for it. */
+export interface EditionInfo {
+  id: string;
+  label: string;
+  sub: string;
+  root: string;
+}
+
+/** Every edition, the home one first. */
+export const editions: EditionInfo[] = EDITIONS;
+
+/** The home edition's id: the one a page outside every other edition's root belongs to. */
+export const home: string = homeOf().id;
 
 /** A page's path under the site's base, without slashes at either end: `rust/concepts/ids`. */
 export function pagePath(pathname: string, base: string): string {
@@ -23,60 +40,22 @@ export function pagePath(pathname: string, base: string): string {
   return path.replace(/\/+$/, '').replace(/\.html$/, '');
 }
 
-const sharedPages = new Set<string>(SHARED.map(([page]) => page as string));
-
-/** Whether the page is one both editions share: a coding agents' page or a shared concept. */
+/** Whether the page is one every edition shares: a coding agents' page or a shared concept. */
 export function isShared(path: string): boolean {
-  return /^agents(\/|$)/.test(path) || path === '404' || sharedPages.has(path);
+  return isSharedPath(path);
 }
 
 export function editionOf(path: string): Edition {
-  if (/^rust(\/|$)/.test(path)) return 'rust';
-  if (isShared(path)) return 'shared';
-  return 'java';
-}
-
-const toRust = new Map<string, string>([...PAIRS, ...JAVA_ONLY_WAY] as [string, string][]);
-const toJava = new Map<string, string>([
-  ...(PAIRS as [string, string][]).map(([j, r]) => [r, j] as [string, string]),
-  ...(RUST_ONLY_WAY as [string, string][]),
-]);
-
-function counterpart(path: string, edition: 'java' | 'rust'): string | undefined {
-  if (edition === 'java') {
-    return toRust.get(path);
-  }
-  const exact = toJava.get(path);
-  if (exact !== undefined) return exact;
-  if (RUST_OPERATORS.test(path)) return JAVA_OPERATORS;
-  return undefined;
+  return editionOfPath(path);
 }
 
 export interface SwitchLink {
   href: string;
-  /** Said when the other edition has no page on this topic, so the switch opens its overview. */
+  /** Said when the edition has no page on this topic, so the switch opens its overview. */
   note?: string;
 }
 
-/** Where each side of the switch goes from this page. */
-export function switchLinks(path: string, base: string): Record<'java' | 'rust', SwitchLink> {
-  const root = base.replace(/\/$/, '');
-  const url = (to: string) => `${root}/${to === '' ? '' : `${to}/`}`;
-  const edition = editionOf(path);
-  // On a shared page the switch changes the sidebar and the tabs in place; without script, a
-  // shared concept stays where it is, and an agents' page opens the edition's overview.
-  if (edition === 'shared') {
-    if (sharedPages.has(path)) return { java: { href: url(path) }, rust: { href: url(path) } };
-    return { java: { href: url('') }, rust: { href: url('rust') } };
-  }
-  const here = { href: url(path) };
-  const there = counterpart(path, edition);
-  const other: SwitchLink =
-    there === undefined
-      ? {
-          href: url(edition === 'java' ? 'rust' : ''),
-          note: `The ${edition === 'java' ? 'Rust' : 'Java'} edition has no page on this topic: this opens its overview.`,
-        }
-      : { href: url(there) };
-  return edition === 'java' ? { java: here, rust: other } : { java: other, rust: here };
+/** Where each side of the switch goes from this page, for the editions in this build. */
+export function switchLinks(path: string, base: string, present: string[]): Record<string, SwitchLink> {
+  return linksFrom(path, base, present);
 }

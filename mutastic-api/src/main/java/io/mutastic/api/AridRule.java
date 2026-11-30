@@ -41,7 +41,9 @@ public enum AridRule {
       "arid: only feeds a log line",
       "arid: only decides whether output is written",
       "arid: only calls <call> (<reason>)",
-      "arid: only feeds <call> (<reason>)"),
+      "arid: only feeds <call> (<reason>)",
+      "arid: only calls a method that only writes output",
+      "arid: only feeds a method that only writes output"),
   MESSAGES(
       "mutastic:messages",
       Scope.SITE,
