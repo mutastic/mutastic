@@ -1523,7 +1523,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "6517146343d4613b3e841031b35bcc19838aa4a1f1364c5785ac7ccdf023ba41"
+      "sha256": "268d46c9a38970d14418b321535a3b4f53356eb234a7845f287c525c9e06b872"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
