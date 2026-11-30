@@ -272,7 +272,9 @@
             "arid: only writes output",
             "arid: only feeds a log line",
             "arid: only decides whether output is written",
-            "arid: only calls <call> (<reason>)"
+            "arid: only calls <call> (<reason>)",
+            "arid: only calls a function that only writes output",
+            "arid: only feeds a function that only writes output"
           ],
           "example": "println!(\"saved {id}\");"
         },
@@ -2010,6 +2012,10 @@
     {
       "id": 41,
       "rule": "One run at a time in a module's work directory. Two runs on one module at once (an agent's gate and a person's run) would write each other's build, coverage and records in the middle of a run, so a mutant could be judged by the other run's reach: a false catch, or a share's record left all not covered. So a run holds a lock on the file `lock` in the work directory (Java's `build/mutastic` or `target/mutastic`, Rust's `target/mutastic`, Swift's `.build/mutastic`) from its first run until its process ends, its reports and records included, and the system lets it go when the process ends, however it ends. A second run waits for it, and says so once on stderr, in the edition's word for what the directory holds: `mutastic: waiting for another mutastic run on this <module|package> to finish (<dir>/lock)`. A run in a process that already holds the directory doesn't wait on itself: a gate runs more than one run in one process. A process that only counts tests for the gate (the Rust edition's, started by the build while a gate holds the lock) takes no lock, or it would wait on the run that started it. A Ctrl-C while waiting leaves the `lock` file, as an empty file, but nothing holding it. A file system that can't lock files holds nothing, and the run goes on. An edition that keeps the coverage pass's files in the work directory (Rust's `coverage/`) clears them as the pass starts, so a file an earlier run left, as a run stopped midway does, is never read for this one's."
+    },
+    {
+      "id": 42,
+      "rule": "A call to one of the project's own methods that only writes output is arid, as `mutastic:output`: in the Java edition `arid: only calls a method that only writes output`, and a value worked out only for such a call `arid: only feeds a method that only writes output`; in the Rust edition the same with `function` for `method`. The method returns nothing, and every path through it only writes output (a logger's call, a print to the console, a call decision 22's `output:` names, or a call of another such method, so a recursion never qualifies), with values worked out only for that, and a check around nothing but output that only decides whether it's written (a log level's, or a flag's: a boolean field, or in the Java edition a getter that only gives one and can't be overridden). It stores no field and calls no other code of the project's. The call can run no other method, and every value it's given is worked out with no side effect: no store, no increment, no call of the project's own; otherwise the call and its values stay counted. The Java edition decides by the bytecode, never by a name: the method has no `throw`, switch, exception handler or backward jump, and the call is static, `super.` or private, the method or its class is final, or no class of the module overrides it. The Rust edition decides by the source: a function that returns `()`, isn't `async`, `unsafe` or `const`, and isn't a trait's method or in a trait's impl, each statement of whose body is an output macro with plain values, a `let` of such a value, an `if` on one around only those, or a call of another such function; the call is a statement, by a path to a free or associated function, or on `self` to an inherent method, and every function of the crate by that name qualifies, with none of that name brought in by a `use` from elsewhere. Removing the call keeps its arguments' evaluation in the Java edition and removes it with the statement in the Rust edition, which is why both ask for arguments with no side effect. `mutate:` and `@DoMutate` bring the skips back, as any `mutastic:output` skip (decision 21)."
     }
   ],
   "differences": [
