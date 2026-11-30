@@ -34,6 +34,7 @@
         "TestNG"
       ],
       "fixture": "samples/pricing",
+      "subdir": "src",
       "captures": "docs/src/data/output",
       "masks": {
         "toolchain": "JDK \\d+",
@@ -236,6 +237,7 @@
         "libtest: `#[test]` and the attributes that expand to it (`#[tokio::test]`, `#[rstest]`, `#[test_case(..)]`); doc tests don't run"
       ],
       "fixture": "fixtures/pricing",
+      "subdir": "src",
       "captures": "docs/output",
       "masks": {
         "toolchain": "rustc [\\d.]+",
@@ -406,6 +408,7 @@
         "XCTest: an `XCTestCase`'s `test…` methods"
       ],
       "fixture": "samples/pricing",
+      "subdir": "Sources/Pricing",
       "captures": "docs/output",
       "masks": {
         "toolchain": "swift [\\d.]+",
@@ -1327,7 +1330,7 @@
       "id": "subdir",
       "args": [
         "run",
-        "{dir}/src"
+        "{dir}/{subdir}"
       ],
       "exit": 0,
       "env": {
@@ -1649,7 +1652,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "268d46c9a38970d14418b321535a3b4f53356eb234a7845f287c525c9e06b872"
+      "sha256": "e65db7524f1d6ddb2c28d4128af0ed854075d71fb3df28c15f4418f1397c0fc2"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -1664,7 +1667,7 @@
     "reportAdditions": {
       "id": "mutastic.report/v1",
       "url": "https://docs.mutastic.io/schemas/report/v1.json",
-      "sha256": "2b99a22327c005bf045836dad0c94e02de6fc7a2c29b8325ad3b3dd44e496c91"
+      "sha256": "185b4ca999d0aaee130778a66e921bbb7c6be6eb3bcd350c3fcce07332ba21ab"
     }
   },
   "events": {
@@ -3050,23 +3053,6 @@
       ]
     },
     {
-      "id": "S3",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "makes no twins: each runs and counts",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/59",
-          "target": "1.6.0"
-        }
-      },
-      "surface": "run",
-      "summary": "Twins: of two mutants that always do the same, one runs and the other is skipped (the contract's twins)",
-      "reason": "The Swift edition finds no twins yet.",
-      "items": [
-        "twin:none"
-      ]
-    },
-    {
       "id": "S4",
       "editions": {
         "swift": {
@@ -3106,23 +3092,6 @@
       "items": [
         "report:testFiles.*.source",
         "report:testFiles.*.tests[].location*"
-      ]
-    },
-    {
-      "id": "S6",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "takes only the package's own directory: one inside it, or one that isn't there, is refused (the case's `{dir}/src` is Rust's layout, which the Swift sample hasn't)",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/63",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "command line",
-      "summary": "A directory inside a single-package build walks up to it (decision 6, the error case subdir)",
-      "reason": "Not built yet in the Swift edition.",
-      "items": [
-        "error:subdir:*"
       ]
     }
   ]
