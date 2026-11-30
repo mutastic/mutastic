@@ -2917,6 +2917,10 @@
         "rust": {
           "kind": "engine",
           "does": "names bigdecimal, library, mutastic, optional and stream"
+        },
+        "swift": {
+          "kind": "engine",
+          "does": "names library, mutastic, optional, stream and swift"
         }
       },
       "surface": "errors",
@@ -3117,40 +3121,6 @@
       "items": [
         "capture:quickstart-verify",
         "capture:format-agent"
-      ]
-    },
-    {
-      "id": "S10",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "says `there's no directory <dir>` with neither where it looked nor a command to run",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/74",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "errors",
-      "summary": "A directory that isn't there is refused naming where it looked, `in <cwd>`, and the command to run",
-      "reason": "Not built yet in the Swift edition.",
-      "items": [
-        "capture:errors-no-directory"
-      ]
-    },
-    {
-      "id": "S11",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "reads no mutastic.yaml, so a mistake in it isn't refused and its settings don't apply",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/75",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "configuration",
-      "summary": "mutastic.yaml is read, and a mistake in it refused with `config` (the capture errors-config)",
-      "reason": "Not built yet in the Swift edition.",
-      "items": [
-        "capture:errors-config"
       ]
     },
     {
