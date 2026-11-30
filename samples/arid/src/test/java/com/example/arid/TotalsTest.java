@@ -20,4 +20,9 @@ class TotalsTest {
     }
     assertEquals("total: 42" + System.lineSeparator(), printed.toString(StandardCharsets.UTF_8));
   }
+
+  @Test
+  void sumsTheAmounts() {
+    assertEquals(42, Totals.sum(40, 2));
+  }
 }
