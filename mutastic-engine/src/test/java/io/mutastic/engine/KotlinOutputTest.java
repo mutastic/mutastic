@@ -273,11 +273,11 @@ class KotlinOutputTest {
             .filter(mutant -> mutant.operator() == io.mutastic.api.BuiltIn.REMOVE_CONDITIONAL)
             .toList();
     assertThat(add)
-        .filteredOn(mutant -> mutant.line() == 35)
+        .filteredOn(mutant -> mutant.line() == 37)
         .isNotEmpty()
         .allSatisfy(mutant -> assertThat(mutant.skipped()).contains(OutputCalls.GUARD));
     assertThat(add)
-        .filteredOn(mutant -> mutant.line() == 36)
+        .filteredOn(mutant -> mutant.line() == 38)
         .isNotEmpty()
         .allSatisfy(mutant -> assertThat(mutant.skipped()).isEmpty());
     assertThat(of("Tally", "add"))
@@ -285,5 +285,28 @@ class KotlinOutputTest {
         .filteredOn(mutant -> mutant.original().contains("println"))
         .hasSize(2)
         .allSatisfy(mutant -> assertThat(mutant.skipped()).contains(OutputCalls.REASON));
+  }
+
+  /// klaxon's `log(s) { if (Debug.verbose) println(s) }` called: the call only prints, behind a
+  /// flag read through its getter, so taking it away is arid, private or public (kotlinc checks a
+  /// public one's parameter first, which decides nothing). One whose flag's getter counts its reads
+  /// does more than print, and its call is counted.
+  @Test
+  void aCallOfAKotlinLogThatOnlyPrintsBehindAFlagIsArid() {
+    var calls =
+        of("Tally", "add")
+            .filter(mutant -> mutant.operator() == io.mutastic.api.BuiltIn.REMOVE_VOID_CALL)
+            .filter(mutant -> mutant.original().contains("Tally."))
+            .collect(
+                java.util.stream.Collectors.toMap(
+                    mutant ->
+                        mutant.original().replaceAll(".*Tally\\.(?<method>\\w+).*", "${method}"),
+                    mutant -> mutant.skipped().orElse("counted")));
+
+    assertThat(calls)
+        .containsOnly(
+            Map.entry("log", OutputMethods.CALLS),
+            Map.entry("say", OutputMethods.CALLS),
+            Map.entry("loud", "counted"));
   }
 }

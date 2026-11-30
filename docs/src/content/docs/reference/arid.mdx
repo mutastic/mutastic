@@ -11,6 +11,7 @@ import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import trivialAccessors from '../../../data/output/arid/trivial-accessors.ansi?raw';
 import debugRepresentations from '../../../data/output/arid/debug-representations.ansi?raw';
 import output from '../../../data/output/arid/output.ansi?raw';
+import outputMethods from '../../../data/output/arid/output-methods.ansi?raw';
 import messages from '../../../data/output/arid/messages.ansi?raw';
 import failedAsserts from '../../../data/output/arid/failed-asserts.ansi?raw';
 import capacity from '../../../data/output/arid/capacity.ansi?raw';
@@ -196,9 +197,21 @@ line`: `log.info("took {} ms", now - start)`, or the same through a local that n
 and a log level's check around nothing but output, `if (log.isDebugEnabled()) { log.debug(…); }`,
 as `arid: only decides whether output is written`. A flag read for the same is too: a boolean
 field, `if (verbose)`, or a Kotlin property, `if (Debug.verbose) println(s)`, when its getter only
-gives the field and can't be overridden. A getter that does more keeps the check counted. The loggers are SLF4J, its fluent builder included (`log.atInfo().log(…)`), Logback,
-Log4j 2 and its builder, Log4j 1, `java.util.logging`, `System.Logger`, Commons Logging, JBoss
-Logging, kotlin-logging, Flogger and tinylog.
+gives the field and can't be overridden. A getter that does more keeps the check counted. The
+loggers are SLF4J, its fluent builder included (`log.atInfo().log(…)`), Logback, Log4j 2 and its
+builder, Log4j 1, `java.util.logging`, `System.Logger`, Commons Logging, JBoss Logging,
+kotlin-logging, Flogger and tinylog.
+
+A call to a method of the code's own that only writes output is too, `arid: only calls a method
+that only writes output`: `logRequest(r)`, whose body is `log.info("got {}", r)`, and Kotlin's
+`log(s) { if (Debug.verbose) println(s) }`; so is a value worked out only for such a call, `arid:
+only feeds a method that only writes output`. It's decided by the method's bytecode, never by its
+name. The method returns nothing, and does nothing but write output as above, or call another
+such method, with values worked out only for that; it stores no field, calls no other method of
+the code's, throws nothing, and has no loop, `switch` or `try`. The call can run no other method:
+it's static, private or `super.`, the method or its class is final, or no class of the module
+overrides it; a call through an interface counts. And what it's given has no side effect: a
+`logSaved(next++)` or a `logSaved(fee(id))` counts.
 
 {/* from: samples/arid/src/main/java/com/example/arid/Totals.java */}
 ```java
@@ -219,7 +232,9 @@ check is skipped only when every statement it guards writes output and does noth
 also stores a value, calls a method of the code's own, has an `else` or returns is counted. A value is skipped
 only when every use of it, on every path, is a log call's or a print's argument; one that's also
 returned, compared, stored or passed to another method, a metric's say, is counted: see [A value
-logged and recorded](/guides/arid-in-practice/#a-value-logged-and-recorded).
+logged and recorded](/guides/arid-in-practice/#a-value-logged-and-recorded). A call to a method
+that only writes output is skipped even where a test replaces that method, a mock's `verify` of
+it, say: bring it back with the setting below.
 </Aside>
 
 **When to bring it back:** the output is what the code is for, and your tests read it.
@@ -250,6 +265,10 @@ public final class Totals {
 
 <Code code={output} lang="ansi" />
 
+And of a call to a method that only writes output, `said(total)` in `Totals.sum`:
+
+<Code code={outputMethods} lang="ansi" />
+
 <EditionOnly edition="rust">
 **In the Rust edition:** a removed output macro used as a statement (`println!`, `eprintln!`,
 `dbg!`, and the `log` and `tracing` macros such as `info!`) is made and skipped with the same
@@ -261,6 +280,14 @@ macro's argument, and no other binding has that name. An `output:` rule in `muta
 a function or a macro of your own that only writes output, `- output: crate::audit::record` with a
 `reason:`, and a statement that calls it is skipped under this rule too, as `arid: only calls
 audit::record (…)`: see [Your own output calls](/guides/configuration/#your-own-output-calls).
+A statement that calls a function of the crate's own whose body only writes output is skipped too,
+`arid: only calls a function that only writes output`, and a change to a value it's given, `arid:
+only feeds a function that only writes output`. It's decided by the source: the function returns
+`()`, isn't `async`, `unsafe` or `const`, isn't a trait's method or in a trait's impl, and each
+statement of its body is an output macro, a `let` of a plain value, an `if` on one around only
+those, or a call of another such function. It's called by a path, or on `self` as an inherent
+method, every function of the crate by that name qualifies and none is brought in by a `use`, and
+each value it's given has no side effect.
 </EditionOnly>
 
 **Changed in:** 0.1.0, the first release. 1.0.0: a string that only goes into output. 1.3.0: its id;
@@ -269,7 +296,7 @@ in the call (`log.info("took {} ms", now - start)`) is skipped as well; follows 
 for a log call, in both editions; a print to a stream the code is given counts, more loggers'
 calls are output, and so is a log level's check around nothing else. 1.5.0: `printStackTrace()`, a
 flag's check around nothing but output, a Kotlin property's included, and kotlinc's `println` of a
-string template.
+string template; a call to a method of the code's own that only writes output, in both editions.
 
 ## Messages
 
