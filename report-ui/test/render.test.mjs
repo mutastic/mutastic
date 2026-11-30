@@ -16,6 +16,7 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 const fixture = (name) => readFileSync(join(HERE, 'fixtures', name), 'utf8');
 const JAVA = fixture('java-pricing.json');
 const RUST = fixture('rust-pricing.json');
+const SWIFT = fixture('swift-pricing.json');
 
 let chrome, dir;
 before(async () => { chrome = await launch(); dir = mkdtempSync(join(tmpdir(), 'report-ui-pages-')); });
@@ -184,6 +185,29 @@ describe('the Rust pricing sample', () => {
     await page.eval('new Promise(r => setTimeout(r, 50))');
     assert.match(await page.text('details[open] .body'), /fn big_orders_get_ten_percent_off\(\)/);
     assert.match(await page.text('details[open] summary'), /tests\/pricing\.rs/);
+    await page.close();
+  });
+});
+
+describe('the Swift pricing sample', () => {
+  test('shows its file with Swift coloured', async () => {
+    const page = await open(SWIFT, '#/file/Sources/Pricing/Pricing.swift');
+    assert.equal(await page.count('.ln'), 26);
+    const kws = await page.eval(`[...document.querySelectorAll('.ln .tk-kw')].map((e) => e.textContent)`);
+    for (const kw of ['public', 'struct', 'private', 'let', 'init', 'self', 'func', 'if', 'return']) assert.ok(kws.includes(kw), `${kw} is a keyword`);
+    assert.ok(await page.count('.ln .tk-com') >= 4, 'comments are coloured');
+    assert.ok(await page.count('.ln .tk-ty') >= 3, 'type names are coloured');
+    assert.ok(await page.count('.ln .tk-num') >= 3, 'numbers are coloured');
+    assert.equal(await page.count('.inl .mrow.Survived'), 1);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test('drills into its miss, the code around it coloured', async () => {
+    const page = await open(SWIFT, '#/m/m86f9a31d');
+    assert.match(await page.text('#ver'), /swift edition/);
+    assert.ok(await page.count('.frame .tk-kw') >= 1);
+    assert.deepEqual(page.errors, []);
     await page.close();
   });
 });
