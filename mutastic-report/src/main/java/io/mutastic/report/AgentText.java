@@ -96,6 +96,9 @@ public final class AgentText {
     appendFlaky(out, report);
     appendStaleIgnores(out, report);
     appendUnmatched(out, report);
+    if (NoneReached.in(report)) {
+      out.append(NoneReached.text(report)).append('\n');
+    }
     RepeatedIgnores.in(report)
         .forEach(repeated -> out.append("note: %s\n".formatted(RepeatedIgnores.text(repeated))));
     comparison.ifPresent(found -> appendVsLastRun(out, report, found));
