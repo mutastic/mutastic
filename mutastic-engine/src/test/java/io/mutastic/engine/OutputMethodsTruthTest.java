@@ -168,6 +168,73 @@ class OutputMethodsTruthTest {
         .isEmpty();
   }
 
+  /// Older kotlinc writes a string template as `Intrinsics.stringPlus(text, value)`, klaxon's
+  /// `log("Token: $token")` into `log(s) { if (Debug.verbose) println("[Parser] $s") }`: text
+  /// joined with a value's, as a builder's append is, in the method and in what the call is given.
+  /// The class is written here as kotlinc wrote klaxon's, and only read.
+  @Test
+  void olderKotlincsStringPlusOnlyJoinsText() {
+    var intrinsics = java.lang.constant.ClassDesc.of("kotlin.jvm.internal.Intrinsics");
+    var string = java.lang.constant.ConstantDescs.CD_String;
+    var object = java.lang.constant.ConstantDescs.CD_Object;
+    var plus = java.lang.constant.MethodTypeDesc.of(string, string, object);
+    var self = java.lang.constant.ClassDesc.of("klaxonlike.Parser");
+    var logs =
+        java.lang.constant.MethodTypeDesc.of(java.lang.constant.ConstantDescs.CD_void, string);
+    var printStream = java.lang.constant.ClassDesc.of("java.io.PrintStream");
+    var bytes =
+        ClassFile.of()
+            .build(
+                self,
+                parser ->
+                    parser
+                        .withFlags(java.lang.reflect.AccessFlag.FINAL)
+                        .withMethodBody(
+                            "log",
+                            logs,
+                            ClassFile.ACC_PRIVATE | ClassFile.ACC_STATIC,
+                            code ->
+                                code.getstatic(
+                                        java.lang.constant.ClassDesc.of("java.lang.System"),
+                                        "out",
+                                        printStream)
+                                    .ldc("[Parser] ")
+                                    .aload(0)
+                                    .invokestatic(intrinsics, "stringPlus", plus)
+                                    .invokevirtual(
+                                        printStream,
+                                        "println",
+                                        java.lang.constant.MethodTypeDesc.of(
+                                            java.lang.constant.ConstantDescs.CD_void, object))
+                                    .return_())
+                        .withMethodBody(
+                            "parse",
+                            java.lang.constant.MethodTypeDesc.of(
+                                java.lang.constant.ConstantDescs.CD_void, object),
+                            ClassFile.ACC_STATIC,
+                            code ->
+                                code.ldc("Token: ")
+                                    .aload(0)
+                                    .invokestatic(intrinsics, "stringPlus", plus)
+                                    .invokestatic(self, "log", logs)
+                                    .return_()));
+    var model = ClassFile.of().parse(bytes);
+    var mutations = new Mutations(ClassFile.of(), all(Policy.NONE));
+    mutations.prepare(List.of(model));
+
+    assertThat(mutations.find(model))
+        .filteredOn(mutant -> mutant.methodName().equals("parse"))
+        .filteredOn(
+            mutant ->
+                REMOVALS.contains(mutant.operator())
+                    || mutant.operator() == BuiltIn.STRING_CONSTANT)
+        .extracting(mutant -> mutant.operator() + " " + mutant.skipped().orElse("counted"))
+        .contains(
+            BuiltIn.REMOVE_VOID_CALL + " " + OutputMethods.CALLS,
+            BuiltIn.STRING_CONSTANT + " " + OutputMethods.FEEDS)
+        .allSatisfy(each -> assertThat(each).doesNotEndWith("counted"));
+  }
+
   private static List<Mutant> callers(List<Mutant> found, String prefix) {
     return found.stream().filter(mutant -> mutant.methodName().startsWith(prefix)).toList();
   }

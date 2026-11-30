@@ -326,6 +326,14 @@ final class OutputMethods {
         && call.type().equalsString("(Ljava/lang/Object;Ljava/lang/String;)V");
   }
 
+  /// kotlinc's `Intrinsics.stringPlus(text, value)`, as a nullable string's `+` and older kotlinc's
+  /// string templates are written: text joined with a value's, as a string builder's append is.
+  private static boolean joinsText(InvokeInstruction call) {
+    return call.owner().asInternalName().equals("kotlin/jvm/internal/Intrinsics")
+        && call.name().equalsString("stringPlus")
+        && call.type().equalsString("(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;");
+  }
+
   private static boolean isBuilder(String owner) {
     return owner.equals("java/lang/StringBuilder") || owner.equals("java/lang/StringBuffer");
   }
@@ -515,6 +523,7 @@ final class OutputMethods {
       }
       boolean fine =
           LoggedValues.onlyGivesAValue(call.owner().asInternalName(), call.name().stringValue())
+              || joinsText(call)
               || (body && onlyOutput(call, at));
       return fine && (!returns(call) || push(false));
     }
