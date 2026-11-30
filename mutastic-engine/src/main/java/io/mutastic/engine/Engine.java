@@ -2348,7 +2348,7 @@ public final class Engine {
       boolean fresh = mutant.operator() instanceof ClassMutator || coverage().onlyAtLoad(mutant);
       return fresh
           ? runFresh(tests)
-          : limited(tests, timeout -> worker.run(name(), bytes, tests, timeout));
+          : limited(tests, budget -> worker.run(name(), bytes, tests, budget));
     }
 
     TestWorker worker() {
@@ -2357,18 +2357,19 @@ public final class Engine {
 
     /// `tests` against the mutant in a fresh loader, each allowed what it's allowed in [#run].
     TestWorker.Run runFresh(List<String> tests) {
-      return limited(tests, timeout -> worker.runFresh(name(), bytes, tests, timeout));
+      return limited(tests, budget -> worker.runFresh(name(), bytes, tests, budget));
     }
 
     /// A run of `tests` within their limit, every test's for a mutant of the whole class, or what's
     /// left under the ceiling when that's less.
     private TestWorker.Run limited(
-        List<String> tests, java.util.function.Function<Duration, TestWorker.Run> run) {
+        List<String> tests, java.util.function.Function<TestWorker.Budget, TestWorker.Run> run) {
       var limit =
           mutant.operator() instanceof ClassMutator ? limits.ofEveryTest() : limits.forTests(tests);
       var left = limits.ceiling().minus(took());
       boolean ceilinged = left.compareTo(limit) < 0;
-      var result = run.apply(ceilinged ? (left.isNegative() ? Duration.ZERO : left) : limit);
+      var budget = ceilinged ? (left.isNegative() ? Duration.ZERO : left) : limit;
+      var result = run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests)));
       if (result.status() == Status.TIMED_OUT) {
         atCeiling = ceilinged ? result : null;
       }
