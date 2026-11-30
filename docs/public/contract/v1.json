@@ -2145,8 +2145,8 @@
         }
       },
       "surface": "configuration",
-      "summary": "Environment: CARGO, RUSTC, MUTASTIC_VERSION, MUTASTIC_HOME, MUTASTIC_JAVA_ENGINE, MUTASTIC_JAVA_RELEASES, MUTASTIC_SWIFT_ENGINE, MUTASTIC_STDERR_TTY, MUTASTIC_COLUMNS, JAVA_HOME",
-      "reason": "Toolchain, plus the front door's JDK fetch and its Swift edition built from source.",
+      "summary": "Environment: CARGO, RUSTC, MUTASTIC_VERSION, MUTASTIC_HOME, MUTASTIC_JAVA_ENGINE, MUTASTIC_JAVA_RELEASES, MUTASTIC_SWIFT_ENGINE, MUTASTIC_SWIFT_RELEASES, MUTASTIC_STDERR_TTY, MUTASTIC_COLUMNS, JAVA_HOME",
+      "reason": "Toolchain, plus the front door's JDK fetch, and its Swift edition, built from source or fetched.",
       "items": [
         "env:CARGO",
         "env:RUSTC",
@@ -2155,6 +2155,7 @@
         "env:MUTASTIC_JAVA_ENGINE",
         "env:MUTASTIC_JAVA_RELEASES",
         "env:MUTASTIC_SWIFT_ENGINE",
+        "env:MUTASTIC_SWIFT_RELEASES",
         "env:MUTASTIC_STDERR_TTY",
         "env:MUTASTIC_COLUMNS",
         "env:JAVA_HOME"
