@@ -114,6 +114,9 @@ final class Mutations {
   /// The module's classes by internal name, once [#prepare] has seen them.
   private Map<String, ClassModel> module = Map.of();
 
+  /// The module's methods that only write output, once [#prepare] has seen them.
+  private OutputMethods outputMethods = OutputMethods.NONE;
+
   /// Finds the mutants of the operators that change a class as a whole.
   private final WholeClasses wholeClasses;
 
@@ -193,7 +196,8 @@ final class Mutations {
         supertypes,
         module,
         scanned.threads(),
-        outputRules());
+        outputRules(),
+        outputMethods);
   }
 
   /// The project's `output:` rules: its own calls that only write output.
@@ -271,6 +275,7 @@ final class Mutations {
         classes.stream()
             .collect(Collectors.toMap(model -> model.thisClass().asInternalName(), model -> model));
     judges.forEach(filter -> filter.prepare(classes));
+    this.outputMethods = new OutputMethods(this.module, outputRules());
   }
 
   /// Tells the operators that change a class as a whole of the project, before any of its classes,
@@ -387,6 +392,7 @@ final class Mutations {
     private final Operands operands;
     private final Stores stores;
     private final OutputCalls outputs;
+    private final Map<Integer, String> outputMethodCalls;
     private final Optional<String> filtered;
     private final KeptArid kept;
 
@@ -424,7 +430,8 @@ final class Mutations {
         Supertypes supertypes,
         Map<String, ClassModel> module,
         ThreadSettings.Facts threads,
-        List<Rule> outputRules) {
+        List<Rule> outputRules,
+        OutputMethods outputMethods) {
       this.model = model;
       this.module = module;
       this.wrappers = wrappers;
@@ -445,6 +452,7 @@ final class Mutations {
       this.operands = method.code().map(Operands::new).orElseThrow();
       this.stores = new Stores(code);
       this.outputs = new OutputCalls(code, method, outputRules, module);
+      this.outputMethodCalls = outputMethods.in(code, method);
       this.threads = new ThreadSettings(code, threads);
     }
 
@@ -812,6 +820,7 @@ final class Mutations {
               found::skippedByOperator,
               () -> stringSwitch(instruction),
               () -> outputs.reason(at),
+              () -> OutputMethods.reason(found.operator(), outputMethodCalls.get(at)),
               () -> KotlinChecks.reason(code, at),
               () -> aroundTheSite(found, at),
               () ->

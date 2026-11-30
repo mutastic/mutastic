@@ -59,6 +59,10 @@ class DocsAridTest {
           Map.entry("mutastic:keep-alive", "the constant `30` becomes `29`"),
           Map.entry("mutastic:stack-sizes", "the constant `67108864` becomes `1`"));
 
+  /// A second mutant a section explains, a capture of its own, `arid/<name>.ansi`, by its change.
+  private static final Map<String, Map.Entry<String, String>> ALSO_SHOWN =
+      Map.of("mutastic:output", Map.entry("output-methods", "the call to `said()` is removed"));
+
   /// The rules whose section says a test of what the code does can't see what they skip: the audit
   /// must find no catch by an assertion.
   private static final java.util.Set<String> UNSEEN = java.util.Set.of("mutastic:capacity");
@@ -88,6 +92,16 @@ class DocsAridTest {
       var explained =
           Samples.mutastic(TERMINAL, "explain", shown.getFirst().id(), project.toString());
       DocsOutputTest.shown("arid/" + anchor(id) + ".ansi", project, theSkip(explained));
+      var also = ALSO_SHOWN.get(id);
+      if (also != null) {
+        var second = ids.stream().filter(mutant -> mutant.change().contains(also.getValue()));
+        var mutant = second.findFirst();
+        assertThat(mutant).as("%s: the second mutant its section explains", id).isPresent();
+        DocsOutputTest.shown(
+            "arid/" + also.getKey() + ".ansi",
+            project,
+            theSkip(Samples.mutastic(TERMINAL, "explain", mutant.get().id(), project.toString())));
+      }
 
       var only = String.join(",", ids.stream().map(Mutant::id).toList());
       var audit = audited(project, "--operators=all", "--only=" + only);

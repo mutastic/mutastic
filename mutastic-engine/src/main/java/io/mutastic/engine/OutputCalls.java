@@ -288,6 +288,12 @@ final class OutputCalls {
     };
   }
 
+  /// A flag's getter called at `code[at]`, as [#flag] takes one: a read with no effect but its
+  /// value.
+  boolean readsAFlag(int at) {
+    return code.get(at) instanceof InvokeInstruction && flag(at);
+  }
+
   /// What `code[at]` reads from is what a load just gave.
   private boolean readsALoad(int at) {
     return at > 0 && code.get(at - 1) instanceof LoadInstruction;
