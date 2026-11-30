@@ -5,12 +5,13 @@
 // it does on the left, and on the right its examples, pinned while the row scrolls by; for the
 // Java edition in Gradle, Maven and command-line tabs that follow the reader's choice across the
 // site. On a narrow screen the examples follow the prose. Used by src/pages/reference/[page].astro
-// (Java's, from src/data/commands.json) and src/pages/rust/reference/[page].astro (Rust's, from
-// mutastic-rs's docs/commands.json, which scripts/rust-docs.mjs copies in).
+// (Java's, from src/data/commands.json) and src/pages/[edition]/reference/[page].astro (every other
+// edition's, from its docs/commands.json, which scripts/edition-docs.mjs copies in).
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getEntry, render } from 'astro:content';
 import type javaModel from '../data/commands.json';
+import { editionById, homeOf } from '../edition-table.mjs';
 
 type Model = typeof javaModel;
 type Command = Model['commands'][number];
@@ -22,12 +23,17 @@ interface Props {
   command?: Command;
   /** What the command prints, where the docs show it. */
   output?: string;
-  edition: 'java' | 'rust';
+  /** The edition's id, from EDITIONS in src/edition-pages.mjs. */
+  edition: string;
 }
 
 const { model, command, output, edition } = Astro.props;
+/** Whether these are the home edition's, the Java edition's, whose build plugins run the commands. */
+const home = edition === homeOf().id;
 /** Where this edition's pages are, under the site's base: `` or `rust/`. */
-const section = edition === 'rust' ? 'rust/' : '';
+const section = home ? '' : `${editionById(edition).root}/`;
+/** The edition's troubleshooting page, which says what to do about each exit status. */
+const troubleshootingPage = home ? 'guides/troubleshooting' : `${section}troubleshooting`;
 const options: Option[] = command
   ? command.options.map((name) => model.options.find((option) => option.name === name)!)
   : [];
@@ -61,27 +67,34 @@ function marked(text: string): string {
 /** Where Troubleshooting says what to do about each exit status: its `## 1: …` headings. */
 const troubleshooting = command
   ? []
-  : (await render((await getEntry('docs', edition === 'rust' ? 'rust/troubleshooting' : 'guides/troubleshooting'))!)).headings;
+  : (await render((await getEntry('docs', troubleshootingPage))!)).headings;
 const whatToDo = (status: string) =>
   troubleshooting.find((heading) => heading.depth === 2 && heading.text.startsWith(`${status}:`));
 
 /**
  * When each output was taken: in the Java quickstart's tour, as DocsOutputTest takes it; on the
- * Rust edition's pricing fixture, as its docs test does.
+ * Rust edition's pricing fixture and the Swift edition's pricing sample, as their docs tests do.
  */
-const when: Record<string, string> =
-  edition === 'rust'
-    ? {
-        run: 'On the pricing fixture, where one mutant gets past the tests.',
-        explain: 'On the pricing fixture, after a run.',
-        verify: 'On the pricing fixture, once the test the card suggested is added.',
-        mutants: 'On the pricing fixture.',
-      }
-    : {
-        run: 'On the pricing sample, where one mutant gets past the tests.',
-        explain: 'On the pricing sample, after a run.',
-        verify: 'On the pricing sample, once the test the card suggested is added.',
-      };
+const WHEN: Record<string, Record<string, string>> = {
+  java: {
+    run: 'On the pricing sample, where one mutant gets past the tests.',
+    explain: 'On the pricing sample, after a run.',
+    verify: 'On the pricing sample, once the test the card suggested is added.',
+  },
+  rust: {
+    run: 'On the pricing fixture, where one mutant gets past the tests.',
+    explain: 'On the pricing fixture, after a run.',
+    verify: 'On the pricing fixture, once the test the card suggested is added.',
+    mutants: 'On the pricing fixture.',
+  },
+  swift: {
+    run: 'On the pricing sample, where one mutant gets past the tests.',
+    explain: 'On the pricing sample.',
+    verify: 'On the pricing sample, once the test the card asked for is added.',
+    mutants: 'On the pricing sample.',
+  },
+};
+const when = WHEN[edition] ?? {};
 /** `cargo mutastic run`: how Cargo runs the command, for the Rust edition's. */
 const cargo =
   command && (command.examples[0] as { cargo?: string } | undefined)?.cargo
@@ -193,7 +206,7 @@ const headings = command
         )}
         <section class="reference-output">
           <h2 id="exit-status">Exit status</h2>
-          {edition === 'rust' ? (
+          {!home ? (
             <p>
               {command.exits} Any command exits 2 when mutastic couldn't run: see{' '}
               <a href={`${import.meta.env.BASE_URL}${section}reference/environment/#exit-codes`}>exit codes</a>.
@@ -340,7 +353,7 @@ const headings = command
           </tbody>
         </table>
         <h2 id="exit-codes">Exit codes</h2>
-        {edition === 'rust' ? (
+        {!home ? (
           <p>Every command exits with one of these.</p>
         ) : (
         <p>
@@ -369,7 +382,7 @@ const headings = command
                   </td>
                   <td>
                     {heading ? (
-                      <a href={`${import.meta.env.BASE_URL}${edition === 'rust' ? 'rust/troubleshooting' : 'guides/troubleshooting'}/#${heading.slug}`}>
+                      <a href={`${import.meta.env.BASE_URL}${troubleshootingPage}/#${heading.slug}`}>
                         Troubleshooting
                       </a>
                     ) : (

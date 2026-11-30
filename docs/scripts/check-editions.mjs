@@ -11,7 +11,8 @@
 // it names, and fails once it isn't. It also fails where an edition's captured output differs in
 // shape from the reference edition's and the contract records no difference for it, or records one
 // that now matches (scripts/compare-captures.mjs), and where an edition has no binding in the
-// contract.
+// contract, unless its entry says the binding is to come (`contract: 'awaiting'`) and its docs
+// aren't published yet.
 // A release or CI build (DOCS_VERSION set) stops; a local one says what's wrong and carries on, so
 // a page being written can be read.
 //
@@ -40,7 +41,7 @@ import {
 } from '../src/edition-table.mjs';
 import { captureProblems } from './compare-captures.mjs';
 import { load } from './contract.mjs';
-import { pinnedVersion } from './edition-source.mjs';
+import { pinnedVersion, readPin } from './edition-source.mjs';
 import { readManifest, staleSources } from './shared-sources.mjs';
 
 const content = fileURLToPath(new URL('../src/content/docs/', import.meta.url));
@@ -94,13 +95,18 @@ export async function checkEditions(loaded, table = SHIPPED) {
 
 /**
  * What checkEditions finds wrong, each as a sentence. `home` is the home edition's pages,
- * `contract` the editions' contract, and `pinned` each edition's pinned version, by its id: a test
- * hands in its own.
+ * `contract` the editions' contract, `pinned` each edition's pinned version, and `published`
+ * whether its pin says "publish", by its id: a test hands in its own.
  */
 export async function editionProblems(
   loaded,
   table = SHIPPED,
-  { home = undefined, contract = load(), pinned = (id) => pinnedVersion(id, table) } = {},
+  {
+    home = undefined,
+    contract = load(),
+    pinned = (id) => pinnedVersion(id, table),
+    published = (id) => readPin(id, table)?.publish === true,
+  } = {},
 ) {
   const editions = new Map(table.editions.map((edition) => [edition.id, edition]));
   const homeId = homeOf(table).id;
@@ -144,8 +150,18 @@ export async function editionProblems(
   for (const [id, docs] of Object.entries(loaded)) {
     if (editions.get(id)?.docs?.sources !== undefined) problems.push(...sharedSources(id, docs.dir, docs.awaiting, table));
   }
-  for (const id of editions.keys()) {
-    if (!Object.hasOwn(contract.editions, id)) problems.push(`the ${label(id)} edition (EDITIONS in ${TABLE}) has no binding in public/contract/v1.json`);
+  // An edition with no binding yet says so (`contract: 'awaiting'`), and is spared only while its
+  // docs aren't published: its captures have nothing to be compared by until then.
+  for (const [id, edition] of editions) {
+    const bound = Object.hasOwn(contract.editions, id);
+    const waiting = edition.docs?.contract === 'awaiting';
+    if (bound && waiting) {
+      problems.push(`the ${label(id)} edition has a binding in public/contract/v1.json now: take contract: 'awaiting' out of its entry in EDITIONS (${TABLE}), so its captures are compared`);
+    } else if (!bound && !waiting) {
+      problems.push(`the ${label(id)} edition (EDITIONS in ${TABLE}) has no binding in public/contract/v1.json`);
+    } else if (!bound && published(id)) {
+      problems.push(`the ${label(id)} docs are published (${editions.get(id).docs.pin} says "publish": true), and public/contract/v1.json has no ${label(id)} binding to compare its captures with: add the binding, then take contract: 'awaiting' out of its entry in EDITIONS (${TABLE})`);
+    }
   }
   // Each edition's captured output, paired by scenario and masked, against the reference's and the
   // contract's record.

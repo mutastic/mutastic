@@ -1,0 +1,45 @@
+---
+// Each edition's command reference but the home one's, under its root (`/rust/reference/run/`):
+// one page for each command and one for its environment and exit codes, written from the
+// edition's docs/commands.json, its CLI's own declarations in the Java edition's shape.
+// scripts/edition-docs.mjs copies it, and each command's captured output, to src/data/<edition>/;
+// without them, as in a build without the edition's pages, there are no pages for it here.
+import CommandReference from '../../../components/CommandReference.astro';
+import type javaModel from '../../../data/commands.json';
+import { EDITIONS } from '../../../edition-pages.mjs';
+
+type Model = typeof javaModel;
+type Command = Model['commands'][number];
+
+/** What each command prints, in colour, as the edition's docs test keeps it: `run.ansi` is `mutastic run`'s. */
+const outputs = import.meta.glob<string>('../../../data/*/output/*.ansi', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+export function getStaticPaths() {
+  const models = import.meta.glob<Model>('../../../data/*/commands.json', {
+    import: 'default',
+    eager: true,
+  });
+  return EDITIONS.slice(1).flatMap(({ id, root }) => {
+    const model = models[`../../../data/${id}/commands.json`];
+    if (model === undefined) return [];
+    return [
+      ...model.commands.map((command) => ({
+        params: { edition: root, page: command.page },
+        props: { id, model, command },
+      })),
+      { params: { edition: root, page: 'environment' }, props: { id, model, command: undefined } },
+    ];
+  });
+}
+
+const { id, model, command } = Astro.props as { id: string; model: Model; command?: Command };
+const output = command
+  ? outputs[`../../../data/${id}/output/${command.page}.ansi`]?.replace(/\n$/, '')
+  : undefined;
+---
+
+<CommandReference model={model} command={command} output={output} edition={id} />

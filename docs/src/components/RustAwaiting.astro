@@ -1,18 +1,7 @@
 ---
-// On a shared page still waiting for its Rust side (`awaiting` on its row in src/edition-pages.mjs), a
-// note for the Rust reader: the page shows the Java edition's steps until the next Rust release.
-// Once the page has its Rust side, it shows nothing.
-import { Aside } from '@astrojs/starlight/components';
-import { awaitsRust } from '../lib/awaiting-rust';
-import EditionOnly from './EditionOnly.astro';
+// On a shared page still waiting for its Rust side, a note for the Rust reader: EditionAwaiting.astro
+// for the Rust edition, with the page's own words.
+import EditionAwaiting from './EditionAwaiting.astro';
 ---
 
-{
-  awaitsRust(Astro.locals) && (
-    <EditionOnly edition="rust">
-      <Aside>
-        <slot />
-      </Aside>
-    </EditionOnly>
-  )
-}
+<EditionAwaiting edition="rust"><slot /></EditionAwaiting>
