@@ -1250,6 +1250,20 @@
       "env": {
         "MUTASTIC_FORMAT": "jsonl"
       }
+    },
+    {
+      "id": "allout",
+      "args": [
+        "run",
+        "{dir}",
+        "--exclude-tests=tests,pricing,PricingTest"
+      ],
+      "exit": 2,
+      "code": "no-tests",
+      "env": {
+        "MUTASTIC_FORMAT": "jsonl"
+      },
+      "note": "Every test left out by --exclude-tests: each edition's fixture's tests are among these names (the Rust edition's test modules, the Java edition's test class), and the others name nothing there, which is said and passed over. The run stops with no-tests, naming what was left out, rather than finding nothing covered"
     }
   ],
   "help": {
