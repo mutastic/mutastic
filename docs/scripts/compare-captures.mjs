@@ -72,7 +72,10 @@ export function masks(contract = load()) {
   const code = any(['assert', '}', '// in ', ...bindings.flatMap((b) => b.masks.code)].map(escape));
   return {
     file: new RegExp(`[\\w./-]+\\.${extensions}(:\\d+){0,2}\\b`, 'g'),
-    work: new RegExp(`\\b${word('work', true)}\\b`, 'g'),
+    // Not `\b`: a work directory can start with a dot (`.build/mutastic`), and one that starts with
+    // a word is matched only where no word, dot or dash comes before it, so Java's `build/mutastic`
+    // isn't found inside Swift's `.build/mutastic`.
+    work: new RegExp(`(?<![\\w.-])${word('work', true)}(?![\\w-])`, 'g'),
     toolchain: new RegExp(`\\bon ${word('toolchain')}`, 'g'),
     failed: new RegExp(`^(\\s*)It ${word('failed')}: .*`),
     tests: new RegExp(`\\bin ${word('tests')}\\b`, 'g'),
@@ -161,15 +164,32 @@ export function registered(contract, edition) {
   return by;
 }
 
+/**
+ * The scenarios `edition` has no capture of yet and says so: each a difference naming it registers
+ * as pending, with the release it's planned for. Only those: an engine or dated difference, or one
+ * that doesn't name the edition, leaves a missing capture failing.
+ */
+export function awaited(contract, edition) {
+  const by = new Map();
+  for (const d of contract.differences) {
+    const deviation = d.editions?.[edition];
+    if (deviation?.kind !== 'pending' || !deviation.target) continue;
+    for (const item of d.items ?? []) if (item.startsWith('capture:')) by.set(item.slice('capture:'.length), d.id);
+  }
+  return by;
+}
+
 /** What fails for `edition`: a pair that differs unregistered, a registered one that matches, one with no capture. */
 export function captureProblems(dir, edition = 'rust', contract = load(), scenarios = readMapping()) {
   const { differ, same } = compareCaptures(dir, edition, contract, scenarios);
   const known = registered(contract, edition);
+  const waiting = awaited(contract, edition);
   const problems = [];
   for (const d of differ) {
-    if (d.missing) {
+    // The reference's capture missing always fails; the edition's only when no pending entry waits for it.
+    if (d.missing && !(d.missing.startsWith(`${edition} `) && waiting.has(d.scenario))) {
       problems.push(`the scenario ${d.scenario} has no capture to pair: ${d.missing} (public/contract/captures.json)`);
-    } else if (!known.has(d.scenario)) {
+    } else if (!d.missing && !known.has(d.scenario)) {
       problems.push(
         `the ${edition} capture ${d.scenario} differs from ${contract.reference}'s at line ${d.line}:\n      ${contract.reference}: ${d.reference}\n      ${edition}: ${d.edition}\n    make them match, or record it in public/contract/v1.json: a difference naming ${edition}, with the item capture:${d.scenario} and its reason`,
       );

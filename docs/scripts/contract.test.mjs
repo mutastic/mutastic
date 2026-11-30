@@ -172,3 +172,29 @@ test("a new edition's capture is masked by its binding and compared with the ref
   contract.differences.push({ id: 'Z9', editions: { zig: { kind: 'engine' } }, surface: 'errors', summary: 'x', reason: 'x', items: ['capture:errors-unknown-option'] });
   assert.deepEqual(captureProblems(docs, 'zig', contract, scenarios), []);
 });
+
+test("each edition's work directory is masked, one that starts with a dot too, and none inside another", () => {
+  const m = masks(shipped);
+  assert.equal(mask('   Reports  samples/pricing/build/mutastic/mutation.json', m), ' reports <dir>/<work>/mutation.json');
+  assert.equal(mask('   Reports  fixtures/pricing/target/mutastic/mutation.json', m), ' reports <dir>/<work>/mutation.json');
+  assert.equal(mask('   Reports  samples/pricing/.build/mutastic/mutation.json', m), ' reports <dir>/<work>/mutation.json');
+  assert.equal(mask('in my-build/mutastic and x.build/mutasticky', m), 'in my-build/mutastic and x.build/mutasticky');
+});
+
+test('a missing capture is registered only by a pending entry with a target, naming that edition', () => {
+  const contract = withZig();
+  const docs = mkdtempSync(join(tmpdir(), 'zig-docs-'));
+  mkdirSync(join(docs, 'output'), { recursive: true });
+  const scenarios = { samePath: [], scenarios: { 'errors-unknown-option': readMapping().scenarios['errors-unknown-option'] } };
+  const missing = /the scenario errors-unknown-option has no capture to pair: zig errors-unknown-option/;
+  assert.match(captureProblems(docs, 'zig', contract, scenarios)[0], missing);
+  const waiting = { id: 'Z9', editions: { zig: { kind: 'engine' } }, surface: 'docs', summary: 'x', reason: 'x', items: ['capture:errors-unknown-option'] };
+  contract.differences.push(waiting);
+  assert.match(captureProblems(docs, 'zig', contract, scenarios)[0], missing, 'an engine entry leaves it failing');
+  waiting.editions = { zig: { kind: 'pending', issue: 'https://github.com/mutastic/mutastic-zig/issues/2', target: '1.6.0' } };
+  assert.deepEqual(captureProblems(docs, 'zig', contract, scenarios), []);
+  // Once the capture comes, it's compared: the same as Java's is "now matches", as for any entry.
+  const java = readFileSync(new URL('../src/data/output/errors-unknown-option.ansi', import.meta.url), 'utf8');
+  writeFileSync(join(docs, 'output', 'errors-unknown-option.txt'), java.replaceAll('samples/pricing', 'fixtures/pricing'));
+  assert.match(captureProblems(docs, 'zig', contract, scenarios)[0], /^Z9 now matches for zig's capture errors-unknown-option/);
+});
