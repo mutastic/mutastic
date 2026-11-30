@@ -2004,6 +2004,10 @@
     {
       "id": 40,
       "rule": "A run whose tests fail when run one at a time in declaration order, with no mutant in, is order-sensitive, and says so. Each edition's declaration order is its own: the Java edition's is its test classes and methods in the order the build lists them, the Rust edition's libtest's name order with one thread (`--test-threads=1`), and the Swift edition's Swift Testing's with `--no-parallel`. Once the tests are listed, the edition runs them so, once, and the tests that fail there are the run's suspects; none, and nothing more runs. With any, the run says so in a note after the coverage line: `tests depend on order: <n> fail when run one at a time in declaration order (<first> and <k> more), so a catch by one of them counts only if it fails alone with the mutant too` (`1 fails`, and `(<first>)` for one). In such a run, a mutant's failure by a suspect counts only if that test also fails run alone with the mutant in, once for each test and mutant; one that passes alone is dropped from that mutant's failures, and the mutant is judged on the others, or missed with none. The test isn't named likely flaky, and its other catches stand: the alone run decides that one failure only. A run that crashed stays failed. Why: tests that run side by side, or in an order that changes, can fail after another test leaves a static or a global set, whatever the mutant does, while the run of the same tests without the mutant passes in its own order, so decision 39's check doesn't see it (swift-log's equivalent md41c000f read as caught about one run in seven; none in 90 after, its score unchanged). Confirming every catch alone (`--confirm-catches`) would name every such test flaky and drop all its catches (swift-log's score fell from 74.2% to 58.5%); running every mutant one at a time would lose the catches of tests that fail in that order whatever the mutant does, but fail alone with it."
+    },
+    {
+      "id": 41,
+      "rule": "One run at a time in a module's work directory. Two runs on one module at once (an agent's gate and a person's run) would write each other's build, coverage and records in the middle of a run, so a mutant could be judged by the other run's reach: a false catch, or a share's record left all not covered. So a run holds a lock on the file `lock` in the work directory (Java's `build/mutastic` or `target/mutastic`, Rust's `target/mutastic`, Swift's `.build/mutastic`) from its first run until its process ends, its reports and records included, and the system lets it go when the process ends, however it ends. A second run waits for it, and says so once on stderr, in the edition's word for what the directory holds: `mutastic: waiting for another mutastic run on this <module|package> to finish (<dir>/lock)`. A run in a process that already holds the directory doesn't wait on itself: a gate runs more than one run in one process. A process that only counts tests for the gate (the Rust edition's, started by the build while a gate holds the lock) takes no lock, or it would wait on the run that started it. A Ctrl-C while waiting leaves the `lock` file, as an empty file, but nothing holding it. A file system that can't lock files holds nothing, and the run goes on. An edition that keeps the coverage pass's files in the work directory (Rust's `coverage/`) clears them as the pass starts, so a file an earlier run left, as a run stopped midway does, is never read for this one's."
     }
   ],
   "differences": [
@@ -2847,6 +2851,21 @@
       "summary": "A selection's check without the mutant runs once, and up to 3 times only in an order-sensitive run or one with a likely-flaky test (decision 39)",
       "reason": "The same results, fewer runs: three for every selection that caught anything took the Rust edition's base64 share from 137 s to 345 s.",
       "decision": 39
+    },
+    {
+      "id": "N99",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "stops with an I/O error where the file system can't lock",
+          "issue": "https://github.com/mutastic/mutastic/issues/309",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "run",
+      "summary": "Where the file system can't lock files, a run holds no lock and goes on (decision 41)",
+      "reason": "A network mount, say, shouldn't stop a run; the Rust edition goes on without the lock.",
+      "decision": 41
     }
   ]
 }
