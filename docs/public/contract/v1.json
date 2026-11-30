@@ -3075,24 +3075,6 @@
         "report:files.*.mutants[].mutastic.failureOrigin",
         "report:files.*.mutants[].mutastic.evidence"
       ]
-    },
-    {
-      "id": "S5",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "writes each test file's tests without the file's source or a test's location",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/61",
-          "target": "1.6.0"
-        }
-      },
-      "surface": "reports",
-      "summary": "mutation.json's `testFiles`: each file's `source`, and each test's `location`",
-      "reason": "The Swift edition's report doesn't read the test files yet.",
-      "items": [
-        "report:testFiles.*.source",
-        "report:testFiles.*.tests[].location*"
-      ]
     }
   ]
 }
