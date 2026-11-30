@@ -9,6 +9,7 @@ import EditionTabs from '../../../components/EditionTabs.astro';
 import Prompt from '../../../components/Prompt.astro';
 import RustAwaiting from '../../../components/RustAwaiting.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import TddLoop from '../../../components/TddLoop.astro';
 import snippet from '../../../data/test-first-agent/AGENTS.md?raw';
 import session from '../../../data/test-first-agent/session.json';
@@ -109,6 +110,11 @@ The gate opens on your prompt and tells the agent where the task starts:
 <RustOutput name="test-first-agent/open" wrap />
 
 </div>
+<div slot="swift">
+
+<SwiftOutput name="test-first-agent/open" wrap />
+
+</div>
 </EditionTabs>
 
 ### Red
@@ -150,6 +156,15 @@ mutastic run fixtures/pricing --since=HEAD --format=agent
 <RustOutput name="test-first-agent/run" wrap />
 
 </div>
+<div slot="swift">
+
+```sh
+mutastic run samples/pricing --since=HEAD --format=agent
+```
+
+<SwiftOutput name="test-first-agent/run" wrap />
+
+</div>
 </EditionTabs>
 
 The `rules:` line comes first: tests only, and never production code changed to make a mutant go
@@ -188,6 +203,15 @@ mutastic verify m525ce1d2,m076d6006 fixtures/pricing
 <RustOutput name="test-first/verify" />
 
 </div>
+<div slot="swift">
+
+```sh
+mutastic verify m8a0288b4,m365d3cc7 samples/pricing
+```
+
+<SwiftOutput name="test-first/verify" />
+
+</div>
 </EditionTabs>
 
 ### Refactor and commit
@@ -216,6 +240,11 @@ one too; only a task that changed nothing skips them:
 <div slot="rust">
 
 <RustOutput name="test-first-agent/check" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="test-first-agent/check" />
 
 </div>
 </EditionTabs>

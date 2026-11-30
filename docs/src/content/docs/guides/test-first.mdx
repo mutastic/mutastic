@@ -8,6 +8,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustAwaiting from '../../../components/RustAwaiting.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import TddLoop from '../../../components/TddLoop.astro';
 import red from '../../../data/output/test-first-red.ansi?raw';
 import run from '../../../data/output/test-first-run.ansi?raw';
@@ -88,6 +89,30 @@ pub fn loyalty_credit(&self, total: u32) -> u32 {
 ```
 
 </div>
+<div slot="swift">
+
+From the root of a clone of mutastic for Swift's repository, as in
+[the quickstart](/swift/getting-started/), at the end of
+`samples/pricing/Tests/PricingTests/PricingTests.swift`:
+
+```swift
+// Loyal customers get 5 off orders of 30 or more.
+@Test func loyalCustomersGetFiveOff() {
+  #expect(Pricing().loyaltyCredit(total: 50) == 5)
+}
+```
+
+And just enough code for it to compile, at the end of `struct Pricing` in
+`samples/pricing/Sources/Pricing/Pricing.swift`:
+
+```swift
+/// 5 off orders of 30 or more, for loyal customers.
+public func loyaltyCredit(total: Int) -> Int {
+  0
+}
+```
+
+</div>
 </EditionTabs>
 
 The test fails, so mutastic won't run yet: a test that fails with no mutant in would look as if it
@@ -110,6 +135,15 @@ mutastic run fixtures/pricing
 ```
 
 <RustOutput name="test-first/red" />
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic run samples/pricing
+```
+
+<SwiftOutput name="test-first/red" />
 
 </div>
 </EditionTabs>
@@ -146,6 +180,19 @@ pub fn loyalty_credit(&self, total: u32) -> u32 {
 ```
 
 </div>
+<div slot="swift">
+
+```swift
+/// 5 off orders of 30 or more, for loyal customers.
+public func loyaltyCredit(total: Int) -> Int {
+  if total >= 30 {
+    return 5
+  }
+  return 0
+}
+```
+
+</div>
 </EditionTabs>
 
 The whole suite passes.
@@ -171,6 +218,15 @@ mutastic run fixtures/pricing --since=HEAD
 ```
 
 <RustOutput name="test-first/run" />
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic run samples/pricing --since=HEAD
+```
+
+<SwiftOutput name="test-first/run" />
 
 </div>
 </EditionTabs>
@@ -220,6 +276,19 @@ fn loyalty_credit_just_below_the_total_edge() {
 ```
 
 </div>
+<div slot="swift">
+
+```swift
+@Test func loyaltyCreditAtTheTotalEdge() {
+  #expect(Pricing().loyaltyCredit(total: 30) == 5)
+}
+
+@Test func loyaltyCreditJustBelowTheTotalEdge() {
+  #expect(Pricing().loyaltyCredit(total: 29) == 0)
+}
+```
+
+</div>
 </EditionTabs>
 
 `verify` is the card's red and green: it fails until a test catches each mutant, and passes now.
@@ -241,6 +310,15 @@ mutastic verify m525ce1d2,m076d6006 fixtures/pricing
 ```
 
 <RustOutput name="test-first/verify" />
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic verify m8a0288b4,m365d3cc7 samples/pricing
+```
+
+<SwiftOutput name="test-first/verify" />
 
 </div>
 </EditionTabs>
@@ -279,6 +357,15 @@ mutastic run fixtures/pricing --since=HEAD
 <RustOutput name="test-first/again" />
 
 </div>
+<div slot="swift">
+
+```sh
+mutastic run samples/pricing --since=HEAD
+```
+
+<SwiftOutput name="test-first/again" />
+
+</div>
 </EditionTabs>
 
 <TddLoop current="Commit" />
@@ -299,6 +386,13 @@ the lines no test reaches, which `run` lists under `Not covered`.
 
 `mutastic next --since=HEAD` gives the cycle's missed mutants one at a time, the one most worth a
 test first, in place of the whole run: see [Working through misses](/rust/concepts/next/).
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+`mutastic next --since=HEAD` gives the cycle's missed mutants one at a time, the one most worth a
+test first, in place of the whole run.
 
 </EditionOnly>
 

@@ -1,0 +1,15 @@
+---
+// A block of the Swift edition's captured output, by its name in mutastic-swift's docs/output/
+// (`test-first/run`): EditionOutput.astro for the Swift edition, which the shared pages write as
+// `<SwiftOutput name="…" />`.
+import EditionOutput from './EditionOutput.astro';
+
+interface Props {
+  name: string;
+  wrap?: boolean;
+  until?: string;
+  awaiting?: string;
+}
+---
+
+<EditionOutput edition="swift" {...Astro.props} />

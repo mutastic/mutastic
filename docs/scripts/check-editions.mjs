@@ -223,8 +223,11 @@ function sharedSources(edition, dir, awaiting = [], table = SHIPPED) {
   const manifest = readManifest(docs.sources);
   const shared = new Set(sharedRows(table).map((row) => row.shared));
   const problems = [];
+  // A page still waiting for the edition's side has none to have been written from.
   for (const page of shared) {
-    if (!manifest[page]) problems.push(`the shared page '/${page}/' names no ${label} sources in ${docs.sources}`);
+    if (!manifest[page] && !awaiting.includes(page)) {
+      problems.push(`the shared page '/${page}/' names no ${label} sources in ${docs.sources}`);
+    }
   }
   for (const page of Object.keys(manifest)) {
     if (!shared.has(page)) problems.push(`'${page}' in ${docs.sources} isn't a shared page (a shared row in ${TABLE})`);

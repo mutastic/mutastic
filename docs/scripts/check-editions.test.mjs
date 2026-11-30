@@ -22,7 +22,9 @@ function withoutSwift(table) {
   next.editions = next.editions.filter((edition) => edition.id !== 'swift');
   next.pages = next.pages
     .filter((row) => row.only !== 'swift')
-    .map(({ swift, awaiting, ...row }) => {
+    .map(({ swift, awaiting, stands, ...row }) => {
+      const { swift: _, ...otherStands } = stands ?? {};
+      if (stands !== undefined) row.stands = otherStands;
       const others = [awaiting ?? []].flat().filter((entry) => entry.edition !== 'swift');
       return others.length === 0 ? row : { ...row, awaiting: others.length === 1 ? others[0] : others };
     });
@@ -116,9 +118,11 @@ test('Swift joined with its entry and its column, and no Java or Rust entry or c
   const kept = SHIPPED.pages.filter((row) => row.only !== 'swift');
   assert.equal(kept.length, before.pages.length);
   kept.forEach((row, at) => {
-    const { swift, awaiting, ...rest } = row;
-    const { awaiting: was, ...then } = before.pages[at];
+    const { swift, awaiting, stands, ...rest } = row;
+    const { awaiting: was, stands: stood, ...then } = before.pages[at];
     assert.deepEqual(rest, then, `the row ${JSON.stringify(row)} gains only Swift's column`);
+    const { swift: _, ...otherStands } = stands ?? {};
+    assert.deepEqual(stands && otherStands, stood, `the row ${JSON.stringify(row)} stands for nothing new but Swift's`);
     assert.deepEqual(
       [awaiting ?? []].flat().filter((entry) => entry.edition !== 'swift'),
       [was ?? []].flat(),
@@ -148,17 +152,25 @@ test("Swift's pages line up with the table, and its shared pages wait for its re
   const home = await homePages();
   const pinned = (id) => ({ rust: '1.4.0', swift: '1.5.0' })[id];
   const loaded = loadedFor(SHIPPED, ['rust', 'swift']);
-  // Every shared page waits for Swift's side.
-  loaded.swift.awaiting = SHIPPED.pages.filter((row) => row.shared).map((row) => row.shared);
+  // Every shared page waits for Swift's side, but those that stand for a Swift page.
+  const waiting = SHIPPED.pages.filter((row) => row.shared && row.stands?.swift === undefined);
+  assert.ok(waiting.length < SHIPPED.pages.filter((row) => row.shared).length);
+  loaded.swift.awaiting = waiting.map((row) => row.shared);
   const check = (more = {}) => editionProblems(loaded, SHIPPED, { home, pinned, ...more });
   assert.deepEqual(await check(), []);
+  // A shared page no longer waiting for Swift's side names the Swift pages it was written from.
+  loaded.swift.awaiting = waiting.map((row) => row.shared).filter((page) => page !== 'concepts/results');
+  assert.deepEqual(await check(), [
+    "the shared page '/concepts/results/' names no Swift sources in src/swift-shared-sources.json",
+  ]);
+  loaded.swift.awaiting = waiting.map((row) => row.shared);
   // Swift's captures are compared through its binding, as every edition's are.
   assert.deepEqual(await check({ contract: contractWithoutSwift() }), [
     'the Swift edition (EDITIONS in src/edition-pages.mjs) has no binding in public/contract/v1.json',
   ]);
   // Once Swift's pin moves on, every shared page waiting for it says to take its awaiting out.
   const moved = await check({ pinned: (id) => (id === 'swift' ? '1.5.1' : '1.4.0') });
-  assert.equal(moved.length, SHIPPED.pages.filter((row) => row.shared).length, moved.join('\n'));
+  assert.equal(moved.length, waiting.length, moved.join('\n'));
 });
 
 test('the switch goes where the two editions always went', () => {
