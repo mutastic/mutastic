@@ -1,0 +1,24 @@
+---
+// On a shared page still waiting for an edition's side (`awaiting` it on its row in
+// src/edition-pages.mjs), a note for that edition's reader: the page shows the home edition's
+// steps until then. Once the page has the edition's side, it shows nothing.
+import { Aside } from '@astrojs/starlight/components';
+import { awaits } from '../lib/awaiting';
+import EditionOnly from './EditionOnly.astro';
+
+interface Props {
+  /** The edition's id, from EDITIONS in src/edition-pages.mjs. */
+  edition: string;
+}
+const { edition } = Astro.props;
+---
+
+{
+  awaits(Astro.locals, edition) && (
+    <EditionOnly edition={edition}>
+      <Aside>
+        <slot />
+      </Aside>
+    </EditionOnly>
+  )
+}

@@ -15,7 +15,25 @@ import { load } from './contract.mjs';
 import { pinFile, pinnedVersion, source } from './edition-source.mjs';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
-const shipped = copy(SHIPPED);
+
+/** `table` with no Swift: its entry, its columns, its rows and what waits for it taken out. */
+function withoutSwift(table) {
+  const next = copy(table);
+  next.editions = next.editions.filter((edition) => edition.id !== 'swift');
+  next.pages = next.pages
+    .filter((row) => row.only !== 'swift')
+    .map(({ swift, awaiting, ...row }) => {
+      const others = [awaiting ?? []].flat().filter((entry) => entry.edition !== 'swift');
+      return others.length === 0 ? row : { ...row, awaiting: others.length === 1 ? others[0] : others };
+    });
+  return next;
+}
+
+/**
+ * The Java and Rust editions as they were before Swift joined: the shipped table with Swift taken
+ * out. The dummy Swift below joins it as a third edition, as the real one did.
+ */
+const shipped = withoutSwift(SHIPPED);
 
 /** Swift's entry: everything a third edition is asked for, and nothing else. */
 const swiftEdition = {
@@ -85,10 +103,62 @@ function loadedFor(table, ids) {
 
 test('the shipped table reads', () => {
   assert.deepEqual(tableProblems(), []);
+  assert.deepEqual(tableProblems(shipped), []);
   assert.deepEqual(
     SHIPPED.editions.map((edition) => edition.id),
-    ['java', 'rust'],
+    ['java', 'rust', 'swift'],
   );
+});
+
+test('Swift joined with its entry and its column, and no Java or Rust entry or column edited', () => {
+  const before = withoutSwift(SHIPPED);
+  assert.deepEqual(SHIPPED.editions.slice(0, 2), before.editions);
+  const kept = SHIPPED.pages.filter((row) => row.only !== 'swift');
+  assert.equal(kept.length, before.pages.length);
+  kept.forEach((row, at) => {
+    const { swift, awaiting, ...rest } = row;
+    const { awaiting: was, ...then } = before.pages[at];
+    assert.deepEqual(rest, then, `the row ${JSON.stringify(row)} gains only Swift's column`);
+    assert.deepEqual(
+      [awaiting ?? []].flat().filter((entry) => entry.edition !== 'swift'),
+      [was ?? []].flat(),
+      `the row ${JSON.stringify(row)} awaits nothing new but Swift`,
+    );
+  });
+  // Every Java and Rust page's switch goes where it went, with Swift in the build or not.
+  const paths = [...pagesOf(before, 'java'), ...pagesOf(before, 'rust'), 'guides/kotlin', 'rust/operators/casts', 'concepts/results', 'agents'];
+  for (const path of paths) {
+    const then = switchLinks(path, '/', ['java', 'rust'], before);
+    assert.deepEqual(switchLinks(path, '/', ['java', 'rust']), then, path);
+    const { swift, ...rest } = switchLinks(path, '/', ['java', 'rust', 'swift']);
+    assert.deepEqual(rest, then, path);
+  }
+  const links = (path) => switchLinks(path, '/', ['java', 'rust', 'swift']);
+  assert.deepEqual(links('swift/operators/iterators'), {
+    java: { href: '/concepts/operators/streams/' },
+    rust: { href: '/rust/operators/iterators/' },
+    swift: { href: '/swift/operators/iterators/' },
+  });
+  assert.equal(links('swift/concepts/xcode').java.href, '/getting-started/install/');
+  assert.equal(links('rust/operators/control').swift.note, 'The Swift edition has no page on this topic: this opens its overview.');
+  assert.equal(links('concepts/results').swift.href, '/concepts/results/');
+});
+
+test("Swift's pages line up with the table, and its shared pages wait for its release", async () => {
+  const home = await homePages();
+  const pinned = (id) => ({ rust: '1.4.0', swift: '1.5.0' })[id];
+  const loaded = loadedFor(SHIPPED, ['rust', 'swift']);
+  // Every shared page waits for Swift's side.
+  loaded.swift.awaiting = SHIPPED.pages.filter((row) => row.shared).map((row) => row.shared);
+  const check = (more = {}) => editionProblems(loaded, SHIPPED, { home, pinned, ...more });
+  assert.deepEqual(await check(), []);
+  // Swift's captures are compared through its binding, as every edition's are.
+  assert.deepEqual(await check({ contract: contractWithoutSwift() }), [
+    'the Swift edition (EDITIONS in src/edition-pages.mjs) has no binding in public/contract/v1.json',
+  ]);
+  // Once Swift's pin moves on, every shared page waiting for it says to take its awaiting out.
+  const moved = await check({ pinned: (id) => (id === 'swift' ? '1.5.1' : '1.4.0') });
+  assert.equal(moved.length, SHIPPED.pages.filter((row) => row.shared).length, moved.join('\n'));
 });
 
 test('the switch goes where the two editions always went', () => {

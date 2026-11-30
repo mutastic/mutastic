@@ -1,35 +1,37 @@
 ---
-// What the editions do differently, on a page both share: Java and Rust tabs, Starlight's, synced by
-// the key `edition`, so the edition switch and every such tab on the site move together (see
-// EditionSwitch.astro). Without the Rust edition's pages, as on a site that doesn't publish them,
-// only the Java side is shown, as the page always was.
+// What the editions do differently, on a page every edition shares: a tab for each edition,
+// Starlight's, synced by the key `edition`, so the edition switch and every such tab on the site
+// move together (see EditionSwitch.astro). A tab for each edition whose pages are in this build,
+// that the page gives a side and isn't still waiting for (`awaiting` on its row in
+// src/edition-pages.mjs): that edition's reader sees the home edition's side, as on a site that
+// doesn't publish it. With only the home edition's side, it's shown without tabs, as the page
+// always was.
 //
 //   <EditionTabs>
 //     <div slot="java">…</div>
 //     <div slot="rust">…</div>
 //   </EditionTabs>
 import { TabItem, Tabs } from '@astrojs/starlight/components';
-import { awaitsRust } from '../lib/awaiting-rust';
+import { home } from '../editions';
+import { awaits } from '../lib/awaiting';
 import type { EditionPanes } from '../route-editions';
 
-// A page still waiting for its Rust side shows its Java side to both, as it does without the Rust
-// edition's pages: see components/RustAwaiting.astro.
-const rust =
-  (Astro.locals as { editionPanes?: EditionPanes }).editionPanes?.editions.some(({ id }) => id === 'rust') === true &&
-  !awaitsRust(Astro.locals);
+const present = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes?.editions ?? [];
+const shown = present.filter(
+  ({ id }) => id === home || (Astro.slots.has(id) && !awaits(Astro.locals, id)),
+);
 ---
 
 {
-  rust ? (
+  shown.length > 1 ? (
     <Tabs syncKey="edition">
-      <TabItem label="Java">
-        <slot name="java" />
-      </TabItem>
-      <TabItem label="Rust">
-        <slot name="rust" />
-      </TabItem>
+      {shown.map(({ id, label }) => (
+        <TabItem label={label}>
+          <slot name={id} />
+        </TabItem>
+      ))}
     </Tabs>
   ) : (
-    <slot name="java" />
+    <slot name={home} />
   )
 }

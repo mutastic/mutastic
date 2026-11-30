@@ -19,7 +19,7 @@ import { defineConfig } from 'astro/config';
 import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { checkEditions } from './scripts/check-editions.mjs';
-import { rustDocs } from './scripts/rust-docs.mjs';
+import { EDITIONS } from './src/edition-pages.mjs';
 
 const base = process.env.DOCS_BASE ?? '/';
 const version = process.env.DOCS_VERSION ?? '';
@@ -29,22 +29,30 @@ const latest = process.env.DOCS_LATEST ?? '';
  * pinned copy under /v<line>/. Kept out of search engines, which should find the one at the root.
  */
 const notLatest = (version !== '' && version !== latest) || base !== '/';
-/** The Rust edition's section, when its pages are there to read: see scripts/rust-docs.mjs. */
-const loaded = rustDocs(base);
-const rust = loaded?.sidebar;
-// The editions line up: every page the edition switch opens exists, and every Rust page has its
-// place in the sidebar, as does every shared page, and no Rust page a shared concept was written
-// from has changed since. A release or CI build stops when they don't.
-if (loaded) {
-  await checkEditions({ rust: loaded });
+/**
+ * Each other edition's section, by its id, when its pages are there to read: each edition's
+ * loader in EDITIONS (scripts/rust-docs.mjs, scripts/swift-docs.mjs; see scripts/edition-docs.mjs).
+ */
+const sections = {};
+for (const edition of EDITIONS.slice(1)) {
+  const { editionDocs } = await import(/* @vite-ignore */ `./scripts/${edition.docs.loader}`);
+  const docs = editionDocs(base);
+  if (docs) sections[edition.id] = docs;
+}
+const loaded = sections.rust;
+// The editions line up: every page the edition switch opens exists, and every edition's page has
+// its place in its sidebar, as does every shared page, and no edition's page a shared concept was
+// written from has changed since. A release or CI build stops when they don't.
+if (Object.keys(sections).length > 0) {
+  await checkEditions(sections);
 }
 
 /** Root-relative links in the Markdown, `/concepts/results/`, under this build's base path. */
-/** The pages written from data, not content: each command's reference, in either edition, and the API's. */
+/** The pages written from data, not content: each command's reference, in every edition, and the API's. */
 const generatedPages = new Set(
   [
     ['reference', './src/data/commands.json'],
-    ['rust/reference', './src/data/rust/commands.json'],
+    ...EDITIONS.slice(1).map(({ id, root }) => [`${root}/reference`, `./src/data/${id}/commands.json`]),
   ].flatMap(([under, file]) =>
     existsSync(file)
       ? [...JSON.parse(readFileSync(file, 'utf8')).commands.map((command) => command.page), 'environment'].map(
@@ -75,12 +83,13 @@ export default defineConfig({
   site: 'https://docs.mutastic.io',
   base,
   // The Rust edition's commands had one page before each had its own, and its concepts their own
-  // pages before both editions shared them.
+  // pages before both editions shared them; any edition's page a shared concept stands for goes to
+  // the shared page.
   redirects: {
     ...(loaded?.pages.has('rust/reference/run') && !loaded.pages.has('rust/reference/cli')
       ? { '/rust/reference/cli': `${base}rust/reference/run/` }
       : {}),
-    ...loaded?.redirects,
+    ...Object.assign({}, ...Object.values(sections).map((docs) => docs.redirects)),
   },
   markdown: { processor: unified({ rehypePlugins: [linksUnderBase] }) },
   integrations: [
@@ -141,9 +150,10 @@ export default defineConfig({
           : []),
         starlightLlmsTxt(),
       ],
-      // One edition's sidebar at a time: a `Java` group and a `Rust` group, each with the same
-      // groups in the same order, then the groups both editions share. src/route-editions.ts
-      // gives each page its own edition's; without the Rust pages, the Java group is opened out.
+      // One edition's sidebar at a time: a group for each edition by its label (`Java`, `Rust`,
+      // `Swift`), each with the same groups in the same order, then the groups every edition
+      // shares. src/route-editions.ts gives each page its own edition's; without any other
+      // edition's pages, the Java group is opened out.
       routeMiddleware: './src/route-editions.ts',
       sidebar: [
         {
@@ -233,7 +243,7 @@ export default defineConfig({
             },
           ],
         },
-        ...(rust ? [rust] : []),
+        ...Object.values(sections).map((docs) => docs.sidebar),
         {
           label: 'Coding agents',
           items: ['agents', 'agents/claude-code', 'agents/codex', 'agents/gate', 'agents/other-agents'],

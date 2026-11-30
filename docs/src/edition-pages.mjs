@@ -21,10 +21,6 @@
  * - `loader`: the script in scripts/ that writes the edition's pages and sidebar.
  * - `sources`: the manifest of the edition's pages each shared concept was written from
  *   (scripts/shared-sources.mjs).
- *
- * Swift's entry comes with its docs, in the same shape: `{ id: 'swift', label: 'Swift', sub: …,
- * root: 'swift', docs: { pin: 'swift-edition.json', env: 'MUTASTIC_SWIFT_DOCS', checkout:
- * 'mutastic-swift', … } }`.
  */
 export const EDITIONS = [
   { id: 'java', label: 'Java', sub: 'and Kotlin', root: '' },
@@ -40,6 +36,19 @@ export const EDITIONS = [
       version: { file: 'Cargo.toml', match: '^version = "(?<version>[^"]+)"' },
       loader: 'rust-docs.mjs',
       sources: 'src/shared-sources.json',
+    },
+  },
+  {
+    id: 'swift',
+    label: 'Swift',
+    sub: 'SwiftPM and Xcode',
+    root: 'swift',
+    docs: {
+      pin: 'swift-edition.json',
+      env: 'MUTASTIC_SWIFT_DOCS',
+      checkout: 'mutastic-swift',
+      version: { file: 'Cargo.toml', match: '^version = "(?<version>[^"]+)"' },
+      loader: 'swift-docs.mjs',
     },
   },
 ];
@@ -68,58 +77,63 @@ export const EDITIONS = [
  *   each: the build says when one has changed since.
  */
 export const PAGES = [
-  { java: '', rust: 'rust' },
-  { java: 'getting-started/install', rust: 'rust/install' },
-  { java: 'getting-started/quickstart', rust: 'rust/getting-started' },
-  { java: 'concepts/operators', rust: 'rust/operators' },
-  // The operator families: the same in both, but streams and Optional, which are iterators and
-  // Option and Result in Rust.
-  { java: 'concepts/operators/conditions', rust: 'rust/operators/conditions' },
-  { java: 'concepts/operators/arithmetic', rust: 'rust/operators/arithmetic' },
-  { java: 'concepts/operators/returns', rust: 'rust/operators/returns' },
-  { java: 'concepts/operators/calls', rust: 'rust/operators/calls' },
-  { java: 'concepts/operators/arguments', rust: 'rust/operators/arguments' },
-  { java: 'concepts/operators/library', rust: 'rust/operators/library' },
-  { java: 'concepts/operators/streams', rust: 'rust/operators/iterators' },
-  { java: 'concepts/operators/optional', rust: 'rust/operators/options' },
+  { java: '', rust: 'rust', swift: 'swift' },
+  { java: 'getting-started/install', rust: 'rust/install', swift: 'swift/install' },
+  { java: 'getting-started/quickstart', rust: 'rust/getting-started', swift: 'swift/getting-started' },
+  { java: 'concepts/operators', rust: 'rust/operators', swift: 'swift/operators' },
+  // The operator families: the same in every edition, but streams and Optional, which are iterators
+  // and Option and Result in Rust, iterators and optionals in Swift; Swift has no control flow's.
+  { java: 'concepts/operators/conditions', rust: 'rust/operators/conditions', swift: 'swift/operators/conditions' },
+  { java: 'concepts/operators/arithmetic', rust: 'rust/operators/arithmetic', swift: 'swift/operators/arithmetic' },
+  { java: 'concepts/operators/returns', rust: 'rust/operators/returns', swift: 'swift/operators/returns' },
+  { java: 'concepts/operators/calls', rust: 'rust/operators/calls', swift: 'swift/operators/calls' },
+  { java: 'concepts/operators/arguments', rust: 'rust/operators/arguments', swift: 'swift/operators/arguments' },
+  { java: 'concepts/operators/library', rust: 'rust/operators/library', swift: 'swift/operators/library' },
+  { java: 'concepts/operators/streams', rust: 'rust/operators/iterators', swift: 'swift/operators/iterators' },
+  { java: 'concepts/operators/optional', rust: 'rust/operators/options', swift: 'swift/operators/options' },
   { java: 'concepts/operators/control', rust: 'rust/operators/control' },
   // Any other Rust operator family's page has its counterpart in the Java edition's operators page.
   { only: 'rust', rust: 'rust/operators/*', java: 'concepts/operators' },
-  // A page for each command, written in both from the CLI's own declarations.
-  { java: 'reference/run', rust: 'rust/reference/run' },
-  { java: 'reference/verify', rust: 'rust/reference/verify' },
-  { java: 'reference/explain', rust: 'rust/reference/explain' },
-  { java: 'reference/ignore', rust: 'rust/reference/ignore' },
-  { java: 'reference/next', rust: 'rust/reference/next' },
-  { java: 'reference/baseline', rust: 'rust/reference/baseline' },
-  { java: 'reference/gate-open', rust: 'rust/reference/gate-open' },
-  { java: 'reference/gate-check', rust: 'rust/reference/gate-check' },
-  { java: 'reference/gate-close', rust: 'rust/reference/gate-close' },
-  { java: 'reference/mutants', rust: 'rust/reference/mutants' },
-  { java: 'reference/environment', rust: 'rust/reference/environment' },
+  // A page for each command, written in every edition from its CLI's own declarations.
+  { java: 'reference/run', rust: 'rust/reference/run', swift: 'swift/reference/run' },
+  { java: 'reference/verify', rust: 'rust/reference/verify', swift: 'swift/reference/verify' },
+  { java: 'reference/explain', rust: 'rust/reference/explain', swift: 'swift/reference/explain' },
+  { java: 'reference/ignore', rust: 'rust/reference/ignore', swift: 'swift/reference/ignore' },
+  { java: 'reference/next', rust: 'rust/reference/next', swift: 'swift/reference/next' },
+  { java: 'reference/baseline', rust: 'rust/reference/baseline', swift: 'swift/reference/baseline' },
+  { java: 'reference/gate-open', rust: 'rust/reference/gate-open', swift: 'swift/reference/gate-open' },
+  { java: 'reference/gate-check', rust: 'rust/reference/gate-check', swift: 'swift/reference/gate-check' },
+  { java: 'reference/gate-close', rust: 'rust/reference/gate-close', swift: 'swift/reference/gate-close' },
+  { java: 'reference/mutants', rust: 'rust/reference/mutants', swift: 'swift/reference/mutants' },
+  { java: 'reference/environment', rust: 'rust/reference/environment', swift: 'swift/reference/environment' },
   { java: 'reference/reports', rust: 'rust/reference/reports' },
   { java: 'reference/schemas', rust: 'rust/reference/events' },
-  { java: 'reference/errors', rust: 'rust/reference/errors' },
+  { java: 'reference/errors', rust: 'rust/reference/errors', swift: 'swift/reference/errors' },
   { java: 'guides/configuration', rust: 'rust/reference/configuration' },
   { java: 'guides/scoping', rust: 'rust/scoping' },
-  { java: 'guides/troubleshooting', rust: 'rust/troubleshooting' },
+  { java: 'guides/troubleshooting', rust: 'rust/troubleshooting', swift: 'swift/troubleshooting' },
   // Topics whose nearest counterpart is a page that maps back somewhere else.
   { only: 'rust', rust: 'rust/editions', java: 'getting-started/install' },
   { only: 'rust', rust: 'rust/differences-from-java', java: '' },
-  // The concepts every edition shares.
-  { shared: 'concepts/results', stands: { rust: 'concepts/results' } },
-  { shared: 'concepts/coverage-and-mutants', stands: { rust: 'coverage-and-mutants' } },
-  { shared: 'concepts/suggested-tests', stands: { rust: 'concepts/suggested-tests' } },
-  { shared: 'concepts/equivalence' },
-  { shared: 'concepts/arid' },
-  { shared: 'concepts/flaky-tests' },
-  { shared: 'concepts/output', stands: { rust: 'concepts/output' } },
-  { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' } },
-  { shared: 'concepts/ids', stands: { rust: 'concepts/ids' } },
-  { shared: 'concepts/test-first' },
-  { shared: 'guides/ci' },
-  { shared: 'guides/test-first', stands: { rust: 'test-first' } },
-  { shared: 'guides/test-first-refactor', stands: { rust: 'test-first-refactor' } },
-  { shared: 'guides/test-first-agent', stands: { rust: 'test-first-agent' } },
-  { shared: 'reference/arid' },
+  { only: 'swift', swift: 'swift/differences-from-java', java: '' },
+  { only: 'swift', swift: 'swift/running', java: 'guides/configuration' },
+  { only: 'swift', swift: 'swift/concepts/test-runs', java: 'concepts/how-a-run-works' },
+  { only: 'swift', swift: 'swift/concepts/xcode', java: 'getting-started/install' },
+  // The concepts every edition shares. None has its Swift side yet: each shows its Java side to a
+  // Swift reader, with a note, until Swift's docs write theirs.
+  { shared: 'concepts/results', stands: { rust: 'concepts/results' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/coverage-and-mutants', stands: { rust: 'coverage-and-mutants' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/suggested-tests', stands: { rust: 'concepts/suggested-tests' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/equivalence', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/arid', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/flaky-tests', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/output', stands: { rust: 'concepts/output' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/ids', stands: { rust: 'concepts/ids' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/test-first', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'guides/ci', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'guides/test-first', stands: { rust: 'test-first' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'guides/test-first-refactor', stands: { rust: 'test-first-refactor' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'guides/test-first-agent', stands: { rust: 'test-first-agent' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'reference/arid', awaiting: { edition: 'swift', release: '1.5.0' } },
 ];

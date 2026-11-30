@@ -1,11 +1,15 @@
 ---
 // The page's title, with the edition it belongs to above it, once the site has more than one, so
-// a page reached from search or a link says which edition it describes.
+// a page reached from search or a link says which edition it describes. On a shared page still
+// waiting for an edition's side, a note under the title for that edition's reader says the page
+// shows the home edition's side until then.
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import type { EditionPanes } from '../route-editions';
+import EditionAwaiting from './EditionAwaiting.astro';
 
 const panes = (Astro.locals as { editionPanes?: EditionPanes }).editionPanes;
 const edition = panes?.editions.find(({ id }) => id === panes.edition);
+const [home, ...others] = panes?.editions ?? [];
 ---
 
 {
@@ -16,6 +20,14 @@ const edition = panes?.editions.find(({ id }) => id === panes.edition);
   )
 }
 <Default />
+{
+  others.map(({ id, label }) => (
+    <EditionAwaiting edition={id}>
+      The {label} edition's side of this page isn't written yet: until it is, the page shows the{' '}
+      {home.label} edition's.
+    </EditionAwaiting>
+  ))
+}
 
 <style>
   .edition-chip {

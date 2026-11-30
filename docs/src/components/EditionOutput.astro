@@ -1,0 +1,63 @@
+---
+// A block of an edition's captured output, by its name in the edition's docs/output/
+// (`concepts/format-concise`), in the colour mutastic printed it. The edition's docs test keeps
+// each one true to what mutastic prints; scripts/edition-docs.mjs copies them to
+// src/data/<edition>/captures/, so a page here shows that output, never a copy of its text.
+// Without the edition's pages it shows nothing, as the edition's side of a page isn't shown then,
+// nor on a page still waiting for its side (`awaiting` on its row in src/edition-pages.mjs), whose
+// output the pinned release hasn't got yet.
+import { Aside, Code } from '@astrojs/starlight/components';
+import { editionById } from '../edition-table.mjs';
+import { awaits } from '../lib/awaiting';
+import type { EditionPanes } from '../route-editions';
+
+interface Props {
+  /** The edition's id, from EDITIONS in src/edition-pages.mjs. */
+  edition: string;
+  name: string;
+  /** Wrap long lines, as the agent format's are, rather than scroll them. */
+  wrap?: boolean;
+  /** Only the output before the first line that starts with this, as `     Files` for a card. */
+  until?: string;
+  /**
+   * The pinned release of the edition this output comes after, `v1.1.0`, on a page whose side for
+   * it is otherwise there: while its pin still names it, a note stands in for the output. Once the
+   * pin moves on, the build says to take it out.
+   */
+  awaiting?: string;
+}
+const { edition, name, wrap = false, until, awaiting } = Astro.props;
+const info = editionById(edition);
+if (info?.docs === undefined) throw new Error(`EditionOutput '${name}' names '${edition}', which has no docs in EDITIONS`);
+const { label, docs } = info;
+
+const captures = import.meta.glob<string>('../data/*/captures/**/*.{ansi,txt}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const pins = import.meta.glob<{ version: string }>('../../*-edition.json', { import: 'default', eager: true });
+const pin = pins[`../../${docs.pin}`];
+const present =
+  (Astro.locals as { editionPanes?: EditionPanes }).editionPanes?.editions.some(({ id }) => id === edition) === true;
+const at = (kind: string) => captures[`../data/${edition}/captures/${name}.${kind}`];
+const whole = at('ansi') ?? at('txt');
+const plainLine = (line: string) => line.replace(/\x1b\[[0-9;]*m/g, '');
+const cut = (all: string) => {
+  const lines = all.split('\n');
+  const end = lines.findIndex((line) => plainLine(line).startsWith(until!));
+  return end < 0 ? all : `${lines.slice(0, end).join('\n').replace(/\n+$/, '')}\n`;
+};
+const text = whole !== undefined && until !== undefined ? cut(whole) : whole;
+const pinned = `v${pin?.version}`;
+if (awaiting !== undefined && awaiting !== pinned) {
+  throw new Error(`${label}Output '${name}' awaits the ${label} release after ${awaiting}, and the pin is ${pinned} now: take out its awaiting`);
+}
+const waiting = text === undefined && awaiting !== undefined;
+if (present && text === undefined && !awaits(Astro.locals, edition) && !waiting) {
+  throw new Error(`No ${label} output named '${name}': ${docs.checkout}'s docs/output/${name}.ansi isn't there`);
+}
+---
+
+{text !== undefined && <Code code={text.replace(/\n$/, '')} lang="ansi" wrap={wrap} />}
+{present && waiting && <Aside>This output comes with mutastic for {label}'s next release.</Aside>}
