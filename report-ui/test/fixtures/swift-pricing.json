@@ -1,0 +1,388 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/mutation-testing-elements/master/packages/report-schema/src/mutation-testing-report-schema.json",
+  "schemaVersion": "2",
+  "thresholds": {
+    "high": 80,
+    "low": 60
+  },
+  "projectRoot": "samples/pricing",
+  "files": {
+    "Sources/Pricing/Pricing.swift": {
+      "language": "swift",
+      "source": "/// What an order pays beyond its items: a discount off large orders, and shipping on small ones.\npublic struct Pricing: Sendable {\n  private let freeShippingFrom: Int\n\n  /// A test seam: tests set the free-shipping threshold.\n  public init(freeShippingFrom: Int = 50) {\n    self.freeShippingFrom = freeShippingFrom\n  }\n\n  /// 10% off orders of 100 or more.\n  public func discount(total: Int) -> Int {\n    if total >= 100 {\n      return total / 10\n    }\n    return 0\n  }\n\n  /// Free from the threshold up.\n  public func shipping(total: Int) -> Int {\n    if total < freeShippingFrom {\n      return 5\n    }\n    return 0\n  }\n}\n",
+      "mutants": [
+        {
+          "id": "m8dfdbb10",
+          "mutatorName": "remove-conditional",
+          "replacement": "false",
+          "description": "`total >= 100` is always false",
+          "location": {
+            "start": {
+              "line": 12,
+              "column": 8
+            },
+            "end": {
+              "line": 12,
+              "column": 20
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()",
+            "PricingTests.smallOrdersPayFullPrice()"
+          ],
+          "killedBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()"
+          ],
+          "testsCompleted": 2,
+          "duration": 47,
+          "mutastic": {
+            "method": "discount()"
+          }
+        },
+        {
+          "id": "mee8738a6",
+          "mutatorName": "remove-conditional",
+          "replacement": "true",
+          "description": "`total >= 100` is always true",
+          "location": {
+            "start": {
+              "line": 12,
+              "column": 8
+            },
+            "end": {
+              "line": 12,
+              "column": 20
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()",
+            "PricingTests.smallOrdersPayFullPrice()"
+          ],
+          "killedBy": [
+            "PricingTests.smallOrdersPayFullPrice()"
+          ],
+          "testsCompleted": 2,
+          "duration": 47,
+          "mutastic": {
+            "method": "discount()"
+          }
+        },
+        {
+          "id": "m86f9a31d",
+          "mutatorName": "boundary",
+          "replacement": ">",
+          "description": "`>=` becomes `>`",
+          "location": {
+            "start": {
+              "line": 12,
+              "column": 14
+            },
+            "end": {
+              "line": 12,
+              "column": 16
+            }
+          },
+          "status": "Survived",
+          "statusReason": "no test checks `discount()` at `total == 100`",
+          "coveredBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()",
+            "PricingTests.smallOrdersPayFullPrice()"
+          ],
+          "testsCompleted": 2,
+          "duration": 48,
+          "mutastic": {
+            "method": "discount()",
+            "fix": "test `discount()` with `total = 100` and assert the result"
+          }
+        },
+        {
+          "id": "mea2a2766",
+          "mutatorName": "return-value",
+          "replacement": "0",
+          "description": "returns `0` instead",
+          "location": {
+            "start": {
+              "line": 13,
+              "column": 7
+            },
+            "end": {
+              "line": 13,
+              "column": 24
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()"
+          ],
+          "killedBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()"
+          ],
+          "testsCompleted": 1,
+          "duration": 47,
+          "mutastic": {
+            "method": "discount()"
+          }
+        },
+        {
+          "id": "ma2a96a24",
+          "mutatorName": "math",
+          "replacement": "*",
+          "description": "`/` becomes `*`",
+          "location": {
+            "start": {
+              "line": 13,
+              "column": 20
+            },
+            "end": {
+              "line": 13,
+              "column": 21
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()"
+          ],
+          "killedBy": [
+            "PricingTests.bigOrdersGetTenPercentOff()"
+          ],
+          "testsCompleted": 1,
+          "duration": 74,
+          "mutastic": {
+            "method": "discount()"
+          }
+        },
+        {
+          "id": "m1ac0cff7",
+          "mutatorName": "return-value",
+          "replacement": "1",
+          "description": "returns `1` instead",
+          "location": {
+            "start": {
+              "line": 15,
+              "column": 5
+            },
+            "end": {
+              "line": 15,
+              "column": 13
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.smallOrdersPayFullPrice()"
+          ],
+          "killedBy": [
+            "PricingTests.smallOrdersPayFullPrice()"
+          ],
+          "testsCompleted": 1,
+          "duration": 96,
+          "mutastic": {
+            "method": "discount()"
+          }
+        },
+        {
+          "id": "m369e6410",
+          "mutatorName": "remove-conditional",
+          "replacement": "false",
+          "description": "`total < freeShippingFrom` is always false",
+          "location": {
+            "start": {
+              "line": 20,
+              "column": 8
+            },
+            "end": {
+              "line": 20,
+              "column": 32
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "killedBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "testsCompleted": 1,
+          "duration": 73,
+          "mutastic": {
+            "method": "shipping()"
+          }
+        },
+        {
+          "id": "m93c640fa",
+          "mutatorName": "remove-conditional",
+          "replacement": "true",
+          "description": "`total < freeShippingFrom` is always true",
+          "location": {
+            "start": {
+              "line": 20,
+              "column": 8
+            },
+            "end": {
+              "line": 20,
+              "column": 32
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "killedBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "testsCompleted": 1,
+          "duration": 74,
+          "mutastic": {
+            "method": "shipping()"
+          }
+        },
+        {
+          "id": "md3d5fe4b",
+          "mutatorName": "boundary",
+          "replacement": "<=",
+          "description": "`<` becomes `<=`",
+          "location": {
+            "start": {
+              "line": 20,
+              "column": 14
+            },
+            "end": {
+              "line": 20,
+              "column": 15
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "killedBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "testsCompleted": 1,
+          "duration": 46,
+          "mutastic": {
+            "method": "shipping()"
+          }
+        },
+        {
+          "id": "m687f3e5e",
+          "mutatorName": "return-value",
+          "replacement": "0",
+          "description": "returns `0` instead",
+          "location": {
+            "start": {
+              "line": 21,
+              "column": 7
+            },
+            "end": {
+              "line": 21,
+              "column": 15
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "killedBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "testsCompleted": 1,
+          "duration": 49,
+          "mutastic": {
+            "method": "shipping()"
+          }
+        },
+        {
+          "id": "m72279fbc",
+          "mutatorName": "return-value",
+          "replacement": "1",
+          "description": "returns `1` instead",
+          "location": {
+            "start": {
+              "line": 23,
+              "column": 5
+            },
+            "end": {
+              "line": 23,
+              "column": 13
+            }
+          },
+          "status": "Killed",
+          "statusReason": "assertion",
+          "coveredBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "killedBy": [
+            "PricingTests.shippingIsFreeFromTheThreshold()"
+          ],
+          "testsCompleted": 1,
+          "duration": 46,
+          "mutastic": {
+            "method": "shipping()"
+          }
+        }
+      ]
+    }
+  },
+  "testFiles": {
+    "": {
+      "tests": [
+        {
+          "id": "PricingTests.bigOrdersGetTenPercentOff()",
+          "name": "PricingTests.bigOrdersGetTenPercentOff()"
+        },
+        {
+          "id": "PricingTests.shippingIsFreeFromTheThreshold()",
+          "name": "PricingTests.shippingIsFreeFromTheThreshold()"
+        },
+        {
+          "id": "PricingTests.smallOrdersPayFullPrice()",
+          "name": "PricingTests.smallOrdersPayFullPrice()"
+        }
+      ]
+    }
+  },
+  "framework": {
+    "name": "mutastic",
+    "version": "0.0.0"
+  },
+  "performance": {
+    "setup": 0,
+    "initialRun": 52,
+    "mutation": 4757
+  },
+  "mutastic": {
+    "edition": "swift",
+    "commands": {
+      "verify": "mutastic verify <id> samples/pricing",
+      "run": "mutastic run --only=<id> samples/pricing",
+      "ignore": "mutastic ignore <id> --reason=\"<why>\" samples/pricing",
+      "propose": "mutastic ignore <id> --propose --as=<equivalent|unreachable|…> --reason=\"Differs only when <case>. That can't happen because <why>.\" samples/pricing"
+    },
+    "docsBase": "https://docs.mutastic.io/swift/",
+    "operatorDocs": {
+      "boundary": "operators/mutastic#boundary",
+      "math": "operators/mutastic#math",
+      "remove-conditional": "operators/mutastic#remove-conditional",
+      "return-value": "operators/mutastic#return-value"
+    },
+    "score": 90.9,
+    "threshold": 80,
+    "passed": true,
+    "toolchain": {
+      "name": "swift",
+      "version": "6.3.3"
+    },
+    "startedAt": "2026-11-29T07:17:09Z"
+  }
+}
