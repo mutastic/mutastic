@@ -71,7 +71,8 @@
     },
     "errors-config": {
       "java": "errors-config",
-      "rust": "errors/config"
+      "rust": "errors/config",
+      "swift": "errors/config"
     },
     "test-first-run": {
       "java": "test-first-run",
