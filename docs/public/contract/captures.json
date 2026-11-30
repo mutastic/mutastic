@@ -67,7 +67,7 @@
     "errors-no-directory": {
       "java": "errors-no-directory",
       "rust": "errors/no-directory",
-      "swift": "troubleshooting/no-project"
+      "swift": "errors/no-directory"
     },
     "errors-config": {
       "java": "errors-config",
