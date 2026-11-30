@@ -202,6 +202,40 @@ class HumanTextTest {
         .isEqualTo("     Score  0.0%  [PASS] 1 missed, with no threshold set.");
   }
 
+  /// A pass with nothing missed says every mutant was caught only when every one was: one no test
+  /// reaches wasn't caught, so the pass says how many there are.
+  @Test
+  void aPassWithMutantsNoTestReachesSaysHowMany() {
+    var none =
+        new HumanText(sources, 0, Style.PLAIN, HumanText.Detail.FULL, Vocabulary.PLAIN)
+            .render(
+                report(withStatus(Status.NOT_COVERED), withStatus(Status.NOT_COVERED)),
+                Optional.empty(),
+                RUN);
+    assertThat(none.strip().lines().toList().getLast())
+        .isEqualTo("     Score  0.0%  [PASS] 0 missed, 2 not covered, with no threshold set.");
+
+    var most =
+        new HumanText(sources, 40, Style.PLAIN, HumanText.Detail.FULL, Vocabulary.PLAIN)
+            .render(
+                report(
+                    withStatus(Status.CAUGHT),
+                    withStatus(Status.CAUGHT),
+                    withStatus(Status.NOT_COVERED)),
+                Optional.empty(),
+                RUN);
+    assertThat(most).doesNotContain("Every mutant was caught");
+    assertThat(most.strip().lines().toList().getLast())
+        .startsWith(
+            "     Score  66.7%  [PASS] 0 missed, 1 not covered, above the threshold of 40.");
+
+    var all =
+        new HumanText(sources, 80, Style.PLAIN, HumanText.Detail.FULL, Vocabulary.PLAIN)
+            .render(report(withStatus(Status.CAUGHT)), Optional.empty(), RUN);
+    assertThat(all.strip().lines().toList().getLast())
+        .isEqualTo("     Score  100.0%  [PASS] Every mutant was caught.");
+  }
+
   /// The Duration row names each phase it timed: the build apart from the rest of the setup, and
   /// the checking after the mutants apart from them.
   @Test
@@ -786,6 +820,25 @@ class HumanTextTest {
         inputs,
         Optional.empty(),
         Duration.ofMillis(5));
+  }
+
+  /// The boundary mutant, with `status`: covered by one test unless no test reaches it.
+  private static MutantResult withStatus(Status status) {
+    var one = missed(boundary(), Map.of());
+    return new MutantResult(
+        one.mutant(),
+        status,
+        status == Status.NOT_COVERED ? List.of() : one.coveredBy(),
+        status == Status.CAUGHT
+            ? Optional.of("com.example.PricingTest#bigOrders")
+            : Optional.empty(),
+        one.failure(),
+        one.failureOrigin(),
+        status == Status.NOT_COVERED ? 0 : one.testsRun(),
+        one.unconfirmed(),
+        one.inputs(),
+        one.suggestion(),
+        one.took());
   }
 
   private static MutantResult coveredBy(List<String> tests) {

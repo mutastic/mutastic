@@ -1505,7 +1505,7 @@
           "label": "Score",
           "optional": true,
           "shape": "^\\d+(\\.\\d)?%  \\[(PASS|FAIL)\\] .+$",
-          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28)"
+          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold set.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
         }
       ]
     },
