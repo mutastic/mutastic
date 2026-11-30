@@ -7,6 +7,7 @@ import AridRule from '../../../components/AridRule.astro';
 import AridSections from '../../../components/AridSections.astro';
 import AridTable from '../../../components/AridTable.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import trivialAccessors from '../../../data/output/arid/trivial-accessors.ansi?raw';
 import debugRepresentations from '../../../data/output/arid/debug-representations.ansi?raw';
@@ -41,6 +42,14 @@ lines, `println!` and `format!` text, the messages of `assert!`, `panic!` and `e
 `debug_assert!` never produce a mutant there, so there's nothing to skip and no rule is needed.
 The table lists each rule as the edition ships it, and grows as rules are added; each section says
 what the Rust edition does with that code.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+The Swift edition has four rules: output, messages, capacity and C results. Its sections say
+what it skips and show what `mutastic explain` says of each, on the `samples/arid` package in
+[mutastic for Swift's repository](https://github.com/mutastic/mutastic-swift). `MUTASTIC_ARID=audit`
+runs the skipped mutants there too. Every other section says what the Swift edition does with that
+code: it has no rule for it, so each mutant it makes there counts.
 </EditionOnly>
 
 A skipped mutant is still made and keeps its id; it isn't in the score, and the summary counts it
@@ -119,6 +128,11 @@ public class Customer {
 other mutants count.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule. A stored property has no accessor of its own, and every
+mutant of a computed property counts.
+</EditionOnly>
+
 **Changed in:** 0.1.0, the first release. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by
 its id.
 
@@ -180,6 +194,11 @@ public String toString() {
 **In the Rust edition:** every mutant of a `Debug` impl's `fmt` and of a `Hash` impl's `hash`,
 its whole body replaced included. A `Display` impl counts: what it writes is often what people
 read.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule: a `description` or a `hash(into:)` counts like any other
+code.
 </EditionOnly>
 
 **Changed in:** 0.1.0, the first release. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by
@@ -290,6 +309,18 @@ method, every function of the crate by that name qualifies and none is brought i
 each value it's given has no side effect.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** a call that only writes output, `print`, `dump`, `NSLog`, `os_log` or a
+logger's log method, is skipped as `arid: only writes output`: removing the call, and every change
+to the code in its arguments. So is a call of the package's own function whose body only writes
+output, `logSaved(id)` where `logSaved` only prints, as `arid: only calls a function that only
+writes output`, and a change to what it's given, as `arid: only feeds a function that only writes
+output`. That function gives back nothing, can't throw, wait or be overridden, every function by its
+name does only that, and the values it's given have no side effect.
+
+<SwiftOutput name="arid/output" />
+</EditionOnly>
+
 **Changed in:** 0.1.0, the first release. 1.0.0: a string that only goes into output. 1.3.0: its id;
 `mutate:` and `@DoMutate` bring it back, by its id; a format string followed by a value worked out
 in the call (`log.info("took {} ms", now - start)`) is skipped as well; follows a value worked out
@@ -358,6 +389,14 @@ through `.into()` or `String::from`. Anything inside a macro such as `format!` o
 mutant; nothing counts it, and no rule brings it back.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** the message of `assert`, `precondition`, `assertionFailure`,
+`preconditionFailure` or `fatalError`, as `arid: only a failed check's message`. The check's
+condition counts.
+
+<SwiftOutput name="arid/messages" />
+</EditionOnly>
+
 **Changed in:** 1.0.0, with `mutastic/string-constant`. 1.3.0: its id; `mutate:` and `@DoMutate`
 bring it back, by its id. The Rust edition's rule.
 
@@ -416,6 +455,11 @@ public static long settle(long balance) {
 <EditionOnly edition="rust">
 **In the Rust edition:** `assert!` and `debug_assert!` are macros, and nothing inside a macro gets a
 mutant, so there's nothing to skip.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule: an `assert`'s or a `precondition`'s condition counts, and
+only its message is skipped, under [Messages](#messages).
 </EditionOnly>
 
 **Changed in:** 1.0.0, with `mutastic/remove-throw`. 1.3.0: its id; `mutate:` and `@DoMutate` bring
@@ -478,6 +522,13 @@ public static List<Integer> doubled(List<Integer> values) {
 <EditionOnly edition="rust">
 **In the Rust edition:** a number, or arithmetic, in `with_capacity`, the first argument of
 `with_capacity_and_hasher`, `reserve` or `reserve_exact`.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** the argument of `reserveCapacity(_:)`, a `minimumCapacity:` or
+`Data(capacity:)`'s, and the arithmetic in it. Removing a `reserveCapacity` call counts.
+
+<SwiftOutput name="arid/capacity" />
 </EditionOnly>
 
 **Changed in:** 0.4.0. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by its id; a number
@@ -546,6 +597,10 @@ public static int send(List<String> messages, Consumer<String> reader, int pause
 given to anything else, a timeout, counts.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
+</EditionOnly>
+
 **Changed in:** 0.4.0. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by its id; only a
 sleep's time, followed through arithmetic and conversions, and a `join`'s time limit counts; the
 Rust edition's rule.
@@ -606,6 +661,10 @@ public static int poll(BooleanSupplier ready, long pauseMillis) throws Interrupt
 <EditionOnly edition="rust">
 **In the Rust edition:** a removed `thread::sleep(d);`, or an awaited `sleep(d).await;` such as
 tokio's. A removed `handle.join().unwrap();` counts.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
 </EditionOnly>
 
 **Changed in:** 0.4.0. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by its id; a removed
@@ -669,6 +728,10 @@ where only the check is thrown away, is skipped as `arid: only checks the value 
 with its call, and counts.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
+</EditionOnly>
+
 **Changed in:** 1.0.0, with `mutastic/remove-discarded-call`. 1.3.0: its id; `mutate:` can name
 it; the Rust edition's rule.
 
@@ -723,6 +786,10 @@ public static int[] perDay(int[] days) {
 **In the Rust edition:** no such rule.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
+</EditionOnly>
+
 **Changed in:** 1.0.0, with `mutastic/constant-value`. 1.3.0: its id; `mutate:` and `@DoMutate`
 bring it back, by its id.
 
@@ -774,6 +841,10 @@ public static String value(String line) {
 
 <EditionOnly edition="rust">
 **In the Rust edition:** no such rule.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
 </EditionOnly>
 
 **Changed in:** 1.0.0, with `mutastic/constant-value`. 1.3.0: its id; `mutate:` and `@DoMutate`
@@ -837,6 +908,10 @@ public static Thread background(Runnable work) {
 `thread::Builder::new()` or tokio's runtime `Builder`. A crate that reads a thread's name keeps them.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
+</EditionOnly>
+
 **Changed in:** 1.3.0, both editions.
 
 ## Thread priorities
@@ -890,6 +965,10 @@ public static Thread background(Runnable work) {
 
 <EditionOnly edition="rust">
 **In the Rust edition:** no such rule: the standard library has no call to set a priority.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
 </EditionOnly>
 
 **Changed in:** 1.3.0.
@@ -948,6 +1027,10 @@ public static ThreadPoolExecutor pool() {
 while it stays above zero.
 </EditionOnly>
 
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
+</EditionOnly>
+
 **Changed in:** 1.3.0, both editions.
 
 ## Stack sizes
@@ -1001,6 +1084,10 @@ public static Thread deep(Runnable work) {
 <EditionOnly edition="rust">
 **In the Rust edition:** the size given to `thread::Builder::stack_size` or tokio's
 `thread_stack_size` is skipped the same way, while it stays above zero.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule.
 </EditionOnly>
 
 **Changed in:** 1.3.0, both editions.
