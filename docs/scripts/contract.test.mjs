@@ -26,6 +26,7 @@ function zigBinding(contract) {
     sources: { languages: ['Zig'], extensions: ['zig'] },
     testLibraries: ['zig test'],
     fixture: 'fixtures/pricing',
+    subdir: 'src',
     captures: 'docs/output',
     masks: {
       toolchain: 'Zig [\\d.]+',

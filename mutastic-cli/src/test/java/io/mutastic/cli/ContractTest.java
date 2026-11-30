@@ -405,11 +405,13 @@ class ContractTest {
 
   private static void errorCase(List<Found> found, JsonNode errorCase) throws Exception {
     var dir = errorCase.has("setup") ? redBaseline() : project;
+    var subdir = CONTRACT.binding().get("subdir").asString();
     var args =
         strings(errorCase.get("args")).stream()
             .map(
                 arg ->
                     arg.replace("{dir}", dir.toString())
+                        .replace("{subdir}", subdir)
                         .replace("{id}", ID)
                         .replace("{empty}", work.resolve("empty").toString()))
             .toArray(String[]::new);
