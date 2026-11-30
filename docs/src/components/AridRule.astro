@@ -25,7 +25,7 @@ const editions = { java: 'Java', rust: 'Rust', swift: 'Swift' } as const;
     <span>judges {scope(found)}</span>
   </p>
   {
-    (['java', 'rust'] as const).map((edition) =>
+    (['java', 'rust', 'swift'] as const).map((edition) =>
       found.reasons[edition] ? (
         <EditionOnly edition={edition}>
           <p class="arid-reasons">

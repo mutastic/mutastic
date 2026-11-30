@@ -16,5 +16,11 @@
     "sources": {
       "test-first-agent.md": "1fa81cc14f24ade5"
     }
+  },
+  "reference/arid": {
+    "commit": "87bcbec39d05e30f72ddd68da9b16168496c3734",
+    "sources": {
+      "arid.md": "d8602647f288db56"
+    }
   }
 }
