@@ -1,0 +1,20 @@
+{
+  "guides/test-first": {
+    "commit": "4ba58c64d2a7af50e39ea8a44719a379d444cd3c",
+    "sources": {
+      "test-first.md": "f587bb07ac01dbdd"
+    }
+  },
+  "guides/test-first-refactor": {
+    "commit": "4ba58c64d2a7af50e39ea8a44719a379d444cd3c",
+    "sources": {
+      "test-first-refactor.md": "963637c33cac7df1"
+    }
+  },
+  "guides/test-first-agent": {
+    "commit": "4ba58c64d2a7af50e39ea8a44719a379d444cd3c",
+    "sources": {
+      "test-first-agent.md": "1fa81cc14f24ade5"
+    }
+  }
+}

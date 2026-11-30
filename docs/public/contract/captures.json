@@ -76,63 +76,78 @@
     },
     "test-first-run": {
       "java": "test-first-run",
-      "rust": "test-first/run"
+      "rust": "test-first/run",
+      "swift": "test-first/run"
     },
     "test-first-red": {
       "java": "test-first-red",
-      "rust": "test-first/red"
+      "rust": "test-first/red",
+      "swift": "test-first/red"
     },
     "test-first-verify": {
       "java": "test-first-verify",
-      "rust": "test-first/verify"
+      "rust": "test-first/verify",
+      "swift": "test-first/verify"
     },
     "test-first-again": {
       "java": "test-first-again",
-      "rust": "test-first/again"
+      "rust": "test-first/again",
+      "swift": "test-first/again"
     },
     "test-first-agent-open": {
       "java": "test-first-agent-open",
-      "rust": "test-first-agent/open"
+      "rust": "test-first-agent/open",
+      "swift": "test-first-agent/open"
     },
     "test-first-agent-run": {
       "java": "test-first-agent-run",
-      "rust": "test-first-agent/run"
+      "rust": "test-first-agent/run",
+      "swift": "test-first-agent/run"
     },
     "test-first-agent-check": {
       "java": "test-first-agent-check",
-      "rust": "test-first-agent/check"
+      "rust": "test-first-agent/check",
+      "swift": "test-first-agent/check"
     },
     "test-first-refactor-before": {
       "java": "test-first-refactor-before",
-      "rust": "test-first-refactor/before"
+      "rust": "test-first-refactor/before",
+      "swift": "test-first-refactor/before"
     },
     "test-first-refactor-after": {
       "java": "test-first-refactor-after",
-      "rust": "test-first-refactor/after"
+      "rust": "test-first-refactor/after",
+      "swift": "test-first-refactor/after"
     },
     "test-first-refactor-red-100": {
       "java": "test-first-refactor-red-100",
-      "rust": "test-first-refactor/red-100"
+      "rust": "test-first-refactor/red-100",
+      "swift": "test-first-refactor/red-100"
     },
     "test-first-refactor-red-250": {
       "java": "test-first-refactor-red-250",
-      "rust": "test-first-refactor/red-250"
+      "rust": "test-first-refactor/red-250",
+      "swift": "test-first-refactor/red-250"
     },
     "test-first-refactor-run-100": {
       "java": "test-first-refactor-run-100",
-      "rust": "test-first-refactor/run-100"
+      "rust": "test-first-refactor/run-100",
+      "swift": "test-first-refactor/run-100"
     },
     "test-first-refactor-run-250": {
       "java": "test-first-refactor-run-250",
-      "rust": "test-first-refactor/run-250"
+      "rust": "test-first-refactor/run-250",
+      "swift": "test-first-refactor/run-250"
     },
     "test-first-refactor-verify-100": {
       "java": "test-first-refactor-verify-100",
-      "rust": "test-first-refactor/verify-100"
+      "rust": "test-first-refactor/verify-100",
+      "swift": "test-first-refactor/verify-100"
     },
     "test-first-refactor-verify-250": {
       "java": "test-first-refactor-verify-250",
-      "rust": "test-first-refactor/verify-250"
+      "rust": "test-first-refactor/verify-250",
+      "swift": "test-first-refactor/verify-250"
     }
   }
 }
