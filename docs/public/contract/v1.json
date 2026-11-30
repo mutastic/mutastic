@@ -3063,18 +3063,28 @@
         }
       },
       "surface": "events",
-      "summary": "A missed mutant's suggested test and inputs, and a catch's failure origin and evidence: `suggestedTest`, `suggestion`, `inputs` and `failureOrigin` on mutant-finished, and in mutation.json",
+      "summary": "A missed mutant's suggested test, inputs and evidence: `suggestedTest`, `suggestion` and `inputs` on mutant-finished, and in mutation.json",
       "reason": "The Swift edition writes no suggested test yet.",
       "items": [
         "event:mutant-finished:suggestedTest*",
         "event:mutant-finished:suggestion*",
         "event:mutant-finished:inputs*",
-        "event:mutant-finished:failureOrigin",
         "report:files.*.mutants[].mutastic.suggestedTest*",
         "report:files.*.mutants[].mutastic.inputs*",
-        "report:files.*.mutants[].mutastic.failureOrigin",
         "report:files.*.mutants[].mutastic.evidence"
       ]
+    },
+    {
+      "id": "S7",
+      "editions": {
+        "swift": {
+          "kind": "engine",
+          "does": "says `unknown` for a catch by a thrown error, and `assertion` for a failed check"
+        }
+      },
+      "surface": "events",
+      "summary": "A catch by a thrown error's `failureOrigin`, which the other editions give as `code` or `test` by where it was raised",
+      "reason": "A Swift error carries no stack: Swift Testing records a thrown error at the test's line that caught it, and XCTest prints only its value, so neither says whether the code under test threw it or the test did. A panic's location (Rust) and an exception's stack (Java) do."
     }
   ]
 }
