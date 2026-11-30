@@ -3061,20 +3061,6 @@
       ]
     },
     {
-      "id": "S13",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "gives an Xcode project's missed mutants no suggested test: only a SwiftPM package's build has the probes that find one",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/85",
-          "target": "1.5.1"
-        }
-      },
-      "surface": "events",
-      "summary": "A missed mutant's suggested test in an Xcode project: `suggestedTest` and `suggestion`, as a SwiftPM package's have",
-      "reason": "The probes a suggested test is found by are written and run by the SwiftPM build and runner; an Xcode project's build and its runs through xcodebuild have none yet."
-    },
-    {
       "id": "S7",
       "editions": {
         "swift": {
