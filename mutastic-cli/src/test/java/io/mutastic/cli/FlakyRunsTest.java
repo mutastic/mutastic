@@ -24,16 +24,30 @@ class FlakyRunsTest {
         Samples.mutastic(
             "run", project.toString(), "--format=agent", "--workers=1", "--confirm-catches");
 
-    // The first run takes its lucky catch at face value; there's nothing to compare with yet.
+    // The first run takes its lucky catches at face value: the test fails on its own too, every
+    // other time, so they're left to the false-catch guard (decision 39), and there's nothing to
+    // compare with yet. Which runs it fails in, and so how many catches it takes, depends on how
+    // often the run's checks run it, which isn't what this test is about.
     assertThat(first.out()).doesNotContain("vs last run", "likely flaky");
-    // The second doesn't: the catch didn't repeat, and with the same code the result changed. None
-    // of its catches count: what it reached ran again without it.
+    // The second doesn't: with the same code the result changed, and no catch of its counts unless
+    // it repeats. What it reached ran again without it.
     assertThat(second.out())
         .contains(
-            "vs last run: 57.1% → 42.9% (same code)",
+            "(same code)",
             "likely flaky: StockTest#restockingWorks; with the code unchanged, whether it catches",
-            "likely flaky: StockTest#restockingWorks; its catches of",
-            "None of its catches count: 2 mutants it reached ran again without it");
+            "None of its catches count: 2 mutants it reached ran again without it",
+            "only StockTest#restockingWorks reached it, and it's likely flaky: its catch didn't"
+                + " count");
+    assertThat(score(second.out(), "score ")).isLessThan(score(first.out(), "score "));
+  }
+
+  /// The percentage just after `label` in a run's head line.
+  private static double score(String out, String label) {
+    var matcher =
+        java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(label) + "([0-9.]+)%")
+            .matcher(out);
+    assertThat(matcher.find()).as(out).isTrue();
+    return Double.parseDouble(matcher.group(1));
   }
 
   @Test
@@ -52,16 +66,18 @@ class FlakyRunsTest {
             .filter(line -> line.contains("\"reason\":\"run-finished\""))
             .findFirst()
             .orElseThrow();
+    // No catch of its counts: each mutant only it reached, caught last run, is now reached by none.
+    // Why it's named (which of its catches changed or didn't repeat) depends on which runs it
+    // fails in, so only the property is checked.
     assertThat(finished)
         .contains(
             "\"sameCodeAsLastRun\":true",
-            // Only the flaky test reached it: without it, nothing does.
-            "\"before\":\"Killed\",\"after\":\"NoCoverage\"",
-            "\"likelyFlaky\":[{\"test\":\"com.example.stock.StockTest#restockingWorks\",\"mutants\":[\"m4b6a65ac\",\"mb3b4bcf9\"],"
-                + "\"reasons\":[\"changed-since-last-run\",\"catch-not-repeated\"],"
-                + "\"rerun\":[\"m4b6a65ac\",\"mb3b4bcf9\"]}]");
-    assertThat(second.out())
-        .contains("\"unconfirmedCatchBy\":\"com.example.stock.StockTest#restockingWorks\"");
+            "{\"id\":\"m4b6a65ac\",\"before\":\"Killed\",\"after\":\"NoCoverage\","
+                + "\"caughtBy\":\"com.example.stock.StockTest#restockingWorks\"}",
+            "{\"id\":\"mb3b4bcf9\",\"before\":\"Killed\",\"after\":\"NoCoverage\","
+                + "\"caughtBy\":\"com.example.stock.StockTest#restockingWorks\"}",
+            "\"likelyFlaky\":[{\"test\":\"com.example.stock.StockTest#restockingWorks\",",
+            "\"rerun\":[\"m4b6a65ac\",\"mb3b4bcf9\"]}]");
   }
 
   /// Decision 27: the run that names it counts none of its catches, and remembers it; the next run,

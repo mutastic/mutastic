@@ -256,6 +256,9 @@ public final class ReportFiles {
     facts.put("threshold", threshold);
     facts.put("passed", run.map(Run::passed).orElseGet(() -> report.passes(threshold)));
     facts.put("toolchain", pair("name", "jdk", "version", String.valueOf(report.jdk())));
+    if (!report.orderDependent().isEmpty()) {
+      facts.put("orderDependent", JsonEvents.orderDependent(report));
+    }
     run.ifPresent(
         known ->
             facts.put("startedAt", known.startedAt().truncatedTo(ChronoUnit.SECONDS).toString()));
