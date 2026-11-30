@@ -3053,23 +3053,6 @@
       ]
     },
     {
-      "id": "S3",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "makes no twins: each runs and counts",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/59",
-          "target": "1.6.0"
-        }
-      },
-      "surface": "run",
-      "summary": "Twins: of two mutants that always do the same, one runs and the other is skipped (the contract's twins)",
-      "reason": "The Swift edition finds no twins yet.",
-      "items": [
-        "twin:none"
-      ]
-    },
-    {
       "id": "S4",
       "editions": {
         "swift": {
