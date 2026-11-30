@@ -144,21 +144,17 @@ test('Swift joined with its entry and its column, and no Java or Rust entry or c
   assert.equal(links('concepts/results').swift.href, '/concepts/results/');
 });
 
-test("Swift's captures wait for its contract binding, and only while its docs aren't published", async () => {
+test("Swift's pages line up with the table, and its shared pages wait for its release", async () => {
   const home = await homePages();
   const pinned = (id) => ({ rust: '1.4.0', swift: '1.5.0' })[id];
   const loaded = loadedFor(SHIPPED, ['rust', 'swift']);
   // Every shared page waits for Swift's side.
   loaded.swift.awaiting = SHIPPED.pages.filter((row) => row.shared).map((row) => row.shared);
-  const check = (more = {}) => editionProblems(loaded, SHIPPED, { home, pinned, published: () => false, ...more });
+  const check = (more = {}) => editionProblems(loaded, SHIPPED, { home, pinned, ...more });
   assert.deepEqual(await check(), []);
-  assert.deepEqual(await check({ published: (id) => id === 'swift' }), [
-    'the Swift docs are published (swift-edition.json says "publish": true), and public/contract/v1.json has no Swift binding to compare its captures with: add the binding, then take contract: \'awaiting\' out of its entry in EDITIONS (src/edition-pages.mjs)',
-  ]);
-  const bound = load();
-  bound.editions.swift = { ...copy(bound.editions.rust), name: 'Swift' };
-  assert.deepEqual(await check({ contract: bound }), [
-    "the Swift edition has a binding in public/contract/v1.json now: take contract: 'awaiting' out of its entry in EDITIONS (src/edition-pages.mjs), so its captures are compared",
+  // Swift's captures are compared through its binding, as every edition's are.
+  assert.deepEqual(await check({ contract: contractWithoutSwift() }), [
+    'the Swift edition (EDITIONS in src/edition-pages.mjs) has no binding in public/contract/v1.json',
   ]);
   // Once Swift's pin moves on, every shared page waiting for it says to take its awaiting out.
   const moved = await check({ pinned: (id) => (id === 'swift' ? '1.5.1' : '1.4.0') });

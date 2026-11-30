@@ -44,7 +44,7 @@ const LAYOUT = [
   ]],
   // A page for each command from commands.json comes first, then Environment and exit codes: see
   // reference() in scripts/edition-docs.mjs.
-  ['Reference', [['/reference/arid', 'Arid rules']]],
+  ['Reference', [['reference/errors', 'Errors'], ['/reference/arid', 'Arid rules']]],
   ['Guides', [
     ['/guides/test-first', 'Working test-first'],
     ['/guides/test-first-refactor', 'Working test-first: the refactor'],

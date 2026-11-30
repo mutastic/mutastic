@@ -6,55 +6,68 @@
   "scenarios": {
     "quickstart-run": {
       "java": "run",
-      "rust": "getting-started/run"
+      "rust": "getting-started/run",
+      "swift": "getting-started/run"
     },
     "quickstart-run-again": {
       "java": "run-again",
-      "rust": "getting-started/run-again"
+      "rust": "getting-started/run-again",
+      "swift": "getting-started/run-again"
     },
     "quickstart-verify": {
       "java": "verify",
-      "rust": "getting-started/verify"
+      "rust": "getting-started/verify",
+      "swift": "getting-started/verify"
     },
     "explain": {
       "java": "explain",
-      "rust": "commands/explain"
+      "rust": "commands/explain",
+      "swift": "commands/explain"
     },
     "mutants": {
       "java": "mutants",
-      "rust": "commands/mutants"
+      "rust": "commands/mutants",
+      "swift": "commands/mutants"
     },
     "format-agent": {
       "java": "format-agent",
-      "rust": "concepts/format-agent"
+      "rust": "concepts/format-agent",
+      "swift": "running/format-agent"
     },
     "format-concise": {
       "java": "format-concise",
-      "rust": "concepts/format-concise"
+      "rust": "concepts/format-concise",
+      "swift": "running/format-concise"
     },
     "format-jsonl": {
       "java": "format-jsonl",
-      "rust": "concepts/format-jsonl"
+      "rust": "concepts/format-jsonl",
+      "swift": "running/format-jsonl"
     },
     "errors-unknown-id": {
       "java": "errors-unknown-id",
-      "rust": "errors/unknown-id"
+      "rust": "errors/unknown-id",
+      "swift": "errors/unknown-id"
     },
     "errors-unknown-command": {
       "java": "errors-unknown-command",
-      "rust": "errors/unknown-command"
+      "rust": "errors/unknown-command",
+      "swift": "troubleshooting/mistyped"
     },
     "errors-unknown-option": {
       "java": "errors-unknown-option",
-      "rust": "errors/unknown-option"
+      "rust": "errors/unknown-option",
+      "swift": "errors/unknown-option"
     },
     "errors-option-value": {
       "java": "errors-option-value",
-      "rust": "errors/option-value"
+      "rust": "errors/option-value",
+      "swift": "errors/option-value"
     },
     "errors-no-directory": {
       "java": "errors-no-directory",
-      "rust": "errors/no-directory"
+      "rust": "errors/no-directory",
+      "swift": "troubleshooting/no-project"
     },
     "errors-config": {
       "java": "errors-config",

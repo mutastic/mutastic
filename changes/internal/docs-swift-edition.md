@@ -8,7 +8,6 @@
   (`scripts/edition-docs.mjs`), `EditionOutput`, `EditionAwaiting` and `lib/awaiting.ts` behind
   `RustOutput` and `RustAwaiting`, `EditionTabs` with a tab for each edition,
   `src/pages/[edition]/reference/[page].astro`, `stamp-shared --edition=`, and the config, which
-  loads every edition's section. Swift's entry says `contract: 'awaiting'` until the contract has
-  its binding, so its captures aren't compared yet; once its docs are published without one, or
-  once the binding is there, the build says so. Without the Swift pages, the site builds byte for
-  byte as before.
+  loads every edition's section. `public/contract/captures.json` names Swift's capture for each
+  scenario it has, so its captures are compared with Java's through its binding. Without the
+  Swift pages, the site builds byte for byte as before.

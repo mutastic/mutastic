@@ -21,9 +21,6 @@
  * - `loader`: the script in scripts/ that writes the edition's pages and sidebar.
  * - `sources`: the manifest of the edition's pages each shared concept was written from
  *   (scripts/shared-sources.mjs).
- * - `contract: 'awaiting'`: the contract (public/contract/v1.json) has no binding for the edition
- *   yet, so its captures aren't compared. While the pin doesn't say "publish", the build carries
- *   on; once it does, or once the binding is there, the build says to take this out.
  */
 export const EDITIONS = [
   { id: 'java', label: 'Java', sub: 'and Kotlin', root: '' },
@@ -52,7 +49,6 @@ export const EDITIONS = [
       checkout: 'mutastic-swift',
       version: { file: 'Cargo.toml', match: '^version = "(?<version>[^"]+)"' },
       loader: 'swift-docs.mjs',
-      contract: 'awaiting',
     },
   },
 ];
@@ -112,7 +108,7 @@ export const PAGES = [
   { java: 'reference/environment', rust: 'rust/reference/environment', swift: 'swift/reference/environment' },
   { java: 'reference/reports', rust: 'rust/reference/reports' },
   { java: 'reference/schemas', rust: 'rust/reference/events' },
-  { java: 'reference/errors', rust: 'rust/reference/errors' },
+  { java: 'reference/errors', rust: 'rust/reference/errors', swift: 'swift/reference/errors' },
   { java: 'guides/configuration', rust: 'rust/reference/configuration' },
   { java: 'guides/scoping', rust: 'rust/scoping' },
   { java: 'guides/troubleshooting', rust: 'rust/troubleshooting', swift: 'swift/troubleshooting' },
