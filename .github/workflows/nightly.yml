@@ -5,8 +5,9 @@
 # tested, in the other modules, so their tests count for it (--tests-from); for the engine, the
 # CLI's end-to-end tests would too, but run whole Gradle builds per mutant, so not nightly yet.
 #
-# The engine's run is most of the time (21 of 25 minutes on 9 Nov 2026), so it runs in four jobs,
-# a share of its mutants each (`--shard=N/4`, dealt by id), beside the report's and the api's, each
+# The engine's run is most of the time (21 of 25 minutes on 9 Nov 2026), so it runs in five jobs
+# (four took up to 26 of their 30 minutes on 27 Nov, and decision 39's check of each catch, with
+# the module's growth, took them past it), a share of its mutants each (`--shard=N/5`, dealt by id), beside the report's and the api's, each
 # one share of one. A share's score is no measure of the module's, so the shares run with no
 # threshold, and the last job puts each module's shares back together (`--from-shards`), as the
 # whole run, with the module's floor as its threshold.
@@ -32,10 +33,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: mutastic-engine, share: 1, of: 4 }
-          - { module: mutastic-engine, share: 2, of: 4 }
-          - { module: mutastic-engine, share: 3, of: 4 }
-          - { module: mutastic-engine, share: 4, of: 4 }
+          - { module: mutastic-engine, share: 1, of: 5 }
+          - { module: mutastic-engine, share: 2, of: 5 }
+          - { module: mutastic-engine, share: 3, of: 5 }
+          - { module: mutastic-engine, share: 4, of: 5 }
+          - { module: mutastic-engine, share: 5, of: 5 }
           - { module: mutastic-report, share: 1, of: 1 }
           - module: mutastic-api
             share: 1
