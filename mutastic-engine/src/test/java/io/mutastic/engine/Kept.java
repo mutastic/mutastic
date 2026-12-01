@@ -24,8 +24,10 @@ import java.util.Optional;
 /// and a fixture calls nothing of mutastic's, so nothing a mutant does can change what those bytes
 /// do without changing them. What's under test still runs every time: the mutant's bytes are made
 /// anew, and only then looked up.
+///
+/// Kept outside the module, the tests' working directory, for the reason [Javac] gives.
 final class Kept {
-  private static final Path DIRECTORY = Path.of("build/tmp/mutastic-test-outcomes");
+  private static final Path DIRECTORY = Path.of("../build/tmp/mutastic-test-outcomes");
 
   private Kept() {}
 
