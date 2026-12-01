@@ -286,7 +286,8 @@ jobs:
 </div>
 <div slot="swift">
 
-A SwiftPM package on Linux, and an Xcode project on a Mac:
+A SwiftPM package on Linux, and an Xcode project on a Mac, whose only scheme with tests is the one
+run; with several, add `--scheme` and the one to use:
 
 ```yaml
 name: Mutants
@@ -315,7 +316,7 @@ jobs:
       - run: |
           curl -fsSL https://mutastic.io/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: mutastic run --scheme=Shop --since=origin/${{ github.base_ref }} --threshold=80
+      - run: mutastic run --since=origin/${{ github.base_ref }} --threshold=80
 ```
 
 </div>
