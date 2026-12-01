@@ -76,6 +76,28 @@ refused_as_built() {
   esac
 }
 
+# Samples whose Gradle can't run on the JDK the CLI runs on, with the JDK their copy's
+# gradle.properties names as the daemon's, as their tests do, so the run checks what the sample is
+# for rather than stopping at the JDK. Kotlin 1.9 needs Gradle 8.6, which runs on JDK 21 at most.
+daemon_jdk() {
+  case $1 in
+    kotlin-source-roots) echo 17 ;;
+    *) echo "" ;;
+  esac
+}
+
+# A JDK's home by its version: setup-java's JAVA_HOME_<N>_X64 or _ARM64, or macOS's java_home.
+jdk_home() {
+  local x64=JAVA_HOME_$1_X64 arm64=JAVA_HOME_$1_ARM64
+  if [ -n "${!x64:-}" ]; then
+    echo "${!x64}"
+  elif [ -n "${!arm64:-}" ]; then
+    echo "${!arm64}"
+  elif [ -x /usr/libexec/java_home ]; then
+    /usr/libexec/java_home -v "$1" 2> /dev/null
+  fi
+}
+
 if [ ${#named[@]} -eq 0 ]; then
   for dir in samples/*/; do named+=("$(basename "$dir")"); done
 fi
@@ -117,6 +139,16 @@ run_one() {
   local slug=${sample}${module:+-${module#:}}
   local copy=$work/samples/$sample
   [ -d "$copy" ] || cp -R "samples/$sample" "$copy"
+  local jdk home
+  jdk=$(daemon_jdk "$sample")
+  if [ -n "$jdk" ] && ! grep -q '^org.gradle.java.home=' "$copy/gradle.properties" 2> /dev/null; then
+    home=$(jdk_home "$jdk")
+    if [ -z "$home" ]; then
+      echo "candidate-run: $sample's Gradle needs JDK $jdk, and none was found" >&2
+      exit 2
+    fi
+    echo "org.gradle.java.home=$home" >> "$copy/gradle.properties"
+  fi
   local began=$SECONDS status verdict
   touch "$work/$slug.started"
   # shellcheck disable=SC2086 # the module is a word, or none
