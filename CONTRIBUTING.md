@@ -114,6 +114,8 @@ edition is held to:
 - the events, report and SARIF schemas, by sha256;
 - mutastic's own arid rules (`arid`): each id, and whether it judges a whole method or one site;
   the docs' list of them (`docs/src/data/arid.json`) is written from it and the bindings;
+- what keeps a mutant's id (`ids`): a line break, a comment or more spaces in the code a mutant
+  changes keep every id, which each edition checks with its binding's edit of its fixture;
 - the decisions taken since 13 Nov 2026 (`decisions`), each a shared rule.
 
 **`editions`** holds a binding block per edition, everything that's its language's own: its

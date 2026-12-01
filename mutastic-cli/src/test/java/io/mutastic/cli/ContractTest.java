@@ -23,6 +23,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedSet;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -836,6 +839,49 @@ class ContractTest {
     assertThat(Schemas.reportProblems(Files.readString(json))).isEmpty();
     assertThat(CONTRACT.unrecorded(found, List.of("report"))).isEmpty();
   }
+
+  /// A line break and a comment in the code a mutant changes keep every id: the contract's `ids`,
+  /// with this edition's edit of the fixture, in a copy of it.
+  @Test
+  void aLineBreakAndACommentKeepEveryId() throws IOException {
+    var edit = CONTRACT.binding().get("ids");
+    var relaid = Samples.copy(SAMPLE, work.resolve("relaid"));
+    var file = relaid.resolve(edit.get("file").asString());
+    var text = Files.readString(file);
+    var from = edit.get("from").asString();
+    var at = text.indexOf(from);
+    assertThat(at).as("%s in %s", from, file).isNotNegative();
+    Files.writeString(
+        file,
+        text.substring(0, at) + edit.get("to").asString() + text.substring(at + from.length()));
+    var before = ids(project);
+    var after = ids(relaid);
+    var found = new ArrayList<Found>();
+    if (!before.equals(after)) {
+      var gone = new TreeSet<>(before);
+      gone.removeAll(after);
+      var come = new TreeSet<>(after);
+      come.removeAll(before);
+      found.add(
+          new Found("ids:relaid", "the edit takes away %s and brings %s".formatted(gone, come)));
+    }
+
+    assertThat(before).isNotEmpty();
+    assertThat(CONTRACT.unrecorded(found, List.of("ids"))).isEmpty();
+  }
+
+  /// Every id `mutastic mutants` lists for the project in `dir`, with every operator.
+  private static SortedSet<String> ids(Path dir) {
+    return mutastic(Map.of(), "mutants", dir.toString(), "--operators=all")
+        .out()
+        .lines()
+        .map(LISTED_ID::matcher)
+        .filter(Matcher::lookingAt)
+        .map(matcher -> matcher.group("id"))
+        .collect(Collectors.toCollection(TreeSet::new));
+  }
+
+  private static final Pattern LISTED_ID = Pattern.compile("(?<id>m[0-9a-f]{8}) ");
 
   private static final Pattern REPORTS = Pattern.compile("Reports  (?<json>\\S+\\.json)");
 
