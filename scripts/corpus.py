@@ -18,7 +18,15 @@ import sys
 STOPPED = (124, 137)
 JDKS = (17, 21, 25)
 # The lines the agent format's head may have between the verdict and the rules.
-HEAD = ("reports: ", "vs last run: ", "likely flaky: ", "flaky: ", "note: ", "stale ignores: ")
+HEAD = (
+    "reports: ",
+    "vs last run: ",
+    "likely flaky: ",
+    "flaky: ",
+    "order-dependent: ",
+    "note: ",
+    "stale ignores: ",
+)
 # What a night counts as good: a pass, a refusal it expects, a known bug failing as it does.
 GOOD = ("pass", "known")
 
