@@ -1533,7 +1533,7 @@
         },
         {
           "name": "none-reached",
-          "pattern": "^no test reached any of the \\d+ mutants?, so the score says nothing of the tests\\. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered\\.$",
+          "pattern": "^note: no test reached any of the \\d+ mutants?, so the score says nothing of the tests\\. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered\\.$",
           "repeat": "?"
         },
         {
@@ -2168,7 +2168,7 @@
     },
     {
       "id": 43,
-      "rule": "A run whose tests ran and reached none of the mutants it scored, so that every one is not covered, says so, as its score says nothing of the tests: in the human formats a warning among the others, ` ! no test reached any of the <n> mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.`; the same line without `! ` among the agent format's head lines; and `noTestReached: true` on `run-finished`. A whole run whose coverage recorded nothing at all is refused with `nothing-covered` before it gets there. A part of a run, a share, `--since`, `--only` or tests left out, may rightly reach none of its code, so it's a warning there, not a refusal: one whose coverage didn't record, as an Xcode build writing it where the run never looked, is then said rather than passed in silence."
+      "rule": "A run whose tests ran and reached none of the mutants it scored, so that every one is not covered, says so, as its score says nothing of the tests: in the human formats a warning among the others, ` ! no test reached any of the <n> mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.`; the same line after `note: `, as the agent format labels its notes, among its head lines; and `noTestReached: true` on `run-finished`. A whole run whose coverage recorded nothing at all is refused with `nothing-covered` before it gets there. A part of a run, a share, `--since`, `--only` or tests left out, may rightly reach none of its code, so it's a warning there, not a refusal: one whose coverage didn't record, as an Xcode build writing it where the run never looked, is then said rather than passed in silence."
     }
   ],
   "differences": [
