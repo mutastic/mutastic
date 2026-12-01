@@ -4,7 +4,7 @@
   "title": "mutastic.contract/v1",
   "description": "What every edition of mutastic must agree on, each edition's binding (what is its language's own), and each known difference. The shared entries state the behaviour once; a difference names only the editions that deviate from it and what each does, and an edition it doesn't name follows the shared text. Each edition's CI runs its own binary on its own pricing fixture and checks what it does against this file: a difference that isn't recorded fails, and so does a recorded one that has gone. docs/scripts/contract.mjs checks what this schema can't. CONTRIBUTING.md says how to use it.",
   "type": "object",
-  "required": ["schema", "version", "editions", "reference", "commands", "options", "environment", "exitCodes", "errors", "errorPairs", "errorCases", "help", "output", "schemas", "events", "report", "twins", "arid", "decisions", "differences"],
+  "required": ["schema", "version", "editions", "reference", "commands", "options", "environment", "exitCodes", "errors", "errorPairs", "errorCases", "help", "output", "schemas", "events", "report", "twins", "ids", "arid", "decisions", "differences"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
@@ -189,6 +189,16 @@
         "ignore": { "type": "string", "description": "A pattern the first line of ignore for a twin matches." }
       }
     },
+    "ids": {
+      "type": "object",
+      "description": "What keeps a mutant's id: the shared rule, and how each edition checks it on its fixture.",
+      "required": ["rule", "check"],
+      "additionalProperties": false,
+      "properties": {
+        "rule": { "type": "string" },
+        "check": { "type": "string", "description": "What each edition runs, with its binding's `ids` edit, and the item a difference is." }
+      }
+    },
     "arid": {
       "type": "array",
       "description": "mutastic's own arid rules, by id (decision 20): what each skips. An edition has a rule when its binding's `arid` gives the rule's reasons and example. A rule's id never changes once shipped.",
@@ -262,7 +272,7 @@
     "binding": {
       "type": "object",
       "description": "What is an edition's own: everything the shared entries leave to the language.",
-      "required": ["name", "repository", "contract", "selector", "buildTools", "sources", "testLibraries", "fixture", "subdir", "captures", "masks", "errorNames", "arid", "twins", "says"],
+      "required": ["name", "repository", "contract", "selector", "buildTools", "sources", "testLibraries", "fixture", "subdir", "captures", "masks", "errorNames", "arid", "twins", "ids", "says"],
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "description": "As the docs name it: Java, Rust." },
@@ -337,6 +347,17 @@
           }
         },
         "twins": { "type": "array", "items": { "type": "string" }, "description": "Where it finds twins." },
+        "ids": {
+          "type": "object",
+          "description": "The edit the ids check makes in a copy of the fixture: `from`, the first time it's in `file`, made `to`, a line break and a comment in the code a mutant changes.",
+          "required": ["file", "from", "to"],
+          "additionalProperties": false,
+          "properties": {
+            "file": { "type": "string", "description": "The file in the fixture, from its root." },
+            "from": { "type": "string" },
+            "to": { "type": "string" }
+          }
+        },
         "says": {
           "type": "object",
           "description": "Its way, by difference id, for each slot (a difference with `each`).",

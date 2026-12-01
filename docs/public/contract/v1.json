@@ -171,6 +171,11 @@
         "A for-each loop's test over an array, whose index javac counts up from 0 by one: `<` made `<=` and the test always true; `<` made `>=` and `!=`; the test always false and `<` made `>`.",
         "A comparison returned as it is, `return a > b;`: the test always true and `return true`; always false and `return false`."
       ],
+      "ids": {
+        "file": "src/main/java/com/example/pricing/Pricing.java",
+        "from": "total >= 100",
+        "to": "total\n        >= /* the threshold */ 100"
+      },
       "says": {
         "N1": "`[:MODULE]` after DIR, a Gradle or Maven module",
         "N8": "Gradle `-Pmutastic.*` and Maven `-Dmutastic.*` properties and plugin goals",
@@ -340,6 +345,11 @@
         "The same code: a returned comparison, `n > 0` as a function's last expression, made `true` or `false` by mutastic/return-value and by mutastic/remove-conditional.",
         "A comparison of a value the code proves unsigned with 0: changes that agree for 0 and above, `n > 0` made `n >= 0` and always true, `n != 0` made `n < 0` and always false."
       ],
+      "ids": {
+        "file": "src/lib.rs",
+        "from": "total >= 100",
+        "to": "total\n            >= /* the threshold */ 100"
+      },
       "says": {
         "N1": "DIR itself, a Cargo package or a workspace member's directory",
         "N8": "`cargo mutastic`",
@@ -463,6 +473,11 @@
       "twins": [
         "The same code: a returned comparison, `return n > 0`, made `true` or `false` by mutastic/return-value and by mutastic/remove-conditional."
       ],
+      "ids": {
+        "file": "Sources/Pricing/Pricing.swift",
+        "from": "total >= 100",
+        "to": "total\n      >= /* the threshold */ 100"
+      },
       "says": {
         "N1": "DIR itself, a SwiftPM package or a directory holding an Xcode project, whose scheme `--scheme` names when it has several",
         "N8": "none: no SwiftPM plugin or Xcode build phase runs it",
@@ -1886,6 +1901,10 @@
     "verifyNote": "`fate` is what `verify` says of the one that runs, after its id; verify passes or fails on that one. Its own line comes too only when it was named.",
     "explain": "^mutastic: (?<twin>m[0-9a-f]{8}) is the same as (?<runs>m[0-9a-f]{8}), which runs for it: what follows is that one's$",
     "ignore": "^mutastic: (?<twin>m[0-9a-f]{8}) is the same as (?<runs>m[0-9a-f]{8}), which runs for it: the decision is recorded for that one$"
+  },
+  "ids": {
+    "rule": "A mutant's id is made from what the mutant is, never where it is, so the ids a person, a CI job, a baseline or an ignore keeps outlive a formatter's pass. A line break, a comment, or more spaces where there were some, inside the code a mutant changes, keep every id of the project: the Java edition reads the class file, which has none of them, and the Rust and Swift editions read each run of whitespace and comments outside a string literal as one space. Spaces added where there were none (`a<b` to `a < b`) may change an id in the Rust and Swift editions, and a string literal is read as it's written.",
+    "check": "Each edition lists its fixture's mutants with `mutastic mutants --operators=all`, makes its binding's `ids` edit in a copy of the fixture (`from`, the first time it's in `file`, made `to`), lists them again, and finds the same ids. An id the edit takes away or brings is the item `ids:relaid`."
   },
   "arid": [
     {

@@ -44,6 +44,7 @@ function zigBinding(contract) {
       'mutastic:output': { reasons: ['arid: only writes output'], example: 'std.debug.print("saved {d}", .{id});' },
     },
     twins: ['A returned comparison made `true` or `false` by two operators.'],
+    ids: { file: 'src/pricing.zig', from: 'total >= 100', to: 'total\n        >= // the threshold\n        100' },
     says: Object.fromEntries(slots.map((id) => [id, `Zig's way for ${id}`])),
   };
 }
