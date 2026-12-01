@@ -7,6 +7,7 @@ import { Code } from '@astrojs/starlight/components';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import TddLoop from '../../../components/TddLoop.astro';
 import verify from '../../../data/output/verify.ansi?raw';
 
@@ -75,6 +76,11 @@ until the test is written, and passes once the test catches the mutant.
 <RustOutput name="getting-started/verify" />
 
 </div>
+<div slot="swift">
+
+<SwiftOutput name="getting-started/verify" />
+
+</div>
 </EditionTabs>
 
 One card's test does fail on today's code: one whose value is wrong for what the code should do.
@@ -116,6 +122,15 @@ which `run` lists under `Not covered`.
 `mutastic next --since=HEAD` gives the cycle's missed mutants one at a time, the one most worth a
 test first, with why it's first and the command that says when it's done: see
 [Working through misses](/rust/concepts/next/).
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+`mutastic next --since=HEAD` gives the cycle's missed mutants a line at a time, the one most worth a
+test first, with why it's first and the command that says when it's done: see
+[next](https://github.com/mutastic/mutastic-swift/blob/main/docs/reference/commands.md#next). It
+leaves out the lines no test reaches, which `run` lists under `Not covered`.
 
 </EditionOnly>
 

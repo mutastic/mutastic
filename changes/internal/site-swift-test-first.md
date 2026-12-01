@@ -1,5 +1,3 @@
-- **The test-first guides show Swift's side.** Each of the three shared guides has a Swift tab
-  beside Java's and Rust's, with the Swift edition's code and its captured output
-  (`SwiftOutput`), and its rows stand for mutastic-swift's pages. The Swift edition has a sources
-  manifest, `src/swift-shared-sources.json`, which asks for sources only on a shared page that
-  isn't still waiting for its side.
+- **Working test-first shows Swift's side.** A card's `verify` shows the Swift edition's output
+  (`SwiftOutput`), and a Swift note says what `mutastic next --since=HEAD` gives a cycle. The row
+  names Swift's sources: its test-first guide, getting started's proof, and the `next` command.

@@ -131,7 +131,7 @@ export const PAGES = [
   { shared: 'concepts/output', stands: { rust: 'concepts/output' }, awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' }, awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/ids', stands: { rust: 'concepts/ids' }, awaiting: { edition: 'swift', release: '1.5.0' } },
-  { shared: 'concepts/test-first', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/test-first' },
   { shared: 'guides/ci', stands: { swift: 'ci' } },
   { shared: 'guides/test-first', stands: { rust: 'test-first', swift: 'test-first' } },
   { shared: 'guides/test-first-refactor', stands: { rust: 'test-first-refactor', swift: 'test-first-refactor' } },
