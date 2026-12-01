@@ -16,6 +16,8 @@
 # - each sample new since the last release that a CLI test expects refused is one
 #   candidate-run.sh lists, in refused_as_built or fails_on_its_own (one refused only on the
 #   candidate's machine, as gradle-no-launcher is, no test shows);
+# - each sample on a Gradle that can't run on the candidate's JDK 25 is one candidate-run.sh names
+#   a JDK for, in daemon_jdk, or lists in refused_as_built;
 # - the every-key mutastic.yaml the last release kept has every key the guide's every-key example
 #   has, so the hold after this release keeps each.
 #
@@ -207,6 +209,31 @@ while read -r sample test; do
   grep -qxF "$sample" "$tmp/listed" && continue
   problem "samples/$sample is new since $last, and $test expects it refused, but scripts/candidate-run.sh doesn't list it, so the candidate would fail it: add it to refused_as_built with the code it stops with, or to fails_on_its_own"
 done < "$tmp/refused"
+# A sample on a Gradle before 9.1 can't run on the candidate's JDK 25 (1.5.0's kotlin-source-roots,
+# on 8.6): candidate-run.sh names a JDK for it in daemon_jdk, or lists it refused_as_built.
+awk '
+  /^(daemon_jdk|refused_as_built)\(\) \{/ { inside = 1; next }
+  inside && /^}/ { inside = 0 }
+  inside && /^[[:space:]]+[a-z0-9][a-z0-9 |-]*\)/ {
+    sub(/\).*/, ""); gsub(/[[:space:]]/, "")
+    n = split($0, names, "|")
+    for (i = 1; i <= n; i++) print names[i]
+  }
+' scripts/candidate-run.sh > "$tmp/jdk-known"
+for wrapper in samples/*/gradle/wrapper/gradle-wrapper.properties; do
+  [ -f "$wrapper" ] || continue
+  sample=${wrapper#samples/}
+  sample=${sample%%/*}
+  gradle=$(sed -n 's|^distributionUrl=.*/gradle-\([0-9][0-9.]*\)-[a-z]*\.zip$|\1|p' "$wrapper")
+  major=${gradle%%.*}
+  minor=${gradle#*.}
+  minor=${minor%%.*}
+  [ -n "$major" ] || continue
+  if [ "$major" -lt 9 ] || { [ "$major" -eq 9 ] && [ "$minor" -lt 1 ]; }; then
+    grep -qxF "$sample" "$tmp/jdk-known" ||
+      problem "samples/$sample runs on Gradle $gradle, which can't run on the candidate's JDK 25, and scripts/candidate-run.sh names no JDK for it: add it to daemon_jdk with one its Gradle runs on, or to refused_as_built with build-jdk"
+  fi
+done
 
 echo "release-preflight: the every-key mutastic.yaml the hold keeps"
 # The key paths a mutastic.yaml file uses, as hold-release.sh reads them: each key's path is its
