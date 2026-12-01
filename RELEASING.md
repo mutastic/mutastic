@@ -61,7 +61,11 @@ exits non-zero while one isn't ready. It only reads, through `gh`, so run it as 
    request, `chore(release): version X.Y.Z`. For `X.Y.0`, `just release-prepare X.Y.0 <commit>`
    names the Rust edition's release commit on its `main`, and moves the docs' Rust pin to it.
    It first refuses on what would stop the release at its end ([The preflight](#the-preflight)).
-   Read the section, and bring up to date any shared page it says it stamped.
+   Read the section, and bring up to date any shared page it says it stamped. Should `main` move
+   before it merges, `just release-prepare --refresh X.Y.Z [<commit>]`, on the branch, merges
+   `main` in, keeping what was edited by hand, gathers the section again with `main`'s new
+   entries, moves the pin when a commit is named, and pushes: the pull request stays open, and
+   nothing is force-pushed. A section edited by hand, or a conflict, stops it, saying so.
 2. `just release-check X.Y.Z` on that branch: ready, or a list of what isn't.
 3. `just candidate`: the CLI from the release commit over every sample. Then merge the pull
    request (`just merge`).
