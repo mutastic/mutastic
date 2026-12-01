@@ -51,8 +51,8 @@ import javax.tools.ToolProvider;
 ///
 /// That's outside the module, the tests' working directory, on purpose. A file the tests write
 /// there makes a run's mutants run one at a time (decision 37), as workers side by side could
-/// clobber it: these are written whole and moved into place, so they can't be, and kept there
-/// they halved the Nightly's engine shares on each fresh checkout.
+/// clobber it: these are written whole and moved into place, so they can't be, and kept there they
+/// halved the Nightly's engine shares on each fresh checkout.
 final class Javac {
   private static final Path KEPT = Path.of("../build/tmp/mutastic-test-javac");
 
