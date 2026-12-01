@@ -1,7 +1,7 @@
 
  [1;34mnote:[0m 3 ignores in com.example.sales.Summary#of: one rule says it once, [1mskip: com.example.sales.Summary#of[0m in mutastic.yaml
 
- [2m  Classes[0m  [32m[1m1 clean[0m[0m[2m (1)[0m
+ [2m  Classes[0m  [32m[1m1 clean[0m[0m
  [2m  Mutants[0m  [32m✓ [1m11 caught[0m[0m[2m · [0m[2m5 skipped (2 arid, 3 ignored as telemetry)[0m[2m (16)[0m
  [2mTest runs[0m  11[2m (11 without coverage selection)[0m
  [2m Start at[0m  19:06:36

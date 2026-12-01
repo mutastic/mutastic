@@ -136,7 +136,7 @@
 
  Next: mutastic verify <id> samples/parameterized-kotlin · mutastic run --only=<id> samples/parameterized-kotlin · mutastic explain <id> samples/parameterized-kotlin
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 9 caught · ✗ 5 missed · 2 skipped (2 twin) (16)
   Worst at  Calculator.add() 1 ✗ · Calculator.subtract() 1 ✗ · Calculator.multiply() 1 ✗
  Test runs  14 (70 without coverage selection)

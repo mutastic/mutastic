@@ -2,4 +2,4 @@
   none but had mutants no test reaches, and passed its threshold, said `Every mutant was caught.`,
   though none of those was. It says `Every mutant was caught.` only when each one was, and
   otherwise counts the missed and the not covered, as a failing run does: `0 missed, 102 not
-  covered, with no threshold set.`
+  covered, with no threshold to reach.`

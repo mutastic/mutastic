@@ -1,7 +1,7 @@
  [33m! flaky:[0m StockTest#aSaleReducesStock failed, then passed when run again; left out of this run
  [33m! likely flaky:[0m StockTest#restockingWorks; with the code unchanged, whether it catches mb3b4bcf9 changed since the last run. None of its catches count: 2 mutants it reached ran again without it, and the next runs confirm each catch it makes 3 times.
 
- [2m  Classes[0m  [32m[1m0 clean[0m[0m[2m | [0m[1;31m[1m1 with misses[0m[0m[2m (1)[0m
+ [2m  Classes[0m  [32m[1m0 clean[0m[0m[2m | [0m[1;31m[1m1 with misses[0m[0m
  [2m  Mutants[0m  [32m✓ [1m3 caught[0m[0m[2m · [0m[33m○ 4 not covered[0m[2m · [0m[2m2 skipped (2 twin)[0m[2m (9)[0m
  [2m    Flaky[0m  1 test left out
  [2mTest runs[0m  3[2m (3 without coverage selection)[0m

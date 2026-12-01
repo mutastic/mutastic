@@ -131,7 +131,7 @@
 
  Next: mutastic verify <id> samples/nested · mutastic run --only=<id> samples/nested · mutastic explain <id> samples/nested
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 17 caught · ✗ 6 missed · ○ 1 not covered · 8 skipped (4 arid, 4 twin) (32)
   Worst at  Shipping.compare() (an anonymous class) 2 ✗ · Shipping.cheapestFirst() 1 ✗ · Shipping.heavyOnes() (a lambda) 1 ✗
  Test runs  23 (138 without coverage selection)
