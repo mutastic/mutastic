@@ -32,6 +32,17 @@ command installed by its installer, as [Install](/rust/install/) shows. GitLab's
 `curl` the installer needs.
 
 </div>
+<div slot="swift">
+
+The examples are for a SwiftPM package, its files under `.build/mutastic/`, with the `mutastic`
+command installed by its installer, which fetches the Swift edition the first time it meets a
+Swift project, as [Install](https://github.com/mutastic/mutastic-swift/blob/main/docs/install.md) shows. GitHub's Ubuntu and macOS runners have Swift;
+GitLab's jobs run in Swift's own image, which has no `curl` until the job installs it. An Xcode
+project runs on a Mac, as `xcodebuild` does, so its jobs use a macOS runner, with `--scheme` naming
+its scheme when it has several (see [Xcode projects](https://github.com/mutastic/mutastic-swift/blob/main/docs/concepts/xcode.md)); its files are under
+`.build/mutastic/` too.
+
+</div>
 </EditionTabs>
 
 ## Fail the build on a low score
@@ -95,6 +106,13 @@ a score below the threshold fails the build, and the build tool exits as it does
 a test that fails with no mutant in. Each is in [exit status](/concepts/results/#exit-status).
 
 </div>
+<div slot="swift">
+
+2 when mutastic couldn't run: an option it doesn't know, or a directory with no Package.swift or
+Xcode project; 3 for tests that fail with no mutant in. Each is in
+[exit codes](https://github.com/mutastic/mutastic-swift/blob/main/docs/reference/commands.md#exit-codes).
+
+</div>
 </EditionTabs>
 
 Off a terminal, mutastic prints the `concise` [format](/concepts/output/#formats), a line for each
@@ -105,6 +123,18 @@ keeps the colour in a log that shows it.
 
 Where a score has to hold, [`--confirm-catches`](/concepts/flaky-tests/#confirming-catches) runs
 each catching test again, and a catch that doesn't repeat doesn't count.
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+**In the Swift edition,** where a score has to hold, `--confirm-catches` runs each catching test
+again on its own, to confirm the catch. For a package whose score can't reach a threshold yet,
+`--fail-on-new` fails the run only on misses that aren't in its baseline, whatever the score: take
+the baseline once, from `main`, with `mutastic baseline`, commit `.mutastic/baseline.yaml`, and run
+CI with `mutastic run --fail-on-new`. Without a baseline, it stops with exit code 2. On GitHub
+Actions, a full run also annotates the line of each of its first ten misses and adds a summary to
+the job's page; `MUTASTIC_GITHUB=off` leaves both out.
 
 </EditionOnly>
 
@@ -254,6 +284,42 @@ jobs:
 ```
 
 </div>
+<div slot="swift">
+
+A SwiftPM package on Linux, and an Xcode project on a Mac, whose only scheme with tests is the one
+run; with several, add `--scheme` and the one to use:
+
+```yaml
+name: Mutants
+
+on:
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: mutastic run --since=origin/${{ github.base_ref }} --threshold=80
+
+  app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: mutastic run --since=origin/${{ github.base_ref }} --threshold=80
+```
+
+</div>
 </EditionTabs>
 
 </TabItem>
@@ -289,6 +355,25 @@ mutants-changed-lines:
 mutants-changed-lines:
   image: rust:1.99.1
   before_script:
+    - curl -fsSL https://mutastic.io/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: 0
+  script:
+    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME:refs/remotes/origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - mutastic run --since=origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME --threshold=80
+```
+
+</div>
+<div slot="swift">
+
+```yaml
+mutants-changed-lines:
+  image: swift:6.4.3-bookworm
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq curl
     - curl -fsSL https://mutastic.io/install.sh | sh
     - export PATH="$HOME/.local/bin:$PATH"
   rules:
@@ -411,6 +496,79 @@ megabytes for a small crate, more for a big one. Cache `target/mutastic/` itself
 for `cargo build` or `cargo test` in place (such as `Swatinem/rust-cache`): mutastic's build is its
 own, in its own target directory and with its own profile, so it shares no dependency's build with
 yours. A different Rust toolchain builds everything again, cache or not.
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+**Keep the build and the record between runs.** mutastic builds a copy of the project in
+`.build/mutastic/`, and rewrites a file in the copy only when its bytes change, so the copy stays
+warm from run to run: only what changed is built again, whatever a fresh checkout's file times. The
+same folder keeps the record of the last full run, which the next compares with: the score line
+says how far it moved (`= vs last run (same code)`). A CI job starts from a fresh checkout, where
+every run would build the project and its dependencies from nothing and compare with nothing.
+Cache `.build/mutastic/`, keyed on `Package.resolved` so new dependencies start a fresh entry, and
+save it even when the run fails.
+
+On GitHub Actions, a cache entry can't be replaced, so each run saves its own and the next
+restores the newest. An Xcode project's job is the same on `macos-latest`, with its `--scheme`: `**/Package.resolved` finds
+the one inside the project too.
+
+```yaml
+name: Mutants
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  whole-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build/mutastic/
+          key: mutastic-${{ hashFiles('**/Package.resolved') }}-${{ github.run_id }}
+          restore-keys: |
+            mutastic-${{ hashFiles('**/Package.resolved') }}-
+            mutastic-
+      - run: mutastic run --threshold=70
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: .build/mutastic/
+          key: mutastic-${{ hashFiles('**/Package.resolved') }}-${{ github.run_id }}
+```
+
+On GitLab CI, a job's cache is restored before its script and saved after it, under the same
+key, so each run replaces the last; `when: always` saves it when the run fails too:
+
+```yaml
+mutants-whole-package:
+  image: swift:6.4.3-bookworm
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq curl
+    - curl -fsSL https://mutastic.io/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - mutastic run --threshold=70
+  cache:
+    key:
+      files: [Package.resolved]
+      prefix: mutastic
+    paths:
+      - .build/mutastic/
+    when: always
+```
+
+The baseline and the ignores aren't in the cache: they're files in `.mutastic/` to commit, so every
+checkout has them.
 
 </EditionOnly>
 
@@ -556,6 +714,11 @@ Coverage is still measured over all the module's tests in each job, so a mutant'
 Each job still makes the one build, with only its share's mutants in, and runs every test in the coverage pass, so a mutant's result is the one a whole run would give it. That build is each share's setup, so splitting a run shares out the mutants' time, not the build's.
 
 </div>
+<div slot="swift">
+
+Each job still makes its own build and runs every test in the coverage pass, so a mutant's result is the one a whole run would give it. That build is each share's setup, so splitting a run shares out the mutants' time, not the build's: an Xcode project's most of all.
+
+</div>
 </EditionTabs>
 
 A share's score is only that share's, so give each share `--threshold=0` and the threshold you mean to the run that puts them together.
@@ -571,6 +734,11 @@ A share keeps everything that run needs in one folder, `shares/N-of-M/` in the m
 A share keeps everything that run needs in one folder, `target/mutastic/shares/N-of-M/`: its results, as the [events](/rust/reference/events/) `--format=jsonl` writes, whatever format it shows, and its own report files, so neither `explain` nor the next run takes a share for the whole run.
 
 It writes those events as it goes, so a share a job's time limit or Ctrl-C stops part way keeps what it finished. With no `run-finished`, `--from-shards` refuses it as a share that didn't finish, and says how many mutants it holds: rerun that job.
+
+</div>
+<div slot="swift">
+
+A share keeps what that run needs in one folder, `.build/mutastic/shares/N-of-M/`: its results, as the events `--format=jsonl` writes, and its own report files and run record.
 
 </div>
 </EditionTabs>
@@ -671,6 +839,49 @@ jobs:
 ```
 
 </div>
+<div slot="swift">
+
+For an Xcode project, use `macos-latest` and its `--scheme` in both jobs:
+
+```yaml
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: mutastic run --shard=${{ matrix.share }}/4 --threshold=0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: share-${{ matrix.share }}
+          path: .build/mutastic/shares/${{ matrix.share }}-of-4/
+          include-hidden-files: true
+
+  mutation-score:
+    needs: mutants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: share-*
+          path: shares
+      - run: mutastic run --from-shards=shares --threshold=70
+```
+
+`.build` is a hidden folder, so the upload says `include-hidden-files: true`.
+
+</div>
 </EditionTabs>
 
 </TabItem>
@@ -742,6 +953,37 @@ mutation-score:
 ```
 
 </div>
+<div slot="swift">
+
+```yaml
+mutants:
+  image: swift:6.4.3-bookworm
+  parallel: 4
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq curl
+    - curl -fsSL https://mutastic.io/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+  script:
+    - mutastic run --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL --threshold=0
+  artifacts:
+    when: always
+    paths:
+      - .build/mutastic/shares/
+
+mutation-score:
+  image: swift:6.4.3-bookworm
+  needs:
+    - job: mutants
+      artifacts: true
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq curl
+    - curl -fsSL https://mutastic.io/install.sh | sh
+    - export PATH="$HOME/.local/bin:$PATH"
+  script:
+    - mutastic run --from-shards=.build/mutastic/shares --threshold=70
+```
+
+</div>
 </EditionTabs>
 
 </TabItem>
@@ -762,6 +1004,11 @@ in Actions, `$CI_NODE_INDEX` in GitLab), and the last job caches the whole run's
 <div slot="rust">
 
 For a member of a workspace, name its directory in both commands (`mutastic run crates/core --shard=…`) and upload the share from the workspace's `target/mutastic/shares/…`.
+
+</div>
+<div slot="swift">
+
+For an Xcode project with several schemes, name the scheme in both commands (`mutastic run --scheme=Shop --shard=…`).
 
 </div>
 </EditionTabs>
@@ -801,6 +1048,19 @@ that's when they're read.
 ```
 
 </div>
+<div slot="swift">
+
+```yaml
+      - run: mutastic run --threshold=70
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report
+          path: .build/mutastic/mutation.*
+          include-hidden-files: true
+```
+
+</div>
 </EditionTabs>
 
 </TabItem>
@@ -833,6 +1093,19 @@ mutants:
 ```
 
 </div>
+<div slot="swift">
+
+```yaml
+mutants:
+  script:
+    - mutastic run --threshold=70
+  artifacts:
+    when: always
+    paths:
+      - .build/mutastic/mutation.*
+```
+
+</div>
 </EditionTabs>
 
 </TabItem>
@@ -853,6 +1126,12 @@ file you want: `--report=json --report=html --report=xml`.
 
 See [report files](/rust/reference/reports/) for each one. `--report` replaces the defaults, so
 name each file you want: `--report=json --report=html`.
+
+</div>
+<div slot="swift">
+
+For code scanning, `mutation.sarif` is `--report=sarif`; `--report` replaces the defaults, so
+name each file you want: `--report=json --report=html --report=sarif`.
 
 </div>
 </EditionTabs>

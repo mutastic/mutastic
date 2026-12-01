@@ -22,5 +22,11 @@
     "sources": {
       "arid.md": "d8602647f288db56"
     }
+  },
+  "guides/ci": {
+    "commit": "5917535db7a96a42c530b8b8c85073e381d2f307",
+    "sources": {
+      "ci.md": "a64ecb0f8d30aaee"
+    }
   }
 }
