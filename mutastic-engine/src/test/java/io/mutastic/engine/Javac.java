@@ -46,10 +46,15 @@ import javax.tools.ToolProvider;
 /// what javac would give again is not.
 ///
 /// Mutastic loads a test's classes afresh for each test, so a static field would keep nothing from
-/// one test to the next: what's compiled is kept in a directory under the module's build, which
+/// one test to the next: what's compiled is kept in a directory under the repository's build, which
 /// outlasts a worker, as a worker's own temporary directory doesn't, and every worker shares.
+///
+/// That's outside the module, the tests' working directory, on purpose. A file the tests write
+/// there makes a run's mutants run one at a time (decision 37), as workers side by side could
+/// clobber it: these are written whole and moved into place, so they can't be, and kept there
+/// they halved the Nightly's engine shares on each fresh checkout.
 final class Javac {
-  private static final Path KEPT = Path.of("build/tmp/mutastic-test-javac");
+  private static final Path KEPT = Path.of("../build/tmp/mutastic-test-javac");
 
   private Javac() {}
 
