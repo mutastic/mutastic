@@ -1924,14 +1924,10 @@ public final class Engine {
     /// The test of `tests` that fails with no mutant in, on the code as it is
     /// ([TestWorker#unmutatedRun]), when it's `catcher` or listed before it: then the catch is no
     /// catch, and the mutant is judged on the full suite (decision 39). Only the tests up to
-    /// `catcher` run: those after it never decide its catch, and a selection that passes would run
-    /// every one. Run up to [OrderChecks#CLEAN_RUNS] times for each selection.
+    /// `catcher` run ([OrderChecks#failingBy]), up to [OrderChecks#CLEAN_RUNS] times.
     private Optional<String> failingWithout(Trial trial, List<String> tests, String catcher) {
-      var upToCatcher = OrderChecks.upTo(tests, catcher);
       return orderChecks.failingBy(
-          upToCatcher,
-          catcher,
-          () -> trial.worker().unmutatedRun(upToCatcher, limits.forTests(upToCatcher)));
+          tests, catcher, upTo -> trial.worker().unmutatedRun(upTo, limits.forTests(upTo)));
     }
 
     /// Whether `catcher`, a test whose run can see state an earlier run left ([StaleState]), passes

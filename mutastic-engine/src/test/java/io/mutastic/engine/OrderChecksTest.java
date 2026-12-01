@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mutastic.api.OrderDependent;
 import io.mutastic.api.Status;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
@@ -48,20 +50,39 @@ class OrderChecksTest {
     var runs = new AtomicInteger();
     var alone = new AtomicInteger();
     var tests = List.of("A#a", "C#c");
-    assertThat(checks.failingBy(tests, "C#c", scripted(runs, passed(), failedAt("C#c")))).isEmpty();
+    assertThat(checks.failingBy(tests, "C#c", anyTests(scripted(runs, passed(), failedAt("C#c")))))
+        .isEmpty();
     assertThat(checks.passesAlone("C#c", scripted(alone, passed(), failedAt("C#c")))).isTrue();
     assertThat(runs).hasValue(1);
     assertThat(alone).hasValue(1);
   }
 
-  /// Only the tests up to the catcher decide its catch, so only they run with no mutant in: a
-  /// selection that passes would otherwise run its slowest tests for nothing.
+  /// Only the tests up to the catcher decide its catch, so only they run with no mutant in, and a
+  /// run kept for the selection that went as far, or stopped at a failure, answers for a later
+  /// catcher without another.
   @Test
-  void aSelectionRunsOnlyUpToItsCatcher() {
+  void aSelectionRunsOnlyUpToItsCatcherAndAFurtherRunAnswers() {
+    var checks = new OrderChecks();
+    var ran = new ArrayList<List<String>>();
+    Function<List<String>, TestWorker.Run> clean =
+        tests -> {
+          ran.add(tests);
+          return passed();
+        };
     var tests = List.of("A#a", "B#b", "C#c");
-    assertThat(OrderChecks.upTo(tests, "B#b")).containsExactly("A#a", "B#b");
-    assertThat(OrderChecks.upTo(tests, "C#c")).isEqualTo(tests);
-    assertThat(OrderChecks.upTo(tests, "D#d")).isEqualTo(tests);
+    assertThat(checks.failingBy(tests, "B#b", clean)).isEmpty();
+    assertThat(checks.failingBy(tests, "A#a", clean)).isEmpty();
+    assertThat(checks.failingBy(tests, "C#c", clean)).isEmpty();
+    assertThat(checks.failingBy(tests, "B#b", clean)).isEmpty();
+    assertThat(ran).containsExactly(List.of("A#a", "B#b"), tests);
+    var stopped = new OrderChecks();
+    assertThat(stopped.failingBy(tests, "A#a", anyTests(() -> failedAt("A#a")))).hasValue("A#a");
+    assertThat(stopped.failingBy(tests, "C#c", anyTests(() -> passed()))).hasValue("A#a");
+  }
+
+  /// `run`, whatever tests it's given.
+  private static Function<List<String>, TestWorker.Run> anyTests(Supplier<TestWorker.Run> run) {
+    return tests -> run.get();
   }
 
   @Test
@@ -72,7 +93,7 @@ class OrderChecksTest {
             checks.failingBy(
                 List.of("A#a", "B#b", "C#c"),
                 "C#c",
-                scripted(runs, passed(), passed(), failedAt("C#c"))))
+                anyTests(scripted(runs, passed(), passed(), failedAt("C#c")))))
         .contains("C#c");
     assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);
   }
@@ -83,8 +104,8 @@ class OrderChecksTest {
     var runs = new AtomicInteger();
     var tests = List.of("A#a", "C#c");
     var script = scripted(runs, passed(), passed(), passed());
-    assertThat(checks.failingBy(tests, "C#c", script)).isEmpty();
-    assertThat(checks.failingBy(tests, "C#c", script)).isEmpty();
+    assertThat(checks.failingBy(tests, "C#c", anyTests(script))).isEmpty();
+    assertThat(checks.failingBy(tests, "C#c", anyTests(script))).isEmpty();
     assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);
   }
 
@@ -118,10 +139,11 @@ class OrderChecksTest {
               checks.failingBy(
                   tests,
                   "C#c",
-                  () -> {
-                    runs.incrementAndGet();
-                    return failedAt("C#c");
-                  }))
+                  anyTests(
+                      () -> {
+                        runs.incrementAndGet();
+                        return failedAt("C#c");
+                      })))
           .contains("C#c");
     }
     assertThat(runs).hasValue(1);
@@ -130,20 +152,25 @@ class OrderChecksTest {
   @Test
   void aCatchStandsWhenTheSelectionPassesOrFailsOnlyAfterIt() {
     var checks = new OrderChecks();
-    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", OrderChecksTest::passed)).isEmpty();
-    assertThat(checks.failingBy(List.of("A#a", "B#b"), "A#a", () -> failedAt("B#b"))).isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", anyTests(OrderChecksTest::passed)))
+        .isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "B#b"), "A#a", anyTests(() -> failedAt("B#b"))))
+        .isEmpty();
     assertThat(
             checks.failingBy(
-                List.of("D#d", "E#e"), "D#d", () -> new TestWorker.Run(Status.TIMED_OUT, 2)))
+                List.of("D#d", "E#e"),
+                "D#d",
+                anyTests(() -> new TestWorker.Run(Status.TIMED_OUT, 2))))
         .isEmpty();
   }
 
   @Test
   void aTestFailingBeforeTheCatchOrUnlistedTakesItBack() {
     var checks = new OrderChecks();
-    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", () -> failedAt("A#a")))
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", anyTests(() -> failedAt("A#a"))))
         .contains("A#a");
-    assertThat(checks.failingBy(List.of("A#a", "B#b"), "B#b", () -> failedAt("demo.Whole")))
+    assertThat(
+            checks.failingBy(List.of("A#a", "B#b"), "B#b", anyTests(() -> failedAt("demo.Whole"))))
         .contains("demo.Whole");
   }
 
