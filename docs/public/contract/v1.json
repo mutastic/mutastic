@@ -2908,7 +2908,7 @@
           "kind": "pending",
           "does": "orders a card's lines otherwise, and its refactor fixture has no arid mutant",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.5.0"
+          "target": "1.5.1"
         }
       },
       "surface": "docs",
@@ -2979,7 +2979,7 @@
           "kind": "pending",
           "does": "names a mutant's operator only under explain's About this mutant, with its docs: line there",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/224",
-          "target": "1.5.0"
+          "target": "1.5.1"
         }
       },
       "surface": "human output",
@@ -3026,7 +3026,7 @@
           "kind": "pending",
           "does": "writes no limitMs on a timed-out mutant's mutant-finished",
           "issue": "https://github.com/mutastic/mutastic/issues/312",
-          "target": "1.5.0"
+          "target": "1.5.1"
         }
       },
       "surface": "events",
