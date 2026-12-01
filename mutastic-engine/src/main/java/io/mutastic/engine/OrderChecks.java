@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /// What a mutant's tests do with no mutant in, kept for the run by the selection, the tests in
@@ -36,20 +37,26 @@ final class OrderChecks {
   /// By selection, its runs with no mutant in so far, in the order they ran.
   private final Map<List<String>, List<TestWorker.Run>> runs = new ConcurrentHashMap<>();
 
+  /// By a mutant's selection, its runs with no mutant in up to a catcher, the furthest kept.
+  private final Map<List<String>, List<Prefix>> prefixes = new ConcurrentHashMap<>();
+
   /// By test, the tests listed before it where it first failed that way, and the mutants judged on
   /// the full suite because of it, by id.
   private final Map<String, Named> named = new ConcurrentHashMap<>();
 
   private record Named(List<String> after, Set<String> mutants) {}
 
-  /// The test of `tests` that fails with no mutant in, run as `clean` runs them, when it's
-  /// `catcher` or listed before it: then `catcher`'s catch isn't the mutant's doing. They run until
-  /// one does, as many times as the run samples. Empty when the catch stands: they pass each time,
-  /// or fail only after it, or a run ran out of time.
-  Optional<String> failingBy(List<String> tests, String catcher, Supplier<TestWorker.Run> clean) {
+  /// The test of `tests` that fails with no mutant in, run as `clean` runs the tests it's given,
+  /// when it's `catcher` or listed before it: then `catcher`'s catch isn't the mutant's doing. Only
+  /// the tests up to `catcher` decide that, so only they run, as many times as the run samples, and
+  /// a run kept for the selection that went as far, or stopped at a failure, answers without
+  /// another. Empty when the catch stands: they pass each time, or a run ran out of time.
+  Optional<String> failingBy(
+      List<String> tests, String catcher, Function<List<String>, TestWorker.Run> clean) {
     int caught = tests.indexOf(catcher);
+    int upTo = caught < 0 ? tests.size() : caught + 1;
     for (int sample = 0; sample < samples; sample++) {
-      var run = cleanRun(tests, sample, clean);
+      var run = cleanUpTo(tests, upTo, sample, clean);
       if (run.status() == Status.MISSED) {
         continue;
       }
@@ -63,6 +70,34 @@ final class OrderChecks {
       }
     }
     return Optional.empty();
+  }
+
+  /// The selection `tests`' run with no mutant in at `sample`, the first counting as 0, that says
+  /// how its first `upTo` tests went: a kept run that went that far, or stopped before, or else one
+  /// of those tests, run now and kept in its place.
+  private TestWorker.Run cleanUpTo(
+      List<String> tests, int upTo, int sample, Function<List<String>, TestWorker.Run> clean) {
+    var samples = prefixes.computeIfAbsent(List.copyOf(tests), key -> new ArrayList<>());
+    synchronized (samples) {
+      if (sample < samples.size() && samples.get(sample).answers(upTo)) {
+        return samples.get(sample).run();
+      }
+      var ran = new Prefix(upTo, clean.apply(List.copyOf(tests.subList(0, upTo))));
+      if (sample < samples.size()) {
+        samples.set(sample, ran);
+      } else {
+        samples.add(ran);
+      }
+      return ran.run();
+    }
+  }
+
+  /// A run with no mutant in of a selection's first `ran` tests. One that passed says how any of
+  /// them went; one that stopped at a failure, or ran out of time, says all it ever will.
+  private record Prefix(int ran, TestWorker.Run run) {
+    boolean answers(int upTo) {
+      return run.status() != Status.MISSED || ran >= upTo;
+    }
   }
 
   /// Whether `test` passes among `tests`, the full suite, with no mutant in, run as `clean` runs
