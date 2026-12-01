@@ -1,4 +1,10 @@
 {
+  "concepts/arid": {
+    "commit": "801d76c44165478cd4c80a4c4fa047003d196cfb",
+    "sources": {
+      "arid.md": "dc1179f1bfbad573"
+    }
+  },
   "guides/test-first": {
     "commit": "4ba58c64d2a7af50e39ea8a44719a379d444cd3c",
     "sources": {
