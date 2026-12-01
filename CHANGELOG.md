@@ -10,6 +10,471 @@ edition's changes are in [its own changelog](https://github.com/mutastic/mutasti
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.5.0 (1 Dec 2026)
+
+### Card changes
+
+- **A Kotlin card says what the line says, not what kotlinc compiled it to.** A null check kotlinc
+  keeps on the stack read "the `==` check is always false" on a line with no `==`. Now it's "the
+  `?.` call never runs", "the `?:` default is never used", "`requireNotNull` lets a `null`
+  through", and, from an older kotlinc, "the `as` cast lets a `null` through" or "the `!!` always
+  throws a `NullPointerException`". Where a line has two such checks that kotlinc could have
+  compiled to the same jump, as in `a?.b ?: c`, the card keeps the jump's words rather than guess.
+  And the code a card quotes reads as the line does: `iv.index` for `iv.getIndex()`,
+  `Debug.verbose` for `Debug.Companion.getVerbose()`, `a == b` for `Intrinsics.areEqual(a, b)`,
+  `indent()` for a local function's `render$indent()`, and no `this.` where the line has none.
+- **A card names its operator, and links to it.** Under `= mutant`, each card now has
+  `= operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary`,
+  in the full format, `next` and `explain`, so the operator and its page are on the card and not
+  only in the report files; a plugin's operator gives only its id. Each agent entry gives
+  `operator: mutastic/boundary` after its `-` and `+` lines. `explain`'s About this mutant keeps
+  what the operator does and drops its `docs:` line, as the card now has the link.
+
+### Scoring changes
+
+- **A mutant is timed out by each test's own time, under a ceiling `timeout-ceiling:` sets.** A
+  mutant's tests could run for 1.25 times their coverage-pass times added up, and 4 seconds, so a
+  mutant that made a fast test a few seconds slower, without hanging it, was timed out and counted
+  as caught. Each test now has five times its own time and a second, added up as a worker runs them
+  one at a time, and a run is never stopped before ten seconds; no mutant's tests run past the
+  ceiling, ten minutes or twenty times the suite's own time when that's longer. `timeout-ceiling:`
+  in `mutastic.yaml` sets it, a whole number with its unit, `30m`, `90s` or `2h`, and a mutant
+  stopped there is timed out with a note that says so: `its tests ran for the most a mutant's tests
+  may, 30m00s (timeout-ceiling:)`. A mutant that only slowed its tests can now finish, and be caught
+  or missed, so check a threshold on a suite whose tests a mutant slows; a loop that never ends in a
+  fast test now runs for ten seconds before it's stopped, not four, as the Rust edition's do
+  ([How a run works](https://docs.mutastic.io/concepts/how-a-run-works/#each-mutant-against-the-tests-that-reach-it)).
+- **Code in a source root the build generates is skipped as generated.** A code generator that
+  writes into the build's own directory and adds that directory as a source root (Netflix DGS's
+  `build/generated`, an annotation processor's `target/generated-sources/annotations`) wrote code no
+  test is meant to reach, and its mutants counted as not covered. They're now skipped as generated
+  (`in build/generated, which the build generates`), as code with `@Generated` is. The build
+  directory is read from the build's layout, where its classes are compiled to, not from its name.
+  A score can rise: a Spring Boot 2.6 project with DGS codegen goes from 19.0% to 26.8%.
+- **Lombok's `equals` and `canEqual` are skipped as generated before 1.18.34 too.** Lombok marks
+  the members it writes `@lombok.Generated` from 1.18.34, and those were already skipped; an older
+  Lombok marks nothing, so `@Data`'s and `@EqualsAndHashCode`'s `equals` and `canEqual` counted
+  as code to test, with many survivors. They're now told by Lombok's `canEqual`, a protected
+  method that's only `return other instanceof Self`, and skipped as generated (`Lombok wrote it`).
+  A score can rise or fall: a Spring Boot 2.6 project on Lombok 1.18.22 goes from 19.0% to 22.1%.
+- **A flag that only decides whether output is written is skipped as arid, and so is
+  `printStackTrace()`.** A log level's check around nothing but output was skipped; a flag read for
+  the same now is too: a boolean field, `if (verbose)`, or a Kotlin property, `if (Debug.verbose)
+  println(s)`, read through a getter that only gives the field and can't be overridden. A getter
+  that does more keeps the check counted. `e.printStackTrace()` prints to `System.err`, and is
+  output like a `System.err` print. kotlinc's `println("… $x")`, which puts `System.out` under the
+  text it built, is now known as a print to the console too. Scores can rise where a project logs
+  this way. See [Arid code](https://docs.mutastic.io/reference/arid/#output).
+- **Tests that write a file in the working directory no longer make false catches side by side.**
+  Every worker starts in the module's directory, so tests that keep a file there by a relative
+  path, as persistasaurus keeps its SQLite execution log and deletes it before each test, had
+  workers delete each other's file: tests failed for the clash, and mutants no test catches read as
+  caught, with no flaky test named. mutastic now lists the working directory before and after the
+  coverage pass, and when the tests made, changed or deleted a file there, runs the mutants on one
+  worker and says so: `tests write execution_log.db in the working directory, so mutants ran one
+  at a time`. Such a run is slower, and its score can fall to what the tests really catch. See [How
+  a run works](https://docs.mutastic.io/concepts/how-a-run-works/).
+- **A mutant no test reached in the last run no longer makes the test that catches it now likely
+  flaky.** A mutant's result counted as changed since the last run with the same code whenever it
+  was caught in one run and not the other, so a record whose mutants were all not covered (two
+  runs that raced, say) named every test that now caught one likely flaky, and their catches were
+  lost. A result now counts as changed only between two runs that both ran the mutant's tests:
+  caught, timed out or missed each time. See [Flaky
+  tests](https://docs.mutastic.io/concepts/flaky-tests/).
+- **A test that hangs stops at its own limit, not at the run's.** A mutant's tests may take their
+  limits added up, and a worker gave the whole run that sum: a test that hung kept the run going to
+  it, up to the ten-minute ceiling, so a mutant hundreds of tests reach took that long to time out.
+  jsoup's run went from about six minutes to past fifteen. The worker now says each test as it
+  starts, and once a run is past the 10 s floor, a test past its own limit (five times its own time
+  and a second) stops it. A mutant that timed out still does, sooner.
+- **A call to the code's own method that only writes output is skipped as arid.** `logRequest(r)`,
+  whose body is only `log.info("got {}", r)`, had its log line skipped but its call counted at every
+  call site. The call is now skipped too, as `arid: only calls a method that only writes output`,
+  and a value worked out only for it, as `arid: only feeds a method that only writes output`. It's
+  decided by the bytecode, never by a name: the method returns nothing and only writes output, or
+  calls another such method, behind a log level's or a flag's check at most; it stores no field and
+  calls no other code of the project's; the call can run no other method; and what it's given has
+  no side effect. Kotlin's `log(s) { if (Debug.verbose) println(s) }` is one. Scores can rise where
+  a project logs through its own methods; `mutate:` and `@DoMutate` bring the calls back with
+  `mutastic:output`. See [Arid code](https://docs.mutastic.io/reference/arid/#output).
+- **A test that fails after another, without the full suite, no longer catches mutants.** A
+  mutant's tests run apart from the rest, fastest first, so a test that trips on a static another
+  left set failed there whatever the mutant did, and counted as a catch: an equivalent mutant could
+  read as caught. Now a catch counts only if its test passes with no mutant in among the same tests
+  in the same order, checked for each list of tests that catches anything, up to 3 times, in the
+  worker's class loader and a failure there again in one of its own. Where it doesn't, and the
+  test passes in the full suite, the mutant is judged on the full suite, and the test is named
+  `! order-dependent: …` and in `run-finished`'s `orderDependent` (decision 39). Where it fails in
+  the full suite too but passes on its own, it fails only beside the others, mutant or not, and is
+  no catch. The false-catch guard now runs again in a class loader of its own a test that failed
+  on its own in the worker's, so such a test is no longer named flaky, failing on its own, when it
+  only failed after another. Scores can fall where such catches were false.
+
+### Additions
+
+- **proptastic's properties are seeded, and a card names the input that caught.** A project whose
+  tests use proptastic, found by its entry point's class on the test classpath whatever its jar is
+  called, has every test JVM given the run's seed as proptastic reads one, `0x0`, with its saved
+  failures, events, corpus and colour off, so a mutant's run neither reads nor writes the person's
+  files. A mutant's run stops at the first counterexample (`proptastic.shrink=false`); `run
+  --only`, `verify` and `explain` shrink it once, and the card says ``caught by
+  ListsTest#sortsAsTheJdkDoes with `xs = [0]` ``, read from proptastic's report, its stacked form
+  too ([Property tests](https://docs.mutastic.io/concepts/results/#property-tests)).
+- **A run whose tests reached none of its mutants says so.** When the tests ran but reached none of
+  the mutants a run scored, every one not covered, the run says the score says nothing of the
+  tests, and that if the tests do run the code, mutastic's coverage didn't record it: a warning in
+  the summary, the same line among the agent format's head lines, and `noTestReached: true` on
+  `run-finished`. A whole run whose coverage recorded nothing is still refused; a share, `--since`,
+  `--only` or a run with tests left out passed such a run in silence.
+
+### Changes
+
+- **A missing directory and an unknown operator are said as the Rust edition says them.** For a
+  directory that isn't there, mutastic says where it looked and offers what is there to test: a
+  directory beside it with a close name, else the project it would be in, with the command to run
+  (`The package there is pricing, in samples/pricing. To test it:`). An operator nothing has, in
+  `mutastic.yaml` or `--operators`, reads `strem isn't an operator mutastic has. There's one
+  called stream.`, and in the file a line follows that names the sets and namespaces it takes and
+  the command that lists every operator's id. See
+  [Errors](https://docs.mutastic.io/reference/errors/).
+- **`mutastic mutants` lists mutants by where they are in the source.** The list goes by file,
+  then line, then column, where it went in the order the classes' bytecode has them, so `18:7`
+  comes before `18:20`. Only the order changes: the same mutants, with the same ids, and no score
+  moves. The Rust edition will list them the same way.
+
+### Fixes
+
+- **A Kotlin class's mutants are placed in its own file.** Two kinds of Kotlin module lost the
+  roots their code is compiled from. One on a Kotlin plugin older than 1.7, which keeps
+  `src/main/kotlin` only in its own model, not on the source set; one on Kotlin Multiplatform with
+  the `java` plugin, whose `java` source set has only the JVM target's directories, not
+  `commonMain`. Their mutants showed only a package path, or, when another file of the package
+  mentioned the class, were placed in that file (a `JsonObject` in `PathMatcher.kt`). Both roots
+  are now read, and a class whose class file names its source file is placed in that file or none.
+- **The HTML report names a JUnit test that takes a parameter.** Its Tests view showed every such
+  test as the last part of its parameter types: `Path)` for
+  `LookupTest#aNamedUnitIsPinned(java.nio.file.Path)`. The name is now read from before the
+  parameters, and they're shown by their simple names, as JUnit does: `aNamedUnitIsPinned(Path)`,
+  `ranks(String[], List<String>, Entry)`. The tests that ran a mutant are listed the same way,
+  `LookupTest#aNamedUnitIsPinned(Path)`.
+- **The HTML report's Tests view says its catches are first catches.** A test's caught count is
+  of the mutants it caught first, so with the mutants other tests caught first it came to far less
+  than it reached, and the columns didn't seem to add up. The column is now **Caught first**, a
+  note under the list says what Reached and caught mean, and a run with `--kill-matrix`, which
+  records every test that failed on a mutant, adds an **Also caught** column for the rest.
+- **A run that can't start says why: every test left out, or a Java the JDK no longer compiles.**
+  When `--exclude-tests` or `exclude-tests:` left out every test, the run stopped saying mutastic
+  runs tests on the JUnit Platform, as if JUnit were missing; it now says every test was left out,
+  with the names that did it. A build javac refuses with `Source option 5 is no longer supported`
+  was blamed on the Maven or Gradle on the `PATH`; it's now `build-jdk`, saying it's the JDK and
+  to raise the build's source and target, or its release, to the version javac names.
+- **The HTML report colours Swift.** A Swift file in `mutation.html` showed as plain text; it is
+  now coloured as Java, Kotlin and Rust are: keywords, `#if` and its kin, comments (nested ones
+  too), strings with `\(…)` in them, multi-line and raw strings, attributes such as `@MainActor`,
+  macros such as `#expect`, numbers and type names.
+- **A pass doesn't say every mutant was caught when some aren't covered.** A run that missed
+  none but had mutants no test reaches, and passed its threshold, said `Every mutant was caught.`,
+  though none of those was. It says `Every mutant was caught.` only when each one was, and
+  otherwise counts the missed and the not covered, as a failing run does: `0 missed, 102 not
+  covered, with no threshold set.`
+- **A red baseline says when a name left out nothing.** A run stopped because tests fail with no
+  mutant in didn't say that a name given to `--exclude-tests` or `exclude-tests:` named no test,
+  though that may be why a test meant to be left out still failed. The refusal now has a
+  `left out nothing:` line for each, before where the tests' output is.
+
+### Internal
+
+- **The editions' contract drops N80.** The Java edition now reads `timeout-ceiling:` and takes a
+  mutant's limit from each covering test's own time, as decision 26 says, so the difference pending
+  for it in 1.5.0 is gone and the mutastic.yaml schema no longer says only the Rust edition reads
+  the key.
+- **A release is a tag and one approval, and goes out in order.** 1.3.0 took about nine hours and a
+  dozen steps by hand: an approval, Publish pressed in the Central Portal, a second workflow and
+  approval for the Gradle Plugin Portal, which once ran before Central had the release, and docs
+  deployed on the tag push, before Central had it. Now pushing `vX.Y.Z` builds once, uploads to
+  Central and waits for its validation, builds the docs and makes a draft GitHub release with the
+  attested assets, then shows the approver a summary made by a script: the deployment, its files
+  against Central's monthly limits, and the notes. One approval publishes Central's deployment
+  through the Publisher API (`scripts/central.sh`, curl over the API, so it doesn't depend on
+  Gradle), waits for repo1 to serve it, then publishes the Gradle plugin, the GitHub release and
+  the docs, and opens the pull request that holds the next release to this one. Rejected, or
+  failed before Central published it, the deployment is dropped. A release candidate's tag,
+  `vX.Y.0-rc1`, starts neither the release nor the docs' deploy, and `just release` pushes the
+  tag. The files on Central are signed in the stage, with a key of its own, `0E561074`, where
+  1.4.0 and before have `6C90C775` (RELEASING.md, *Signing keys*).
+- **The release waits for repo1 to serve the components Central validated.** 1.4.1's release
+  (run 45879952796) failed after Central published it: `scripts/central.sh served` read the
+  components from the published deployment's status, and Central lists them only while it's
+  VALIDATED. `served` now reads them from the status `stage` saves then, `central.json`, and still
+  checks the deployment is PUBLISHED; the tests' stand-in for Central lists none once published,
+  as Central does. `drop` no longer runs once Central has published the deployment, which it
+  can't drop, and RELEASING.md's *When a step fails* lists 1.4.1's steps by hand.
+- **The contract says how mutastic seeds and reads proptastic.** Decision 31: found by what the
+  tests link, never a name (Java its entry point's class on the test classpath, Rust the
+  `proptastic` package in Cargo.lock, through wrapper crates too); seeded with the run's seed as
+  `0x` and hex digits; saved failures, events, corpus and colour off in every test process; no
+  shrinking on a mutant's run; and the counterexample read only from proptastic's report, its
+  stacked form joined onto one line. mutastic relies on proptastic keying a property's inputs on
+  the test's signature, never its class, as its renamed copies of test classes need. N90 to N93
+  record how the editions differ, and the events schema names `proptastic` among the frameworks.
+- **The editions' contract takes a third edition without editing a shared entry.** `editions` is
+  now a binding block per edition: its selector (was `engineSlots`), error names (was
+  `errorPairs`' names), arid reasons and examples, twin shapes, sources, test libraries and the
+  capture masks. A difference names only the editions that deviate, each with its kind, and a
+  pending one its issue and target release; 37 slots every edition fills (`each`) take their words
+  from the bindings. `docs/scripts/contract.mjs` is the shared tooling every edition calls
+  (`check`, the release rule `release`, and `pin`, `prune` and `newest`), and release-check fails
+  on a pending entry for Java with no issue or target. The capture comparison fails rather than
+  warns, its masks built from the bindings; the 15 pairs that still differ are recorded as N17 and
+  C1 to C6 (mutastic-rs #196). `docs/scripts/contract.test.mjs` proves a dummy Swift edition joins
+  with its binding, a capture, a pin and its own differences. No edition does anything new.
+- **The contract has the front door's Swift routing.** The Rust edition's native front door takes
+  `--edition=swift`, reads `Package.swift`, an `.xcodeproj` or an `.xcworkspace` as a Swift project,
+  and refuses it as `swift-edition` until a Swift edition is released, with
+  `MUTASTIC_SWIFT_ENGINE` naming one built from source (N5, N11 and N31). A directory with the
+  build files of more than one edition, `Cargo.toml` beside `Package.swift`, is refused as
+  `both-editions` until `--edition` names one, as `Cargo.toml` beside `pom.xml` is. The Swift
+  edition has no binding yet. No Java behaviour changes.
+- **`just release-status X.Y.Z` shows every release gate, and `release-prepare` refuses early.**
+  release-status reads, through `gh` alone, the Nightly, both editions' corpus and this one's on
+  the candidate, both candidates, the release pull requests' checks, the `stage` and `release`
+  environments, the `release tags` rulesets, Central's month and the contract's pending entries,
+  one line a gate; mutastic-rs keeps the same script. `release-prepare` now runs
+  `scripts/release-preflight.sh` first, which refuses on a `release` environment with no
+  reviewer, an environment deploying from more than `v*` tags, a missing tag ruleset or secret, a
+  new sample a test expects refused that the candidate doesn't list, or a key the guide's
+  every-key example has that the kept every-key file lacks. Its commit body for X.Y.0 fits 72
+  columns again, and corpus.yml titles a run on another version `Corpus on <version>`. Both are
+  tested against a stand-in for `gh`.
+- **1.4.1's kept every-key `mutastic.yaml` has `timeout-ceiling` and a rule's `arid`.** The
+  release preflight refused 1.5.0 while the file lacked a key the Configuration guide's every-key
+  example has: `timeout-ceiling`, new in #272, and `rules[].arid`, missed earlier. Both are in, as
+  the guide has them, with the file's `.read` written again by `just ids`, so the hold after 1.5.0
+  keeps them.
+- **The contract records three decisions of 28 Nov 2026.** Decisions 32 and 33 give the words for
+  a missing directory and an unknown operator, which the Java edition now uses, so C2 ends once the
+  docs pin a Rust release whose captures type the contract's mistakes; C7 records that the
+  operator's message names each edition's own namespaces. Decision 34 has `mutants` list by
+  source position; C6 stays pending for the Rust edition (mutastic-rs #196, 1.5.0). The twins'
+  rule says the first twin found runs, as it always did, no longer by the list's order.
+- **C6 is done, and C8 says what a column is in each edition.** The Rust edition lists `mutants`
+  by source position too (mutastic-rs #196). Its columns come from its syntax tree, where the
+  changed code starts, and Java's from the changed token in the source text, so the pricing
+  fixture's `remove-conditional` mutants sit at the condition in Rust and at the operator in
+  Java. C8 records that as an engine difference, and decision 34 says the column is each
+  edition's own.
+- **The editions' contract checks the agent format at 100%.** Its check ran only on the pricing
+  fixture, which has a missed mutant, so it never saw that the Rust edition still writes `rules:`
+  and `decline:` when every mutant is caught. Decision 35 says the verdict comes alone there, and
+  `output.agent.caught` checks it on pricing run without its one missed operator, in each edition.
+- **`just start-here` says what the repository is, and `just run` needs no command or sample.** A
+  newcomer gets the problem mutastic solves, three commands to try, the main modules and what to
+  read next, from `.github/start-here.txt`. `just run` runs mutastic on samples/pricing, as
+  mutastic-swift does: the command is run unless the first word names another, and the sample goes
+  last unless an argument names a build, so `just run explain m855c8e3c` works as typed. `just
+  justfile-check` fails when the start-here text names a recipe or a path that isn't here, or a file
+  shows a second run.
+- **The editions' contract has the arid rule `mutastic:c-results`, for the Rust edition.** A check
+  that only stops the program when a C call failed, `if rc != 0 { panic!(…) }` after a `libc`
+  call, is arid there: no test can make the C library fail. Decision 36 says what it skips, and
+  N94 says why the Java edition has none: bytecode calls no C function, bar JNI. The Arid rules
+  page gains its section, and `mutastic.yaml`'s schema takes the id.
+- **The editions' contract says when a catch by an order-dependent test counts.** Decision 39: a
+  catch counts only if its test passes with no mutant in among the same tests in the same order,
+  checked once per list of tests; where it doesn't, the mutant is judged on the full suite and the
+  test is named order-dependent, in `run-finished`'s `orderDependent` and mutation.json's
+  `mutastic.orderDependent`. Each edition makes the change in its own pull request.
+- **The editions' contract gains decision 37: tests that write in the working directory run their
+  mutants one at a time.** Every worker shares the working directory, so a file the tests keep
+  there by a relative path (persistasaurus's SQLite log) is one they delete or rewrite under each
+  other, and a test failing for that read as a catch. The edition lists the directory around the
+  coverage pass and, when the tests changed it, runs one worker and names the file. N95 holds the
+  Rust edition's side, pending for 1.5.0.
+- **The editions' contract checks a catch's test more than once, and alone.** Decision 36: a
+  selection runs with no mutant in until its catching tests fail there, up to 3 times, as a
+  runner that runs tests side by side orders them differently each run; and a test that fails
+  there in the full suite too, but passes on its own, is no catch. Found on swift-log, where one
+  test's false catch of an equivalent mutant still counted. Each edition makes the change in its
+  own pull request.
+- **The engine's Kotlin code is a part of its own, `io.mutastic.engine.kotlin`.** What kotlinc
+  writes that isn't in the source (data class methods, `lateinit` checks, default-argument
+  stand-ins, coroutine state, Compose's machinery, kotlinc's names) moved out of the engine's flat
+  package, and the bytecode helpers it shares with the core into `io.mutastic.engine.code`.
+  ArchitectureTest holds both: a part uses only the api and `engine.code`, and `engine.code` names
+  nothing else of the engine. Nothing a run does changes.
+- **The editions' contract's decision 27 counts a changed result only between two runs of the
+  mutant's tests.** A mutant not covered in the last run and caught in this one, or the other way,
+  named its catching test likely flaky, though no test ran on it in one of the two: a stale
+  share's record, all not covered, made every catch in the next share read as flaky and its
+  mutants as not covered. Now a change counts only when both runs ran the mutant's tests, each
+  time `Killed`, `Timeout` or `Survived`.
+- **Which property-testing libraries a classpath holds is the engine's, not the api's.** Finding
+  them, the seed each takes and what every test JVM is given moved from the api's `PropertyTests`
+  to `io.mutastic.engine.tests.PropertyLibraries`, beside the other test frameworks; the record a
+  run reports in `run-started` stays in the api. Nothing a run does changes.
+- **The editions' contract drops N95: the Rust edition runs one worker when the tests write in the
+  working directory** (decision 37), as mutastic-rs #236 does, so the difference is gone.
+- **The editions' contract gains decision 40: in a run whose tests fail one at a time in
+  declaration order with no mutant in, a catch by one of those tests counts only if it fails alone
+  with the mutant too.** Tests side by side, or in an order that changes, can fail after another
+  leaves a global set, whatever the mutant does, and the run of the same tests without it can
+  pass: swift-log's equivalent md41c000f read as caught one run in seven. The edition runs the
+  suite one at a time once, names the tests that fail there, and runs such a test alone with the
+  mutant before its failure counts; it isn't named flaky, and its other catches stand. N96 holds
+  the Java and Rust editions' sides, pending for 1.5.0.
+- **The editions' contract's decision 39 runs a selection's clean check once, and up to 3 times
+  only where order can change a result.** Every distinct selection that caught anything ran up
+  to 3 times with no mutant in, so a real catch, whose tests pass there, cost 3 more runs: base64's
+  share took 345 s for 137 s, with no result changed. Now it's once, and up to 3 times in a run
+  that is order-sensitive (decision 40) or has a likely-flaky test. N98 holds the Java edition's
+  side, pending for 1.5.0.
+- **The editions' contract's N96 holds the Java edition's side alone:** the Rust edition counts a
+  catch by a test that depends on its order only when it fails alone with the mutant too (decision
+  40), as mutastic-rs #239 does.
+- **How each build plugin spells a command is its build tool's.** The docs' Gradle and Maven
+  forms of a `mutastic` command (`./gradlew :core:mutasticRun -Pmutastic.threshold=70`, `mvn
+  mutastic:run -Dmutastic.threshold=70 -pl core`) and of a build-file setting were written by the
+  CLI's `Runners`; each `BuildTool` now spells its own (`pluginCommand`, `pluginSetting`), so a
+  new build tool brings its plugin's words with it. The docs model is unchanged.
+- **The editions' contract says a hung test stops at its own limit.** Decision 26 gave a run of a
+  mutant's tests the sum of their limits, so a test that hung kept the run going to that sum, up to
+  the ceiling: jsoup's corpus run went past its 15 minutes. Where the runner runs one test at a time
+  and can tell which is running, a test past its own limit now stops the run once it's past the
+  10 s floor, as the Rust edition does near unsafe code since mutastic-rs #235.
+- **The docs site takes a third edition without editing another's pages.**
+  `docs/src/edition-pages.mjs` is now `EDITIONS`, an entry per edition with where its docs come
+  from (its pin, variable, repository and loader), and `PAGES`, one table with a column per
+  edition, where a row is every edition's topic, one edition's `only` with each other's nearest
+  page, or a shared concept; `awaiting: { edition, release }` replaces `AWAITING_PAIRS` and
+  `AWAITING_RUST`. The edition switch, the sidebar, previous and next, and the page's edition chip
+  run over every edition in the build. `check-editions.mjs` checks each edition's pages, sidebar,
+  shared sources and captures against the table and the contract, and fails on a row it can't
+  read or an edition with no contract binding. `docs/scripts/check-editions.test.mjs` proves a
+  dummy Swift edition joins with its entry and its column. Every page links, and every check
+  passes or fails, as before.
+- **The editions' contract gains an error case: every test left out by `--exclude-tests`.** A run
+  whose names leave out every test stops with `no-tests`, naming what was left out, as the Java
+  edition does since #283, rather than finding every mutant not covered and asking for a test.
+- **The editions' contract gains decision 41: one run at a time in a module's work directory.**
+  The Java and Rust editions each held a lock there already, and waited for another run, saying
+  so; the decision words what they share, so a second run waits the same way in every edition:
+  `mutastic: waiting for another mutastic run on this package to finish (<dir>/lock)`. Found on
+  the Swift edition, where two runs on one package raced on its work directory and one failed with
+  a bare "No such file or directory". N99 holds the Java edition's fallback where the file system
+  can't lock, pending for 1.6.0.
+- **The editions' contract has decision 42: a call to the project's own method that only writes
+  output is arid.** `logRequest(r)`, whose body is only `log.info(…)`, was counted at every call
+  site while the log line inside it was skipped. Both editions now skip such a call as
+  `mutastic:output`: Java by the bytecode, never by a name, `arid: only calls a method that only
+  writes output`; Rust by the source, `arid: only calls a function that only writes output`, with
+  a value only fed to one as `arid: only feeds …`. The Rust binding gains those reasons; the Java
+  binding gains its own with the Java edition's rule.
+- **The events schema gains `limitMs` on a timed-out mutant's `mutant-finished`:** the time limit
+  its tests were stopped at, in milliseconds, so beside `durationMs` it tells a mutant stopped at
+  its limit from one whose run went on far past it. N100 holds both editions' sides, pending for
+  1.5.0.
+- **Decision 42 says how the Swift edition decides an output-only call.** By the source of every
+  file of the package: a function that returns nothing and can't wait, throw, change its arguments
+  or be replaced, whose body only writes output, and every function of the package by its name does
+  the same; its calls are `arid: only calls a function that only writes output`, as in the Rust
+  edition, and the values given to them `arid: only feeds …`.
+- **The editions' contract's N11 names `MUTASTIC_SWIFT_RELEASES`:** the Rust edition's front door
+  fetches the Swift edition from its releases the first time, as it fetches the Java edition's, and
+  the variable points it at a mirror.
+- **The Java edition's side of decision 40 is its coverage pass.** It runs every test one at a time
+  in the build's declaration order, so it is decision 40's probe, and a test that fails there is
+  named flaky and left out, or stops the run: stricter than decision 40, so Java never has suspects
+  or the note. N97 records it as an engine difference, in place of N96, which held only the Java
+  edition's side once the Rust edition had done its own.
+- **The editions' contract's N100 holds the Java edition's side alone:** the Rust edition writes
+  `limitMs` on a timed-out mutant's `mutant-finished`, as mutastic-rs's limitMs pull request does.
+- **The editions' contract has a binding for the Swift edition.** `editions.swift` says its
+  selector (a SwiftPM package, or an Xcode project's scheme), build tools, sources, test
+  libraries, fixture, masks, error names, arid rules and its way for every slot, and Swift's
+  differences are recorded as entries naming it: S1 to S6 for its own, and Swift added to N13,
+  N21, N31, N34 and G38. mutastic-swift checks itself against it at a pin, as mutastic-rs does.
+  The error case `allout` leaves out the Swift sample's test target too, and the tooling's test
+  edition, which stood in for a third language, is now a fourth, Zig.
+- **The contract's walk-up case runs in each edition's own layout, and Swift walks up.** The
+  error case `subdir` runs `{dir}/{subdir}`, a directory each binding names inside its fixture
+  (`src` for Java and Rust, `Sources/Pricing` for Swift), where it ran `{dir}/src`, a directory the
+  Swift sample hasn't. With mutastic-swift walking up to the package as decision 6 says, S6 is
+  gone.
+- **The events and report schemas name the Swift edition.** `edition` in `mutastic.events/v1`
+  and in mutation.json's `mutastic.report/v1` additions takes `swift` beside `java` and `rust`, a
+  new enum value, which keeps v1 readers working; the contract's hashes of both moved with them.
+  Found when mutastic-swift's contract check began checking its events against the schema.
+- **The Swift edition finds twins.** mutastic-swift marks twins through the editions' core, as
+  the Rust edition does: a returned comparison's `true` and `false`, made by
+  mutastic/return-value and by mutastic/remove-conditional, run once each. S3 is gone.
+- **The editions' contract no longer records S5:** the Swift edition writes mutation.json's
+  `testFiles` with each file's source and each test's location, as mutastic-swift's test-files pull
+  request does.
+- **The Swift edition's docs captures pair with the reference's.** Swift's `work` mask is
+  `.build/mutastic`, and the work directory mask no longer needs a word boundary before it, so a
+  dot-led directory is masked and Java's `build/mutastic` isn't found inside Swift's. Swift's
+  capture differences are recorded: S8 (the operator link to its own docs) and S9 (test names with
+  `()`) as engine, C8 for its `mutants` columns, and S10 (a missing directory's refusal), S11
+  (mutastic.yaml) and S12 (the test-first guides, for 1.5.1) as pending. A capture an edition
+  hasn't made yet is registered by a pending entry with a target, and only by one.
+- **The editions' contract: the Swift edition gives a caught mutant's `failureOrigin`.** S4 no
+  longer lists it, and S7 records why a catch by a thrown error is `unknown` there, where the Java
+  and Rust editions say `code` or `test`: a Swift error carries no stack, and neither test library
+  says where it was thrown.
+- **The docs site reads the Swift edition's pages, still unpublished.** `EDITIONS` has Swift's
+  entry, pinned by `docs/swift-edition.json` to mutastic-swift's docs (1.5.0, `"publish": false`,
+  so a release or CI build leaves the section out), with its loader, `scripts/swift-docs.mjs`, and
+  its sidebar. `PAGES` gives Swift its column: its install, quickstart, operator families,
+  commands and troubleshooting, and rows of its own (running, how its tests are run, Xcode
+  projects, differences from Java). Every shared concept waits for its Swift side, and shows its
+  Java side to a Swift reader with a note. What was Rust-only is now every edition's: the loader
+  (`scripts/edition-docs.mjs`), `EditionOutput`, `EditionAwaiting` and `lib/awaiting.ts` behind
+  `RustOutput` and `RustAwaiting`, `EditionTabs` with a tab for each edition,
+  `src/pages/[edition]/reference/[page].astro`, `stamp-shared --edition=`, and the config, which
+  loads every edition's section. `public/contract/captures.json` names Swift's capture for each
+  scenario it has, so its captures are compared with Java's through its binding. Without the
+  Swift pages, the site builds byte for byte as before.
+- **The Swift edition's missing-directory refusal and mutastic.yaml match the other editions'.**
+  mutastic-swift #84 and #77 closed S10 and S11, so they go; Swift's errors-config capture pairs
+  with Java's (C7 names its own namespaces), and the docs pin Swift at f148dbb.
+- **The editions' contract: the Swift edition writes a missed mutant's suggested test.** S4 is gone:
+  a SwiftPM package's missed mutants get `suggestedTest`, `suggestion`, `inputs` and their evidence,
+  as the other editions'. S13 records what's still pending, for 1.5.1: an Xcode project's missed
+  mutants get no suggested test yet, as only the SwiftPM build has the probes that find one.
+- **The Swift edition's test-first guides are paired with the other editions'.** mutastic-swift
+  #96 and #99 closed S12: Swift's guides are captured and paired in `captures.json`, and its red
+  baseline says what Java's does. S8 and S9 take the new captures, and S15 records that its
+  refactor's tuples have no accessors to skip as arid. The docs pin Swift at 4ba58c6.
+- **The test-first guides show Swift's side.** Each of the three shared guides has a Swift tab
+  beside Java's and Rust's, with the Swift edition's code and its captured output
+  (`SwiftOutput`), and its rows stand for mutastic-swift's pages. The Swift edition has a sources
+  manifest, `src/swift-shared-sources.json`, which asks for sources only on a shared page that
+  isn't still waiting for its side.
+- **The editions' contract: the Swift edition writes an Xcode project's suggested tests.** S13 is
+  gone: an Xcode project's missed mutants get `suggestedTest` and `suggestion`, as a SwiftPM
+  package's do, from probes written into the scheme's test targets and run through `xcodebuild`.
+- **The arid rules page shows Swift's side.** Each rule's section says what the Swift edition
+  does with that code, with its reasons and, for its rules, what `explain` says of a skipped
+  mutant (`SwiftOutput`). The row stands for mutastic-swift's `arid.md`, and the docs pin Swift
+  at the commit where its arid skips link to this page by the contract's ids.
+- **Running in CI shows Swift's side.** Each tab block has a Swift tab, with workflows for a
+  SwiftPM package and an Xcode project on GitHub Actions and GitLab CI, and a Swift note on
+  `--confirm-catches`, `--fail-on-new`, GitHub's annotations and caching `.build/mutastic/`. The
+  row stands for mutastic-swift's `ci.md`, and the docs pin Swift where it has that page.
+- **The editions' contract plans C5, C9 and N100 for 1.5.1:** the Java edition's `limitMs`
+  (#312), and the Rust edition's test-first walk-through and the `= operator` line's docs link
+  (mutastic-rs #196, #224), missed the 1.5.0 train.
+- **The editions' contract: decision 39's clean run stops at the catching test.** The tests listed
+  after it never decide its catch, and running a whole selection that passes ran its slowest tests
+  for nothing: on base64, a share's mutants took 148 s where they had taken 88 s, and 104 s
+  stopping at the catcher. The full suite's run, when a mutant is judged on it, still runs whole.
+- **Order-dependent catches: the check with no mutant in runs only up to the catching test.**
+  The tests after it never decide the catch, and running them doubled the engine share's time
+  in the Nightly.
+- **The Nightly runs the engine in eight shares, not four.** Four took up to 26 of their 30 minutes
+  on 27 Nov 2026, and decision 39's check of each catch, with the module's growth, took them past
+  it, and past five.
+
 ## 1.4.1 (26 Nov 2026)
 
 ### Fixes

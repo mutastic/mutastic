@@ -1,8 +1,8 @@
 {
   "concepts/results": {
-    "commit": "02b7f85032fc370d17f86d0a46273b380ec7b908",
+    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
     "sources": {
-      "concepts/results.md": "63de2a1abcf33906"
+      "concepts/results.md": "4a01a7696396a075"
     }
   },
   "concepts/coverage-and-mutants": {
@@ -34,15 +34,15 @@
     }
   },
   "concepts/output": {
-    "commit": "02b7f85032fc370d17f86d0a46273b380ec7b908",
+    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
     "sources": {
-      "concepts/output.md": "dbb4696f9ffc2a8f"
+      "concepts/output.md": "45c5af8a520620bf"
     }
   },
   "concepts/how-a-run-works": {
-    "commit": "02b7f85032fc370d17f86d0a46273b380ec7b908",
+    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
     "sources": {
-      "concepts/how-a-run-works.md": "006fde46e29ca93e"
+      "concepts/how-a-run-works.md": "728ee2a45cba7656"
     }
   },
   "concepts/ids": {
@@ -83,20 +83,20 @@
     }
   },
   "concepts/arid": {
-    "commit": "02b7f85032fc370d17f86d0a46273b380ec7b908",
+    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
     "sources": {
       "operators/calls.md#remove-void-call": "d8063dc6f8189833",
       "reference/configuration.md#mutasticyaml": "1f3fda28b8a9d5db",
-      "differences-from-java.md#whats-different-in-the-results": "b035599c42882776"
+      "differences-from-java.md#whats-different-in-the-results": "85fb2640eb82862a"
     }
   },
   "reference/arid": {
-    "commit": "02b7f85032fc370d17f86d0a46273b380ec7b908",
+    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
     "sources": {
       "operators/calls.md#remove-void-call": "d8063dc6f8189833",
       "operators/calls.md#remove-discarded-call": "aef7a264e0cf12e0",
       "reference/configuration.md#mutasticyaml": "1f3fda28b8a9d5db",
-      "differences-from-java.md#whats-different-in-the-results": "b035599c42882776"
+      "differences-from-java.md#whats-different-in-the-results": "85fb2640eb82862a"
     }
   }
 }
