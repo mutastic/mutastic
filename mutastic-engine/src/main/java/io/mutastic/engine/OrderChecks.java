@@ -42,6 +42,13 @@ final class OrderChecks {
 
   private record Named(List<String> after, Set<String> mutants) {}
 
+  /// `tests` up to `catcher`, and `catcher` itself: the tests that decide its catch. All of them
+  /// when `catcher` isn't listed.
+  static List<String> upTo(List<String> tests, String catcher) {
+    int at = tests.indexOf(catcher);
+    return at < 0 ? tests : tests.subList(0, at + 1);
+  }
+
   /// The test of `tests` that fails with no mutant in, run as `clean` runs them, when it's
   /// `catcher` or listed before it: then `catcher`'s catch isn't the mutant's doing. They run until
   /// one does, as many times as the run samples. Empty when the catch stands: they pass each time,

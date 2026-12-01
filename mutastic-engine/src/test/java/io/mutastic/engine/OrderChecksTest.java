@@ -54,6 +54,16 @@ class OrderChecksTest {
     assertThat(alone).hasValue(1);
   }
 
+  /// Only the tests up to the catcher decide its catch, so only they run with no mutant in: a
+  /// selection that passes would otherwise run its slowest tests for nothing.
+  @Test
+  void aSelectionRunsOnlyUpToItsCatcher() {
+    var tests = List.of("A#a", "B#b", "C#c");
+    assertThat(OrderChecks.upTo(tests, "B#b")).containsExactly("A#a", "B#b");
+    assertThat(OrderChecks.upTo(tests, "C#c")).isEqualTo(tests);
+    assertThat(OrderChecks.upTo(tests, "D#d")).isEqualTo(tests);
+  }
+
   @Test
   void aTestThatFailsThereOnlySometimesIsRunAgainUntilItDoes() {
     var checks = sampling();
