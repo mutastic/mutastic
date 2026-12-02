@@ -108,7 +108,7 @@ Each phase says when it ends. While one runs, a terminal shows a block under the
 log gets a line whenever 30 seconds pass without one: see [While it
 runs](/concepts/output/#while-it-runs).
 
-## One copy, one build
+## One build for every mutant
 
 mutastic never touches your source or your `Package.swift`. It copies the package, or the Xcode
 project, to `.build/mutastic/copy`, and writes each mutant into the copy behind a switch. A
@@ -242,14 +242,26 @@ SwiftPM package the binary itself, without `swift test`'s start-up, and in an Xc
 shared out rather than added up. A time limit stops a mutant's tests with `SIGKILL`, never
 `SIGTERM`, as a package's tests may take `SIGTERM` as a graceful shutdown.
 
+</div>
+</EditionTabs>
+
+<EditionOnly edition="swift">
+
+## Only the tests that reach it
+
+Each mutant runs only against the tests that reach its line, as the coverage pass recorded them,
+and a mutant no test reaches is `not covered`, with no tests run. The summary's `Test runs` row
+shows the runs this saved.
+
+## A crash ends the whole process
+
 Every mutant of a test target is in one binary, so a mutant that crashes, by a trap or a force
 unwrap of `nil`, takes the test process down with every test still in it. mutastic then runs each
 test the crash left unfinished again on its own, and the one that crashes alone is the one that
 caught the mutant. A run in which no test started is never a catch, and a run that ran no tests is
 never a miss.
 
-</div>
-</EditionTabs>
+</EditionOnly>
 
 Once every mutant has its result, each test that caught one runs again, on its own with no mutant
 in. One that fails there didn't need a mutant to fail: its catches don't count, and each mutant it
