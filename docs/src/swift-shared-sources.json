@@ -53,12 +53,24 @@
       "ci.md": "a64ecb0f8d30aaee"
     }
   },
+  "concepts/output": {
+    "commit": "9f0fad38b5908f3ba49f92c2a1a635da72d0a58c",
+    "sources": {
+      "running.md#output": "241f9d2df89350bf"
+    }
+  },
   "concepts/test-first": {
     "commit": "21b650be301c1cf0fce90ea17ddca26c2d5ea5cd",
     "sources": {
       "test-first.md": "f587bb07ac01dbdd",
       "getting-started.md#5-prove-it": "d1c0a00cf8a9c9cb",
       "reference/commands.md#next": "3c87a1888b328551"
+    }
+  },
+  "concepts/coverage-and-mutants": {
+    "commit": "9f0fad38b5908f3ba49f92c2a1a635da72d0a58c",
+    "sources": {
+      "concepts/coverage-and-mutants.md": "4969d4bf2c4852df"
     }
   }
 }

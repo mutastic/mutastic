@@ -14,6 +14,13 @@ The mutastic plugin brings the [gate](/agents/gate/) and the mutastic skill into
 - **A Java project in git,** built with Gradle or Maven. Anywhere else, the plugin stays out of
   the way: it's on in every project, and does nothing where there's nothing to gate.
 
+Outside git, the gate is off and says nothing: its hooks never hold the agent up there. To gate a
+project that isn't in git yet, make it a repository, its files the first commit:
+
+```sh
+git init && git add -A && git commit -m start
+```
+
 ## Installing it
 
 In Claude Code in a terminal:

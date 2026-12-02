@@ -11,6 +11,7 @@ import noDirectory from '../../../data/output/errors-no-directory.ansi?raw';
 import unknownId from '../../../data/output/errors-unknown-id.ansi?raw';
 import noMutantAt from '../../../data/output/errors-no-mutant-at.ansi?raw';
 import config from '../../../data/output/errors-config.ansi?raw';
+import git from '../../../data/output/errors-git.ansi?raw';
 import buildFailed from '../../../data/output/errors-build-failed.ansi?raw';
 import buildJdk from '../../../data/output/errors-build-jdk.ansi?raw';
 import testsStopped from '../../../data/output/errors-tests-stopped.ansi?raw';
@@ -176,8 +177,13 @@ use. The message names the file and line, and what's valid there.
 
 ### `git`
 
-`--since` or the gate needs a git repository, with a commit, and the commit named must be one git
-knows.
+`--since` and the gate ask git what changed, so they need git installed and a repository with a
+commit, and the commit named must be one git knows. A plain `mutastic run` needs no git. The
+message says which is missing: git itself, with where to install it; a repository, with the
+commands that make the directory one, its files the first commit; or a first commit. It ends in
+the command to run without git: yours without `--since`, or `mutastic run` in place of the gate.
+
+<Code code={git} lang="ansi" />
 
 ## The project
 
