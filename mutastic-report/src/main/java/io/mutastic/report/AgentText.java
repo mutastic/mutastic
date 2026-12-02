@@ -112,7 +112,7 @@ public final class AgentText {
     appendStaleIgnores(out, report);
     appendUnmatched(out, report);
     if (NoneReached.in(report)) {
-      out.append(NoneReached.text(report)).append('\n');
+      out.append("note: ").append(NoneReached.text(report)).append('\n');
     }
     RepeatedIgnores.in(report)
         .forEach(repeated -> out.append("note: %s\n".formatted(RepeatedIgnores.text(repeated))));

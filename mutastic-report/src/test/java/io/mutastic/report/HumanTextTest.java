@@ -175,7 +175,7 @@ class HumanTextTest {
 
     assertThat(output)
         .contains(
-            "   Classes  0 clean | 1 with misses (1)",
+            "   Classes  0 clean | 1 with misses",
             "   Mutants  ✓ 0 caught · ✗ 1 missed (1)",
             " Test runs  1 (3 without coverage selection)",
             "  Start at  09:30:05");
@@ -187,7 +187,7 @@ class HumanTextTest {
 
              Next: mutastic verify <id> · mutastic run --only=<id> · mutastic explain <id>
 
-               Classes  0 clean | 1 with misses (1)
+               Classes  0 clean | 1 with misses
             """);
   }
 
@@ -199,7 +199,7 @@ class HumanTextTest {
             .render(report(missed(boundary(), Map.of())), Optional.empty(), RUN);
 
     assertThat(output.strip().lines().toList().getLast())
-        .isEqualTo("     Score  0.0%  [PASS] 1 missed, with no threshold set.");
+        .isEqualTo("     Score  0.0%  [PASS] 1 missed, with no threshold to reach.");
   }
 
   /// A pass with nothing missed says every mutant was caught only when every one was: one no test
@@ -213,7 +213,7 @@ class HumanTextTest {
                 Optional.empty(),
                 RUN);
     assertThat(none.strip().lines().toList().getLast())
-        .isEqualTo("     Score  0.0%  [PASS] 0 missed, 2 not covered, with no threshold set.");
+        .isEqualTo("     Score  0.0%  [PASS] 0 missed, 2 not covered, with no threshold to reach.");
     // No test reached any of them, which the warnings say (decision 43).
     assertThat(none.lines().toList())
         .contains(

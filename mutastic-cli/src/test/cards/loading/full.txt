@@ -1,5 +1,5 @@
 
-   Classes  1 clean (1)
+   Classes  1 clean
    Mutants  ✓ 6 caught · 1 skipped (1 twin) (7)
  Test runs  10 (12 without coverage selection)
   Start at  …

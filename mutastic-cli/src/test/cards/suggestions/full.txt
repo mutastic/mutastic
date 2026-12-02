@@ -508,7 +508,7 @@
 
  Next: mutastic verify <id> samples/suggestions · mutastic run --only=<id> samples/suggestions · mutastic explain <id> samples/suggestions
 
-   Classes  0 clean | 4 with misses (4)
+   Classes  0 clean | 4 with misses
    Mutants  ✓ 19 caught · ✗ 19 missed · 6 skipped (2 arid, 4 twin) (44)
   Worst at  Window.openOn() 7 ✗ · Delivery.isFree() 2 ✗ · Discounts.discount() 2 ✗
  Test runs  38 (304 without coverage selection)

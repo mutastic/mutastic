@@ -124,9 +124,9 @@ export const PAGES = [
   // Swift reader, with a note, until Swift's docs write theirs.
   { shared: 'concepts/results', stands: { rust: 'concepts/results' }, awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/coverage-and-mutants', stands: { rust: 'coverage-and-mutants' }, awaiting: { edition: 'swift', release: '1.5.0' } },
-  { shared: 'concepts/suggested-tests', stands: { rust: 'concepts/suggested-tests' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/suggested-tests', stands: { rust: 'concepts/suggested-tests', swift: 'concepts/suggested-tests' } },
   { shared: 'concepts/equivalence', awaiting: { edition: 'swift', release: '1.5.0' } },
-  { shared: 'concepts/arid', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/arid' },
   { shared: 'concepts/flaky-tests' },
   { shared: 'concepts/output', stands: { rust: 'concepts/output' }, awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' }, awaiting: { edition: 'swift', release: '1.5.0' } },
