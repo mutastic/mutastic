@@ -10,13 +10,13 @@
               [32m+ [0mlog.info("", amounts.size(), took);
     [2m=[0m operator  mutastic/string-constant · https://docs.mutastic.io/java/operators/library/#string-constant
 
-    [2mreproduce [0m mutastic run --only=ma5436468 samples/sales
+    [2mreproduce [0m mutastic run --only=md5bdb6c3 samples/sales
 
     [2m=[0m [1;34m[1marid    [0m[0m  mutastic:output: Code that only writes output: a log line, or text printed to the
                 console, and a value worked out for nothing else.
                 [2mdocs: https://docs.mutastic.io/reference/arid/#output[0m
                 [2mto run it, add to mutastic.yaml:[0m
                   rules:
-                    - mutate: com.example.sales.Summary#of
+                    - mutate: com.example.sales.Summary#text
                       arid: [mutastic:output]
                       reason: <why a test should check it>

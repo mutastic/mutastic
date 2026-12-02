@@ -1,11 +1,11 @@
 
  [41;30;1m ✗ MISSED [0m no test checks [1mtoOrderValidated()[0m with [1mleft < 0[0m
-    [2m┌─[0m src/main/java/com/example/stock/Restock.java:22
+    [2m┌─[0m src/main/java/com/example/stock/Restock.java:20
     [2m│[0m
- [2m21[0m [2m│[0m   public static int toOrderValidated(@PositiveOrZero int left, int target) {
- [2m22[0m [2m│[0m     if (left > 0) {
+ [2m19[0m [2m│[0m   public static int toOrderValidated(@PositiveOrZero int left, int target) {
+ [2m20[0m [2m│[0m     if (left > 0) {
     [2m│[0m              [1;31m^ > changed to !=[0m
- [2m23[0m [2m│[0m       return 0;
+ [2m21[0m [2m│[0m       return 0;
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mif (left > 0) {
               [32m+ [0mif (left != 0) {

@@ -991,8 +991,8 @@ How long a `ThreadPoolExecutor`'s idle threads live, given to its constructor or
 
 {/* from: samples/arid/src/main/java/com/example/arid/Workers.java */}
 ```java
-    return new ThreadPoolExecutor(
-        1, 4, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    var queue = new LinkedBlockingQueue<Runnable>();
+    return new ThreadPoolExecutor(1, 4, 30, TimeUnit.SECONDS, queue);
 ```
 
 **Why:** it decides when an idle thread is let go, which is memory and start-up time, not what the

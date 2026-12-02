@@ -20,9 +20,8 @@ class SummaryTest {
     } finally {
       System.setOut(console);
     }
-    assertEquals(
-        "12\n30\ntotal 42" + System.lineSeparator(),
-        printed.toString(StandardCharsets.UTF_8));
+    var expected = "12\n30\ntotal 42" + System.lineSeparator();
+    assertEquals(expected, printed.toString(StandardCharsets.UTF_8));
   }
 
   /** Sales as a real source gives them: after a moment. */

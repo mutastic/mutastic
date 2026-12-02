@@ -192,8 +192,7 @@ anything. The stock sample has the same method twice:
 
 {/* from: samples/stock/src/main/java/com/example/stock/Restock.java */}
 ```java
-  /// `left` is checked at compile time: the Checker Framework rejects a call
-  /// that could pass -1.
+  /// `left` is checked at compile time: a call that could pass -1 is rejected.
   public static int toOrder(@NonNegative int left, int target) {
     if (left > 0) {
       return 0;
@@ -201,8 +200,7 @@ anything. The stock sample has the same method twice:
     return target;
   }
 
-  /// `left` is checked only where something validates it: a direct call can
-  /// pass -1.
+  /// `left` is checked only where it's validated: a direct call can pass -1.
   public static int toOrderValidated(@PositiveOrZero int left, int target) {
     if (left > 0) {
       return 0;

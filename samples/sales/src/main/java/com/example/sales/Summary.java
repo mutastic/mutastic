@@ -15,10 +15,10 @@ public final class Summary {
   /** What the report command prints. */
   public static void print(Supplier<List<Long>> sales, Metrics metrics)
       throws InterruptedException {
-    System.out.println(of(sales, metrics));
+    System.out.println(text(sales, metrics));
   }
 
-  public static String of(Supplier<List<Long>> sales, Metrics metrics)
+  public static String text(Supplier<List<Long>> sales, Metrics metrics)
       throws InterruptedException {
     long start = System.nanoTime();
     var fetched = new AtomicReference<List<Long>>(List.of());

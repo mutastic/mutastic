@@ -36,8 +36,7 @@ that isn't set.
 
 {/* from: samples/operator-docs/src/main/java/com/example/optional/Badges.java */}
 ```java
-  /// What a profile shows: the nickname if there is one, and whether it's a
-  /// nickname.
+  /// What a profile shows: the nickname, if any, and whether it's a nickname.
   public record Badge(String shown, boolean nickname) {}
 
   public static Badge badge(String name, Optional<String> nickname) {

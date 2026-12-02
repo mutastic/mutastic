@@ -1,10 +1,10 @@
  [41;30;1m ✗ MISSED [0m no test checks what [1mpay()[0m returns here
-    [2m┌─[0m src/main/java/com/example/checkout/Checkout.java:20
+    [2m┌─[0m src/main/java/com/example/checkout/Checkout.java:21
     [2m│[0m
- [2m19[0m [2m│[0m     receipt.add("discount " + off);
- [2m20[0m [2m│[0m     return total - off;
+ [2m20[0m [2m│[0m     receipt.add("discount " + off);
+ [2m21[0m [2m│[0m     return total - off;
     [2m│[0m     [1;31m^^^^^^^^^^^^^^^^^^^ now returns 0[0m
- [2m21[0m [2m│[0m   }
+ [2m22[0m [2m│[0m   }
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreturn total - off;
               [32m+ [0mreturn 0;

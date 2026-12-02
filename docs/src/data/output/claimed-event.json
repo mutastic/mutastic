@@ -9,7 +9,7 @@
   "docs" : "https://docs.mutastic.io/java/operators/conditions/#comparison",
   "location" : {
     "file" : "src/main/java/com/example/stock/Restock.java",
-    "line" : 13,
+    "line" : 12,
     "class" : "com.example.stock.Restock",
     "method" : "toOrder(II)I"
   },
