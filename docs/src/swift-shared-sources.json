@@ -48,7 +48,7 @@
     }
   },
   "concepts/output": {
-    "commit": "a60fcfb553b0950e02aea56ec7258d3545aae3c2",
+    "commit": "9f0fad38b5908f3ba49f92c2a1a635da72d0a58c",
     "sources": {
       "running.md#output": "241f9d2df89350bf"
     }
@@ -62,9 +62,9 @@
     }
   },
   "concepts/coverage-and-mutants": {
-    "commit": "8247068c41e6fc9bd64535cd7b0212af76945472",
+    "commit": "9f0fad38b5908f3ba49f92c2a1a635da72d0a58c",
     "sources": {
-      "concepts/coverage-and-mutants.md": "39e44edc4d80c466"
+      "concepts/coverage-and-mutants.md": "4969d4bf2c4852df"
     }
   }
 }
