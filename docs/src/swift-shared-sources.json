@@ -54,5 +54,11 @@
       "getting-started.md#5-prove-it": "d1c0a00cf8a9c9cb",
       "reference/commands.md#next": "3c87a1888b328551"
     }
+  },
+  "concepts/coverage-and-mutants": {
+    "commit": "8247068c41e6fc9bd64535cd7b0212af76945472",
+    "sources": {
+      "concepts/coverage-and-mutants.md": "39e44edc4d80c466"
+    }
   }
 }
