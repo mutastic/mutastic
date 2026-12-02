@@ -5,6 +5,7 @@ description: "An agent's tests go green whether they check anything or not. A sh
 
 import { Code } from '@astrojs/starlight/components';
 import AgentSession from '../../../components/AgentSession.astro';
+import EditionSession from '../../../components/EditionSession.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import Prompt from '../../../components/Prompt.astro';
 import RustAwaiting from '../../../components/RustAwaiting.astro';
@@ -80,16 +81,49 @@ won't change.
 The agent starts from what you tell it, so tell it what you want, as you'd tell a colleague. This
 is the prompt the [recorded session](#a-recorded-session) started from, word for word:
 
+<EditionTabs>
+<div slot="java">
+
 <Prompt label="Your prompt" text={session.steps[0].text} />
+
+</div>
+<div slot="swift">
+
+<EditionSession
+  edition="swift"
+  name="test-first-agent"
+  part="prompt"
+  label="Your prompt"
+/>
+
+</div>
+</EditionTabs>
 
 It's the spec, and nothing more. It doesn't say "test-first", because the snippet in `AGENTS.md`
 or `CLAUDE.md` says it for every task. With no snippet in the project, start the prompt with the
 snippet's first line:
 
+<EditionTabs>
+<div slot="java">
+
 <Prompt
   label="Your prompt, with no snippet"
   text={`Work test-first with mutastic, one behaviour of the spec at a time. ${session.steps[0].text}`}
 />
+
+</div>
+<div slot="swift">
+
+<EditionSession
+  edition="swift"
+  name="test-first-agent"
+  part="prompt"
+  label="Your prompt, with no snippet"
+  before="Work test-first with mutastic, one behaviour of the spec at a time. "
+/>
+
+</div>
+</EditionTabs>
 
 That line asks for the order, and the `mutastic` skill brings the rest of the loop. The snippet's
 steps say more: a commit at the end of each cycle, and a stop to ask you when the spec and a test
@@ -362,7 +396,10 @@ gate checks again when it next stops:
 
 One run of Claude Code on a copy of the pricing sample, with the snippet above as its
 `CLAUDE.md`, the mutastic plugin loaded and its hooks on. It's shown as it was recorded, not
-picked from several, and not checked by the docs' tests: what a later mutastic prints may differ.
+picked from several, and not run again by the docs' tests: what a later mutastic prints may differ.
+
+<EditionTabs>
+<div slot="java">
 
 - **Recorded** {session.recorded}, with {session.agent} and the model <code>{session.model}</code>, and
   mutastic {session.mutastic}; the plugin from {session.plugin}.
@@ -413,3 +450,57 @@ What happened, plainly:
 <AgentSession session={session} />
 
 </details>
+
+</div>
+<div slot="swift">
+
+<EditionSession edition="swift" name="test-first-agent" part="about" />
+
+It started from the spec as its prompt, and the gate opened:
+
+<EditionSession edition="swift" name="test-first-agent" from={0} to={1} />
+
+It read the code and the tests. Its first try at a stub and a test was a Python script, which the
+session wasn't allowed to run, so it used its edit tools: a stub that returns 0, one test at 60,
+and the tests, which fail:
+
+<EditionSession edition="swift" name="test-first-agent" from={10} to={18} />
+
+Then an `if` at 30, and in one command the tests, green, and mutastic on the cycle's lines. One
+test at 60 leaves the `if`'s edge and its other side unchecked: two cards, and a line no test
+reaches, with the ids the sections above show:
+
+<EditionSession edition="swift" name="test-first-agent" from={19} to={23} />
+
+It checked the cards' values against the spec, wrote a test for each, proved them with the cards'
+`verify`, and ran mutastic again:
+
+<EditionSession edition="swift" name="test-first-agent" from={24} to={28} />
+
+A commit, its answer, and the gate's verdict:
+
+<EditionSession edition="swift" name="test-first-agent" from={29} to={33} />
+
+What happened, plainly:
+
+- **It kept the order.** Its test failed against the stub before the code that passes it, the
+  cards' tests came after mutastic, as the cycle has them, and it committed at the end.
+- **It wrote more than the least code.** With one test at 60, `return 5` passes; it wrote the
+  whole `if` at once. The cards showed what its test didn't check of the `if`: the cycle in
+  [Working test-first](/guides/test-first/).
+- **It checked the cards' values against the spec** before writing their tests: an order of 30
+  gets 5, and one of 29 gets nothing. The gate passed at the first check.
+- **It said what the spec left open**: the method has no notion of who's loyal. That's yours to
+  answer.
+- **Two odd steps, both left in.** Its first look at the files went to a shell alias for `bat` on
+  the recording machine, which hasn't got it, and its script edit was refused, as above.
+
+<details>
+<summary>The whole session</summary>
+
+<EditionSession edition="swift" name="test-first-agent" />
+
+</details>
+
+</div>
+</EditionTabs>

@@ -1,0 +1,68 @@
+---
+// An edition's recorded agent session, by its name in the edition's docs/sessions/
+// (`test-first-agent`), shown as AgentSession shows the Java edition's: scripts/edition-docs.mjs
+// copies each to src/data/<edition>/sessions/, so a shared page shows the recording the edition's
+// docs keep, and its docs test holds to what its own page says. `part` picks what to show: the
+// steps from `from` to `to` (all of them without), the prompt it started from as a Prompt with
+// `label` (after `before`, as the snippet's first line), or when and how it was recorded.
+// Without the edition's pages it shows nothing, as the edition's side of a page isn't shown then.
+//
+//   <EditionSession edition="swift" name="test-first-agent" from={0} to={1} />
+//   <EditionSession edition="swift" name="test-first-agent" part="prompt" label="Your prompt" />
+//   <EditionSession edition="swift" name="test-first-agent" part="about" />
+import { editionById } from '../edition-table.mjs';
+import { awaits } from '../lib/awaiting';
+import type { EditionPanes } from '../route-editions';
+import AgentSession from './AgentSession.astro';
+import Prompt from './Prompt.astro';
+
+interface Session {
+  recorded: string;
+  agent: string;
+  model: string;
+  mutastic: string;
+  plugin: string;
+  costUsd: number;
+  turns: number;
+  seconds: number;
+  steps: { kind: string; text?: string }[];
+}
+
+interface Props {
+  /** The edition's id, from EDITIONS in src/edition-pages.mjs. */
+  edition: string;
+  name: string;
+  part?: 'steps' | 'prompt' | 'about';
+  from?: number;
+  to?: number;
+  label?: string;
+  before?: string;
+}
+const { edition, name, part = 'steps', from, to, label, before = '' } = Astro.props;
+const info = editionById(edition);
+if (info?.docs === undefined) throw new Error(`EditionSession '${name}' names '${edition}', which has no docs in EDITIONS`);
+const sessions = import.meta.glob<Session>('../data/*/sessions/*.json', { import: 'default', eager: true });
+const session = sessions[`../data/${edition}/sessions/${name}.json`];
+const present =
+  (Astro.locals as { editionPanes?: EditionPanes }).editionPanes?.editions.some(({ id }) => id === edition) === true;
+if (present && session === undefined && !awaits(Astro.locals, edition)) {
+  throw new Error(`No ${info.label} session named '${name}': ${info.docs.checkout}'s docs/sessions/${name}.json isn't there`);
+}
+const prompt = session?.steps[0]?.text ?? '';
+---
+
+{session !== undefined && part === 'steps' && <AgentSession session={session as never} from={from} to={to} />}
+{session !== undefined && part === 'prompt' && <Prompt label={label} text={`${before}${prompt}`} />}
+{
+  session !== undefined && part === 'about' && (
+    <ul>
+      <li>
+        <strong>Recorded</strong> {session.recorded}, with {session.agent} and the model <code>{session.model}</code>,
+        and mutastic {session.mutastic}; the plugin from {session.plugin}.
+      </li>
+      <li>
+        <strong>Cost</strong> ${session.costUsd}, in {session.turns} turns and {session.seconds} seconds.
+      </li>
+    </ul>
+  )
+}
