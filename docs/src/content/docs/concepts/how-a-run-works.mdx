@@ -245,6 +245,12 @@ shared out rather than added up. A time limit stops a mutant's tests with `SIGKI
 </div>
 </EditionTabs>
 
+A test can pass in the full suite and fail when only the tests that reach a mutant run, because one
+before it left a static or a global set. So a catch counts only if its test passes with no mutant
+in, among the same tests in the same order; one that doesn't is named order-dependent, and the
+mutant is judged on the full suite instead. See [A test that fails after
+another](/concepts/flaky-tests/#a-test-that-fails-after-another).
+
 <EditionOnly edition="swift">
 
 ## Only the tests that reach it
