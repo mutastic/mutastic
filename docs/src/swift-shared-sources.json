@@ -85,5 +85,11 @@
       "troubleshooting.md#the-tests-fail-without-any-mutant": "60c49013e9af1d8b",
       "concepts/test-runs.md#tests-that-depend-on-their-order": "88260c6521f1b8c1"
     }
+  },
+  "concepts/results": {
+    "commit": "ca824e891fdfc40c5e850881b35c2a7b68bb9c03",
+    "sources": {
+      "concepts/results.md": "58bd511dbf22aa27"
+    }
   }
 }
