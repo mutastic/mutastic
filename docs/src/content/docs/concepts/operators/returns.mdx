@@ -167,7 +167,8 @@ happens to be there anyway.
 ```java
   @Test
   void noQuantityIsRefusedAsSuch() {
-    var refused = assertThrows(IllegalArgumentException.class, () -> Quantities.parse(""));
+    var refused = assertThrows(
+        IllegalArgumentException.class, () -> Quantities.parse(""));
     assertEquals("no quantity given", refused.getMessage());
   }
 ```

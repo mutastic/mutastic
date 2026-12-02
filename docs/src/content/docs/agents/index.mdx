@@ -48,7 +48,9 @@ caps, a log line no caller reads), it doesn't contrive a test, and it doesn't ig
 happen.
 
 ```sh
-mutastic ignore m90db0c4e --propose --as=unreachable --reason="Differs only when balance is below -1000. That can't happen because the ledger caps overdrafts at 1000."
+mutastic ignore m90db0c4e --propose --as=unreachable \
+  --reason="Differs only when balance is below -1000. \
+That can't happen because the ledger caps overdrafts at 1000."
 ```
 
 The proposal goes in `.mutastic/proposals.yaml`, and the mutant still counts as missed until you

@@ -346,7 +346,8 @@ A third `if`, above the others:
 
 {/* changed in: samples/pricing/src/main/java/com/example/pricing/Pricing.java */}
 ```java
-/// For loyal customers: 5 off orders of 30 or more, 10 off from 100, and 20 off from 250.
+/// For loyal customers: 5 off orders of 30 or more, 10 off from 100,
+/// and 20 off from 250.
 public int loyaltyCredit(int total) {
   if (total >= 250) {
     return 20;
@@ -365,7 +366,8 @@ public int loyaltyCredit(int total) {
 <div slot="rust">
 
 ```rust
-/// For loyal customers: 5 off orders of 30 or more, 10 off from 100, and 20 off from 250.
+/// For loyal customers: 5 off orders of 30 or more, 10 off from 100,
+/// and 20 off from 250.
 pub fn loyalty_credit(&self, total: u32) -> u32 {
     if total >= 250 {
         return 20;
@@ -384,7 +386,8 @@ pub fn loyalty_credit(&self, total: u32) -> u32 {
 <div slot="swift">
 
 ```swift
-/// For loyal customers: 5 off orders of 30 or more, 10 off from 100, and 20 off from 250.
+/// For loyal customers: 5 off orders of 30 or more, 10 off from 100,
+/// and 20 off from 250.
 public func loyaltyCredit(total: Int) -> Int {
   if total >= 250 {
     return 20
@@ -559,7 +562,8 @@ private record Tier(int from, int credit) {}
 private static final List<Tier> LOYALTY_TIERS =
     List.of(new Tier(250, 20), new Tier(100, 10), new Tier(30, 5));
 
-/// For loyal customers: 5 off orders of 30 or more, 10 off from 100, and 20 off from 250.
+/// For loyal customers: 5 off orders of 30 or more, 10 off from 100,
+/// and 20 off from 250.
 public int loyaltyCredit(int total) {
   for (Tier tier : LOYALTY_TIERS) {
     if (total >= tier.from()) {
@@ -579,7 +583,8 @@ And `import java.util.List;` at the top of the file.
 /// The loyalty tiers, highest first: from this total up, this credit.
 const LOYALTY_TIERS: [(u32, u32); 3] = [(250, 20), (100, 10), (30, 5)];
 
-/// For loyal customers: 5 off orders of 30 or more, 10 off from 100, and 20 off from 250.
+/// For loyal customers: 5 off orders of 30 or more, 10 off from 100,
+/// and 20 off from 250.
 pub fn loyalty_credit(&self, total: u32) -> u32 {
     for (from, credit) in Self::LOYALTY_TIERS {
         if total >= from {
@@ -599,7 +604,8 @@ private static let loyaltyTiers = [
   (from: 250, credit: 20), (from: 100, credit: 10), (from: 30, credit: 5),
 ]
 
-/// For loyal customers: 5 off orders of 30 or more, 10 off from 100, and 20 off from 250.
+/// For loyal customers: 5 off orders of 30 or more, 10 off from 100,
+/// and 20 off from 250.
 public func loyaltyCredit(total: Int) -> Int {
   for tier in Self.loyaltyTiers where total >= tier.from {
     return tier.credit

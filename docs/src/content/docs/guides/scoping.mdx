@@ -77,8 +77,10 @@ disk, so an editor's unsaved changes aren't in them.
 From a build plugin it's `-Pmutastic.at` or `-Dmutastic.at`:
 
 ```sh
-./gradlew mutasticRun -Pmutastic.at=src/main/java/com/example/pricing/Pricing.java:17
-mvn mutastic:run -Dmutastic.at=src/main/java/com/example/pricing/Pricing.java:17
+./gradlew mutasticRun \
+  -Pmutastic.at=src/main/java/com/example/pricing/Pricing.java:17
+mvn mutastic:run \
+  -Dmutastic.at=src/main/java/com/example/pricing/Pricing.java:17
 ```
 
 ## One mutant

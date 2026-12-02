@@ -104,7 +104,9 @@ return paid.add(kept);
 ```java
 @Test
 void aRefundTakesOffWhatsKept() {
-  assertEquals(new BigDecimal("8"), Invoice.refund(new BigDecimal("10"), new BigDecimal("2")));
+  assertEquals(
+      new BigDecimal("8"),
+      Invoice.refund(new BigDecimal("10"), new BigDecimal("2")));
 }
 ```
 

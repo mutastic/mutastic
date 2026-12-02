@@ -40,8 +40,10 @@ done. `check` exits 0 when the task is done and 1 when it isn't, and prints why:
 `gate close`, or open the next task.
 
 ```sh
-mutastic gate open                # at the start: prints where the task starts, for the agent
-mutastic gate check || send-back  # when it says it's done: 1, and the cards, if it isn't
+# at the start: prints where the task starts, for the agent
+mutastic gate open
+# when it says it's done: 1, and the cards, if it isn't
+mutastic gate check || send-back
 ```
 
 Without a hook, `check` never hands over: it says what's left however often it's asked. So stop

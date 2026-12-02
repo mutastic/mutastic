@@ -1,10 +1,10 @@
  [41;30;1m ✗ MISSED [0m no test checks the effect of calling [1madd()[0m in [1mpay()[0m
-    [2m┌─[0m src/main/java/com/example/checkout/Checkout.java:18
+    [2m┌─[0m src/main/java/com/example/checkout/Checkout.java:20
     [2m│[0m
- [2m17[0m [2m│[0m     int off = discount(total);
- [2m18[0m [2m│[0m     receipt.add("discount " + off);
+ [2m19[0m [2m│[0m     int off = discount(total);
+ [2m20[0m [2m│[0m     receipt.add("discount " + off);
     [2m│[0m             [1;31m^^^ call removed[0m
- [2m19[0m [2m│[0m     return total - off;
+ [2m21[0m [2m│[0m     return total - off;
     [2m│[0m
     [2m=[0m mutant  [1;31m- [0mreceipt.add("discount " + off);
     [2m=[0m operator  mutastic/remove-discarded-call · https://docs.mutastic.io/java/operators/calls/#remove-discarded-call

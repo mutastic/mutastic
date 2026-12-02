@@ -4,9 +4,9 @@
  [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:8 no test needs [1mtotal >= 100[0m to be false in [1mdiscount()[0m [2mm56bd9867[0m
  [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:9 tests pass even when [1m/[0m becomes [1m*[0m in [1mdiscount()[0m [2mmee8d2a4d[0m
  [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:11 no test checks [1mdiscount()[0m returning [1m0[0m here [2mmf4e4c49c[0m
- [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:16 tests pass even when [1m*[0m becomes [1m/[0m in [1mpay()[0m [2mm21faa923[0m
- [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:18 no test checks the effect of calling [1madd()[0m in [1mpay()[0m [2mmd47a74cb[0m
- [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:19 no test checks what [1mpay()[0m returns here [2mm6073d12b[0m
+ [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:18 tests pass even when [1m*[0m becomes [1m/[0m in [1mpay()[0m [2mm21faa923[0m
+ [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:20 no test checks the effect of calling [1madd()[0m in [1mpay()[0m [2mmd47a74cb[0m
+ [1;31m✗[0m src/main/java/com/example/checkout/Checkout.java:21 no test checks what [1mpay()[0m returns here [2mm6073d12b[0m
 
 [2m Next: mutastic verify <id> samples/checkout · mutastic run --only=<id> samples/checkout · mutastic explain <id> samples/checkout[0m
 
@@ -14,8 +14,8 @@
  [2m  Mutants[0m  [32m✓ [1m3 caught[0m[0m[2m · [0m[1;31m✗ [1m7 missed[0m[0m[2m (10)[0m
  [2m Worst at[0m  Checkout.discount() 4 ✗ · Checkout.pay() 3 ✗
  [2mTest runs[0m  17[2m (20 without coverage selection)[0m
- [2m Start at[0m  19:09:33
- [2m Duration[0m  1.7s [2m(setup 0ms, build 441ms, coverage 190ms, mutants 146ms, checking 949ms, reports 12ms)[0m
+ [2m Start at[0m  15:32:32
+ [2m Duration[0m  1.8s [2m(setup 0ms, build 462ms, coverage 185ms, mutants 154ms, checking 960ms, reports 30ms)[0m
  [2m    Tests[0m  2 on JDK 17 · 1 worker
  [2m  Reports[0m  samples/checkout/build/mutastic/mutation.json[2m · [0msamples/checkout/build/mutastic/mutation.html
  [2m    Score[0m  [1;31m[1m30.0%[0m[0m  [41;30;1m FAIL [0m [1;31mBelow the threshold of 80: 7 missed, 0 not covered.[0m

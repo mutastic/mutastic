@@ -131,6 +131,7 @@ When the input is at a value the source names, the test says it the source's way
 it. A constant the test can use goes in the call, its value in the comment; one it can't, being
 private, stays a number, and the comment says whose it is:
 
+{/* wide: the test as mutastic writes it, its comment on the line */}
 ```java
 @Test
 void discountAtFreeFrom() {
@@ -150,6 +151,7 @@ and the card's evidence says what the field is and where its value came from (`i
 = 20, 80, with freeFrom = 50 (Delivery's field, from new Delivery(50))`, `none has total ==
 freeFrom`):
 
+{/* wide: the test as mutastic writes it, its comment on the line */}
 ```java
 @Test
 void isFreeAtFreeFrom() {
@@ -162,6 +164,7 @@ When no covering test shows how it's made, a field the constructor sets is one v
 both, and the evidence still says what the name is (`the edge is freeFrom (Delivery's field, set
 by its constructor)`; for a constant, `the edge is FREE_FROM (Discounts.FREE_FROM = 100)`):
 
+{/* wide: the test as mutastic writes it, its comment on the line */}
 ```java
 @Test
 void isFreeAtFreeFrom() {

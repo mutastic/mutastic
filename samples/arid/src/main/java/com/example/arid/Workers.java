@@ -19,6 +19,7 @@ public final class Workers {
   }
 
   public static ThreadPoolExecutor pool() {
-    return new ThreadPoolExecutor(1, 4, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    var queue = new LinkedBlockingQueue<Runnable>();
+    return new ThreadPoolExecutor(1, 4, 30, TimeUnit.SECONDS, queue);
   }
 }

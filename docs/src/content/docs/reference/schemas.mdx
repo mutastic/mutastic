@@ -173,6 +173,7 @@ mutastic reads both strictly: a key it doesn't know is an error, so the schemas 
 editor that knows JSON Schema can then flag a mistake before a run does. With the YAML language
 server (VS Code's YAML extension, for one), name the schema in the file's first line:
 
+{/* wide: the language server reads the schema's address from one line */}
 ```yaml
 # yaml-language-server: $schema=https://docs.mutastic.io/schemas/mutastic-yaml/v1.json
 rules:
