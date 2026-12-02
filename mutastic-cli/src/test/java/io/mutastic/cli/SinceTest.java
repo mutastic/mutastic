@@ -146,7 +146,16 @@ class SinceTest {
     var run = Samples.mutastic("run", project.toString(), "--since=main");
 
     assertThat(run.exit()).isEqualTo(Main.USAGE);
-    assertThat(run.err()).contains("--since needs a git repository");
+    assertThat(run.err())
+        .endsWith(
+            """
+            mutastic: --since asks git what changed, and %1$s isn't in a git repository. \
+            To make it one, with its files as the first commit:
+              cd %1$s && git init && git add -A && git commit -m start
+            Or to test all the code without --since:
+              mutastic run %1$s
+            """
+                .formatted(project));
   }
 
   private static void git(Path directory, String... args) throws Exception {

@@ -96,6 +96,8 @@ record Failure(int exit, String code, String said) {
     var headline = "mutastic: " + message + "\n";
     return switch (failure) {
       case Main.UsageException usage -> usage(usage, headline, args);
+      case Git.Unavailable git ->
+          new Failure(Main.USAGE, git.code(), headline + withoutGit(git.gate(), args));
       case Main.ConfigException config -> new Failure(Main.USAGE, config.code(), headline);
       case Engine.UnknownMutant unknown ->
           new Failure(Main.USAGE, "unknown-id", headline + closeId(unknown, args));
@@ -111,6 +113,27 @@ record Failure(int exit, String code, String said) {
           new Failure(Main.INTERNAL, "internal", "mutastic: internal error: " + failure + "\n");
     };
   }
+
+  /// The command that runs without git, after a message saying why git can't: `run` on the project
+  /// in place of the gate, else the command typed without `--since`. Nothing for a build plugin,
+  /// which has its own way to leave an option out.
+  private static String withoutGit(boolean gate, List<String> args) {
+    if (args.stream().anyMatch(arg -> arg.startsWith("--setup"))) {
+      return "";
+    }
+    var words =
+        gate
+            ? with("run", where(args))
+            : args.stream()
+                .filter(arg -> !SINCE.matcher(arg).matches())
+                .map(Correction::quoted)
+                .toList();
+    return "Or to test all the code without %s:\n  mutastic %s\n"
+        .formatted(gate ? "the gate" : "--since", String.join(" ", words));
+  }
+
+  /// `--since`, with or without its value, as an option or a build plugin's property.
+  private static final Pattern SINCE = Pattern.compile("(?:--since|-[DP]mutastic\\.since)(?:=.*)?");
 
   /// A build that couldn't be set up: a directory that isn't there, said as the Rust edition says
   /// it; else the message, and the command again on the project's directory when it's in one.

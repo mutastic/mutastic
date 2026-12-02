@@ -2682,7 +2682,7 @@ public final class Main {
 
   /// The build's directory as it would be typed from where mutastic runs, for the commands a
   /// failure suggests: nothing when it's there.
-  private static String typed(Path directory) {
+  static String typed(Path directory) {
     return String.join(" ", target(Path.of("").toAbsolutePath().normalize(), directory, ":"));
   }
 
@@ -2968,7 +2968,7 @@ public final class Main {
   /// A file mutastic reads (`mutastic.yaml`, a rules file, `.mutastic/ignores.yaml`), an
   /// environment variable or the git repository says something mutastic can't use. The fault isn't
   /// in the command line, so no usage follows: the message says where it is, the file and line.
-  static final class ConfigException extends RuntimeException {
+  static class ConfigException extends RuntimeException {
     @java.io.Serial private static final long serialVersionUID = 1L;
 
     private final String code;
