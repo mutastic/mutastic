@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { counterpart, editionOf, listed, SHIPPED, switchLinks, topicRows } from '../src/edition-table.mjs';
+import { awaits, counterpart, editionOf, listed, SHIPPED, switchLinks, topicRows } from '../src/edition-table.mjs';
 import { editionProblems, homePages, tableProblems } from './check-editions.mjs';
 import { load } from './contract.mjs';
 import { pinFile, pinnedVersion, source } from './edition-source.mjs';
@@ -152,18 +152,21 @@ test("Swift's pages line up with the table, and its shared pages wait for its re
   const home = await homePages();
   const pinned = (id) => ({ rust: '1.4.0', swift: '1.5.0' })[id];
   const loaded = loadedFor(SHIPPED, ['rust', 'swift']);
-  // Every shared page waits for Swift's side, but those that stand for a Swift page.
-  const waiting = SHIPPED.pages.filter((row) => row.shared && row.stands?.swift === undefined);
+  // The shared pages the table says still wait for Swift's side; every other has it.
+  const waiting = SHIPPED.pages.filter((row) => row.shared && awaits(row, 'swift'));
   assert.ok(waiting.length < SHIPPED.pages.filter((row) => row.shared).length);
   loaded.swift.awaiting = waiting.map((row) => row.shared);
   const check = (more = {}) => editionProblems(loaded, SHIPPED, { home, pinned, ...more });
   assert.deepEqual(await check(), []);
   // A shared page no longer waiting for Swift's side names the Swift pages it was written from.
-  loaded.swift.awaiting = waiting.map((row) => row.shared).filter((page) => page !== 'concepts/results');
-  assert.deepEqual(await check(), [
-    "the shared page '/concepts/results/' names no Swift sources in src/swift-shared-sources.json",
-  ]);
-  loaded.swift.awaiting = waiting.map((row) => row.shared);
+  if (waiting.length > 0) {
+    const first = waiting[0].shared;
+    loaded.swift.awaiting = waiting.map((row) => row.shared).filter((page) => page !== first);
+    assert.deepEqual(await check(), [
+      `the shared page '/${first}/' names no Swift sources in src/swift-shared-sources.json`,
+    ]);
+    loaded.swift.awaiting = waiting.map((row) => row.shared);
+  }
   // Swift's captures are compared through its binding, as every edition's are.
   assert.deepEqual(await check({ contract: contractWithoutSwift() }), [
     'the Swift edition (EDITIONS in src/edition-pages.mjs) has no binding in public/contract/v1.json',
