@@ -41,6 +41,12 @@
       "ci.md": "a64ecb0f8d30aaee"
     }
   },
+  "concepts/output": {
+    "commit": "a60fcfb553b0950e02aea56ec7258d3545aae3c2",
+    "sources": {
+      "running.md#output": "241f9d2df89350bf"
+    }
+  },
   "concepts/test-first": {
     "commit": "21b650be301c1cf0fce90ea17ddca26c2d5ea5cd",
     "sources": {
