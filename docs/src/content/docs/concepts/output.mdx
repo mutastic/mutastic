@@ -7,6 +7,7 @@ import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import explain from '../../../data/output/explain.ansi?raw';
 import explainedEvent from '../../../data/output/explained-event.json?raw';
 import agent from '../../../data/output/format-agent.ansi?raw';
@@ -66,6 +67,18 @@ in each:
 </Tabs>
 
 </div>
+<div slot="swift">
+
+<Tabs>
+<TabItem label="full"><SwiftOutput name="getting-started/run" /></TabItem>
+<TabItem label="brief"><SwiftOutput name="running/format-brief" /></TabItem>
+<TabItem label="concise"><SwiftOutput name="running/format-concise" /></TabItem>
+<TabItem label="grouped"><SwiftOutput name="running/format-grouped" /></TabItem>
+<TabItem label="agent"><SwiftOutput name="running/format-agent" /></TabItem>
+<TabItem label="jsonl"><SwiftOutput name="running/format-jsonl" /></TabItem>
+</Tabs>
+
+</div>
 </EditionTabs>
 
 - **The agent format** puts the verdict first, so a truncated read still has it, then the report
@@ -91,7 +104,7 @@ in each:
 
 ### The agent format's contract
 
-The agent format is for a coding agent to read as text, and both editions write it to one shape, which their shared contract checks.
+The agent format is for a coding agent to read as text, and every edition writes it to one shape, which the editions' contract checks.
 From 1.0.0 its structure is fixed and its words are not. What stays: the verdict is the first line, starting `mutastic: PASS` or `mutastic: FAIL`, then, when the run wrote report files, a `reports:` line naming them as the summary's Reports row does; then, when a mutant was missed or no test reaches one, the `rules:` and `decline:` lines, and with two or more mutants to write a test for a `tasks:` line (make a task list, one item per mutant grouped by file, and prove each with its `mutastic verify` before the next); then the fence, `<<mutastic-data TOKEN>>` to `<<end mutastic-data TOKEN>>`, around what quotes the project ([Agent output and untrusted text](/agents/#agent-output-and-untrusted-text)); each missed line is an entry of its own, starting `N. missed <id>:`, numbered from 1, with its lines indented under it: `at` and the place, the change as `-` and `+` lines, and each command on a line of its own after its label (`done when:`, `reproduce:`, `or propose:`), whole, so it can be run as shown. What may change in any release: the words of a headline, the evidence, a fix and the rules; which other labelled lines an entry has; and how many entries are shown. At 100%, with nothing missed and nothing unreached, there's nothing for the rules to govern and nothing to quote, so the verdict comes without `rules:`, `decline:` or the fence: only `vs last run:`, `reports:` and any notes follow it. A tool that needs fields reads `jsonl`, where each missed mutant's `rendered` is its entry in these words.
 
 ### When the machine sleeps
@@ -140,6 +153,21 @@ reads about right.
 
 </EditionOnly>
 
+<EditionOnly edition="swift">
+
+- **`brief`** gives each card's head, the code with the change marked and what the run saw, and
+  leaves out the help, the suggested test and the commands; its last line says how to see the
+  whole card. **`grouped`** lists the missed mutants of each file by function, a line each: where,
+  what, and the id.
+- **Colour** follows `--color`: `auto`, the default, uses it on a terminal unless `NO_COLOR` is set
+  or `TERM=dumb`, and anywhere `FORCE_COLOR` asks; `always` and `never` say so. `--hyperlinks`
+  makes file locations links a terminal can open, to the file itself. The summary's report files
+  are shown from where you ran mutastic. When the run wrote `mutation.html`, each mutant's id links
+  to a page beside it, `mutation-mutants/<id>.html`, that opens the report on that mutant.
+- **The events** are `mutastic.events/v1`, as every edition's are, each with `"edition": "swift"`.
+
+</EditionOnly>
+
 ## Shared cards
 
 The mutants of one line share a card, and an entry in the agent format: one test there usually
@@ -163,6 +191,12 @@ misses both its boundary and the condition always being true. A test at `balance
 
 `--each-mutant` gives every missed mutant a card of its own, in each format a person or an agent
 reads, and lists code no test reaches by line, not by function.
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+`--each-mutant` gives every missed mutant a card of its own.
 
 </EditionOnly>
 
@@ -199,6 +233,13 @@ The test takes a second and a half, and the wait six more:
 <RustOutput name="concepts/run-live" />
 
 </div>
+<div slot="swift">
+
+The test takes a second and a half, and the wait six more:
+
+<SwiftOutput name="running/run-live" />
+
+</div>
 </EditionTabs>
 
 In CI, a pipe or a coding agent's harness, a block redrawn in place would only be noise. There,
@@ -219,6 +260,13 @@ With `MUTASTIC_HEARTBEAT=3.25`:
 With `MUTASTIC_HEARTBEAT=6.5`:
 
 <RustOutput name="concepts/run-log" />
+
+</div>
+<div slot="swift">
+
+With `MUTASTIC_HEARTBEAT=6.5`:
+
+<SwiftOutput name="running/run-log" />
 
 </div>
 </EditionTabs>
@@ -246,6 +294,13 @@ by its directory, as `-pl` takes it: `mutastic run . :services/api`.
 
 `mutastic verify mb2f8ae57 fixtures/pricing`. mutastic runs one Cargo package at a time, so the
 directory is the package's: a workspace member's, in a workspace.
+
+</div>
+<div slot="swift">
+
+`mutastic verify m86f9a31d samples/pricing`. mutastic runs one SwiftPM package or Xcode project at
+a time, so the directory is the one with its `Package.swift`, `.xcodeproj` or `.xcworkspace`, or
+any directory under it.
 
 </div>
 </EditionTabs>
@@ -309,6 +364,25 @@ events a run's `--format=jsonl` has for that one mutant, then `mutant-explained`
 About this mutant as a field, in the same words, as the Java edition writes it. Its `applied` is the
 change as `mutation.applied` has it, `level` `source` and its `text`, with the `original` and
 `replacement` code, where the Java edition's is at the bytecode.
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="commands/explain" />
+
+A mutant that's caught, not covered or skipped gets a card that says so, without help or a test to
+add:
+
+<SwiftOutput name="running/explain-caught" />
+
+Under **About this mutant**: the **change**, as source; its **operator**, and what it changes; how
+its **id** is made; the **site**, where it is; and the **last run**, how the last run of every
+mutant went for it.
+
+With `--format=jsonl` (the only other format it takes; `full` is the text above), it writes the
+events a run's `--format=jsonl` has for that one mutant, then `mutant-explained`, with each row of
+About this mutant as a field, in the same words. Its `applied` is the change as `mutation.applied`
+has it, `level` `source` and its `text`, as the Rust edition's.
 
 </div>
 </EditionTabs>
