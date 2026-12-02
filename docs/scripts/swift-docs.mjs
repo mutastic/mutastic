@@ -29,8 +29,8 @@ const LAYOUT = [
     ['/concepts/ids', 'Mutant ids'],
     ['/concepts/test-first', 'Working test-first'],
     ['concepts/test-runs', 'How the tests are run'],
-    // Until the shared Coverage and mutants page stands for it.
-    ['concepts/coverage-and-mutants', 'Coverage and mutants, in Swift'],
+    // Until the shared Results page stands for it.
+    ['concepts/results', 'Results, in Swift'],
     ['concepts/xcode', 'Xcode projects'],
   ]],
   ['Operators', [

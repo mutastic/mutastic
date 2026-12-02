@@ -63,6 +63,14 @@ class ErrorsPageTest {
     shown("config", project, "run", project.toString());
   }
 
+  /// `--since` where there's no git repository: the sample's copy is in none.
+  @Test
+  void outsideGit() throws Exception {
+    var project = Samples.copy(SAMPLES.resolve("pricing"), work.resolve("pricing"));
+
+    shown("git", project, "run", project.toString(), "--since");
+  }
+
   @Test
   void theBuildAndItsTests() throws Exception {
     var project = Samples.copy(SAMPLES.resolve("pricing"), work.resolve("pricing"));
