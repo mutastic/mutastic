@@ -161,7 +161,14 @@ class DocsCommandsTest {
             inShell = inCode && SHELLS.contains(line.substring(3).strip());
             inYaml = inCode && YAML.contains(language(line));
           } else if (inShell && isCommand(line)) {
-            shown.add(new Shown(DOCS.relativize(file) + ":" + (index + 1), line));
+            var where = DOCS.relativize(file) + ":" + (index + 1);
+            // A command wrapped to fit the page goes on after a `\`, as a shell reads it.
+            var command = new StringBuilder(line);
+            while (command.toString().endsWith("\\") && index + 1 < lines.size()) {
+              command.setLength(command.length() - 1);
+              command.append(lines.get(++index).strip());
+            }
+            shown.add(new Shown(where, command.toString()));
           } else if (inYaml && isCommand(stepCommand(line))) {
             shown.add(new Shown(DOCS.relativize(file) + ":" + (index + 1), stepCommand(line)));
           }
