@@ -151,7 +151,7 @@ An `#expect` or an `XCTAssert` that doesn't hold, an error the test doesn't expe
 that stops it. A mutant that traps, by a failed `precondition`, an overflow or a force unwrap of
 `nil`, is caught by the test that ran into it: the trap ends the test process, and mutastic runs
 each test it left unfinished again on its own to find which one crashes. See
-[How the tests are run](/swift/concepts/test-runs/#a-crash-ends-the-whole-process).
+[How the tests are run](/concepts/how-a-run-works/#a-crash-ends-the-whole-process).
 
 </div>
 </EditionTabs>
@@ -216,7 +216,7 @@ in `#[cfg(test)]` modules, integration tests in `tests/`, and each binary's test
 <div slot="swift">
 
 Each test is recorded on its own, Swift Testing's and XCTest's alike, so what it reaches is what
-it ran. See [How the tests are run](/swift/concepts/test-runs/#only-the-tests-that-reach-it).
+it ran. See [How the tests are run](/concepts/how-a-run-works/#only-the-tests-that-reach-it).
 
 </div>
 </EditionTabs>
@@ -508,8 +508,8 @@ for a test that fails with no mutant in: see [Troubleshooting](/rust/troubleshoo
 <div slot="swift">
 
 The run doesn't pass while such a test is there, whatever the score, and exits with status 3, as
-for a test that fails with no mutant in: see
-[Troubleshooting](/swift/troubleshooting/#the-tests-fail-without-any-mutant).
+for a test that fails with no mutant in: the run names it. Fix it, or the code, until `swift test`
+passes, or leave it out with `exclude-tests:` in `mutastic.yaml`.
 
 </div>
 </EditionTabs>
@@ -614,7 +614,7 @@ many), so you know what the score doesn't cover.
 
 A mutant is unviable when the build withdrew it, and its reason is the compiler's error. A change
 that doesn't compile is one no test needs to catch, so it's left out of the score. See
-[How the tests are run](/swift/concepts/test-runs/#one-build-for-every-mutant).
+[How the tests are run](/concepts/how-a-run-works/#one-build-for-every-mutant).
 
 Code mutastic doesn't make mutants for at all, such as test code and code in an `#if` branch the
 build doesn't compile, isn't in the count.
