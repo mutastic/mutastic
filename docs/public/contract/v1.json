@@ -1520,7 +1520,7 @@
           "label": "Score",
           "optional": true,
           "shape": "^\\d+(\\.\\d)?%  \\[(PASS|FAIL)\\] .+$",
-          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold set.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
+          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold to reach.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
         }
       ]
     },
@@ -3008,6 +3008,32 @@
       "items": [
         "capture:quickstart-run",
         "capture:format-agent"
+      ]
+    },
+    {
+      "id": "C10",
+      "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "writes the total in brackets after one count, too: 0 clean | 7 with misses (7), 3 clean (3)",
+          "issue": "https://github.com/mutastic/mutastic-rs/issues/275",
+          "target": "1.5.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "writes the total in brackets after one count, too, as the Rust core does",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/120",
+          "target": "1.5.0"
+        }
+      },
+      "surface": "human output",
+      "summary": "The summary unit row gives the total in brackets only when it shows both counts: 0 clean | 7 with misses, 3 clean, 1 clean | 1 with misses (2)",
+      "reason": "With one count shown, the total only said it again. The Java edition writes the row so from this change; the captures match once the docs pin a Rust and a Swift edition that do.",
+      "items": [
+        "capture:format-concise",
+        "capture:quickstart-run-again",
+        "capture:test-first-again",
+        "capture:test-first-refactor-before"
       ]
     },
     {

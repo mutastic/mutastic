@@ -195,7 +195,7 @@
 
  Next: mutastic verify <id> samples/lombok · mutastic run --only=<id> samples/lombok · mutastic explain <id> samples/lombok
 
-   Classes  0 clean | 5 with misses (5)
+   Classes  0 clean | 5 with misses
    Mutants  ✓ 24 caught · ✗ 10 missed · ○ 7 not covered · 157 skipped (1 arid, 154 generated, 2 twin) (198)
   Worst at  Order.discounted() 5 ✗ · Customer.tier() 2 ✗ · Money.plus() 1 ✗
  Test runs  34 (204 without coverage selection)
