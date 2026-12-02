@@ -6,6 +6,7 @@ description: "What a mutant's id is made of, what keeps it while you work, and w
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 
 Every mutant has an id, `m` and eight hex digits, such as `mb2f8ae57`. It's how you name a mutant to
 mutastic: `mutastic verify <id>` checks that one, `mutastic run --only=<id>` runs only it, and
@@ -14,8 +15,8 @@ id has to keep naming the same mutant while you work.
 
 ## What an id is made of
 
-An id is the start of a SHA-256 over what the mutant is. There's no line number and no file name in
-it, so code moving around a mutant doesn't change it. The `fingerprint` in `--format=jsonl` is the
+An id is the start of a SHA-256 over what the mutant is. There's no line number in it, so code
+moving around a mutant doesn't change it. The `fingerprint` in `--format=jsonl` is the
 same hash, longer.
 
 <EditionTabs>
@@ -37,6 +38,18 @@ same hash, longer.
   squeezed to one space;
 - and, when the same change can be made more than once in that function, which one it is, counted
   from the top.
+
+</div>
+<div slot="swift">
+
+- the file's path in the package, such as `Sources/Pricing/Pricing.swift`;
+- the declaration it's in, with its type and its argument labels, such as
+  `Pricing.discount(total:)`;
+- the operator, such as `mutastic/boundary`;
+- the code it changes, and what it changes it to, with each run of whitespace and comments
+  squeezed to one space;
+- and, when the same change can be made more than once in that declaration, which one it is,
+  counted from the top.
 
 </div>
 </EditionTabs>
@@ -67,6 +80,19 @@ same hash, longer.
 - **A new version of mutastic.** Ids are a promise: the Rust edition's tests hold every mutant of
   every fixture to a kept list, and fail if an id goes or comes to name another mutant. A new
   operator only adds ids.
+
+</div>
+<div slot="swift">
+
+- **Code moving within its file.** Lines added or removed above it, or the declaration moved
+  within its file.
+- **Line breaks and comments.** A long condition broken over two lines, a comment added inside
+  it, or more spaces where there were some: each run of them counts as one space. Spaces added
+  where there were none (`a<b` to `a < b`) are a change, and so is any change inside a string.
+- **Other changes in the declaration,** unless they add or remove the same change earlier in it.
+- **Other operators.** An id doesn't depend on which operators a run uses, or which mutants it
+  shows: an id shown by an `--operators=all` run works with `verify` on its own, without naming
+  the set again.
 
 </div>
 </EditionTabs>
@@ -105,6 +131,21 @@ that catches the third line's change verifies the third line's ids, and no other
 or adding one of them earlier in the function moves the count.
 
 </div>
+<div slot="swift">
+
+- **The change itself.** Edit the code at the site (`total >= 100` to `total >= 120`), and its
+  mutants are new ones, with new ids.
+- **The file.** Renaming the file, or moving the declaration to another file, such as an
+  `extension` of its type in a file of its own, gives every mutant in it a new id. The file tells
+  apart two `private` functions of one name in different files of a package. A baseline and the
+  ignores hold mutants by their ids, so after a rename a miss the baseline had reads as new, and an
+  ignore no longer holds: take the baseline again, and ignore the mutant again by its new id.
+- **The declaration.** Renaming it or its type, or changing an argument label.
+- **The same change made earlier in the declaration.** A second `total >= 100` added above the
+  first takes the first one's place in the count: the new one gets the old one's ids, and the old
+  one gets new ones. Deleting one moves the ones below it up the count in the same way.
+
+</div>
 </EditionTabs>
 
 When an id you kept names no mutant of the project, mutastic says so. An id belongs to the project
@@ -118,16 +159,29 @@ command that lists the mutants as they are now.
 
 </EditionOnly>
 
+<EditionOnly edition="swift">
+
+<SwiftOutput name="errors/unknown-id" />
+
+</EditionOnly>
+
 ## Twins keep their ids
 
 Two mutants at one place may turn out to always do the same, as a for-each loop's `<` made `<=`
 and its test made always true do in the Java edition, or a returned `n > 0` made `true` by two
-operators in the Rust edition. Both keep their ids. Only one runs, and the other says it's the
+operators in the Rust edition and the Swift edition. Both keep their ids. Only one runs, and the other says it's the
 same as that one ([Twins](/concepts/results/#twins)). Either id works with `verify`, `explain`,
 `ignore` and `run --only`, so an id you kept from before still names its mutant.
 
-## Ids in the two editions
+## Ids in each edition
 
-Both editions make an id from what the mutant is, and the operator ids are shared:
-`mutastic/boundary` means the same change in both. The Rust edition hashes its own name in first,
+Every edition makes an id from what the mutant is, and the operator ids are shared:
+`mutastic/boundary` means the same change in each. The Rust edition hashes its own name in first,
 so a Rust id never names a Java mutant.
+
+<EditionOnly edition="swift">
+
+The Swift edition hashes its own name in first too, so a Swift id never names a Java or Rust
+mutant.
+
+</EditionOnly>

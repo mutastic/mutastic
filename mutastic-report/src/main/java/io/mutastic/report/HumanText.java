@@ -1294,7 +1294,8 @@ public final class HumanText {
                         : style.red(style.bold(files[1] + " " + words.classesWith)))
                 .filter(java.util.Objects::nonNull)
                 .toList())
-        + style.dim(" (" + (files[0] + files[1]) + ")");
+        // The total only where both counts are shown: with one, it would say that count again.
+        + (files[0] > 0 && files[1] > 0 ? style.dim(" (" + (files[0] + files[1]) + ")") : "");
   }
 
   private String mutantsRow(Report report) {
@@ -1450,8 +1451,8 @@ public final class HumanText {
               missed == 0 && notCovered == 0
                   ? words.allDetected
                   : threshold <= 0
-                      // A threshold of 0 passes every run: there's nothing to be above.
-                      ? "%s, with no threshold set.".formatted(counted)
+                      // A threshold of 0 passes every run, set or not: there's nothing to reach.
+                      ? "%s, with no threshold to reach.".formatted(counted)
                       : "%s, above the threshold of %d.".formatted(counted, threshold)));
     }
     return failed(

@@ -10,7 +10,7 @@ edition's changes are in [its own changelog](https://github.com/mutastic/mutasti
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
-## 1.5.0 (1 Dec 2026)
+## 1.5.0 (2 Dec 2026)
 
 ### Card changes
 
@@ -123,9 +123,9 @@ until the next release gathers it here.
 - **A run whose tests reached none of its mutants says so.** When the tests ran but reached none of
   the mutants a run scored, every one not covered, the run says the score says nothing of the
   tests, and that if the tests do run the code, mutastic's coverage didn't record it: a warning in
-  the summary, the same line among the agent format's head lines, and `noTestReached: true` on
-  `run-finished`. A whole run whose coverage recorded nothing is still refused; a share, `--since`,
-  `--only` or a run with tests left out passed such a run in silence.
+  the summary, the same line after `note: ` among the agent format's head lines, and
+  `noTestReached: true` on `run-finished`. A whole run whose coverage recorded nothing is still
+  refused; a share, `--since`, `--only` or a run with tests left out passed such a run in silence.
 
 ### Changes
 
@@ -141,6 +141,15 @@ until the next release gathers it here.
   then line, then column, where it went in the order the classes' bytecode has them, so `18:7`
   comes before `18:20`. Only the order changes: the same mutants, with the same ids, and no score
   moves. The Rust edition will list them the same way.
+- **Outside git, `--since` and the gate say what to do instead.** They stopped with "--since
+  needs a git repository" and nothing more. Now the message says whether git isn't installed, the
+  directory isn't in a repository, or the repository has no commit yet, gives the commands that
+  fix it, and ends in the command to run without git: yours without `--since`, or `mutastic run`
+  in place of the gate. See [Errors](https://docs.mutastic.io/reference/errors/#git).
+- **The summary's Classes row gives its total only beside both counts.** `0 clean | 7 with misses (7)`
+  said the count twice: it's now `0 clean | 7 with misses`, and `3 clean`, while `1 clean | 1 with misses (2)`
+  keeps it. A PASS at `--threshold=0` says `with no threshold to reach.`, not `with no threshold
+  set.`, which read wrong once the threshold was set to 0.
 
 ### Fixes
 
@@ -176,7 +185,7 @@ until the next release gathers it here.
   none but had mutants no test reaches, and passed its threshold, said `Every mutant was caught.`,
   though none of those was. It says `Every mutant was caught.` only when each one was, and
   otherwise counts the missed and the not covered, as a failing run does: `0 missed, 102 not
-  covered, with no threshold set.`
+  covered, with no threshold to reach.`
 - **A red baseline says when a name left out nothing.** A run stopped because tests fail with no
   mutant in didn't say that a name given to `--exclude-tests` or `exclude-tests:` named no test,
   though that may be why a test meant to be left out still failed. The refusal now has a
@@ -474,6 +483,77 @@ until the next release gathers it here.
 - **The Nightly runs the engine in eight shares, not four.** Four took up to 26 of their 30 minutes
   on 27 Nov 2026, and decision 39's check of each catch, with the module's growth, took them past
   it, and past five.
+- **The candidate runs kotlin-source-roots on a JDK its Gradle takes.** Its Gradle 8.6, which Kotlin
+  1.9 needs, runs on JDK 21 at most, so on the candidate's JDK 25 the run stopped before checking
+  the sample's source roots. Its copy now names a JDK 17 as Gradle's, as KotlinSourceRootsTest does.
+- **The contract holds what keeps a mutant's id.** Its `ids` entry says a line break, a comment or
+  more spaces in the code a mutant changes keep every id, and each edition checks it: it lists its
+  fixture's mutants, makes its binding's edit of the fixture, a condition broken over two lines with
+  a comment, and lists the same ids again (`ContractTest`).
+- **The editions' contract: decision 26 stops a hung test at its own limit side by side too.**
+  libtest starts a binary's tests in name order, the next as each finishes, so its results say
+  which tests are running and since when. On base64 a mutant whose one hung test ran beside 105
+  others took 250 s to time out, and takes 10 s stopped at that test's limit, with no result
+  changed. Swift's runner can't tell, and keeps to the run's limit.
+- **The corpus check takes an agent head with an `order-dependent:` line.** The head names a test
+  that fails after another, as it names a likely flaky one, and the corpus failed persistasaurus
+  for it on the 1.5.0 candidate.
+- **The release preflight finds a sample whose Gradle can't run on the candidate's JDK.** A sample on
+  a Gradle before 9.1 needs a JDK named for it in the candidate run, or to be listed as refused, as
+  1.5.0's kotlin-source-roots showed only once the candidate failed on it.
+- **`just release-prepare --refresh X.Y.Z` brings a release branch up to main.** It merges main in,
+  keeping what was edited by hand on the branch, gathers the release's section again with main's new
+  entries, moves the Rust pin when a commit is named, and pushes, so the pull request stays open and
+  nothing is force-pushed. 1.4.0's release pull requests were closed and made again twice instead.
+- **The docs site's guide to working test-first with an agent has Swift's recorded session.** The
+  guide's Swift tab shows the prompt, and a session of Claude Code on the Swift pricing sample,
+  from the Swift edition's docs, which keep it in `docs/sessions/` with a docs test holding it to
+  its page. The site pins the Swift edition with it.
+- **Arid mutants shows Swift's side.** Each tab block has a Swift tab: arid code from the Swift
+  edition's arid sample, what `MUTASTIC_ARID=audit` gives there (`SwiftOutput`), and a `mutate:`
+  rule to bring a rule back; a Swift note says what its rules match. The row names Swift's
+  `arid.md` as its source.
+- **Equivalent mutants shows Swift's side.** Each tab block has a Swift tab: the Swift edition's
+  three skips (a guarded comparison, a boundary equal at the edge, an unsigned value against 0),
+  each with what `explain` says of it, the fast-path check on its own sample with its ignore, and
+  the arguments in Swift. The row stands for mutastic-swift's `concepts/equivalence.md`.
+  DocsCommandsTest reads a command wrapped over lines with `\` as a shell does.
+- **Flaky tests shows Swift's side.** Each tab block has a Swift tab, and Swift notes say where its
+  red-baseline message puts the way past a test, how it confirms catches, and how it finds tests
+  that depend on their order. A Swift reader also sees where its run records and watch are, and
+  how it names a test to leave out. A mutant's catching tests run again with no mutant in once, or
+  up to 3 times in a run with a likely flaky test, as decision 39 now says.
+- **How a run works shows Swift's side.** A Swift part says how the Swift edition builds every
+  mutant into one copy and withdraws one that doesn't compile, with its progress lines; each tab
+  block has a Swift tab; Swift-only sections cover which tests run against a mutant, a crash, and
+  the comparison with the last run. The row stands for mutastic-swift's `concepts/test-runs.md`,
+  whose own row is gone, and the anchors Swift's pages link to are on this page.
+- **Mutant ids shows Swift's side.** Each tab block has a Swift tab: what a Swift id is made of,
+  what keeps it and what makes a new one, with the Swift edition's unknown-id output. The row stands
+  for mutastic-swift's `concepts/ids.md`, and the docs pin Swift where it has that page.
+- **Output shows Swift's side.** Each tab block has a Swift tab, with the Swift edition's captures
+  (`SwiftOutput`): every format on the pricing sample, the live block and the log lines of a long
+  run on its courier sample, and `explain` on a missed and a caught mutant; Swift notes give its
+  colour, links, events and `--each-mutant`. The docs pin Swift at its main, a60fcfb.
+- **Suggested tests shows Swift's side.** Each tab block has a Swift tab, with the Swift edition's
+  card, which functions get a test, and where it goes and how it's named, with its captures
+  (`SwiftOutput`); a Swift note says where its probe runs. The row stands for mutastic-swift's
+  `concepts/suggested-tests.md`, and the docs pin Swift where it has that page.
+- **Working test-first shows Swift's side.** A card's `verify` shows the Swift edition's output
+  (`SwiftOutput`), and a Swift note says what `mutastic next --since=HEAD` gives a cycle. The row
+  names Swift's sources: its test-first guide, getting started's proof, and the `next` command.
+- **The docs site's Coverage and mutants page has Swift's side.** Each tab shows the Swift edition's
+  own example, `samples/checkout`, with its `llvm-cov` counts and mutastic's cards from its
+  captures, and says that Swift's `stronger` finds nothing more there, as it makes no mutant that
+  keeps one side of an operator.
+- **The docs site's Results and the score page has Swift's side.** Each tab shows the Swift
+  edition's summary, cards and skipped kinds from its captures; the Swift edition's own Results
+  page leaves the sidebar, as the shared page stands for it. The site pins the Swift edition past
+  its core bump, so C10's Swift entry is gone from the contract.
+- **The engine's Nightly shares run on two workers again.** The engine's tests kept what they
+  compile and run in the module's `build/tmp`, the tests' working directory, so on a fresh checkout
+  the coverage pass made thousands of files there and every share ran its mutants one at a time
+  (decision 37). They're kept in the repository's `build/tmp` now.
 
 ## 1.4.1 (26 Nov 2026)
 

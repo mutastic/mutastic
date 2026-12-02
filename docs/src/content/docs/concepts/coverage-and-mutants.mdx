@@ -7,6 +7,7 @@ import { Code } from '@astrojs/starlight/components';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustAwaiting from '../../../components/RustAwaiting.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import weak from '../../../data/output/coverage-weak.ansi?raw';
 import strong from '../../../data/output/coverage-strong.ansi?raw';
 import edges from '../../../data/output/coverage-edges.ansi?raw';
@@ -98,6 +99,37 @@ pub fn pay(quantity: u32, price: u32, receipt: &mut Vec<String>) -> u32 {
 ```
 
 </div>
+<div slot="swift">
+
+In `samples/checkout/Sources/Checkout/Checkout.swift`, in mutastic for Swift's repository:
+
+```swift
+/// What an order costs.
+public struct Checkout: Sendable {
+  public init() {}
+
+  /// 10% off orders of 100 or more.
+  public func discount(total: Int) -> Int {
+    if total >= 100 {
+      return total / 10
+    }
+    return 0
+  }
+
+  /// What `quantity` items at `price` each cost, less any
+  /// discount, which goes on the receipt.
+  public func pay(
+    quantity: Int, price: Int, receipt: inout [String]
+  ) -> Int {
+    let total = quantity * price
+    let off = discount(total: total)
+    receipt.append("discount \(off)")
+    return total - off
+  }
+}
+```
+
+</div>
 </EditionTabs>
 
 ## Two sets of tests, the same coverage
@@ -138,6 +170,23 @@ fn big_orders_get_a_discount() {
 #[test]
 fn small_orders_pay_full_price() {
     pay(1, 50, &mut Vec::new());
+}
+```
+
+</div>
+<div slot="swift">
+
+```swift
+@Test func bigOrdersGetADiscount() {
+  var receipt: [String] = []
+  let paid = Checkout().pay(
+    quantity: 1, price: 250, receipt: &receipt)
+  #expect(paid < 250)
+}
+
+@Test func smallOrdersPayFullPrice() {
+  var receipt: [String] = []
+  _ = Checkout().pay(quantity: 1, price: 50, receipt: &receipt)
 }
 ```
 
@@ -189,6 +238,27 @@ fn small_orders_pay_full_price() {
 ```
 
 </div>
+<div slot="swift">
+
+```swift
+@Test func bigOrdersGetADiscount() {
+  var receipt: [String] = []
+  let paid = Checkout().pay(
+    quantity: 1, price: 250, receipt: &receipt)
+  #expect(paid == 225)
+  #expect(receipt == ["discount 25"])
+}
+
+@Test func smallOrdersPayFullPrice() {
+  var receipt: [String] = []
+  let paid = Checkout().pay(
+    quantity: 1, price: 50, receipt: &receipt)
+  #expect(paid == 50)
+  #expect(receipt == ["discount 0"])
+}
+```
+
+</div>
 </EditionTabs>
 
 <EditionTabs>
@@ -231,6 +301,38 @@ are 0 because branch coverage in Rust needs a nightly compiler (`cargo +nightly 
 --branch`).
 
 </div>
+<div slot="swift">
+
+The Swift toolchain's `llvm-cov` measures their coverage, from a test run with coverage on, one
+test at a time: its counters aren't atomic, so tests side by side can lose a count and show a line
+as missed. On Linux the tests are in `checkoutPackageTests.xctest`:
+
+```sh
+swift test --enable-code-coverage --no-parallel \
+  --package-path samples/checkout
+llvm-cov export -format=lcov -summary-only \
+  -instr-profile \
+  samples/checkout/.build/debug/codecov/default.profdata \
+  samples/checkout/.build/debug/checkoutPackageTests.xctest \
+  -ignore-filename-regex='(\.build|Tests)/'
+```
+
+On macOS, `llvm-cov` is Xcode's, run as `xcrun llvm-cov`, and the tests are in that bundle's
+`Contents/MacOS/checkoutPackageTests`.
+
+With the tests that check too little:
+
+<SwiftOutput name="coverage-and-mutants/llvm-cov-weak" />
+
+With the tests that check the results:
+
+<SwiftOutput name="coverage-and-mutants/llvm-cov-strong" />
+
+The same, to the last line. In lcov's terms, `LF` is the lines found and `LH` the lines hit, and
+`FNF` and `FNH` the same for functions: every one ran, both times. `BRF` and `BRH`, the branches,
+are 0 because `llvm-cov` counts no branches in Swift.
+
+</div>
 </EditionTabs>
 
 ## What mutastic sees
@@ -254,6 +356,15 @@ mutastic run fixtures/checkout --format=concise
 ```
 
 <RustOutput name="coverage-and-mutants/weak" />
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic run samples/checkout --format=concise
+```
+
+<SwiftOutput name="coverage-and-mutants/weak" />
 
 </div>
 </EditionTabs>
@@ -287,6 +398,15 @@ mutastic run fixtures/checkout
 ```
 
 <RustOutput name="coverage-and-mutants/strong" />
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic run samples/checkout
+```
+
+<SwiftOutput name="coverage-and-mutants/strong" />
 
 </div>
 </EditionTabs>
@@ -326,6 +446,25 @@ fn orders_just_under_100_pay_full_price() {
 ```
 
 </div>
+<div slot="swift">
+
+```swift
+@Test func ordersOf100GetADiscount() {
+  var receipt: [String] = []
+  let paid = Checkout().pay(
+    quantity: 1, price: 100, receipt: &receipt)
+  #expect(paid == 90)
+}
+
+@Test func ordersJustUnder100PayFullPrice() {
+  var receipt: [String] = []
+  let paid = Checkout().pay(
+    quantity: 1, price: 99, receipt: &receipt)
+  #expect(paid == 99)
+}
+```
+
+</div>
 </EditionTabs>
 
 Now the run catches every mutant:
@@ -349,6 +488,15 @@ mutastic run fixtures/checkout
 <RustOutput name="coverage-and-mutants/edges" />
 
 </div>
+<div slot="swift">
+
+```sh
+mutastic run samples/checkout
+```
+
+<SwiftOutput name="coverage-and-mutants/edges" />
+
+</div>
 </EditionTabs>
 
 ### Arithmetic
@@ -366,6 +514,11 @@ line; nothing checked what it worked out.
 <div slot="rust">
 
 <RustOutput name="coverage-and-mutants/arithmetic" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="coverage-and-mutants/arithmetic" />
 
 </div>
 </EditionTabs>
@@ -386,6 +539,11 @@ is less than 250:
 <RustOutput name="coverage-and-mutants/returns" />
 
 </div>
+<div slot="swift">
+
+<SwiftOutput name="coverage-and-mutants/returns" />
+
+</div>
 </EditionTabs>
 
 ### Removed calls
@@ -402,6 +560,11 @@ gone, both pass:
 <div slot="rust">
 
 <RustOutput name="coverage-and-mutants/calls" />
+
+</div>
+<div slot="swift">
+
+<SwiftOutput name="coverage-and-mutants/calls" />
 
 </div>
 </EditionTabs>
@@ -434,6 +597,15 @@ mutastic mutants fixtures/checkout --operators=stronger
 <RustOutput name="coverage-and-mutants/stronger-mutants" />
 
 </div>
+<div slot="swift">
+
+```sh
+mutastic mutants samples/checkout --operators=stronger
+```
+
+<SwiftOutput name="coverage-and-mutants/stronger-mutants" />
+
+</div>
 </EditionTabs>
 
 The line before the count is an estimate, from what the last run's coverage pass measured: what
@@ -442,10 +614,10 @@ first failing test. Where that run measured nothing, or the code has changed sin
 instead of guessing; `mutastic mutants --estimate` runs every test once, with no mutant in, and
 estimates `defaults`, `stronger` and `all`.
 
-With every test so far in, the defaults catch everything. `stronger` finds one more:
-
 <EditionTabs>
 <div slot="java">
+
+With every test so far in, the defaults catch everything. `stronger` finds one more:
 
 ```sh
 mutastic run samples/checkout --operators=stronger
@@ -453,24 +625,9 @@ mutastic run samples/checkout --operators=stronger
 
 <Code code={stronger} lang="ansi" />
 
-</div>
-<div slot="rust">
-
-```sh
-mutastic run fixtures/checkout --operators=stronger
-```
-
-<RustOutput name="coverage-and-mutants/stronger" />
-
-</div>
-</EditionTabs>
-
 Every test buys one item, so `quantity * price` and `price` are the same on every test: a bug that
 drops the quantity would ship. The defaults only try `*` to `/`, and the tests catch that one,
 since 1 / 250 is 0. A test that buys more than one closes the gap:
-
-<EditionTabs>
-<div slot="java">
 
 {/* added to: samples/checkout/src/test/java/com/example/checkout/CheckoutTest.java */}
 ```java
@@ -489,6 +646,18 @@ mutastic verify mf248f66b samples/checkout
 </div>
 <div slot="rust">
 
+With every test so far in, the defaults catch everything. `stronger` finds one more:
+
+```sh
+mutastic run fixtures/checkout --operators=stronger
+```
+
+<RustOutput name="coverage-and-mutants/stronger" />
+
+Every test buys one item, so `quantity * price` and `price` are the same on every test: a bug that
+drops the quantity would ship. The defaults only try `*` to `/`, and the tests catch that one,
+since 1 / 250 is 0. A test that buys more than one closes the gap:
+
 ```rust
 #[test]
 fn several_items_cost_their_price_each() {
@@ -501,6 +670,21 @@ mutastic verify md6d95190 fixtures/checkout
 ```
 
 <RustOutput name="coverage-and-mutants/stronger-verify" />
+
+</div>
+<div slot="swift">
+
+With every test so far in, the defaults catch everything, and so does `stronger`:
+
+```sh
+mutastic run samples/checkout --operators=stronger
+```
+
+<SwiftOutput name="coverage-and-mutants/stronger" />
+
+The Java and Rust editions' `stronger` sets each find one more here, a mutant that keeps only one
+side of `quantity * price`: every test buys one item, so `price` alone gives the same total. The
+Swift edition makes no such mutant yet, so a test that buys more than one is still worth writing.
 
 </div>
 </EditionTabs>

@@ -1,6 +1,7 @@
 package io.mutastic.cli;
 
 import io.mutastic.api.ChangedLines;
+import io.mutastic.output.Correction;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -33,14 +34,78 @@ final class Git {
 
   private final Path directory;
 
+  /// The git command: `git`, from the `PATH`.
+  private final String git;
+
   Git(Path directory) {
+    this(directory, "git");
+  }
+
+  Git(Path directory, String git) {
     this.directory = directory;
+    this.git = git;
   }
 
   /// The commit checked out: where a gated task starts.
   String head() {
-    return output(List.of("rev-parse", "HEAD"), "the gate needs a git repository with a commit")
+    return committed(Unavailable.GATE);
+  }
+
+  /// What asks git, and why, as a message about git missing starts: `--since asks git what
+  /// changed`.
+  private String committed(String asking) {
+    return run(List.of("rev-parse", "--verify", "--quiet", "HEAD"))
+        .orElseThrow(() -> unavailable(asking))
         .strip();
+  }
+
+  /// Why git can't say where a change starts, said as what to do: install git, make the directory a
+  /// repository, or make the repository's first commit.
+  private Unavailable unavailable(String asking) {
+    var here = Main.typed(directory);
+    var cd = here.isEmpty() ? "" : "cd " + Correction.quoted(here) + " && ";
+    var named = here.isEmpty() ? "this directory" : here;
+    if (run(List.of("--version")).isEmpty()) {
+      return new Unavailable(
+          asking,
+          "%s, and git isn't installed. To install it: https://git-scm.com/downloads"
+              .formatted(asking));
+    }
+    if (run(List.of("rev-parse", "--show-toplevel")).isEmpty()) {
+      return new Unavailable(
+          asking,
+          ("%s, and %s isn't in a git repository. To make it one, with its files as the first commit:\n"
+                  + "  %sgit init && git add -A && git commit -m start")
+              .formatted(asking, named, cd));
+    }
+    return new Unavailable(
+        asking,
+        ("%s, and the git repository %s is in has no commit yet. To make the first:\n"
+                + "  %sgit add -A && git commit -m start")
+            .formatted(asking, named, cd));
+  }
+
+  /// git can't say where a change starts, for `--since` or the gate: it isn't installed, the
+  /// directory isn't in a repository, or the repository has no commit yet. The message says which,
+  /// and what to do about it; the command to run without git follows it once the command line is
+  /// known ([Failure]): the same without `--since`, or `run` in place of the gate.
+  static final class Unavailable extends Main.ConfigException {
+    @java.io.Serial private static final long serialVersionUID = 1L;
+
+    static final String SINCE = "--since asks git what changed";
+    static final String GATE = "the gate starts a task from a git commit";
+
+    private final boolean gate;
+
+    Unavailable(String asking, String message) {
+      super("git", message);
+      this.gate = asking.equals(GATE);
+    }
+
+    /// Whether the gate asked, rather than `--since`.
+    boolean gate() {
+      return gate;
+    }
   }
 
   /// The working tree as git would commit it, untracked files included and ignored ones not: the
@@ -119,10 +184,8 @@ final class Git {
 
   /// The lines changed since `since`, or since the repository's default branch for `""`.
   ChangedLines changedSince(String since) {
-    var root =
-        Path.of(
-            output(List.of("rev-parse", "--show-toplevel"), "--since needs a git repository")
-                .strip());
+    committed(Unavailable.SINCE);
+    var root = toplevel();
     var reference = since.isEmpty() ? defaultBranch() : since;
     var base =
         output(List.of("merge-base", reference, "HEAD"), "git knows no commit " + reference)
@@ -220,7 +283,7 @@ final class Git {
   }
 
   private Optional<String> run(List<String> args, Map<String, String> environment) {
-    var command = new ArrayList<>(List.of("git", "-C", directory.toString()));
+    var command = new ArrayList<>(List.of(git, "-C", directory.toString()));
     command.addAll(args);
     try {
       var builder = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD);

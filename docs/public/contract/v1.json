@@ -171,6 +171,11 @@
         "A for-each loop's test over an array, whose index javac counts up from 0 by one: `<` made `<=` and the test always true; `<` made `>=` and `!=`; the test always false and `<` made `>`.",
         "A comparison returned as it is, `return a > b;`: the test always true and `return true`; always false and `return false`."
       ],
+      "ids": {
+        "file": "src/main/java/com/example/pricing/Pricing.java",
+        "from": "total >= 100",
+        "to": "total\n        >= /* the threshold */ 100"
+      },
       "says": {
         "N1": "`[:MODULE]` after DIR, a Gradle or Maven module",
         "N8": "Gradle `-Pmutastic.*` and Maven `-Dmutastic.*` properties and plugin goals",
@@ -340,6 +345,11 @@
         "The same code: a returned comparison, `n > 0` as a function's last expression, made `true` or `false` by mutastic/return-value and by mutastic/remove-conditional.",
         "A comparison of a value the code proves unsigned with 0: changes that agree for 0 and above, `n > 0` made `n >= 0` and always true, `n != 0` made `n < 0` and always false."
       ],
+      "ids": {
+        "file": "src/lib.rs",
+        "from": "total >= 100",
+        "to": "total\n            >= /* the threshold */ 100"
+      },
       "says": {
         "N1": "DIR itself, a Cargo package or a workspace member's directory",
         "N8": "`cargo mutastic`",
@@ -463,6 +473,11 @@
       "twins": [
         "The same code: a returned comparison, `return n > 0`, made `true` or `false` by mutastic/return-value and by mutastic/remove-conditional."
       ],
+      "ids": {
+        "file": "Sources/Pricing/Pricing.swift",
+        "from": "total >= 100",
+        "to": "total\n      >= /* the threshold */ 100"
+      },
       "says": {
         "N1": "DIR itself, a SwiftPM package or a directory holding an Xcode project, whose scheme `--scheme` names when it has several",
         "N8": "none: no SwiftPM plugin or Xcode build phase runs it",
@@ -1505,7 +1520,7 @@
           "label": "Score",
           "optional": true,
           "shape": "^\\d+(\\.\\d)?%  \\[(PASS|FAIL)\\] .+$",
-          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold set.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
+          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold to reach.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
         }
       ]
     },
@@ -1518,7 +1533,7 @@
         },
         {
           "name": "none-reached",
-          "pattern": "^no test reached any of the \\d+ mutants?, so the score says nothing of the tests\\. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered\\.$",
+          "pattern": "^note: no test reached any of the \\d+ mutants?, so the score says nothing of the tests\\. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered\\.$",
           "repeat": "?"
         },
         {
@@ -1887,6 +1902,10 @@
     "explain": "^mutastic: (?<twin>m[0-9a-f]{8}) is the same as (?<runs>m[0-9a-f]{8}), which runs for it: what follows is that one's$",
     "ignore": "^mutastic: (?<twin>m[0-9a-f]{8}) is the same as (?<runs>m[0-9a-f]{8}), which runs for it: the decision is recorded for that one$"
   },
+  "ids": {
+    "rule": "A mutant's id is made from what the mutant is, never where it is, so the ids a person, a CI job, a baseline or an ignore keeps outlive a formatter's pass. A line break, a comment, or more spaces where there were some, inside the code a mutant changes, keep every id of the project: the Java edition reads the class file, which has none of them, and the Rust and Swift editions read each run of whitespace and comments outside a string literal as one space. Spaces added where there were none (`a<b` to `a < b`) may change an id in the Rust and Swift editions, and a string literal is read as it's written.",
+    "check": "Each edition lists its fixture's mutants with `mutastic mutants --operators=all`, makes its binding's `ids` edit in a copy of the fixture (`from`, the first time it's in `file`, made `to`), lists them again, and finds the same ids. An id the edit takes away or brings is the item `ids:relaid`."
+  },
   "arid": [
     {
       "id": "mutastic:trivial-accessors",
@@ -2085,7 +2104,7 @@
     },
     {
       "id": 26,
-      "rule": "A mutant's time limit comes from each test that reaches it, by its own time: how long it takes run plainly, with no mutant in and nothing recorded. Where the coverage pass's recording makes a test far slower than it runs plainly (Rust: one that made 100,000 calls on a thread and took 50 ms or more there), the test runs once more plainly to time it; any other is counted at its time in the coverage pass. Each test may take five times its own time and a second. Tests that run side by side, as a Rust binary's do, share their limits out rather than add them up: the run's limit is the longest test's limit, plus the others' added up and divided by how many tests run at once in one worker's share of the machine (one at a time, their sum). No run of a mutant's tests is stopped sooner than 10 s. Where the runner runs one test at a time and can tell which is running (Java's worker always, saying each as it starts; Rust's near unsafe code, where libtest runs its tests one at a time and names each), a test that runs past its own limit, once the run is past those 10 s, stops the run: a test that hangs times out at its own limit, not at the run's. A runner that can't tell keeps to the run's limit. Above them all is the ceiling, the most one mutant's tests may take in all: `mutastic.yaml`'s `timeout-ceiling:`, a whole number above 0 with its unit (`s`, `m` or `h`: `30m`, `90s`, `2h`), else ten minutes or twenty times the whole suite's own time, whichever is longer. A mutant stopped at the ceiling is timed out with a note that says so, `ran for the most a mutant's tests may, <time> (timeout-ceiling:)` (`<time>` as `10m00s`): its card says `its tests ran for the most a mutant's tests may, 10m00s (timeout-ceiling:)`."
+      "rule": "A mutant's time limit comes from each test that reaches it, by its own time: how long it takes run plainly, with no mutant in and nothing recorded. Where the coverage pass's recording makes a test far slower than it runs plainly (Rust: one that made 100,000 calls on a thread and took 50 ms or more there), the test runs once more plainly to time it; any other is counted at its time in the coverage pass. Each test may take five times its own time and a second. Tests that run side by side, as a Rust binary's do, share their limits out rather than add them up: the run's limit is the longest test's limit, plus the others' added up and divided by how many tests run at once in one worker's share of the machine (one at a time, their sum). No run of a mutant's tests is stopped sooner than 10 s. Where the runner can tell which tests are running and since when (Java's worker always, saying each as it starts; Rust's libtest, which one at a time names each test as it starts, and side by side starts them in name order, as many as it has threads and the next as each finishes, so its results say which are running), a test that runs past its own limit, once the run is past those 10 s, stops the run: a test that hangs times out at its own limit, not at the run's (on base64, a mutant whose one hung test ran beside 105 others took 250 s to time out, and 10 s stopped at that test's limit, with no result changed). A runner that can't tell (Swift's; a Rust harness whose tests aren't listed in name order, or whose results the order doesn't explain) keeps to the run's limit. Above them all is the ceiling, the most one mutant's tests may take in all: `mutastic.yaml`'s `timeout-ceiling:`, a whole number above 0 with its unit (`s`, `m` or `h`: `30m`, `90s`, `2h`), else ten minutes or twenty times the whole suite's own time, whichever is longer. A mutant stopped at the ceiling is timed out with a note that says so, `ran for the most a mutant's tests may, <time> (timeout-ceiling:)` (`<time>` as `10m00s`): its card says `its tests ran for the most a mutant's tests may, 10m00s (timeout-ceiling:)`."
     },
     {
       "id": 27,
@@ -2149,7 +2168,7 @@
     },
     {
       "id": 43,
-      "rule": "A run whose tests ran and reached none of the mutants it scored, so that every one is not covered, says so, as its score says nothing of the tests: in the human formats a warning among the others, ` ! no test reached any of the <n> mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.`; the same line without `! ` among the agent format's head lines; and `noTestReached: true` on `run-finished`. A whole run whose coverage recorded nothing at all is refused with `nothing-covered` before it gets there. A part of a run, a share, `--since`, `--only` or tests left out, may rightly reach none of its code, so it's a warning there, not a refusal: one whose coverage didn't record, as an Xcode build writing it where the run never looked, is then said rather than passed in silence."
+      "rule": "A run whose tests ran and reached none of the mutants it scored, so that every one is not covered, says so, as its score says nothing of the tests: in the human formats a warning among the others, ` ! no test reached any of the <n> mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.`; the same line after `note: `, as the agent format labels its notes, among its head lines; and `noTestReached: true` on `run-finished`. A whole run whose coverage recorded nothing at all is refused with `nothing-covered` before it gets there. A part of a run, a share, `--since`, `--only` or tests left out, may rightly reach none of its code, so it's a warning there, not a refusal: one whose coverage didn't record, as an Xcode build writing it where the run never looked, is then said rather than passed in silence."
     }
   ],
   "differences": [

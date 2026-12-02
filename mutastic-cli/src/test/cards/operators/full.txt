@@ -59,7 +59,7 @@
 
  Next: mutastic verify <id> samples/operators · mutastic run --only=<id> samples/operators · mutastic explain <id> samples/operators
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 6 caught · ✗ 3 missed · 2 skipped (2 twin) (11)
   Worst at  Orders.large() (a lambda) 2 ✗ · Orders.large() 1 ✗
  Test runs  9 (27 without coverage selection)

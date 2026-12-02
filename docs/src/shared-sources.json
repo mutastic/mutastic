@@ -1,24 +1,24 @@
 {
   "concepts/results": {
-    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "concepts/results.md": "4a01a7696396a075"
     }
   },
   "concepts/coverage-and-mutants": {
-    "commit": "a25d172724148cb1df0dc487e7b3253fc31d198d",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "coverage-and-mutants.md": "07fe302dbd7baf2c"
     }
   },
   "concepts/suggested-tests": {
-    "commit": "a25d172724148cb1df0dc487e7b3253fc31d198d",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "concepts/suggested-tests.md": "0d3c2356c3b9aae1"
     }
   },
   "concepts/equivalence": {
-    "commit": "24beb4f1727ab4117692621b1161d8cfaf72c66c",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "operators/returns.md#unwrap-try": "978d40a728bf2600",
       "operators/conditions.md#remove-conditional": "9efed681a539c90e"
@@ -34,19 +34,19 @@
     }
   },
   "concepts/output": {
-    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "concepts/output.md": "45c5af8a520620bf"
     }
   },
   "concepts/how-a-run-works": {
-    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "concepts/how-a-run-works.md": "728ee2a45cba7656"
     }
   },
   "concepts/ids": {
-    "commit": "a25d172724148cb1df0dc487e7b3253fc31d198d",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "concepts/ids.md": "1a5c91796e0e49c8"
     }
@@ -77,13 +77,13 @@
     }
   },
   "guides/test-first-agent": {
-    "commit": "a25d172724148cb1df0dc487e7b3253fc31d198d",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "test-first-agent.md": "3097c15422a6ceed"
     }
   },
   "concepts/arid": {
-    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "operators/calls.md#remove-void-call": "d8063dc6f8189833",
       "reference/configuration.md#mutasticyaml": "1f3fda28b8a9d5db",
@@ -91,7 +91,7 @@
     }
   },
   "reference/arid": {
-    "commit": "584711939a8eb3ae5f39ee0a4df7cb9f24ff10fa",
+    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
     "sources": {
       "operators/calls.md#remove-void-call": "d8063dc6f8189833",
       "operators/calls.md#remove-discarded-call": "aef7a264e0cf12e0",

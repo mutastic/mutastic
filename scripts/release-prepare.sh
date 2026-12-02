@@ -4,6 +4,7 @@
 #
 #   scripts/release-prepare.sh [--dry-run] X.Y.Z                       a patch
 #   scripts/release-prepare.sh [--dry-run] X.Y.0 <mutastic-rs commit>  a minor or major release
+#   scripts/release-prepare.sh --refresh X.Y.Z [<mutastic-rs commit>]  once main has moved
 #
 # First it runs release-preflight.sh, which refuses on what would stop the release at its end: an
 # environment, the tag ruleset, a secret, a sample the candidate doesn't know, or the every-key
@@ -20,10 +21,16 @@
 # branch and its commit stay, to read. It never tags or releases; `just release` does that.
 set -eu
 usage() {
-  sed -n '5,6s/^# *//p' "$0" >&2
+  sed -n '5,7s/^# *//p' "$0" >&2
   exit 2
 }
 cd "$(dirname "$0")/.."
+
+# --refresh brings the release branch up to main once main has moved: release-refresh.sh.
+if [ "${1:-}" = --refresh ]; then
+  shift
+  exec sh scripts/release-refresh.sh "$@"
+fi
 
 dry_run=false
 if [ "${1:-}" = --dry-run ]; then

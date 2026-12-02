@@ -32,7 +32,7 @@
 
  Next: mutastic verify <id> samples/testng · mutastic run --only=<id> samples/testng · mutastic explain <id> samples/testng
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 4 caught · ✗ 1 missed (5)
   Worst at  Rates.lateFee() 1 ✗
  Test runs  5 (5 without coverage selection)
