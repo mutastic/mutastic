@@ -123,14 +123,14 @@ export const PAGES = [
   // The concepts every edition shares. None has its Swift side yet: each shows its Java side to a
   // Swift reader, with a note, until Swift's docs write theirs.
   { shared: 'concepts/results', stands: { rust: 'concepts/results' }, awaiting: { edition: 'swift', release: '1.5.0' } },
-  { shared: 'concepts/coverage-and-mutants', stands: { rust: 'coverage-and-mutants' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/coverage-and-mutants', stands: { rust: 'coverage-and-mutants', swift: 'concepts/coverage-and-mutants' } },
   { shared: 'concepts/suggested-tests', stands: { rust: 'concepts/suggested-tests', swift: 'concepts/suggested-tests' } },
   { shared: 'concepts/equivalence', awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/arid' },
   { shared: 'concepts/flaky-tests' },
-  { shared: 'concepts/output', stands: { rust: 'concepts/output' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/output', stands: { rust: 'concepts/output' } },
   { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' }, awaiting: { edition: 'swift', release: '1.5.0' } },
-  { shared: 'concepts/ids', stands: { rust: 'concepts/ids' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/ids', stands: { rust: 'concepts/ids', swift: 'concepts/ids' } },
   { shared: 'concepts/test-first' },
   { shared: 'guides/ci', stands: { swift: 'ci' } },
   { shared: 'guides/test-first', stands: { rust: 'test-first', swift: 'test-first' } },
