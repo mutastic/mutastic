@@ -3018,12 +3018,6 @@
           "does": "writes the total in brackets after one count, too: 0 clean | 7 with misses (7), 3 clean (3)",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/275",
           "target": "1.5.0"
-        },
-        "swift": {
-          "kind": "pending",
-          "does": "writes the total in brackets after one count, too, as the Rust core does",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/120",
-          "target": "1.5.0"
         }
       },
       "surface": "human output",
