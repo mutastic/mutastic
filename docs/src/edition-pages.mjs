@@ -118,7 +118,6 @@ export const PAGES = [
   { only: 'rust', rust: 'rust/differences-from-java', java: '' },
   { only: 'swift', swift: 'swift/differences-from-java', java: '' },
   { only: 'swift', swift: 'swift/running', java: 'guides/configuration' },
-  { only: 'swift', swift: 'swift/concepts/test-runs', java: 'concepts/how-a-run-works' },
   { only: 'swift', swift: 'swift/concepts/xcode', java: 'getting-started/install' },
   // The concepts every edition shares. None has its Swift side yet: each shows its Java side to a
   // Swift reader, with a note, until Swift's docs write theirs.
@@ -129,7 +128,7 @@ export const PAGES = [
   { shared: 'concepts/arid' },
   { shared: 'concepts/flaky-tests' },
   { shared: 'concepts/output', stands: { rust: 'concepts/output' } },
-  { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' }, awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works', swift: 'concepts/test-runs' } },
   { shared: 'concepts/ids', stands: { rust: 'concepts/ids', swift: 'concepts/ids' } },
   { shared: 'concepts/test-first' },
   { shared: 'guides/ci', stands: { swift: 'ci' } },
