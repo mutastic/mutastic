@@ -17,6 +17,12 @@
       "test-first-agent.md": "1fa81cc14f24ade5"
     }
   },
+  "concepts/suggested-tests": {
+    "commit": "d5467a44aafc49868703c04440b3cc06d2b4c180",
+    "sources": {
+      "concepts/suggested-tests.md": "b71b5dbbe247cad7"
+    }
+  },
   "reference/arid": {
     "commit": "87bcbec39d05e30f72ddd68da9b16168496c3734",
     "sources": {
@@ -27,6 +33,14 @@
     "commit": "5917535db7a96a42c530b8b8c85073e381d2f307",
     "sources": {
       "ci.md": "a64ecb0f8d30aaee"
+    }
+  },
+  "concepts/test-first": {
+    "commit": "21b650be301c1cf0fce90ea17ddca26c2d5ea5cd",
+    "sources": {
+      "test-first.md": "f587bb07ac01dbdd",
+      "getting-started.md#5-prove-it": "d1c0a00cf8a9c9cb",
+      "reference/commands.md#next": "3c87a1888b328551"
     }
   }
 }

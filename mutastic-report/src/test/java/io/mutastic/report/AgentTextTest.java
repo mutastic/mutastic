@@ -113,7 +113,7 @@ class AgentTextTest {
     // A skipped mutant isn't scored, so it's neither reached nor counted.
     assertThat(none.lines().toList())
         .contains(
-            "no test reached any of the 2 mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.");
+            "note: no test reached any of the 2 mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.");
     var some =
         text.render(
             report(
