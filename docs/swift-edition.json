@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/mutastic/mutastic-swift.git",
   "version": "1.5.0",
-  "commit": "d5467a44aafc49868703c04440b3cc06d2b4c180",
-  "publish": false
+  "commit": "c4316d177d5aeb3ce29ee0964fb66b6d475064aa",
+  "publish": true
 }

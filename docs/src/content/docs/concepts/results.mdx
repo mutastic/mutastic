@@ -7,6 +7,7 @@ import { Code } from '@astrojs/starlight/components';
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import brief from '../../../data/output/format-brief.ansi?raw';
 import caught from '../../../data/output/verify.ansi?raw';
 import timedOut from '../../../data/output/timed-out.ansi?raw';
@@ -95,6 +96,33 @@ some of its mutants keep the loop going until the time is up:
 <RustOutput name="troubleshooting/loops" />
 
 </div>
+<div slot="swift">
+
+A **missed** mutant gets a card: the line with the change marked, and what the tests did there.
+This is the pricing sample's, in the brief format:
+
+<SwiftOutput name="concepts/format-brief" until="     Files" />
+
+A **caught** one names the test that caught it, as `verify` says:
+
+<SwiftOutput name="getting-started/verify" />
+
+A **timed-out** one changed a loop so that it never ends. With a function added to the pricing
+sample that counts a van's trips, `left -= load` made `left += load` keeps its loop going until
+the time is up:
+
+<SwiftOutput name="concepts/timed-out" />
+
+Code **no test reaches** is listed once per function, with its lines and how many mutants are on
+them, and an assertion to start its test with where mutastic finds one:
+
+<SwiftOutput name="concepts/starting-point" />
+
+A **skipped** one is never run, and says why, its kind first:
+
+<SwiftOutput name="arid/output" until="   reproduce" />
+
+</div>
 </EditionTabs>
 
 ## How a test catches a mutant
@@ -115,6 +143,15 @@ An `assert!` that doesn't hold, a panic, an `unwrap` on `None`, a `#[should_pani
 longer panics. mutastic says which test, and how, when the language raised the panic itself. A
 test that fails only because the arithmetic overflowed is still a catch, but worth knowing about:
 see [Profiles](/rust/concepts/profiles/#why-overflow-checks-are-forced).
+
+</div>
+<div slot="swift">
+
+An `#expect` or an `XCTAssert` that doesn't hold, an error the test doesn't expect, a `#require`
+that stops it. A mutant that traps, by a failed `precondition`, an overflow or a force unwrap of
+`nil`, is caught by the test that ran into it: the trap ends the test process, and mutastic runs
+each test it left unfinished again on its own to find which one crashes. See
+[How the tests are run](/concepts/how-a-run-works/#a-crash-ends-the-whole-process).
 
 </div>
 </EditionTabs>
@@ -174,6 +211,12 @@ in the build.
 Each test runs on its own, in a process of its own, so what it reaches is what it ran: unit tests
 in `#[cfg(test)]` modules, integration tests in `tests/`, and each binary's tests. A test marked
 `#[ignore]` is left out. See [How a run works](/concepts/how-a-run-works/#what-each-test-reaches).
+
+</div>
+<div slot="swift">
+
+Each test is recorded on its own, Swift Testing's and XCTest's alike, so what it reaches is what
+it ran. See [How the tests are run](/concepts/how-a-run-works/#only-the-tests-that-reach-it).
 
 </div>
 </EditionTabs>
@@ -402,6 +445,13 @@ score = (caught + timed out) / (every mutant − skipped − crashed where a cra
 ```
 
 </div>
+<div slot="swift">
+
+```text
+score = (caught + timed out) / (every mutant − skipped) × 100
+```
+
+</div>
 </EditionTabs>
 
 A mutant no test reaches counts against the score, as one no test checks does. A run passes when
@@ -453,6 +503,13 @@ class again there; the build runs every test under one loader, so it never sees 
 
 The run doesn't pass while such a test is there, whatever the score, and exits with status 3, as
 for a test that fails with no mutant in: see [Troubleshooting](/rust/troubleshooting/).
+
+</div>
+<div slot="swift">
+
+The run doesn't pass while such a test is there, whatever the score, and exits with status 3, as
+for a test that fails with no mutant in: the run names it. Fix it, or the code, until `swift test`
+passes, or leave it out with `exclude-tests:` in `mutastic.yaml`.
 
 </div>
 </EditionTabs>
@@ -545,6 +602,24 @@ many), and code under a `cfg` this build doesn't have (``not built here: `cfg(wi
 many), so you know what the score doesn't cover.
 
 </div>
+<div slot="swift">
+
+| Kind | Means | For example |
+|---|---|---|
+| `unviable:` | It doesn't compile, and the build withdrew it | `unviable:` and the compiler's error |
+| `arid:` | Code a test could check, but none should have to ([why](/concepts/arid/)) | `arid: only writes output`, for a `print` or a logger's call removed; `arid: only a failed check's message`; `arid: only checks a C call's result`; `arid: only sizes a collection's first allocation`, for `reserveCapacity`; `arid: only calls a function that only writes output`, and `arid: only feeds` one: [every rule](/reference/arid/) |
+| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | A boundary its guard rules out (`distance > 0` made `distance >= 0` after `guard distance != 0`); a boundary where both sides give the same value at the edge (`if x > largest { largest = x }`, `a < b ? a : b`); a comparison of a `UInt` with 0 changed only where it would be below 0 (`n == 0` made `n <= 0`) |
+| `user:` | The project's own decision, in `mutastic.yaml` or `.mutastic/ignores.yaml` | ``user: written by a code generator (rule `skip: …`)`` |
+| `twin:` | It always does what another mutant at its place does, and that one runs for it ([Twins](#twins)) | `twin: same as m911a2864` |
+
+A mutant is unviable when the build withdrew it, and its reason is the compiler's error. A change
+that doesn't compile is one no test needs to catch, so it's left out of the score. See
+[How the tests are run](/concepts/how-a-run-works/#one-build-for-every-mutant).
+
+Code mutastic doesn't make mutants for at all, such as test code and code in an `#if` branch the
+build doesn't compile, isn't in the count.
+
+</div>
 </EditionTabs>
 
 ### Twins
@@ -570,6 +645,13 @@ the one that runs. Its result is that one's, and the place counts once in the sc
   from `mutastic/remove-conditional`. It's one change, made twice.
 - **A comparison of an unsigned value with 0.** The value can't be below 0, so `n > 0` made `n >=
   0` is always true, as `n > 0` made `true` is.
+
+</div>
+<div slot="swift">
+
+- **The same code.** A function that returns `total >= 100` gets `return true` from
+  `mutastic/return-value` and the condition made `true` from `mutastic/remove-conditional`. It's
+  one change, made twice.
 
 </div>
 </EditionTabs>

@@ -1520,7 +1520,7 @@
           "label": "Score",
           "optional": true,
           "shape": "^\\d+(\\.\\d)?%  \\[(PASS|FAIL)\\] .+$",
-          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold set.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
+          "note": "Ends in `  · 1 test left out` or `  · N tests left out` when the run leaves tests out: their mutants can only count as not covered, so the score can only fall, and a score over fewer tests says so where it's read; a name that left out nothing isn't counted (decision 28). A PASS says `Every mutant was caught.` only when none was missed and none is not covered: otherwise it counts them as the FAIL does, `0 missed, 102 not covered, with no threshold to reach.` or `…, above the threshold of 80.`, as a mutant no test reaches wasn't caught"
         }
       ]
     },
@@ -2867,60 +2867,6 @@
       ]
     },
     {
-      "id": "C2",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "types `rnu`, `clasic`, `rulez:` and a missing directory under another parent",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "docs",
-      "summary": "The docs' error captures type the mistakes the contract's errorCases type: `verfiy`, `agnt`, `strem`, `nosuch`",
-      "reason": "Not a difference in what the editions do: the Rust release the docs pin typed its captures with other mistakes, so their lines can't be compared. The Java edition now says a missing directory and an unknown operator in `mutastic.yaml` as the Rust edition does (decisions 32 and 33), so the three match once the docs pin a Rust release whose captures type the contract's mistakes (mutastic-rs #207); the config capture is C7's.",
-      "items": [
-        "capture:errors-unknown-command",
-        "capture:errors-option-value",
-        "capture:errors-no-directory"
-      ]
-    },
-    {
-      "id": "C3",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "names every covering test",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "human output",
-      "summary": "`covered by` names three covering tests and says how many more",
-      "reason": "A wording drift found by the capture comparison; which edition's way stays is for the issue.",
-      "items": [
-        "capture:test-first-refactor-run-100",
-        "capture:test-first-refactor-run-250"
-      ]
-    },
-    {
-      "id": "C4",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "writes setup's `phase-finished` before `run-started`",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.5.0"
-        }
-      },
-      "surface": "events",
-      "summary": "`run-started` comes before the first `phase-finished`",
-      "reason": "An order drift found by the capture comparison; which edition's way stays is for the issue.",
-      "items": [
-        "capture:format-jsonl"
-      ]
-    },
-    {
       "id": "C5",
       "editions": {
         "rust": {
@@ -2996,18 +2942,19 @@
       "editions": {
         "rust": {
           "kind": "pending",
-          "does": "names a mutant's operator only under explain's About this mutant, with its docs: line there",
+          "does": "names the operator on the card and links it to the Rust edition's own operator pages, under /rust/operators/",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/224",
           "target": "1.5.1"
         }
       },
       "surface": "human output",
       "summary": "A card's `= operator` line and the agent entry's `operator:` (decision 38)",
-      "reason": "The Java edition writes them from this change; the Rust edition's pull request does the same, and the captures match once the docs pin a Rust release with it.",
+      "reason": "Both editions write the line now; the Rust edition links it to its own operator pages, so the captures differ at that link until mutastic-rs #224 settles which link stays.",
       "decision": 38,
       "items": [
         "capture:quickstart-run",
-        "capture:format-agent"
+        "capture:test-first-refactor-run-100",
+        "capture:test-first-refactor-run-250"
       ]
     },
     {

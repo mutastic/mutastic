@@ -50,7 +50,7 @@
 
  Next: mutastic verify <id> samples/selection · mutastic run --only=<id> samples/selection · mutastic explain <id> samples/selection
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 9 caught · ✗ 2 missed (11)
   Worst at  Fees.fee() 1 ✗ · Fees.rate() 1 ✗
  Test runs  11 (11 without coverage selection)

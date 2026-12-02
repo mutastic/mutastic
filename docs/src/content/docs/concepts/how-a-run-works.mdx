@@ -6,6 +6,7 @@ description: "How mutastic makes every mutant, finds which tests reach each one,
 import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 
 A run makes every mutant of your code, runs each of your tests once to see what it reaches, then
 runs each mutant against only the tests that reach it. Your source and your build files are never
@@ -94,6 +95,43 @@ error: your crate needs to build as it is first.
 
 </EditionOnly>
 
+<EditionOnly edition="swift">
+
+A mutation testing tool for Swift has the problem the Rust edition has: a change to the source
+needs the compiler, and building a project once per mutant takes too long. mutastic builds your
+project once, with every mutant in it, and picks which one is live when the tests run. What it
+says as it goes, on `samples/pricing`:
+
+<SwiftOutput name="concepts/run-progress" />
+
+Each phase says when it ends. While one runs, a terminal shows a block under these lines, and a
+log gets a line whenever 30 seconds pass without one: see [While it
+runs](/concepts/output/#while-it-runs).
+
+## One build for every mutant
+
+mutastic never touches your source or your `Package.swift`. It copies the package, or the Xcode
+project, to `.build/mutastic/copy`, and writes each mutant into the copy behind a switch. A
+condition with mutants becomes a chain of `?:`, one switch for each mutant, with your code last,
+and a statement with mutants an `if`, `else if`, `else` chain the same way. A small file of
+mutastic's own in the copy, `__mutastic.swift`, holds the switch, which reads `MUTASTIC_ACTIVE`
+once, as the test process starts: with no mutant named, every switch is off, so the copy behaves
+as your code does.
+
+Nothing in the copy adds a line, so a crash's line and a card's line are your file's. A file is
+written into the copy only when its bytes change, and one you delete or rename is taken out of it,
+so the next run's build is incremental. mutastic builds the copy with `swift build`, or with
+`xcodebuild` for an Xcode project.
+
+## A mutant that doesn't compile is withdrawn
+
+When the build fails, mutastic finds which mutant the compiler's error is in, withdraws it with the
+compiler's reason, and builds again, for as many rounds as it takes. A withdrawn mutant isn't
+counted for or against your tests. The summary's `Build` row says how many rounds there were, and
+the progress says how many were withdrawn.
+
+</EditionOnly>
+
 ## What each test reaches
 
 Before any mutant, mutastic runs every test once, recording which code each one reaches and the
@@ -111,6 +149,13 @@ A test worker starts on your project's JDK and runs every test, with each line i
 mutastic lists every test in your package's test binaries: unit tests in `#[cfg(test)]` modules,
 integration tests in `tests/`, and the tests of each binary. Tests marked `#[ignore]` are left out.
 Then it runs each test once, on its own, with the switches recording which sites it reaches.
+
+</div>
+<div slot="swift">
+
+mutastic lists the tests in your test targets, Swift Testing's and XCTest's, alone or together in
+one target. Then it runs each test once, on its own, with the switches recording which sites it
+reaches.
 
 </div>
 </EditionTabs>
@@ -189,7 +234,40 @@ time to see how it died. What that means depends on where the mutant is: see
 [Results](/concepts/results/#caught-only-because-the-test-process-crashed).
 
 </div>
+<div slot="swift">
+
+Each mutant's tests run in the test binary mutastic built, with `MUTASTIC_ACTIVE` naming it: in a
+SwiftPM package the binary itself, without `swift test`'s start-up, and in an Xcode project through
+`xcodebuild`. Swift Testing runs a target's tests side by side in one process, so their limits are
+shared out rather than added up. A time limit stops a mutant's tests with `SIGKILL`, never
+`SIGTERM`, as a package's tests may take `SIGTERM` as a graceful shutdown.
+
+</div>
 </EditionTabs>
+
+A test can pass in the full suite and fail when only the tests that reach a mutant run, because one
+before it left a static or a global set. So a catch counts only if its test passes with no mutant
+in, among the same tests in the same order; one that doesn't is named order-dependent, and the
+mutant is judged on the full suite instead. See [A test that fails after
+another](/concepts/flaky-tests/#a-test-that-fails-after-another).
+
+<EditionOnly edition="swift">
+
+## Only the tests that reach it
+
+Each mutant runs only against the tests that reach its line, as the coverage pass recorded them,
+and a mutant no test reaches is `not covered`, with no tests run. The summary's `Test runs` row
+shows the runs this saved.
+
+## A crash ends the whole process
+
+Every mutant of a test target is in one binary, so a mutant that crashes, by a trap or a force
+unwrap of `nil`, takes the test process down with every test still in it. mutastic then runs each
+test the crash left unfinished again on its own, and the one that crashes alone is the one that
+caught the mutant. A run in which no test started is never a catch, and a run that ran no tests is
+never a miss.
+
+</EditionOnly>
 
 Once every mutant has its result, each test that caught one runs again, on its own with no mutant
 in. One that fails there didn't need a mutant to fail: its catches don't count, and each mutant it
@@ -226,6 +304,20 @@ mutastic run fixtures/pricing --since=HEAD
 `--force-coverage` builds the crate and runs the tests anyway, to check that they pass or to time
 them. [The gate](/guides/test-first-agent/#when-it-says-its-done) always does: a change to a line
 with no mutant can still break a test, so it runs the tests unless the task changed nothing.
+
+</div>
+<div slot="swift">
+
+mutastic builds nothing either, so such a run takes a second or so. On a clean tree:
+
+```sh
+mutastic run samples/pricing --since=HEAD
+```
+
+<SwiftOutput name="concepts/nothing-to-run" />
+
+`--force-coverage` builds the copy and runs the tests anyway, to check that they pass or to time
+them.
 
 </div>
 </EditionTabs>
@@ -283,6 +375,19 @@ part of one.
 
 </EditionOnly>
 
+<EditionOnly edition="swift">
+
+## Compared with the last run
+
+Each full run keeps what it found in `.build/mutastic/last-run.tsv`, and the next full run compares
+with it: the score line says what changed in between, `same code`, `code changed` or `mutastic
+changed`, beside the change in score (`= vs last run`). With the code, the tests and mutastic
+unchanged, a mutant whose result changed names the test that caught it as `! likely flaky: …`.
+Only a full run compares and records: a run of one mutant (`--only`, `verify`, `explain`) says
+nothing about the others, and a run of a change (`--since`) has a different score by design.
+
+</EditionOnly>
+
 ## One run across CI jobs
 
 A run that takes longer than one CI job should can be split: `--shard=N/M` runs only the Nth of M
@@ -306,6 +411,14 @@ which sites each reaches, then runs only its own mutants.
 A share writes its `events.jsonl` as it goes. One stopped part way, by Ctrl-C, a job's time limit
 or the machine running out of memory, keeps what it finished but has no `run-finished`, so
 `--from-shards` refuses it as a share that didn't finish, and says how many mutants it holds.
+
+</div>
+<div slot="swift">
+
+Each share makes its own build and runs every test once to see which sites each reaches, then runs
+only its own mutants. A share keeps what that run needs in one folder,
+`.build/mutastic/shares/N-of-M/`: its results, as the events `--format=jsonl` writes, and its own
+report files and run record.
 
 </div>
 </EditionTabs>

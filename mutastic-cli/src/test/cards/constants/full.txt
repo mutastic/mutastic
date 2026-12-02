@@ -114,7 +114,7 @@
 
  Next: mutastic verify <id> samples/constants · mutastic run --only=<id> samples/constants · mutastic explain <id> samples/constants
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 10 caught · ✗ 6 missed (16)
   Worst at  Messages.numeric() 5 ✗ · Messages.beforeExit() 1 ✗
  Test runs  16 (32 without coverage selection)

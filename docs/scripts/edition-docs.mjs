@@ -26,7 +26,8 @@
 // repository, for GitHub, and is left out here: a link to it goes to the shared page, and the
 // edition's sidebar lists the shared page in its place. The shared pages show the edition's output
 // from its captures, every block in output/, copied to src/data/<edition>/captures/ (see
-// components/EditionOutput.astro).
+// components/EditionOutput.astro), and its recorded agent sessions, sessions/*.json, copied to
+// src/data/<edition>/sessions/ (see components/EditionSession.astro).
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -262,6 +263,17 @@ export function editionLoader(id, layout, { leftOut = [] } = {}) {
     }
   }
 
+  /** Copies each recorded agent session, sessions/<name>.json, to src/data/<edition>/sessions/. */
+  function copySessions(dir) {
+    const from = join(dir, 'sessions');
+    if (!existsSync(from)) return;
+    for (const entry of readdirSync(from, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+      mkdirSync(join(data, 'sessions'), { recursive: true });
+      writeFileSync(join(data, 'sessions', entry.name), readFileSync(join(from, entry.name)));
+    }
+  }
+
   /** Copies commands.json and each command's captured output to src/data/<edition>/, when it's there. */
   function copyCommands(dir) {
     const file = join(dir, 'commands.json');
@@ -301,6 +313,7 @@ export function editionLoader(id, layout, { leftOut = [] } = {}) {
       writeFileSync(join(data, MARKER), written(dir));
     }
     copyCaptures(dir);
+    copySessions(dir);
     // Read by components/EditionAwaiting.astro and EditionTabs.astro.
     const awaiting = awaitingHere(known);
     writeFileSync(join(data, 'awaiting.json'), JSON.stringify(awaiting));

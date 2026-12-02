@@ -110,7 +110,7 @@
 
  Next: mutastic verify <id> samples/parameterized · mutastic run --only=<id> samples/parameterized · mutastic explain <id> samples/parameterized
 
-   Classes  0 clean | 1 with misses (1)
+   Classes  0 clean | 1 with misses
    Mutants  ✓ 10 caught · ✗ 4 missed · 2 skipped (2 twin) (16)
   Worst at  Calculator.subtract() 1 ✗ · Calculator.multiply() 1 ✗ · Calculator.discount() 1 ✗
  Test runs  14 (84 without coverage selection)
