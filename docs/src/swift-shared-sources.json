@@ -24,9 +24,9 @@
     }
   },
   "guides/test-first-agent": {
-    "commit": "4ba58c64d2a7af50e39ea8a44719a379d444cd3c",
+    "commit": "f83e2cf4cd0caecd3a0c2ea3edc41982cb606dad",
     "sources": {
-      "test-first-agent.md": "1fa81cc14f24ade5"
+      "test-first-agent.md": "b81aca3a19397582"
     }
   },
   "concepts/suggested-tests": {
