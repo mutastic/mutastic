@@ -127,7 +127,7 @@ export const PAGES = [
   { shared: 'concepts/suggested-tests', stands: { rust: 'concepts/suggested-tests', swift: 'concepts/suggested-tests' } },
   { shared: 'concepts/equivalence', awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/arid' },
-  { shared: 'concepts/flaky-tests', awaiting: { edition: 'swift', release: '1.5.0' } },
+  { shared: 'concepts/flaky-tests' },
   { shared: 'concepts/output', stands: { rust: 'concepts/output' } },
   { shared: 'concepts/how-a-run-works', stands: { rust: 'concepts/how-a-run-works' }, awaiting: { edition: 'swift', release: '1.5.0' } },
   { shared: 'concepts/ids', stands: { rust: 'concepts/ids', swift: 'concepts/ids' } },

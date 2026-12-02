@@ -39,6 +39,17 @@ one more test run per catch. A test that caught mutants and fails on its own is 
 mutants: see [A test that fails on its own](#a-test-that-fails-on-its-own).
 
 </div>
+<div slot="swift">
+
+The Swift edition looks [before any mutant](#before-any-mutant), on every run, at no cost but a
+failing test's reruns; between runs, at no cost; and with `--confirm-catches` it [confirms
+catches](#confirming-catches), at one more test run per catch. Between runs, each full run keeps
+its results in `.build/mutastic/last-run.tsv`, and the next full run compares with them: with the
+code, the tests and mutastic unchanged, a mutant whose result changed names the test that caught
+it as `! likely flaky: …`. A test that caught mutants and fails on its own is found after the
+mutants: see [A test that fails on its own](#a-test-that-fails-on-its-own).
+
+</div>
 </EditionTabs>
 
 <EditionOnly edition="java">
@@ -71,7 +82,7 @@ They have to pass then: a mutant is only caught when a test that passed fails.
   would be luck, so none count.
 - **A test that fails every time stops the run,** with how it failed, where its output is, and
   the command that runs it alone: the tests fail without any mutant, and nothing can be judged
-  against them. The exit status is 3 in both editions (see
+  against them. The exit status is 3 in every edition (see
   [Troubleshooting](/guides/troubleshooting/)). Its last line is the way past the test while it's
   fixed, `exclude-tests:` in `mutastic.yaml` or `--exclude-tests` for one run: see [Fixing a flaky
   test](#fixing-a-flaky-test). Stopping stays the default: no test is ever left out on its own.
@@ -81,6 +92,14 @@ They have to pass then: a mutant is only caught when a test that passed fails.
   test in it, and names it (`! flaky: SetupTest as a whole …`), since against any mutant its setup
   could fail again and look like a catch. If it fails every time, the run stops with exit status
   3, and the message names the class and says it failed outside its tests.
+
+<EditionOnly edition="swift">
+
+In the Swift edition, the way past the test comes before where its output is and the command that
+runs it alone, which ends the message: list it under `exclude-tests:`, or add
+`--exclude-tests='PricingTests.shippingIsFreeAtFortyNine()'` for one run.
+
+</EditionOnly>
 
 ### Why it's flaky, and what to do
 
@@ -101,6 +120,12 @@ unseeded sources count:
 Calls such as `SystemTime::now`, `Instant::now`, `rand::thread_rng` or `Uuid::new_v4`, read from the
 source, and fields of a type like `RandomState` that a method reads through `self`. A seeded
 `StdRng::seed_from_u64` isn't one.
+
+</div>
+<div slot="swift">
+
+The Swift edition doesn't look for them yet. It names the test, and says it can't tell why
+(`mutastic can't tell why` in the agent format), so its advice is the last row's.
 
 </div>
 </EditionTabs>
@@ -179,6 +204,15 @@ directory of its own, and clean up what it leaves. The run exits with status 3, 
 fails with no mutant in.
 
 </div>
+<div slot="swift">
+
+The coverage pass already runs each test on its own, so a test that needs another test to set it
+up stops the run there, before any mutant, with exit status 3. What's left to find afterwards is
+what the mutants' runs left behind, most often a file a test writes and never removes: give it a
+file or directory of its own, and clean up what it leaves. The run exits with status 3, as for a
+test that fails with no mutant in.
+
+</div>
 </EditionTabs>
 
 ## A test that fails after another
@@ -190,10 +224,12 @@ and there the second test can fail whatever the mutant does. Counted as a catch,
 caught that no test caught.
 
 So a catch counts only if its test passes with no mutant in, among the same tests in the same
-order. When a mutant's tests catch it, they run again with no mutant in, until the tests that
-caught it fail there too or 3 times in all, as a runner that runs tests side by side orders them
-differently each time. The runs are kept for that list of tests: a run pays up to 3 times for each
-distinct list that catches anything, and nothing for a mutant nothing catches. If the test that
+order. When a mutant's tests catch it, they run again with no mutant in, up to the test that caught
+it: once, or, in a run with a likely flaky test (one found before any mutant, or one the run
+watches), until the tests that caught it fail there too or 3 times in all, as a runner that runs
+tests side by side orders them differently each time. The runs are kept for that list of tests: a
+run pays once for each distinct list that catches anything, up to 3 times in such a run, and
+nothing for a mutant nothing catches. If the test that
 caught it fails there too, the mutant is judged on the full suite instead, and the test is named:
 
 ```text
@@ -211,6 +247,19 @@ tests before it and the mutants judged on the full suite, and mutation.json has 
 A test that fails beside the others in the full suite too, with no mutant in, but passes on its
 own, isn't named: it fails beside them whatever the mutant does, so its failure there is no catch.
 
+<EditionOnly edition="swift">
+
+Swift Testing runs a target's tests side by side, in an order that changes from run to run, so the
+Swift edition also looks before the mutants: each target's tests run together once, one at a time
+in the order they're declared, with no mutant in. When some fail there, the run says so in a note
+after the coverage line, naming them, its clean runs go up to 3 as with a likely flaky test, and a
+catch by one of those tests counts only if the test fails on its own with the mutant in too. When
+it passes alone, that failure is dropped and the mutant is judged on the others; the test isn't
+named, and its other catches stand. See [How the tests are
+run](https://github.com/mutastic/mutastic-swift/blob/main/docs/concepts/test-runs.md#tests-that-depend-on-their-order).
+
+</EditionOnly>
+
 ## Confirming catches
 
 With [`--confirm-catches`](/reference/run/#confirm-catches) (or, in the Java edition,
@@ -226,6 +275,16 @@ them that fails is known at once: confirming runs each of those again, on its ow
 mutant, until one repeats. One whose catch doesn't is named as `! likely flaky: …; its catch of …
 didn't repeat when run again`. In `--format=jsonl` the mutant's event names it as
 `unconfirmedCatchBy`, and `run-finished`'s `likelyFlaky` gives `catch-not-repeated` as the reason.
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+The Swift edition runs a test target's covering tests together against a mutant, so every one of
+them that fails is known at once: confirming runs each of those again against the mutant. One
+whose catch doesn't repeat is named as `! likely flaky: …; its catches of … didn't repeat when run
+again`. In `--format=jsonl` the mutant's event names it as `unconfirmedCatchBy`, and
+`run-finished`'s `likelyFlaky` gives `catch-not-repeated` as the reason.
 
 </EditionOnly>
 
@@ -256,6 +315,12 @@ not covered. Its line says so:
 ```
 
 </div>
+<div slot="swift">
+
+The same line, with the test named as Swift Testing names it, `StockTests.restockingWorks()`, and
+the mutants it caught.
+
+</div>
 </EditionTabs>
 
 So a threshold, a gate or `--fail-on-new` never passes on a catch the run itself doesn't trust.
@@ -268,7 +333,8 @@ it, …`).
 
 The run remembers each test it names, in `last-runs/flaky-watch.tsv` in the work directory,
 beside the run records (the module's `build/mutastic/` or `target/mutastic/` in the Java edition,
-the package's `target/mutastic/` in the Rust edition): a line for each test, with the runs it has held. From then on,
+the package's `target/mutastic/` in the Rust edition, its `.build/mutastic/` in the Swift
+edition): a line for each test, with the runs it has held. From then on,
 each catch it makes is run against its mutant 3 more times, and counts only if it fails every
 time; one that doesn't names it again, with `--confirm-catches` or without. The extra runs fall on
 that test's catches alone, never the rest of the suite.
@@ -292,6 +358,11 @@ repeated, it's forgotten. Each run says where a watched test stands:
 ```
  ! watched: tests::restocking_works, likely flaky in an earlier run: each catch it made had to repeat 3 times; 1 of 3 runs held
 ```
+
+</div>
+<div slot="swift">
+
+The same line, with the test named as Swift Testing names it, `StockTests.restockingWorks()`.
 
 </div>
 </EditionTabs>
@@ -352,7 +423,7 @@ mutastic tells you which test; why it's flaky is in the test or the code it runs
   seed, it names ([Property tests](/concepts/results/#property-tests)).
 - **The outside world.** A network call, a port, a file left behind by an earlier run.
 
-Until it's fixed, a test that can't run reliably under mutastic, with a race or a fixed port, can be left out of every run, with its reason, under [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml`, or of one run with [`--exclude-tests=CheckoutRaceTest`](/reference/run/#exclude-tests). In the Java edition that's a test class by its name or full name, one method, `CheckoutRaceTest#paysOnce`, or the test as a run names it, with its parameter types; in the Rust edition a test by its name, or a module of tests. A name that matches no test leaves nothing out, and both editions say so, naming a close test if there is one. The summary names each with its reason (`Left out  CheckoutRaceTest: shares port 8080 with the payment stub`), and the lines only it reached count as not covered, as for a flaky test mutastic leaves out itself.
+Until it's fixed, a test that can't run reliably under mutastic, with a race or a fixed port, can be left out of every run, with its reason, under [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml`, or of one run with [`--exclude-tests=CheckoutRaceTest`](/reference/run/#exclude-tests). In the Java edition that's a test class by its name or full name, one method, `CheckoutRaceTest#paysOnce`, or the test as a run names it, with its parameter types; in the Rust edition a test by its name, or a module of tests; in the Swift edition a test as the run names it, `CheckoutRaceTests.paysOnce()`, or a suite of tests, `CheckoutRaceTests`. A name that matches no test leaves nothing out, and every edition says so, naming a close test if there is one. The summary names each with its reason (`Left out  CheckoutRaceTest: shares port 8080 with the payment stub`), and the lines only it reached count as not covered, as for a flaky test mutastic leaves out itself.
 
 Once it's fixed, run mutastic again. A test that was left out is back in, and the mutants it
 covers are judged by it again. A test named likely flaky is watched until its catches have held
