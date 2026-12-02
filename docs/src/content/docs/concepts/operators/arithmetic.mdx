@@ -355,7 +355,8 @@ the limit.
 ```java
   @Test
   void longListsAreCut() {
-    assertEquals(List.of("tea", "milk"), Words.upTo(List.of("tea", "milk", "eggs"), 2));
+    assertEquals(
+        List.of("tea", "milk"), Words.upTo(List.of("tea", "milk", "eggs"), 2));
   }
 ```
 
@@ -444,7 +445,8 @@ that the check is still there.
 ```java
   @Test
   void tooManyPointsAreRefused() {
-    assertThrows(ArithmeticException.class, () -> Points.add(Integer.MAX_VALUE, 1));
+    assertThrows(
+        ArithmeticException.class, () -> Points.add(Integer.MAX_VALUE, 1));
   }
 ```
 

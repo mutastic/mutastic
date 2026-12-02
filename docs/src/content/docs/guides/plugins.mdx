@@ -119,7 +119,8 @@ public class ConstantPlusOne implements Mutator {
         : List.of();
   }
 
-  public void write(CodeBuilder builder, Instruction instruction, String label) {
+  public void write(
+      CodeBuilder builder, Instruction instruction, String label) {
     var value = (Integer) ((ConstantInstruction) instruction).constantValue();
     builder.loadConstant(value + 1);
   }
@@ -127,7 +128,8 @@ public class ConstantPlusOne implements Mutator {
   public Words words(Mutant mutant) {
     return new Words(
         "constant plus one",
-        "no test tells the constant in " + mutant.methodName() + "() from one more",
+        "no test tells the constant in " + mutant.methodName()
+            + "() from one more",
         "test at the constant itself, and assert the result");
   }
 }
@@ -189,9 +191,12 @@ public class Undeprecate implements ClassMutator {
     var deprecated =
         owner.findAttribute(Attributes.runtimeVisibleAnnotations()).stream()
             .flatMap(attribute -> attribute.annotations().stream())
-            .anyMatch(annotation -> annotation.className().equalsString("Ljava/lang/Deprecated;"));
+            .anyMatch(
+                annotation -> annotation.className()
+                    .equalsString("Ljava/lang/Deprecated;"));
     return deprecated
-        ? List.of(Change.of(Member.ofClass(), "not deprecated", "@Deprecated", "@Deprecated"))
+        ? List.of(Change.of(
+            Member.ofClass(), "not deprecated", "@Deprecated", "@Deprecated"))
         : List.of();
   }
 
@@ -199,7 +204,8 @@ public class Undeprecate implements ClassMutator {
     return ClassFile.of()
         .transformClass(
             owner,
-            ClassTransform.dropping(RuntimeVisibleAnnotationsAttribute.class::isInstance));
+            ClassTransform.dropping(
+                RuntimeVisibleAnnotationsAttribute.class::isInstance));
   }
 
   public Mutator.Words words(Mutant mutant) {

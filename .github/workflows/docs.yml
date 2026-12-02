@@ -62,10 +62,16 @@ jobs:
       # The docs' edition table and its checks, including the proof that another edition joins
       # with only its entry and its column.
       - run: node --test scripts/check-editions.test.mjs
+      # The width check's tests: a snippet over 80 columns fails, and what's printed, a block kept
+      # wide and an edition's pinned page are listed.
+      - run: node --test scripts/check-widths.test.mjs
       # A run by hand that asks: every published release line's docs, for docs.mutastic.io.
       # Anything else: this checkout's, as next. (Not `cond && '' || …`: an empty string counts as
       # false in an expression, and picks the other side.)
       - run: node scripts/build-versions.mjs ${{ inputs.release == true && '--release' || '--next' }}
+      # Every snippet fits 80 columns, so no reader scrolls right. After the build, so an edition's
+      # pages, written from its pinned docs, are there to be listed.
+      - run: node scripts/check-widths.mjs
       # A run by hand that asks is docs.mutastic.io; anything else, main or a pull request's
       # branch, a preview at <branch>.mutastic-docs.pages.dev.
       - name: Deploy to Cloudflare Pages

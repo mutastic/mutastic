@@ -29,7 +29,8 @@ are counted, how to check the skips, and how to bring back the one your tests re
     System.out.println(of(sales, metrics));
   }
 
-  public static String of(Supplier<List<Long>> sales, Metrics metrics) throws InterruptedException {
+  public static String of(Supplier<List<Long>> sales, Metrics metrics)
+      throws InterruptedException {
     long start = System.nanoTime();
     var fetched = new AtomicReference<List<Long>>(List.of());
     var worker = new Thread(() -> fetched.set(sales.get()));
@@ -66,7 +67,8 @@ does:
       System.setOut(console);
     }
     assertEquals(
-        "12\n30\ntotal 42" + System.lineSeparator(), printed.toString(StandardCharsets.UTF_8));
+        "12\n30\ntotal 42" + System.lineSeparator(),
+        printed.toString(StandardCharsets.UTF_8));
   }
 ```
 
@@ -125,7 +127,8 @@ yourself. `mutastic ignore` records the decision, with its reason, in `.mutastic
 review with the code:
 
 ```sh
-mutastic ignore m3b95337d samples/sales --as=telemetry --reason="timing only, checked in dashboards"
+mutastic ignore m3b95337d samples/sales \
+  --as=telemetry --reason="timing only, checked in dashboards"
 ```
 
 <Code code={ignored} lang="ansi" />

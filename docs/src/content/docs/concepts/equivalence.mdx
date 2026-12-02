@@ -30,7 +30,8 @@ int fee = amount <= 10 ? 10 : amount;  // a mutant: at amount == 10 both give 10
 
 ```rust
 let fee = if amount < 10 { 10 } else { amount };   // the original
-let fee = if amount <= 10 { 10 } else { amount };  // a mutant: at amount == 10 both give 10
+let fee = if amount <= 10 { 10 } else { amount };  // a mutant: at amount == 10
+                                                   // both give 10
 ```
 
 </div>
@@ -103,7 +104,8 @@ changes nothing: an empty list where it already returns one, `null` where it alr
 `null`. A `return 0;`, `return true;` or `return false;` is changed to the other value instead.
 
 ```java
-if (items.isEmpty()) return List.of();        // "returns List.of() instead": it already does
+if (items.isEmpty()) return List.of();        // "returns List.of() instead":
+                                              // it already does
 if (items.isEmpty()) return Collections.emptyList();   // so it does here
 ```
 
@@ -125,9 +127,11 @@ the two sides are equal. Inside an `if (a != b)`, or after an `if (a == b)` that
 never are:
 
 ```java
-if (a != b) return a < b;              // a <= b only differs at a == b, which can't get here
+if (a != b) return a < b;              // a <= b only differs at a == b,
+                                       // which can't get here
 if (major == other) return 0;
-return major > other ? 1 : -1;         // the same: equal values returned already
+return major > other ? 1 : -1;         // the same: equal values
+                                       // returned already
 ```
 
 The reason names both: `equivalent: differs only when a is b. That can't happen because the if a
@@ -188,7 +192,8 @@ anything. The stock sample has the same method twice:
 
 {/* from: samples/stock/src/main/java/com/example/stock/Restock.java */}
 ```java
-  /// `left` is checked at compile time: the Checker Framework rejects a call that could pass -1.
+  /// `left` is checked at compile time: the Checker Framework rejects a call
+  /// that could pass -1.
   public static int toOrder(@NonNegative int left, int target) {
     if (left > 0) {
       return 0;
@@ -196,7 +201,8 @@ anything. The stock sample has the same method twice:
     return target;
   }
 
-  /// `left` is checked only where something validates it: a direct call can pass -1.
+  /// `left` is checked only where something validates it: a direct call can
+  /// pass -1.
   public static int toOrderValidated(@PositiveOrZero int left, int target) {
     if (left > 0) {
       return 0;
@@ -223,7 +229,8 @@ when everything it lets through, the second does too:
 ```java
 static boolean inCredit(int balance) { return balance >= 1; }
 
-if (inCredit(balance) || balance > -1000) { … }   // every balance ≥ 1 is also > -1000
+if (inCredit(balance) || balance > -1000) { … }   // every balance ≥ 1
+                                                  // is also > -1000
 ```
 
 mutastic reads through a static method of the same class whose whole body is one comparison, like
@@ -234,7 +241,8 @@ ignores order (`count()`, `anyMatch(…)`, `min(…)`, `sum()`), or `.distinct()
 ignores duplicates.
 
 ```java
-names.stream().sorted().anyMatch(String::isBlank)   // order can't change whether any is blank
+names.stream().sorted().anyMatch(String::isBlank)   // order can't change
+                                                    // whether any is blank
 ```
 
 </div>
@@ -369,7 +377,9 @@ mutants aren't the shapes above. When you can see that one is, record it:
 <div slot="java">
 
 ```sh
-mutastic ignore m1a2b3c4d --as=equivalent --reason="Differs only when count is negative. That can't happen because count is basket.count(), a size."
+mutastic ignore m1a2b3c4d --as=equivalent \
+  --reason="Differs only when count is negative. \
+That can't happen because count is basket.count(), a size."
 ```
 
 It goes in `.mutastic/ignores.yaml`, with the line it's on and the reason, to commit and review. It
@@ -380,7 +390,9 @@ as equivalent`), so what ignores hide can be reviewed by kind.
 <div slot="rust">
 
 ```sh
-mutastic ignore md9d70acc --as=equivalent --reason="Differs only when amount is 10. That can't happen because both arms give 10 there."
+mutastic ignore md9d70acc --as=equivalent \
+  --reason="Differs only when amount is 10. \
+That can't happen because both arms give 10 there."
 ```
 
 It goes in `.mutastic/ignores.yaml` in the package's directory, with the line it's on and the
@@ -482,7 +494,10 @@ If the two ways really do agree there, record it as equivalent, saying why:
 <div slot="java">
 
 ```sh
-mutastic ignore mb0e29482 --as=equivalent --reason="Differs only when the fast way and the safe way read 9 digits differently. That can't happen because any 9 digits fit in an int, so both read them exactly." samples/fastpath
+mutastic ignore mb0e29482 --as=equivalent \
+  --reason="Differs only when the fast way and the safe way read 9 digits \
+differently. That can't happen because any 9 digits fit in an int, so both \
+read them exactly." samples/fastpath
 ```
 
 <Code code={fastPathIgnore} lang="ansi" />
@@ -575,7 +590,8 @@ give, so only an unsigned type proves it, as above.
 ```java
 private final List<Item> items = new ArrayList<>();
 …
-if (items == null || items.isEmpty()) return 0;   // a mutant: items == null is always false
+if (items == null || items.isEmpty()) return 0;   // a mutant: items == null
+                                                  // is always false
 ```
 
 > Differs only when items is null. That can't happen because the field is final and set where it's
@@ -628,9 +644,11 @@ reason true, and none could fail.
 <div slot="java">
 
 ```java
-// Ledger.withdraw refuses any withdrawal that would take the balance below -999, then calls:
+// Ledger.withdraw refuses any withdrawal that would take the balance
+// below -999, then calls:
 static void check(long balance) {
-  if (balance < -1000) throw new Overdrawn(balance);   // a mutant: balance <= -1000
+  if (balance < -1000) throw new Overdrawn(balance);   // a mutant:
+                                                       // balance <= -1000
 }
 ```
 
@@ -644,7 +662,8 @@ with `--as=unreachable`, and pin the "because" with a test of the rule it rests 
 @Test
 void aWithdrawalPastTheOverdraftIsRefused() {
   var ledger = new Ledger();
-  assertThrows(Overdrawn.class, () -> ledger.withdraw(1_000)); // would leave -1000
+  assertThrows(
+      Overdrawn.class, () -> ledger.withdraw(1_000)); // would leave -1000
   assertEquals(0, ledger.balance());
 }
 ```
@@ -653,7 +672,8 @@ void aWithdrawalPastTheOverdraftIsRefused() {
 <div slot="rust">
 
 ```rust
-// Ledger::withdraw refuses any withdrawal that would take the balance below -999, then calls:
+// Ledger::withdraw refuses any withdrawal that would take the balance
+// below -999, then calls:
 fn check(balance: i64) -> Result<(), Overdrawn> {
     if balance < -1000 {   // a mutant: balance <= -1000
         return Err(Overdrawn(balance));

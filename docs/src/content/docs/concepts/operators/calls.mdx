@@ -59,7 +59,8 @@ than only that the method returned.
 ```java
   @Test
   void namesAreSorted() {
-    assertEquals(List.of("al", "bo", "cy"), Names.sorted(List.of("cy", "al", "bo")));
+    assertEquals(
+        List.of("al", "bo", "cy"), Names.sorted(List.of("cy", "al", "bo")));
   }
 ```
 
@@ -125,7 +126,9 @@ The test has one item, and strips the receipt before it looks:
 ```java
   @Test
   void eachItemOnItsOwnLine() {
-    assertEquals(List.of("tea", "milk"), Receipts.text(List.of("tea", "milk")).lines().toList());
+    assertEquals(
+        List.of("tea", "milk"),
+        Receipts.text(List.of("tea", "milk")).lines().toList());
   }
 ```
 

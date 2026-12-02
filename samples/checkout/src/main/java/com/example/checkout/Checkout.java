@@ -11,7 +11,8 @@ public class Checkout {
     return 0;
   }
 
-  /// What `quantity` items at `price` each cost, less any discount, which goes on the receipt.
+  /// What `quantity` items at `price` each cost, less any discount, which goes
+  /// on the receipt.
   public int pay(int quantity, int price, List<String> receipt) {
     int total = quantity * price;
     int off = discount(total);

@@ -75,9 +75,12 @@ tool too. This is a choice: it lets the agent run any build task outside the san
 tests.
 
 ```python
-prefix_rule(pattern = ["./gradlew"], decision = "allow")   # Gradle, with its wrapper
-prefix_rule(pattern = ["./mvnw"], decision = "allow")      # Maven, with its wrapper
-prefix_rule(pattern = ["mvn"], decision = "allow")         # Maven, without one
+# Gradle, with its wrapper
+prefix_rule(pattern = ["./gradlew"], decision = "allow")
+# Maven, with its wrapper
+prefix_rule(pattern = ["./mvnw"], decision = "allow")
+# Maven, without one
+prefix_rule(pattern = ["mvn"], decision = "allow")
 ```
 
 ## What it adds

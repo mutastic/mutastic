@@ -21,7 +21,8 @@ class SummaryTest {
       System.setOut(console);
     }
     assertEquals(
-        "12\n30\ntotal 42" + System.lineSeparator(), printed.toString(StandardCharsets.UTF_8));
+        "12\n30\ntotal 42" + System.lineSeparator(),
+        printed.toString(StandardCharsets.UTF_8));
   }
 
   /** Sales as a real source gives them: after a moment. */

@@ -178,7 +178,8 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "shown to customers on their receipts", arid = "mutastic:debug-representations")
+@DoMutate(value = "shown to customers on their receipts",
+    arid = "mutastic:debug-representations")
 @Override
 public String toString() {
 ```
@@ -371,7 +372,8 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "the message is shown on the form, word for word", arid = "mutastic:messages")
+@DoMutate(value = "the message is shown on the form, word for word",
+    arid = "mutastic:messages")
 public static long parse(String text) {
 ```
 
@@ -507,7 +509,8 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "the allocation is checked by a benchmark that runs with the tests",
+@DoMutate(
+    value = "the allocation is checked by a benchmark that runs with the tests",
     arid = "mutastic:capacity")
 public static List<Integer> doubled(List<Integer> values) {
 ```
@@ -581,7 +584,8 @@ rules:
 ```java
 @DoMutate(value = "the reader needs a tenth of a second between messages",
     arid = "mutastic:wait-times")
-public static int send(List<String> messages, Consumer<String> reader, int pauseTenths)
+public static int send(
+    List<String> messages, Consumer<String> reader, int pauseTenths)
 ```
 
 </TabItem>
@@ -647,8 +651,10 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "the service it polls limits how often it's asked", arid = "mutastic:waits")
-public static int poll(BooleanSupplier ready, long pauseMillis) throws InterruptedException {
+@DoMutate(value = "the service it polls limits how often it's asked",
+    arid = "mutastic:waits")
+public static int poll(BooleanSupplier ready, long pauseMillis)
+    throws InterruptedException {
 ```
 
 </TabItem>
@@ -710,7 +716,8 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "callers rely on add refusing null straight away", arid = "mutastic:null-checks")
+@DoMutate(value = "callers rely on add refusing null straight away",
+    arid = "mutastic:null-checks")
 public void add(String order) {
 ```
 
@@ -771,7 +778,8 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "callers read one count for each day of the week", arid = "mutastic:array-sizes")
+@DoMutate(value = "callers read one count for each day of the week",
+    arid = "mutastic:array-sizes")
 public static int[] perDay(int[] days) {
 ```
 
@@ -828,7 +836,8 @@ rules:
 <TabItem label="@DoMutate">
 
 ```java
-@DoMutate(value = "a header's value can have colons of its own", arid = "mutastic:split-limits")
+@DoMutate(value = "a header's value can have colons of its own",
+    arid = "mutastic:split-limits")
 public static String value(String line) {
 ```
 
@@ -982,7 +991,8 @@ How long a `ThreadPoolExecutor`'s idle threads live, given to its constructor or
 
 {/* from: samples/arid/src/main/java/com/example/arid/Workers.java */}
 ```java
-    return new ThreadPoolExecutor(1, 4, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    return new ThreadPoolExecutor(
+        1, 4, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
 ```
 
 **Why:** it decides when an idle thread is let go, which is memory and start-up time, not what the

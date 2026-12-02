@@ -7,9 +7,18 @@
 // src/data/output/, or an edition's `<RustOutput>` or `<SwiftOutput>` when its captures are in
 // src/data/<edition>/captures/) are listed when a line is over 80, and never fail.
 //
+// A line that can't break, a schema's address the YAML language server reads from one line, say,
+// or a test as mutastic writes it, is kept wide by a marker on the line before its block, saying
+// why: `{/* wide: <why> */}`. Its lines over 80 are listed with the reason, and never fail.
+//
+// An edition's pages, written under src/content/docs/<root>/ from its pinned docs when the site is
+// built (scripts/edition-docs.mjs, which leaves a `.written-by-*` file in the folder), can't be
+// changed here: their snippets over 80 are listed, to fix in the edition's repository, and never
+// fail.
+//
 //   node scripts/check-widths.mjs    every page under src/content/docs; exits 1 on a snippet
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The most columns a line may take. */
@@ -26,19 +35,23 @@ export function columns(line) {
 }
 
 /**
- * Each fenced block of a page's text: its language, whether it's output, and each line with its
- * number in the page, its indentation (the fence's, which a list item adds) taken off.
+ * Each fenced block of a page's text: its language, whether it's output, why it's kept wide when
+ * a `{/* wide: … *\/}` marker on the line before says so, and each line with its number in the
+ * page, its indentation (the fence's, which a list item adds) taken off.
  */
 export function fencedBlocks(text) {
   const blocks = [];
   let open;
+  let previous;
   text.split('\n').forEach((line, index) => {
     const fence = line.match(/^(?<indent>\s*)(?<marks>`{3,}|~{3,})(?<info>.*)$/);
     if (open === undefined) {
       if (fence) {
         const language = fence.groups.info.trim().split(/\s+/)[0].replace(/[{}]/g, '');
-        open = { ...fence.groups, language, output: OUTPUT.has(language), lines: [] };
+        const wide = previous?.match(/^\s*\{\/\* wide: (?<why>.+?) \*\/\}\s*$/)?.groups.why;
+        open = { ...fence.groups, language, output: OUTPUT.has(language), wide, lines: [] };
       }
+      previous = line;
       return;
     }
     const closes =
@@ -67,16 +80,30 @@ export function capturesOf(text) {
   return [...new Set(files)];
 }
 
-/** What's over the limit on one page: `snippets`, which fail, and `outputs`, which are listed. */
-export function widthsOf(page, text, read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined)) {
+/**
+ * What's over the limit on one page: `snippets`, which fail; `outputs` and `kept`, kept wide by a
+ * marker, which are listed; and `edition`, an edition's page's snippets, listed to fix in its
+ * repository. `edition` is the edition's folder when the page is one of its pages.
+ */
+export function widthsOf(
+  page,
+  text,
+  read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined),
+  edition = undefined,
+) {
   const snippets = [];
   const outputs = [];
+  const kept = [];
+  const pinned = [];
   for (const block of fencedBlocks(text)) {
     for (const line of block.lines) {
       const wide = columns(line.text);
-      if (wide > LIMIT) {
-        (block.output ? outputs : snippets).push(`${page}:${line.number}: ${wide} columns: ${line.text}`);
-      }
+      if (wide <= LIMIT) continue;
+      const shown = `${page}:${line.number}: ${wide} columns: ${line.text}`;
+      if (block.output) outputs.push(shown);
+      else if (block.wide !== undefined) kept.push(`${shown}\n      kept wide: ${block.wide}`);
+      else if (edition !== undefined) pinned.push(shown);
+      else snippets.push(shown);
     }
   }
   for (const file of capturesOf(text)) {
@@ -86,7 +113,15 @@ export function widthsOf(page, text, read = (file) => (existsSync(file) ? readFi
       if (wide > LIMIT) outputs.push(`${page}: ${file}:${index + 1}: ${wide} columns`);
     });
   }
-  return { snippets, outputs };
+  return { snippets, outputs, kept, edition: pinned };
+}
+
+/** The edition's folder a page is in, `rust`, when its loader wrote it there, or undefined. */
+export function editionOf(content, path) {
+  const [root] = relative(content, path).split(sep);
+  const folder = join(content, root);
+  if (root === relative(content, path) || !existsSync(folder)) return undefined;
+  return readdirSync(folder).some((name) => name.startsWith('.written-by-')) ? root : undefined;
 }
 
 function pages(dir) {
@@ -101,14 +136,30 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const content = join(docs, 'src/content/docs');
   const snippets = [];
   const outputs = [];
+  const kept = [];
+  const edition = [];
   for (const path of pages(content).sort()) {
-    const found = widthsOf(relative(content, path), readFileSync(path, 'utf8'));
+    const page = relative(content, path);
+    const found = widthsOf(page, readFileSync(path, 'utf8'), undefined, editionOf(content, path));
     snippets.push(...found.snippets);
     outputs.push(...found.outputs);
+    kept.push(...found.kept);
+    edition.push(...found.edition);
   }
   if (outputs.length > 0) {
     console.log(`[check-widths] ${outputs.length} lines of output over ${LIMIT} columns, shown as printed:`);
     for (const line of outputs) console.log(`  ${line}`);
+  }
+  if (kept.length > 0) {
+    console.log(`[check-widths] ${kept.length} snippet lines over ${LIMIT} columns, kept wide by a marker:`);
+    for (const line of kept) console.log(`  ${line}`);
+  }
+  if (edition.length > 0) {
+    console.log(
+      `[check-widths] ${edition.length} snippet lines over ${LIMIT} columns on an edition's pages, ` +
+        "from its pinned docs: wrap them in the edition's repository, and move the pin",
+    );
+    for (const line of edition) console.log(`  ${line}`);
   }
   if (snippets.length > 0) {
     console.error(`[check-widths] ${snippets.length} snippet lines over ${LIMIT} columns: wrap each to ${LIMIT}`);

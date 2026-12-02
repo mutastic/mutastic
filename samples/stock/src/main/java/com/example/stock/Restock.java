@@ -7,7 +7,8 @@ import org.checkerframework.checker.index.qual.NonNegative;
 public final class Restock {
   private Restock() {}
 
-  /// `left` is checked at compile time: the Checker Framework rejects a call that could pass -1.
+  /// `left` is checked at compile time: the Checker Framework rejects a call
+  /// that could pass -1.
   public static int toOrder(@NonNegative int left, int target) {
     if (left > 0) {
       return 0;
@@ -15,7 +16,8 @@ public final class Restock {
     return target;
   }
 
-  /// `left` is checked only where something validates it: a direct call can pass -1.
+  /// `left` is checked only where something validates it: a direct call can
+  /// pass -1.
   public static int toOrderValidated(@PositiveOrZero int left, int target) {
     if (left > 0) {
       return 0;

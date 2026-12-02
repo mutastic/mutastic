@@ -63,7 +63,9 @@ drop, a duplicate for `distinct()`, more elements than the `limit`, input out of
 ```java
   @Test
   void unpaidOrdersDontCount() {
-    assertEquals(10, Orders.paidTotal(List.of(new Order(10, true), new Order(5, false))));
+    assertEquals(
+        10,
+        Orders.paidTotal(List.of(new Order(10, true), new Order(5, false))));
   }
 ```
 
@@ -185,7 +187,8 @@ one window holds, both give the same single window, and that's the input tests u
 
 {/* from: samples/operator-docs/src/main/java/com/example/streams/Batches.java */}
 ```java
-  /// The orders in batches of `size`, each batch sent to the warehouse in one request.
+  /// The orders in batches of `size`, each batch sent to the warehouse in one
+  /// request.
   public static List<List<String>> of(List<String> orders, int size) {
     return orders.stream().gather(Gatherers.windowFixed(size)).toList();
   }
@@ -233,7 +236,9 @@ they give the same one result, and that's the input tests usually pick.
 ```java
   /// The balance after each payment: a line of the statement for each.
   public static List<Integer> balances(List<Integer> payments) {
-    return payments.stream().gather(Gatherers.scan(() -> 0, Integer::sum)).toList();
+    return payments.stream()
+        .gather(Gatherers.scan(() -> 0, Integer::sum))
+        .toList();
   }
 ```
 

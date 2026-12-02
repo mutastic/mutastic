@@ -28,7 +28,8 @@ the program tells a person, or in how fast it runs, not in what it does.
 
 ```java
 log.info("saved order {}", id);           // removed: the order is still saved
-var lines = new ArrayList<>(orders.size() * 2);  // * becomes /: the list still grows as it needs to
+var lines = new ArrayList<>(orders.size() * 2);  // * becomes /: the list still
+                                                 // grows as it needs to
 Thread.sleep(100);                        // removed: the same work, sooner
 ```
 
@@ -37,7 +38,8 @@ Thread.sleep(100);                        // removed: the same work, sooner
 
 ```rust
 info!("saved order {id}");  // removed: the order is still saved
-config.unwrap();            // removed: the same work, without the check that config is there
+config.unwrap();            // removed: the same work, without the check that
+                            // config is there
 ```
 
 </div>
