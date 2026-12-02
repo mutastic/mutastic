@@ -3,7 +3,9 @@ title: Arid mutants
 description: "The mutants mutastic skips because no test should have to catch them: what arid means, the evidence for it, what it can cost, and how to check a rule and bring it back."
 ---
 
+import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import { Code } from '@astrojs/starlight/components';
 import audit from '../../../data/output/arid-audit.ansi?raw';
 
@@ -36,6 +38,18 @@ Thread.sleep(100);                        // removed: the same work, sooner
 ```rust
 info!("saved order {id}");  // removed: the order is still saved
 config.unwrap();            // removed: the same work, without the check that config is there
+```
+
+</div>
+<div slot="swift">
+
+```swift
+// Removed: the order is still saved.
+print("saved order \(id + 1)")
+// * becomes /: the array still grows as it needs to.
+out.reserveCapacity(names.count * 2)
+// - becomes +: only a failed check's message changes.
+precondition(sum >= 0, "a total of \(sum - 1)")
 ```
 
 </div>
@@ -84,6 +98,16 @@ with a way to check it.
 
 The kinds of code each rule covers, with the reason each prints, are listed in
 [Arid rules](/reference/arid/).
+
+<EditionOnly edition="swift">
+
+In the Swift edition, a rule matches the syntax too: a call that only writes output (`print`,
+`dump`, `NSLog`, `os_log` or a logger's log method) used as a statement, the message of an
+`assert`, a `precondition` or a `fatalError`, the room `reserveCapacity` asks for, and the check
+that a C call succeeded. Each section of [Arid rules](/reference/arid/) says what the Swift edition
+does with that code.
+
+</EditionOnly>
 
 ## What is never arid
 
@@ -151,6 +175,24 @@ The summary gains the same `Arid audit` row. With no failure origin in this edit
 counts as by an assertion when the failing test's panic is a failed `assert!` or `assert_eq!`.
 
 </div>
+<div slot="swift">
+
+Set `MUTASTIC_ARID=audit` for one run, and mutastic runs every mutant its arid rules skip, then
+says what became of them. They still stay out of the score:
+
+```bash
+MUTASTIC_ARID=audit mutastic run samples/arid --operators=all
+```
+
+<SwiftOutput name="arid/audit" />
+
+A catch counts as by an assertion when the failing test's failure is a failed `#expect` or
+`#require`, an `Issue.record`, or an XCTest assertion. Here the 4 caught are the C results rule's:
+each changes the check of `pthread_mutex_init`'s result so it fails, and the code calls
+`fatalError`. A crash like that says nothing either way, and the 16 missed mean the rules are doing
+their job.
+
+</div>
 </EditionTabs>
 
 ## Bring a rule back
@@ -202,6 +244,24 @@ The Rust edition never changes what's inside a macro's arguments. So the biggest
 in Java, log lines, `println!` and `format!` text, the messages of `assert!`, `panic!` and `expect`,
 and `debug_assert!`, never produce a mutant in Rust, and need no rule. The rules it does have, as
 they ship, are in [Arid rules](/reference/arid/), with what each edition does for every rule.
+
+</div>
+<div slot="swift">
+
+A `mutate:` rule in `mutastic.yaml` brings back the arid skips in the code it covers, a type or one
+function: the rules its `arid:` names, by the ids every edition uses, or every rule without it. The
+Swift edition has no annotations, so the rule is the only way:
+
+```yaml
+rules:
+  - mutate: Orders.save
+    arid: [mutastic:output]
+    reason: the audit tool reads these lines
+```
+
+`mutastic explain` on a skipped mutant names its rule, links to its section of [Arid
+rules](/reference/arid/) and prints the rule to copy. The Swift edition's rules, and what it does
+for every other rule, are in [Arid rules](/reference/arid/).
 
 </div>
 </EditionTabs>
