@@ -7,6 +7,7 @@ import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import { Code } from '@astrojs/starlight/components';
 import RustOutput from '../../../components/RustOutput.astro';
+import SwiftOutput from '../../../components/SwiftOutput.astro';
 import claimed from '../../../data/output/claimed-explain.ansi?raw';
 import claimedEvent from '../../../data/output/claimed-event.json?raw';
 import validated from '../../../data/output/validated-explain.ansi?raw';
@@ -30,6 +31,14 @@ int fee = amount <= 10 ? 10 : amount;  // a mutant: at amount == 10 both give 10
 ```rust
 let fee = if amount < 10 { 10 } else { amount };   // the original
 let fee = if amount <= 10 { 10 } else { amount };  // a mutant: at amount == 10 both give 10
+```
+
+</div>
+<div slot="swift">
+
+```swift
+let fee = amount < 10 ? 10 : amount   // the original
+let fee = amount <= 10 ? 10 : amount  // a mutant: at amount == 10 both give 10
 ```
 
 </div>
@@ -60,6 +69,15 @@ Three reasons not to write a test sound alike, and aren't:
 |---|---|---|---|
 | **Equivalent** | Could any input tell the change apart? No. | `if a < b { a } else { b }` becoming `if a <= b { a } else { b }`: at `a == b` both give the same | mutastic, when the code proves it; you, otherwise |
 | **Arid** | Could a test tell? Yes, but none should have to. | Removing a `println!` or `log::warn!` statement (`arid: only writes output`) | mutastic's [arid rules](/concepts/arid/), each of which [you can bring back](/reference/arid/) |
+| **Unreachable** | Could an input tell? Yes, but that input never happens. | A guard for a negative balance the ledger already rules out | You: `mutastic ignore --as=unreachable` |
+
+</div>
+<div slot="swift">
+
+| | The question it answers | An example | Who decides |
+|---|---|---|---|
+| **Equivalent** | Could any input tell the change apart? No. | `a < b ? a : b` becoming `a <= b ? a : b`: at `a == b` both give the same | mutastic, when the code proves it; you, otherwise |
+| **Arid** | Could a test tell? Yes, but none should have to. | Removing a `print` statement (`arid: only writes output`) | mutastic's [arid rules](/concepts/arid/), each of which [you can bring back](/reference/arid/) |
 | **Unreachable** | Could an input tell? Yes, but that input never happens. | A guard for a negative balance the ledger already rules out | You: `mutastic ignore --as=unreachable` |
 
 </div>
@@ -264,6 +282,62 @@ from somewhere other than std, or a name passed to a macro, the mutants run. A s
 below 0, so `n.get() < 0` on a `NonZeroI32` made never true runs too.
 
 </div>
+<div slot="swift">
+
+Each is matched in the source, around the mutant's own comparison, and only on what the source
+proves: a type it writes, a binding that can't change. `mutastic explain ID` shows the reason.
+
+**A guard already ruled out the edge.** A boundary mutant only changes what happens when the two
+sides are equal. After a `guard` that they differ, they never are:
+
+```swift
+public func direction(_ step: Int) -> Int {
+  guard step != 0 else { return 0 }
+  return step > 0 ? 1 : -1   // step >= 0 only differs at step == 0
+}
+```
+
+<SwiftOutput name="equivalence/guarded" until=" About this mutant" />
+
+The guard can be the `if` or `guard` around the comparison or before it, the `else` of an
+`if a == b`, an `if a == b` before it that leaves, an earlier condition of the same `if`, or the
+left of an `&&` or `||`. Each side must be an integer literal, or a whole number that can't
+change: a parameter or a `let` with its integer type written, bound once, or a `let` stored
+property. A `var`, or a type that's inferred, and the mutants run.
+
+**Both sides give the same value at the edge.** At `first == second`, either side is the same:
+
+```swift
+public func higher(_ first: Int, _ second: Int) -> Int {
+  first > second ? first : second
+}
+```
+
+<SwiftOutput name="equivalence/edge" until=" About this mutant" />
+
+The comparison must be the whole condition of an `if` or a `?:`, deciding one thing: an
+assignment of one side to the other (`if x > largest { largest = x }`), or one side in each
+branch. Each side must be an integer literal or a whole number of a type the source writes, and
+the side stored to a local, a parameter or a stored property no observer, wrapper or subclass
+sees written.
+
+**An unsigned value can't be below 0.** `count > 0` becoming `count != 0` (with
+`--operators=all`), and `count >= 0` made always true, differ only when `count` is below 0, which
+a `UInt` never is:
+
+```swift
+public func hasItems(count: UInt) -> Bool {
+  count > 0
+}
+```
+
+<SwiftOutput name="equivalence/never-negative" until=" About this mutant" />
+
+The value must be one the source proves unsigned: a type written `UInt` or `UInt8` to `UInt64`, a
+value made one, `UInt(x)`, or arithmetic on those. A collection's `count` isn't: a type of your
+own can give it as it likes.
+
+</div>
 </EditionTabs>
 
 <EditionOnly edition="java">
@@ -307,6 +381,18 @@ as equivalent`), so what ignores hide can be reviewed by kind.
 
 ```sh
 mutastic ignore md9d70acc --as=equivalent --reason="Differs only when amount is 10. That can't happen because both arms give 10 there."
+```
+
+It goes in `.mutastic/ignores.yaml` in the package's directory, with the line it's on and the
+reason, to commit and review. It holds until that line changes, then the mutant runs again. The
+summary counts it apart (`1 ignored as equivalent`), so what ignores hide can be reviewed by kind.
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic ignore m1a2b3c4d --as=equivalent --reason="Differs only when \
+amount is 10. That can't happen because both arms give 10 there."
 ```
 
 It goes in `.mutastic/ignores.yaml` in the package's directory, with the line it's on and the
@@ -358,6 +444,28 @@ Nine digits always fit in an `int`, so the fast way reads them exactly; past nin
 <RustOutput name="concepts/fast-path-missed" />
 
 </div>
+<div slot="swift">
+
+```swift
+public func read(_ digits: String) -> Int? {
+  if digits.utf8.count > 9 {
+    return Int(digits)
+  }
+  var value: Int32 = 0
+  for digit in digits.utf8 {
+    value = value * 10 + Int32(digit - 48)
+  }
+  return Int(value)
+}
+```
+
+Nine digits always fit in an `Int32`, so the fast way reads them exactly; past nine it hands over
+to `Int(digits)`, which gives `nil` for a number too big for an `Int`. The tests read 1, 3, 9, 11
+and 20 digits, and both of the check's mutants get past every one:
+
+<SwiftOutput name="equivalence/fast-path-missed" />
+
+</div>
 </EditionTabs>
 
 The card asks for a test at exactly 9 digits, and there's one already: it passes either way. When
@@ -383,6 +491,18 @@ mutastic ignore mb0e29482 --as=equivalent --reason="Differs only when the fast w
 <div slot="rust">
 
 <RustOutput name="concepts/fast-path-ignore" />
+
+</div>
+<div slot="swift">
+
+```sh
+mutastic ignore md350bdfc --as=equivalent --reason="Differs only when \
+the fast way and the safe way read 9 digits differently. That can't \
+happen because any 9 digits fit in an Int32, so both read them \
+exactly." samples/fastpath
+```
+
+<SwiftOutput name="equivalence/fast-path-ignore" />
 
 </div>
 </EditionTabs>
@@ -430,6 +550,21 @@ Rust has no such mutant to argue: a size is a `usize`, which can't be negative, 
 doesn't change `==` to `<=`.
 
 </div>
+<div slot="swift">
+
+The Swift edition doesn't change `==` to `<=`, but with `--operators=all` it makes `>` into `!=`:
+
+```swift
+if basket.items.count > 0 { … }   // a mutant: basket.items.count != 0
+```
+
+> Differs only when the count is negative. That can't happen because `basket.items` is an
+> `Array`, whose count is never negative.
+
+mutastic doesn't skip this one itself: a collection's `count` is a property any type of yours can
+give, so only an unsigned type proves it, as above.
+
+</div>
 </EditionTabs>
 
 **A check for a value the code never holds.**
@@ -465,6 +600,22 @@ pub fn per_part(total: u32, parts: NonZeroU32) -> u32 {
 
 The compiler pins this one: a `NonZeroU32` can't hold 0, so no test is needed to keep the reason
 true, and none could fail.
+
+</div>
+<div slot="swift">
+
+```swift
+let fee: Int? = 5   // a let, set where it's declared
+…
+if fee == nil { return total }   // a mutant: fee == nil is always false
+return total + (fee ?? 0)
+```
+
+> Differs only when fee is nil. That can't happen because fee is a `let`, set to 5 where it's
+> declared.
+
+The compiler pins this one: a `let` can't be assigned again, so no test is needed to keep the
+reason true, and none could fail.
 
 </div>
 </EditionTabs>
@@ -527,6 +678,33 @@ fn a_withdrawal_past_the_overdraft_is_refused() {
 ```
 
 </div>
+<div slot="swift">
+
+```swift
+// Ledger.withdraw refuses any withdrawal that would take the balance
+// below -999, then calls:
+func check(_ balance: Int) throws {
+  if balance < -1000 {   // a mutant: balance <= -1000
+    throw Overdrawn(balance: balance)
+  }
+}
+```
+
+> Differs only when balance is exactly -1000. That can't happen because the ledger refuses a
+> withdrawal that would take a balance below -999.
+
+It isn't equivalent: a test that calls `check` directly with -1000 tells them apart. So record it
+with `--as=unreachable`, and pin the "because" with a test of the rule it rests on:
+
+```swift
+@Test func aWithdrawalPastTheOverdraftIsRefused() {
+  var ledger = Ledger()
+  #expect(throws: Overdrawn.self) { try ledger.withdraw(1_000) }
+  #expect(ledger.balance == 0)
+}
+```
+
+</div>
 </EditionTabs>
 
 **One that doesn't hold.** "Differs only when total is 100. That can't happen because orders are
@@ -537,6 +715,13 @@ mutastic writes its own skips this way where there's a case to name. In the Java
 array's length or a JDK count no other class can override, and those start at 0.` In the Rust
 edition: ``equivalent: differs only when the formatter fails. That can't happen because inside
 `fmt` its error comes from the writer under it, which no test can make fail.``
+
+<EditionOnly edition="swift">
+
+In the Swift edition: ``equivalent: differs only when count is below 0. That can't happen because
+`count` is a `UInt`.``
+
+</EditionOnly>
 
 ### Coding agents
 
@@ -557,6 +742,13 @@ or propose: mutastic ignore m855c8e3c --propose --as=<equivalent|unreachable|…
 
 ```text
 or propose: mutastic ignore mb2f8ae57 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." fixtures/pricing
+```
+
+</div>
+<div slot="swift">
+
+```text
+or propose: mutastic ignore m86f9a31d --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/pricing
 ```
 
 </div>
