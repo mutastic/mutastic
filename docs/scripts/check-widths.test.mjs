@@ -1,5 +1,5 @@
 // The width check (scripts/check-widths.mjs): a snippet over 80 columns fails, naming its page and
-// line; output over 80, a block a marker keeps wide and an edition's pinned page are listed and
+// line, an edition's page's too; output over 80 and a block a marker keeps wide are listed and
 // never fail.
 //
 //   node --test docs/scripts/check-widths.test.mjs
@@ -19,7 +19,6 @@ test('a snippet line over the limit fails, with its page and line', () => {
     snippets: [`guides/a.mdx:5: ${LIMIT + 1} columns: ${wide}`],
     outputs: [],
     kept: [],
-    edition: [],
   });
 });
 
@@ -62,7 +61,6 @@ test("a page's captures are listed, its own and its editions'", () => {
     snippets: [],
     outputs: [`a.mdx: src/data/output/run.ansi:2: ${LIMIT + 1} columns`],
     kept: [],
-    edition: [],
   });
 });
 
@@ -73,13 +71,19 @@ test('a marker on the line before a block keeps it wide, listed with why', () =>
   assert.deepEqual(snippets, [`a.mdx:7: ${LIMIT + 1} columns: ${wide}`]);
 });
 
-test("an edition's pinned page is listed, never failed", () => {
+test("an edition's Markdown keeps a block wide with its own comment", () => {
+  const page = ['<!-- wide: it reads one line -->', '```yaml', wide, '```'];
+  const { snippets, kept } = widthsOf('rust/a.md', page.join('\n'), () => undefined, 'rust');
+  assert.deepEqual(kept, [`rust/a.md:3: ${LIMIT + 1} columns: ${wide}\n      kept wide: it reads one line`]);
+  assert.deepEqual(snippets, []);
+});
+
+test("an edition's page fails too, named as the edition's", () => {
   const page = ['```rust', wide, '```'].join('\n');
   assert.deepEqual(widthsOf('rust/a.md', page, () => undefined, 'rust'), {
-    snippets: [],
+    snippets: [`rust/a.md:2: ${LIMIT + 1} columns: ${wide} (the rust edition's: wrap it there, then move the pin)`],
     outputs: [],
     kept: [],
-    edition: [`rust/a.md:2: ${LIMIT + 1} columns: ${wide}`],
   });
 });
 
