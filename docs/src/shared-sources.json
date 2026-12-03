@@ -59,9 +59,9 @@
     }
   },
   "concepts/test-first": {
-    "commit": "24beb4f1727ab4117692621b1161d8cfaf72c66c",
+    "commit": "2976601192422c1bd96cf46a84e635fb6c883523",
     "sources": {
-      "getting-started.md": "5a808f11b8efbb28"
+      "getting-started.md": "b7e2286b2eb68143"
     }
   },
   "guides/test-first": {
@@ -83,19 +83,19 @@
     }
   },
   "concepts/arid": {
-    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
+    "commit": "2976601192422c1bd96cf46a84e635fb6c883523",
     "sources": {
       "operators/calls.md#remove-void-call": "d8063dc6f8189833",
-      "reference/configuration.md#mutasticyaml": "1f3fda28b8a9d5db",
+      "reference/configuration.md#mutasticyaml": "6f4a2f2a500ddb8a",
       "differences-from-java.md#whats-different-in-the-results": "85fb2640eb82862a"
     }
   },
   "reference/arid": {
-    "commit": "d45804c8e0d75cda62b35c8d338aec62c7f6f12a",
+    "commit": "2976601192422c1bd96cf46a84e635fb6c883523",
     "sources": {
       "operators/calls.md#remove-void-call": "d8063dc6f8189833",
       "operators/calls.md#remove-discarded-call": "aef7a264e0cf12e0",
-      "reference/configuration.md#mutasticyaml": "1f3fda28b8a9d5db",
+      "reference/configuration.md#mutasticyaml": "6f4a2f2a500ddb8a",
       "differences-from-java.md#whats-different-in-the-results": "85fb2640eb82862a"
     }
   }
