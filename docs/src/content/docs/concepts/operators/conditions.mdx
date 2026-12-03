@@ -316,24 +316,31 @@ none of these limits.
 written out. It costs in search filters and access rules composed from smaller predicates: a filter
 that shows too much, or nothing at all.
 
+Each rule looks at a `Post`, a record holding what was posted:
+
+{/* from: samples/operator-docs/src/main/java/com/example/conditions/Post.java */}
+```java
+public record Post(String text) {}
+```
+
 {/* from: samples/operator-docs/src/main/java/com/example/conditions/Moderation.java */}
 ```java
-  static <T> Predicate<T> held(Predicate<T> shouted, Predicate<T> isLong) {
+  static Predicate<Post> held(Predicate<Post> shouted, Predicate<Post> isLong) {
     return shouted.and(isLong);
   }
 ```
 
-The test has a message that's both, and one that's neither:
+The test has a post that's both, and one that's neither:
 
 {/* from: samples/operator-docs/src/test/java/com/example/conditions/ModerationTest.java */}
 ```java
   @Test
   void aLongShoutIsHeld() {
-    Predicate<String> shouted = text -> text.equals(text.toUpperCase());
-    Predicate<String> isLong = text -> text.length() > 10;
+    Predicate<Post> shouted = post -> post.text().endsWith("!");
+    Predicate<Post> isLong = post -> post.text().length() > 10;
     var held = Moderation.held(shouted, isLong);
-    assertTrue(held.test("PLEASE READ THIS"));
-    assertFalse(held.test("hi"));
+    assertTrue(held.test(new Post("Please read this!")));
+    assertFalse(held.test(new Post("hi")));
   }
 ```
 
@@ -345,9 +352,9 @@ The test has a message that's both, and one that's neither:
 ```java
   @Test
   void aShortShoutIsLetThrough() {
-    Predicate<String> shouted = text -> text.equals(text.toUpperCase());
-    assertFalse(
-        Moderation.held(shouted, text -> text.length() > 10).test("HI"));
+    Predicate<Post> shouted = post -> post.text().endsWith("!");
+    Predicate<Post> isLong = post -> post.text().length() > 10;
+    assertFalse(Moderation.held(shouted, isLong).test(new Post("Hi!")));
   }
 ```
 

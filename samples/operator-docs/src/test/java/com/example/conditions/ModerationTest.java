@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 class ModerationTest {
   @Test
   void aLongShoutIsHeld() {
-    Predicate<String> shouted = text -> text.equals(text.toUpperCase());
-    Predicate<String> isLong = text -> text.length() > 10;
+    Predicate<Post> shouted = post -> post.text().endsWith("!");
+    Predicate<Post> isLong = post -> post.text().length() > 10;
     var held = Moderation.held(shouted, isLong);
-    assertTrue(held.test("PLEASE READ THIS"));
-    assertFalse(held.test("hi"));
+    assertTrue(held.test(new Post("Please read this!")));
+    assertFalse(held.test(new Post("hi")));
   }
 }
