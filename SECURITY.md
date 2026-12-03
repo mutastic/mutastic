@@ -46,3 +46,4 @@ See [Agent output and untrusted text](https://docs.mutastic.io/agents/#agent-out
 mutastic runs your build and your tests, as your build does: treat running it on a project as you
 would treating running that project's tests. It runs no network services. Its build plugins run the
 `mutastic` command from their own released dependencies on Maven Central.
+
