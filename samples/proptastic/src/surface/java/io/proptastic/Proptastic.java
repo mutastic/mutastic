@@ -6,11 +6,12 @@ package io.proptastic;
 /// A fixture, not proptastic: it reproduces the surface mutastic depends on, so mutastic's public
 /// build can check it without the library, which isn't published yet.
 ///
-/// - **Settings,** read as each property starts: `proptastic.seed`, else the environment's
-///   `PROPTASTIC_SEED`, `0x` and hex digits only (a bare number is refused); `proptastic.tries`;
-///   `proptastic.shrink=false` reports the first counterexample; `proptastic.events=false` writes
-///   no event; `proptastic.replay=false` saves no failure; `proptastic.dir`, where they go,
-///   `build/proptastic` unless it says; `proptastic.corpus=off` leaves the corpus,
+/// - **Settings,** read as each property starts, each a system property, else its environment
+///   variable: `proptastic.seed` (`PROPTASTIC_SEED`), `0x` and hex digits only (a bare number is
+///   refused); `proptastic.tries`; `proptastic.shrink=false` reports the first counterexample;
+///   `proptastic.events=false` (`PROPTASTIC_EVENTS`) writes no event; `proptastic.replay=false`
+///   (`PROPTASTIC_REPLAY`) saves no failure; `proptastic.dir`, where they go, `build/proptastic`
+///   unless it says; `proptastic.corpus=off` (`PROPTASTIC_CORPUS`) leaves the corpus,
 ///   `.proptastic/corpus`, alone.
 /// - **The random stream** is keyed on the test method's signature, never its class.
 /// - **The failure** is `io.proptastic.core.PropertyFailure`: the assertion's own message, a blank

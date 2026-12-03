@@ -12,7 +12,10 @@ import org.jspecify.annotations.Nullable;
 ///   `ShrinkingMode.Off`. Kotest 6 also reads a system property for it, but only once, as it
 ///   starts, and Kotest 5 none.
 /// - proptastic reads the system property `proptastic.shrink` as each property starts: `false`
-///   reports the first counterexample found.
+///   reports the first counterexample found. Its other settings reach the test JVM as
+///   `PROPTASTIC_*` variables, but this one changes between tests in the one running JVM, whose
+///   environment is fixed when it starts: so the system property, which proptastic reads before
+///   `PROPTASTIC_SHRINK`, and which beats one the person set there.
 /// - junit-quickcheck shrinks as its `@Property(shrink=…)` says, which nothing outside the test
 ///   sets.
 ///

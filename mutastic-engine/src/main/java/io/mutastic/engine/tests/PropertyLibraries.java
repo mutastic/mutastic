@@ -8,9 +8,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SequencedMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
@@ -53,13 +56,18 @@ public final class PropertyLibraries {
   /// saved (a mutant's failure would decide the runs after it), no events (a mutant's would
   /// overwrite the person's), no corpus, read or written (one that grew between two runs would make
   /// them draw differently with the code unchanged), and no colour, so its report reads as text
-  /// whatever the person set.
-  static final List<String> PROPTASTIC_OFF =
-      List.of(
-          "-Dproptastic.replay=false",
-          "-Dproptastic.events=false",
-          "-Dproptastic.corpus=off",
-          "-Dproptastic.color=never");
+  /// whatever the person set. As environment variables, the names proptastic's contract gives every
+  /// setting in every language, over the test task's own.
+  static final SequencedMap<String, String> PROPTASTIC_OFF = proptasticOff();
+
+  private static SequencedMap<String, String> proptasticOff() {
+    var off = new LinkedHashMap<String, String>();
+    off.put("PROPTASTIC_REPLAY", "false");
+    off.put("PROPTASTIC_EVENTS", "false");
+    off.put("PROPTASTIC_CORPUS", "off");
+    off.put("PROPTASTIC_COLOR", "never");
+    return Collections.unmodifiableSequencedMap(off);
+  }
 
   /// The class proptastic is found by: its entry point, `forAll`'s.
   static final String PROPTASTIC_ENTRY = "io/proptastic/Proptastic.class";
@@ -208,10 +216,12 @@ public final class PropertyLibraries {
     return frameworks.stream().map(framework -> framework.said).toList();
   }
 
-  /// What every test JVM of the run is given, after the project's own arguments so it's the one
-  /// seed: each seeded framework's seed property, Kotest's saved failures off, and proptastic's
-  /// saved failures, events, corpus and colour off.
-  public static List<String> jvmArgs(PropertyTests properties) {
+  /// What every test JVM of the run is given, after the project's own arguments, `theirs`, so it's
+  /// the one seed: each seeded framework's seed property, Kotest's saved failures off, and any of
+  /// proptastic's saved failures, events, corpus and colour that `theirs` set as a system property,
+  /// off again: Java's proptastic reads the system property before the variable [#environment]
+  /// gives it.
+  public static List<String> jvmArgs(PropertyTests properties, List<String> theirs) {
     var seeded = properties.seeded();
     var seed = properties.seed();
     var frameworks = properties.frameworks();
@@ -225,9 +235,30 @@ public final class PropertyLibraries {
       args.add("-D" + WRITE_FAILED + "=false");
     }
     if (frameworks.contains(Framework.PROPTASTIC.said)) {
-      args.addAll(PROPTASTIC_OFF);
+      PROPTASTIC_OFF.forEach(
+          (variable, off) -> {
+            var key = propertyOf(variable);
+            if (property(theirs, key).isPresent()) {
+              args.add("-D" + key + "=" + off);
+            }
+          });
     }
     return List.copyOf(args);
+  }
+
+  /// What every test JVM of the run has in its environment, over the test task's own: proptastic's
+  /// saved failures, events, corpus and colour off, when the tests use it.
+  public static SequencedMap<String, String> environment(PropertyTests properties) {
+    return properties.frameworks().contains(Framework.PROPTASTIC.said)
+        ? PROPTASTIC_OFF
+        : Collections.emptySortedMap();
+  }
+
+  /// The system property Java's proptastic reads for the setting `variable` names:
+  /// `proptastic.events` for `PROPTASTIC_EVENTS`.
+  private static String propertyOf(String variable) {
+    return "proptastic."
+        + variable.substring("PROPTASTIC_".length()).toLowerCase(java.util.Locale.ROOT);
   }
 
   /// The seed as `framework` reads it: proptastic only as `0x` and hex digits, as its failures

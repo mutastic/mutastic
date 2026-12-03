@@ -64,6 +64,20 @@ class ProptasticSampleTest {
     assertThat(project.resolve(".proptastic")).doesNotExist();
   }
 
+  /// What the person's test task sets for proptastic, by variable or by system property, gives way
+  /// to mutastic's: a run still writes none of their files.
+  @Test
+  void thePersonsSettingsGiveWay() throws IOException {
+    var project = theirSettings(sample(null));
+
+    var run = mutastic("run", project.toString(), "--format=jsonl", "--report=none");
+
+    assertThat(finished(run.out()).get(AT_THE_END).get("caughtInput").asString())
+        .startsWith("a = [");
+    assertThat(project.resolve("build/proptastic")).doesNotExist();
+    assertThat(project.resolve(".proptastic")).doesNotExist();
+  }
+
   /// A mutant run by id has its input shrunk once, for its card; the person's seed, `0x` and hex
   /// digits, is the run's, said in decimal.
   @Test
@@ -104,7 +118,7 @@ class ProptasticSampleTest {
   @Test
   @EnabledIfSystemProperty(named = "mutastic.proptastic", matches = ".+")
   void theLibraryItselfIsSeededAndReadTheSame() throws IOException {
-    var project = sample(System.getProperty("mutastic.proptastic"));
+    var project = theirSettings(sample(System.getProperty("mutastic.proptastic")));
 
     var first = mutastic("run", project.toString(), "--format=jsonl", "--report=none");
     var second = mutastic("run", project.toString(), "--format=jsonl", "--report=none");
@@ -123,6 +137,7 @@ class ProptasticSampleTest {
     assertThat(value(mutants.get(EMPTY))).isEqualTo("[]");
     assertThat(value(mutants.get(AT_THE_END))).isEqualTo("[0]");
     assertThat(value(mutants.get(FROM_18))).isEqualTo("18");
+    assertThat(named.out()).as("no colour in a caught input").doesNotContain("\u001b");
     assertThat(project.resolve("build/proptastic")).doesNotExist();
     assertThat(project.resolve(".proptastic")).doesNotExist();
   }
@@ -133,6 +148,26 @@ class ProptasticSampleTest {
     if (coordinates != null) {
       Files.writeString(project.resolve("gradle.properties"), "proptastic=" + coordinates + "\n");
     }
+    return project;
+  }
+
+  /// `project` with its test task setting proptastic's saved failures, events, corpus and colour
+  /// on, by variable, and events by system property too, which proptastic reads first.
+  private static Path theirSettings(Path project) throws IOException {
+    var build = project.resolve("build.gradle.kts");
+    Files.writeString(
+        build,
+        Files.readString(build)
+            .replace(
+                "    useJUnitPlatform()",
+                """
+                    useJUnitPlatform()
+                    environment("PROPTASTIC_REPLAY", "true")
+                    environment("PROPTASTIC_EVENTS", "true")
+                    environment("PROPTASTIC_CORPUS", ".proptastic/corpus")
+                    environment("PROPTASTIC_COLOR", "always")
+                    systemProperty("proptastic.events", "true")\
+                """));
     return project;
   }
 

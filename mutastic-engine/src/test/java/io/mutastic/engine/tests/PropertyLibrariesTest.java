@@ -1,6 +1,7 @@
 package io.mutastic.engine.tests;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import io.mutastic.api.PropertyTests;
 import java.io.IOException;
@@ -45,7 +46,7 @@ class PropertyLibrariesTest {
                 Optional.of("0"),
                 List.of("quicktheories", "kotest"),
                 List.of("junit-quickcheck")));
-    assertThat(PropertyLibraries.jvmArgs(found.orElseThrow()))
+    assertThat(jvmArgs(found.orElseThrow()))
         .containsExactly(
             "-DQT_SEED=0",
             "-Dkotest.proptest.default.seed=0",
@@ -65,7 +66,7 @@ class PropertyLibrariesTest {
       assertThat(found.unseeded()).containsExactly("jqwik");
       assertThat(found.seed()).isEmpty();
       assertThat(found.seeded()).isEmpty();
-      assertThat(PropertyLibraries.jvmArgs(found)).isEmpty();
+      assertThat(jvmArgs(found)).isEmpty();
     }
   }
 
@@ -80,7 +81,7 @@ class PropertyLibrariesTest {
     var notAWholeNumber = PropertyLibraries.of(both, List.of("-DQT_SEED=-3"));
 
     assertThat(kotests.orElseThrow().seed()).contains("42");
-    assertThat(PropertyLibraries.jvmArgs(kotests.orElseThrow()))
+    assertThat(jvmArgs(kotests.orElseThrow()))
         .startsWith("-DQT_SEED=42", "-Dkotest.proptest.default.seed=42");
     assertThat(last.orElseThrow().seed()).contains("8");
     assertThat(notAWholeNumber.orElseThrow().seed()).contains("0");
@@ -95,8 +96,7 @@ class PropertyLibrariesTest {
 
     assertThat(found.seed()).isEmpty();
     assertThat(found.unseeded()).containsExactly("kotest");
-    assertThat(PropertyLibraries.jvmArgs(found))
-        .containsExactly("-Dkotest.proptest.seed.write-failed=false");
+    assertThat(jvmArgs(found)).containsExactly("-Dkotest.proptest.seed.write-failed=false");
   }
 
   @Test
@@ -133,7 +133,7 @@ class PropertyLibrariesTest {
   }
 
   /// proptastic reads only `0x` and hex digits, so the run's seed is given it so; it's given no
-  /// saved failures, events, corpus or colour, and the seed is said decimal.
+  /// saved failures, events, corpus or colour, by its variables, and the seed is said decimal.
   @Test
   void proptasticIsSeededInHexAndWritesNothing() throws IOException {
     var proptastic = jar("p.jar", "io/proptastic/Proptastic.class");
@@ -142,18 +142,38 @@ class PropertyLibrariesTest {
 
     assertThat(found.orElseThrow().seed()).contains("255");
     assertThat(found.orElseThrow().seeded()).containsExactly("quicktheories", "proptastic");
-    assertThat(PropertyLibraries.jvmArgs(found.orElseThrow()))
+    assertThat(jvmArgs(found.orElseThrow()))
+        .containsExactly("-DQT_SEED=255", "-Dproptastic.seed=0xff");
+    assertThat(PropertyLibraries.environment(found.orElseThrow()))
         .containsExactly(
-            "-DQT_SEED=255",
-            "-Dproptastic.seed=0xff",
-            "-Dproptastic.replay=false",
-            "-Dproptastic.events=false",
-            "-Dproptastic.corpus=off",
-            "-Dproptastic.color=never");
-    assertThat(
-            PropertyLibraries.jvmArgs(
-                PropertyLibraries.of(List.of(proptastic), List.of()).orElseThrow()))
+            entry("PROPTASTIC_REPLAY", "false"),
+            entry("PROPTASTIC_EVENTS", "false"),
+            entry("PROPTASTIC_CORPUS", "off"),
+            entry("PROPTASTIC_COLOR", "never"));
+    assertThat(jvmArgs(PropertyLibraries.of(List.of(proptastic), List.of()).orElseThrow()))
         .startsWith("-Dproptastic.seed=0x0");
+  }
+
+  /// A setting the build gives proptastic as a system property beats its variable, so it's given
+  /// off again after the build's; one the build doesn't set is left to the variable.
+  @Test
+  void proptasticsPropertiesTheBuildSetsAreTurnedOffAfterIt() throws IOException {
+    var proptastic = List.of(jar("p.jar", "io/proptastic/Proptastic.class"));
+    var theirs = List.of("-Dproptastic.events=true", "-Dproptastic.color=always");
+
+    var found = PropertyLibraries.of(proptastic, theirs).orElseThrow();
+
+    assertThat(PropertyLibraries.jvmArgs(found, theirs))
+        .containsExactly(
+            "-Dproptastic.seed=0x0", "-Dproptastic.events=false", "-Dproptastic.color=never");
+  }
+
+  /// Without proptastic the environment is left as the build has it.
+  @Test
+  void otherFrameworksSetNoVariable() {
+    var found = PropertyLibraries.of(List.of(QUICKTHEORIES), List.of()).orElseThrow();
+
+    assertThat(PropertyLibraries.environment(found)).isEmpty();
   }
 
   /// The person's proptastic seed is `0x` and hex digits; a bare number is one proptastic refuses,
@@ -167,11 +187,10 @@ class PropertyLibrariesTest {
     var wide = PropertyLibraries.of(proptastic, List.of("-Dproptastic.seed=0xffffffffffffffff"));
 
     assertThat(set.orElseThrow().seed()).contains("42");
-    assertThat(PropertyLibraries.jvmArgs(set.orElseThrow())).startsWith("-Dproptastic.seed=0x2a");
+    assertThat(jvmArgs(set.orElseThrow())).startsWith("-Dproptastic.seed=0x2a");
     assertThat(bare.orElseThrow().seed()).contains("0");
     assertThat(wide.orElseThrow().seed()).contains("18446744073709551615");
-    assertThat(PropertyLibraries.jvmArgs(wide.orElseThrow()))
-        .startsWith("-Dproptastic.seed=0xffffffffffffffff");
+    assertThat(jvmArgs(wide.orElseThrow())).startsWith("-Dproptastic.seed=0xffffffffffffffff");
   }
 
   /// A jar in the test's directory holding one empty entry, `entry`.
@@ -182,5 +201,9 @@ class PropertyLibrariesTest {
       out.closeEntry();
     }
     return jar;
+  }
+
+  private static List<String> jvmArgs(PropertyTests properties) {
+    return PropertyLibraries.jvmArgs(properties, List.of());
   }
 }
