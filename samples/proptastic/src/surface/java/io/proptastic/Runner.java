@@ -84,7 +84,7 @@ final class Runner {
       Caller caller, long seed, int tried, Domain<A> domain, Failed<A> failed, boolean shrunk) {
     var input = "a = " + domain.shown(failed.value());
     var header =
-        "%s failed after %d %s (seed %s)"
+        "%s failed after %,d %s (seed %s)"
             .formatted(caller.name(), tried, tried == 1 ? "try" : "tries", hex(seed));
     var facts =
         List.of(
