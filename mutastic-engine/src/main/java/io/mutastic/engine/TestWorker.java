@@ -1053,7 +1053,8 @@ final class TestWorker implements AutoCloseable {
     command.addAll(project.jvmArgs());
     // After the project's own, so every framework draws from the one seed.
     PropertyLibraries.of(project)
-        .ifPresent(properties -> command.addAll(PropertyLibraries.jvmArgs(properties)));
+        .ifPresent(
+            properties -> command.addAll(PropertyLibraries.jvmArgs(properties, project.jvmArgs())));
     command.addAll(measured());
     command.addAll(systemLoader());
     command.add("-javaagent:" + workerJar);
@@ -1097,6 +1098,11 @@ final class TestWorker implements AutoCloseable {
       // The environment the build's tests get: its JAVA_HOME, not mutastic's, then the task's own.
       BuildJava.restore(builder.environment());
       builder.environment().putAll(project.environment());
+      // Over the task's own, so proptastic writes none of the person's files whatever they set.
+      PropertyLibraries.of(project)
+          .ifPresent(
+              properties ->
+                  builder.environment().putAll(PropertyLibraries.environment(properties)));
       return builder.redirectError(ProcessBuilder.Redirect.appendTo(log.toFile())).start();
     } catch (IOException e) {
       temp.delete();
