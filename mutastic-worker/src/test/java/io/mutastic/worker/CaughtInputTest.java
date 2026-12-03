@@ -176,6 +176,42 @@ class CaughtInputTest {
         .isEqualTo("unshrunk\txs = [1475577793, -89898502, 23] n = 4");
   }
 
+  /// From 1,000 tries proptastic groups the count's thousands, in the test JVM's locale.
+  @Test
+  void proptasticsCountOfThousandsOfTriesIsRead() {
+    var comma =
+        proptastic(
+            """
+            reversesTwice failed after 1,234 tries (seed 0x5eed)
+              counterexample: xs = [-7, 12]""");
+    var millions =
+        proptastic(
+            """
+            reversesTwice failed after 1,000,000 tries (seed 0x5eed)
+              shrunk counterexample: xs = [0, 1]""");
+    var dot =
+        proptastic(
+            """
+            reversesTwice failed after 1.234 tries (seed 0x5eed)
+              counterexample: xs = [3]""");
+    var narrowSpace =
+        proptastic(
+            """
+            reversesTwice failed after 12 345 tries (seed 0x5eed)
+              counterexample: xs = [9]""");
+    var notGroupsOfThree =
+        proptastic(
+            """
+            reversesTwice failed after 1,23 tries (seed 0x5eed)
+              counterexample: xs = [9]""");
+
+    assertThat(CaughtInput.of(comma, true)).isEqualTo("unshrunk\txs = [-7, 12]");
+    assertThat(CaughtInput.of(millions, true)).isEqualTo("shrunk\txs = [0, 1]");
+    assertThat(CaughtInput.of(dot, true)).isEqualTo("unshrunk\txs = [3]");
+    assertThat(CaughtInput.of(narrowSpace, true)).isEqualTo("unshrunk\txs = [9]");
+    assertThat(CaughtInput.of(notGroupsOfThree, true)).isEqualTo(CaughtInput.NONE);
+  }
+
   /// The same words in a test's own failure, or anywhere but under proptastic's header, aren't its
   /// counterexample.
   @Test

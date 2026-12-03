@@ -47,8 +47,12 @@ final class CaughtInput {
 
   /// proptastic's header: the test's name, then how it failed. `after N tries` is the one form a
   /// run with shrinking on makes smaller; a pinned example or a flaky input never shrinks.
+  /// proptastic groups a count's thousands (`after 1,234 tries`), with `%,d`, so in the test JVM's
+  /// locale: a comma, a dot, an apostrophe or a no-break space.
   private static final Pattern PROPTASTIC_HEADER =
-      Pattern.compile("^\\S+ failed (?<how>after \\d+ tr(?:y|ies) \\(seed 0x[0-9a-f]+\\)|on .*)$");
+      Pattern.compile(
+          "^\\S+ failed (?<how>after \\d++(?:[,.'\\u2019\\u00a0\\u202f]\\d{3})*+ tr(?:y|ies)"
+              + " \\(seed 0x[0-9a-f]+\\)|on .*)$");
 
   private static final Pattern PROPTASTIC_FACT =
       Pattern.compile("^ {2}(?<shrunk>shrunk )?counterexample:(?: (?<input>.*))?$");
