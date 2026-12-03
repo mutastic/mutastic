@@ -1,7 +1,7 @@
  [41;30;1m ✗ MISSED [0m no test tells [1mand[0m from [1mor[0m between two predicates in held()
    [2m┌─[0m src/main/java/com/example/conditions/Moderation.java:8
    [2m│[0m
- [2m7[0m [2m│[0m   static <T> Predicate<T> held(Predicate<T> shouted, Predicate<T> isLong) {
+ [2m7[0m [2m│[0m   static Predicate<Post> held(Predicate<Post> shouted, Predicate<Post> isLong) {
  [2m8[0m [2m│[0m     return shouted.and(isLong);
    [2m│[0m                    [1;31m^^^ and changed to or[0m
  [2m9[0m [2m│[0m   }
