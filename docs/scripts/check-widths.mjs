@@ -9,12 +9,13 @@
 //
 // A line that can't break, a schema's address the YAML language server reads from one line, say,
 // or a test as mutastic writes it, is kept wide by a marker on the line before its block, saying
-// why: `{/* wide: <why> */}`. Its lines over 80 are listed with the reason, and never fail.
+// why: `{/* wide: <why> */}`, or in an edition's Markdown, `<!-- wide: <why> -->`. Its lines over
+// 80 are listed with the reason, and never fail.
 //
 // An edition's pages, written under src/content/docs/<root>/ from its pinned docs when the site is
-// built (scripts/edition-docs.mjs, which leaves a `.written-by-*` file in the folder), can't be
-// changed here: their snippets over 80 are listed, to fix in the edition's repository, and never
-// fail.
+// built (scripts/edition-docs.mjs, which leaves a `.written-by-*` file in the folder), are held to
+// the same: one over 80 fails too, named as the edition's, to wrap in its repository, and then
+// move the pin.
 //
 //   node scripts/check-widths.mjs    every page under src/content/docs; exits 1 on a snippet
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -26,6 +27,9 @@ export const LIMIT = 80;
 
 /** A fenced block's languages that are output, shown as printed: listed when wide, never failed. */
 const OUTPUT = new Set(['', 'text', 'ansi', 'plaintext', 'txt']);
+
+/** The marker that keeps a block wide, on the line before it: MDX's comment, or Markdown's. */
+const WIDE = /^\s*(?:\{\/\* wide: (?<why>.+?) \*\/\}|<!-- wide: (?<html>.+?) -->)\s*$/;
 
 const docs = fileURLToPath(new URL('../', import.meta.url));
 
@@ -48,7 +52,8 @@ export function fencedBlocks(text) {
     if (open === undefined) {
       if (fence) {
         const language = fence.groups.info.trim().split(/\s+/)[0].replace(/[{}]/g, '');
-        const wide = previous?.match(/^\s*\{\/\* wide: (?<why>.+?) \*\/\}\s*$/)?.groups.why;
+        const marker = previous?.match(WIDE)?.groups;
+        const wide = marker?.why ?? marker?.html;
         open = { ...fence.groups, language, output: OUTPUT.has(language), wide, lines: [] };
       }
       previous = line;
@@ -81,9 +86,9 @@ export function capturesOf(text) {
 }
 
 /**
- * What's over the limit on one page: `snippets`, which fail; `outputs` and `kept`, kept wide by a
- * marker, which are listed; and `edition`, an edition's page's snippets, listed to fix in its
- * repository. `edition` is the edition's folder when the page is one of its pages.
+ * What's over the limit on one page: `snippets`, which fail, each an edition's when the page is
+ * one of its pages (`edition`, the edition's folder), to wrap in its repository; and `outputs` and
+ * `kept`, kept wide by a marker, which are listed.
  */
 export function widthsOf(
   page,
@@ -94,7 +99,7 @@ export function widthsOf(
   const snippets = [];
   const outputs = [];
   const kept = [];
-  const pinned = [];
+  const from = edition === undefined ? '' : ` (the ${edition} edition's: wrap it there, then move the pin)`;
   for (const block of fencedBlocks(text)) {
     for (const line of block.lines) {
       const wide = columns(line.text);
@@ -102,8 +107,7 @@ export function widthsOf(
       const shown = `${page}:${line.number}: ${wide} columns: ${line.text}`;
       if (block.output) outputs.push(shown);
       else if (block.wide !== undefined) kept.push(`${shown}\n      kept wide: ${block.wide}`);
-      else if (edition !== undefined) pinned.push(shown);
-      else snippets.push(shown);
+      else snippets.push(`${shown}${from}`);
     }
   }
   for (const file of capturesOf(text)) {
@@ -113,7 +117,7 @@ export function widthsOf(
       if (wide > LIMIT) outputs.push(`${page}: ${file}:${index + 1}: ${wide} columns`);
     });
   }
-  return { snippets, outputs, kept, edition: pinned };
+  return { snippets, outputs, kept };
 }
 
 /** The edition's folder a page is in, `rust`, when its loader wrote it there, or undefined. */
@@ -137,14 +141,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const snippets = [];
   const outputs = [];
   const kept = [];
-  const edition = [];
   for (const path of pages(content).sort()) {
     const page = relative(content, path);
     const found = widthsOf(page, readFileSync(path, 'utf8'), undefined, editionOf(content, path));
     snippets.push(...found.snippets);
     outputs.push(...found.outputs);
     kept.push(...found.kept);
-    edition.push(...found.edition);
   }
   if (outputs.length > 0) {
     console.log(`[check-widths] ${outputs.length} lines of output over ${LIMIT} columns, shown as printed:`);
@@ -153,13 +155,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (kept.length > 0) {
     console.log(`[check-widths] ${kept.length} snippet lines over ${LIMIT} columns, kept wide by a marker:`);
     for (const line of kept) console.log(`  ${line}`);
-  }
-  if (edition.length > 0) {
-    console.log(
-      `[check-widths] ${edition.length} snippet lines over ${LIMIT} columns on an edition's pages, ` +
-        "from its pinned docs: wrap them in the edition's repository, and move the pin",
-    );
-    for (const line of edition) console.log(`  ${line}`);
   }
   if (snippets.length > 0) {
     console.error(`[check-widths] ${snippets.length} snippet lines over ${LIMIT} columns: wrap each to ${LIMIT}`);
