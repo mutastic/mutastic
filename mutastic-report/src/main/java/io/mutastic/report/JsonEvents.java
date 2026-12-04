@@ -201,15 +201,21 @@ public final class JsonEvents {
       fields.put("inputs", result.inputs());
     }
     putSuggestion(fields, result);
+    putTimes(fields, result);
+    if (result.status() == Status.MISSED) {
+      putMissedHelp(fields, result);
+    }
+    return fields;
+  }
+
+  /// How many tests ran and how long it took, and, for a timed-out mutant, the limit its tests were
+  /// stopped at.
+  private static void putTimes(Map<String, Object> fields, MutantResult result) {
     fields.put("testsRun", result.testsRun());
     fields.put("durationMs", result.took().toMillis());
     if (result.status() == Status.TIMED_OUT) {
       result.limit().ifPresent(limit -> fields.put("limitMs", limit.toMillis()));
     }
-    if (result.status() == Status.MISSED) {
-      putMissedHelp(fields, result);
-    }
-    return fields;
   }
 
   private Map<String, Object> location(Mutant mutant) {
