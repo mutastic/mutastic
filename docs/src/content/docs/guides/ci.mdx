@@ -1021,7 +1021,8 @@ When a share's job fails, the pipeline fails, and the last job doesn't run; when
 <EditionTabs>
 <div slot="java">
 
-For a module of a multi-module build, name it in both commands (`mutastic run :core --shard=…`) and upload the share from its work directory: `build/mutastic/core/shares/…` with Gradle, `core/target/mutastic/shares/…` with Maven.
+For a module of a multi-module build, name it in both commands (`mutastic run :core --shard=…`;
+a Gradle build's root project is `:`, quoted in the workflow's YAML, `mutastic run . ":"`) and upload the share from its work directory: `build/mutastic/core/shares/…` with Gradle, `core/target/mutastic/shares/…` with Maven.
 
 To [keep the records](#keep-the-run-record-between-runs) too, each share's job caches its own
 folder, `build/mutastic/shares/N-of-4/`, under a key with its share in it (`${{ matrix.share }}`
