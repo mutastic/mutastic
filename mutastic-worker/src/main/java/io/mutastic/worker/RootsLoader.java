@@ -6,10 +6,15 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.CodeSigner;
+import java.security.CodeSource;
+import java.security.ProtectionDomain;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 /// Loads classes and resources from the project's own directories before asking its parent, as
@@ -72,9 +77,36 @@ abstract class RootsLoader extends ClassLoader {
   }
 
   private Class<?> define(String name, byte[] bytes) {
-    var loaded = defineClass(name, bytes, 0, bytes.length);
+    var loaded = defineClass(name, bytes, 0, bytes.length, domainOf(name));
     defined(name, loaded);
     return loaded;
+  }
+
+  /// The protection domain of the root `name`'s class file is in, its code source that root, as the
+  /// build's class path loader gives it: a project that finds its own files from its classes' code
+  /// source (`X.class.getProtectionDomain().getCodeSource()`, Spring Boot's `ApplicationHome`, a
+  /// library telling its own frames from its callers') finds them here too. A renamed copy of a
+  /// test takes its original's; a class in no root (generated in memory) has none, as before.
+  private @Nullable ProtectionDomain domainOf(String name) {
+    var relative = Renamer.original(name).replace('.', '/') + ".class";
+    for (Path root : roots) {
+      if (Files.isRegularFile(root.resolve(relative))) {
+        return domains.computeIfAbsent(root, RootsLoader::domain);
+      }
+    }
+    return null;
+  }
+
+  /// One domain per root, as a URL class loader keeps one per code source.
+  private final Map<Path, ProtectionDomain> domains = new ConcurrentHashMap<>();
+
+  private static ProtectionDomain domain(Path root) {
+    try {
+      var source = new CodeSource(root.toUri().toURL(), (CodeSigner[]) null);
+      return new ProtectionDomain(source, null, null, null);
+    } catch (MalformedURLException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 
   @Override
