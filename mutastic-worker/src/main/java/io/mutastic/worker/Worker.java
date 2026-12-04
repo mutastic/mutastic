@@ -359,9 +359,12 @@ public final class Worker {
     // A library finds the project's classes by name through the system loader: it must find this
     // run's, or a proxy it makes of one won't be the class the test asks for.
     SystemLoader.project(fresh);
+    // And the JDK must make this run's providers' classes, not the worker's loader's.
+    var providers = SecurityProviders.withoutTheProject();
     try {
       run(tests, fresh);
     } finally {
+      providers.putBack();
       SystemLoader.project(production);
     }
   }
