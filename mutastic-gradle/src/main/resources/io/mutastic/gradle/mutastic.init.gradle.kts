@@ -232,6 +232,14 @@ fun mutasticTasks(project: Project) = with(project) {
         // module's jar, on a fresh checkout, as well as this module's classes. The classpath
         // itself, not a provider mapped from the task, which would run the tests first.
         dependsOn(main.built, test.built, suiteTask.get().classpath)
+        // And what the task itself depends on beyond its classpath, as a file its tests read
+        // (proptastic's TLC jar, fetched by a task its test task depends on): the tests would
+        // fail without it, here and nowhere else. Never another test task, which would run tests.
+        dependsOn(provider {
+            val task = suiteTask.get()
+            task.taskDependencies.getDependencies(task)
+                .filterNot { it is org.gradle.api.tasks.testing.Test }
+        })
         // Quarkus's plugin hands its Test task a pre-built application model as the task runs,
         // so it isn't among the task's JVM arguments. Without it, every @QuarkusTest asks
         // Gradle for the model again.
