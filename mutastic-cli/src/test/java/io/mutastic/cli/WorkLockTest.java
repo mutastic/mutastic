@@ -64,4 +64,46 @@ class WorkLockTest {
       outer.close();
     }
   }
+
+  @Test
+  void whereTheFileSystemCantLockTheRunGoesOnHoldingNothing() {
+    var module = work.resolve("module");
+    var said = new java.io.ByteArrayOutputStream();
+    var err = new java.io.PrintStream(said, true, StandardCharsets.UTF_8);
+    var lock =
+        WorkLock.hold(
+            module,
+            err,
+            channel -> {
+              throw new java.io.IOException("Operation not supported");
+            });
+    lock.close();
+    assertThat(said.toString(StandardCharsets.UTF_8)).isEmpty();
+    var again = WorkLock.hold(module, err);
+    again.close();
+  }
+
+  @Test
+  void anyOtherErrorLockingStopsTheRun() {
+    var module = work.resolve("module");
+    org.assertj.core.api.Assertions.assertThatThrownBy(
+            () ->
+                WorkLock.hold(
+                    module,
+                    System.err,
+                    channel -> {
+                      throw new java.io.IOException("Input/output error");
+                    }))
+        .isInstanceOf(java.io.UncheckedIOException.class)
+        .hasMessageContaining("Input/output error");
+  }
+
+  @Test
+  void theMessagesThatMeanUnsupportedAreTheSystems() {
+    assertThat(WorkLock.unsupported(new java.io.IOException("Operation not supported"))).isTrue();
+    assertThat(WorkLock.unsupported(new java.io.IOException("Function not implemented"))).isTrue();
+    assertThat(WorkLock.unsupported(new java.io.IOException("The request is not supported")))
+        .isTrue();
+    assertThat(WorkLock.unsupported(new java.io.IOException("No space left on device"))).isFalse();
+  }
 }
