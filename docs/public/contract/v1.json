@@ -2,6 +2,7 @@
   "$schema": "https://docs.mutastic.io/schemas/contract/v1.json",
   "schema": "mutastic.contract/v1",
   "version": "1.1.0",
+  "provenance": "sha256:735be6b08287ac9864546c5344a39260016ab1fb4f648b1b5607d35e9661fee8",
   "editions": {
     "java": {
       "name": "Java",

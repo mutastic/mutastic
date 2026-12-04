@@ -4,12 +4,13 @@
   "title": "mutastic.contract/v1",
   "description": "What every edition of mutastic must agree on, each edition's binding (what is its language's own), and each known difference. The shared entries state the behaviour once; a difference names only the editions that deviate from it and what each does, and an edition it doesn't name follows the shared text. Each edition's CI runs its own binary on its own pricing fixture and checks what it does against this file: a difference that isn't recorded fails, and so does a recorded one that has gone. docs/scripts/contract.mjs checks what this schema can't. CONTRIBUTING.md says how to use it.",
   "type": "object",
-  "required": ["schema", "version", "editions", "reference", "commands", "options", "environment", "exitCodes", "errors", "errorPairs", "errorCases", "help", "output", "schemas", "events", "report", "twins", "ids", "arid", "decisions", "differences"],
+  "required": ["schema", "version", "provenance", "editions", "reference", "commands", "options", "environment", "exitCodes", "errors", "errorPairs", "errorCases", "help", "output", "schemas", "events", "report", "twins", "ids", "arid", "decisions", "differences"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
     "schema": { "const": "mutastic.contract/v1" },
     "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "The editions' shared version this contract describes." },
+    "provenance": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
     "editions": {
       "type": "object",
       "description": "Each edition's binding block, by edition: what is its language's own. A new edition adds its block, its fixture, a pin and its differences, and edits no shared entry.",
