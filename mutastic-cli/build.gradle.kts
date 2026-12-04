@@ -152,10 +152,18 @@ tasks.test {
         providers.gradleProperty("mutastic.testTimeout").getOrElse("5m"),
     )
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
-    systemProperty("junit.jupiter.extensions.autodetection.include", "io.mutastic.cli.TimeoutDump")
+    systemProperty(
+        "junit.jupiter.extensions.autodetection.include",
+        "io.mutastic.cli.TimeoutDump,io.mutastic.cli.WorkerLogs",
+    )
     val timeoutDumps = layout.buildDirectory.dir("reports/timeouts")
     systemProperty("mutastic.timeoutDumps", timeoutDumps.get().asFile.absolutePath)
     doFirst { timeoutDumps.get().asFile.deleteRecursively() }
+    // A failed test's mutastic logs, which its @TempDir would delete (WorkerLogs): kept with the
+    // reports, which CI uploads.
+    val workerLogs = layout.buildDirectory.dir("reports/worker-logs")
+    systemProperty("mutastic.workerLogs", workerLogs.get().asFile.absolutePath)
+    doFirst { workerLogs.get().asFile.deleteRecursively() }
     // The end-to-end tests run mutastic against the sample projects, each its own Gradle build.
     systemProperty("mutastic.samples", rootDir.resolve("samples").absolutePath)
     // ProptasticSampleTest runs samples/proptastic against its fixture of proptastic's surface,
