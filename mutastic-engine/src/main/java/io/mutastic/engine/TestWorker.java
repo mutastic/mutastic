@@ -91,6 +91,9 @@ final class TestWorker implements AutoCloseable {
   /// The test whose code ended the worker's JVM, if the worker said one did since the last command.
   private @Nullable String exitedDuring;
 
+  /// Whether the last run that answered ran the mutant's code (decision 71).
+  private boolean lastReached = true;
+
   /// The limit the last run that ran out of time was stopped at: the run's, or a test's own.
   private @Nullable Duration lastLimit;
 
@@ -487,13 +490,27 @@ final class TestWorker implements AutoCloseable {
 
   private Run result(String command, List<String> tests, Budget budget) {
     exitedDuring = null;
+    lastReached = true;
     unjudged.clear();
     var answer = testsRun(command + "	" + String.join("	", tests), budget);
     if (answer.isEmpty()) {
       return ended(tests).withUnjudged(unjudged);
     }
     replaceIfAged();
+    lastReached = reached(answer.get());
     return parsed(answer.get()).withUnjudged(unjudged);
+  }
+
+  /// Whether a run's answer says its tests ran the mutant's code: `RESULT PASSED <ran> unreached`
+  /// says they didn't (decision 71); anything else, a failure among it, is taken as reaching it.
+  static boolean reached(String answer) {
+    var parts = answer.split("\t", -1);
+    return !(parts.length > 3 && parts[1].equals("PASSED") && parts[3].equals("unreached"));
+  }
+
+  /// Whether the last run of a mutant's tests that answered ran its code.
+  boolean lastReached() {
+    return lastReached;
   }
 
   /// No answer: the worker ran out of time and is killed, which counts as a timeout, or a test's

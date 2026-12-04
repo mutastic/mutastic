@@ -59,7 +59,7 @@ import org.junit.platform.launcher.core.LauncherFactory;
 /// | `COVER <test>...`: run every test, recording lines and arguments | `TESTS <count>` as they start, `TEST <id> <nanos>`, `LINE <id> <ids>` and `VALUE <id> <parameter> <values>` lines, then `DONE PASSED` or `DONE FAILED <id>...` |
 /// | `COVER` answers also hold `LOADING <ids>`: the lines some test ran, but only while a class was loading, and `LOADED <class>...`: the production classes it loaded, in order | |
 /// | `WARM <class>...`: load and initialise them, with no mutant in, as a worker that didn't run `COVER` must before its first mutant | `WARMED`, or `NOT-WARMED <class>` for the first that couldn't be |
-/// | `RUN <test>...`: run in order until one fails, property tests unshrunk ([Shrinking]) | `RESULT PASSED <ran>`, `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or -> <case> <input>` (the case as [FailedCase] says it, the input as [CaughtInput] does) or `RESULT ERROR <why>`, after `AGED` if this worker is now worth replacing ([Aging]) |
+/// | `RUN <test>...`: run in order until one fails, property tests unshrunk ([Shrinking]) | `RESULT PASSED <ran> <reached or unreached>` (whether any test ran the mutant's code, which the engine marks with a probe), `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or -> <case> <input>` (the case as [FailedCase] says it, the input as [CaughtInput] does) or `RESULT ERROR <why>`, after `AGED` if this worker is now worth replacing ([Aging]) |
 /// | `SHRINK`: the next `RUN` or `FRESH` shrinks a failing property's input, as the framework would, leaving the mutant in place | nothing |
 /// | `FRESH <test>...`: the same, with every class loaded anew, so static initialisers run with the staged classes | as for `RUN` |
 /// | `SUGGEST <class> <method> <descriptor> <base64> <inputs> <receiver>`: find inputs where a mutant changes the result; inputs are `1;2\|3;4`, `-` for none; the receiver is `-` for a static method, else a constructor descriptor whose arguments start each input, or for an inner class its outer class's receiver, `>`, then its own | `SUGGESTED <inputs> <today> <with mutant> <stuck or ->`, or `SUGGESTED -` |
@@ -566,6 +566,7 @@ public final class Worker {
   /// The engine orders tests fastest first; the worker stops at the first failure.
   private void run(List<String> tests, ProductionLoader loader) {
     shrinkingAsAsked();
+    Probes.unreached();
     int ran = 0;
     for (String test : tests) {
       ran++;
@@ -577,8 +578,14 @@ public final class Worker {
         return;
       }
     }
-    protocol.println("RESULT\tPASSED\t" + ran);
+    protocol.println("RESULT\tPASSED\t" + ran + "\t" + (Probes.wasReached() ? REACHED : UNREACHED));
   }
+
+  /// Whether a passing run's tests ran the mutant's code (decision 71): the last field of `RESULT
+  /// PASSED`.
+  static final String REACHED = "reached";
+
+  static final String UNREACHED = "unreached";
 
   /// The `RESULT` line that ends a `RUN` at `test`, the `ran`th of its tests: a failure, or a
   /// selector that ran nothing; null if it passed.

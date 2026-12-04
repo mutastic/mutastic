@@ -23,6 +23,12 @@ import java.util.Set;
 /// class a provider registered there makes is the mutant, and a provider a production class's
 /// static initialiser registered would never be registered again.
 final class SecurityProviders {
+  /// For mutastic's own tests: keep the project's providers in a fresh run, as before this class,
+  /// so a registry kept for the whole JVM holds the worker's loader's class and a mutant's tests
+  /// pass without meeting it, which a run must call not reached (decision 71). A build's test JVM
+  /// arguments set it: `-Dmutastic.keepProviders=true`.
+  static final String KEEP = "mutastic.keepProviders";
+
   private final Provider[] before;
 
   private SecurityProviders(Provider[] before) {
@@ -33,6 +39,9 @@ final class SecurityProviders {
   /// [#putBack] puts the list back as it was now.
   static SecurityProviders withoutTheProject() {
     var providers = Security.getProviders();
+    if (Boolean.getBoolean(KEEP)) {
+      return new SecurityProviders(providers);
+    }
     for (var provider : providers) {
       if (isTheProjects(provider)) {
         Security.removeProvider(provider.getName());

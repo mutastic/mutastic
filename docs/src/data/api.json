@@ -4020,7 +4020,7 @@
               "name": "scored",
               "anchor": "scored",
               "signature": "long scored()",
-              "doc": "The mutants that ran or could have: all but the skipped ones.",
+              "doc": "The mutants that ran or could have: all but the skipped ones, and those whose tests passed\nwithout running them, which said nothing of them (decision 71).",
               "params": [],
               "returns": "",
               "throws": []
@@ -4354,6 +4354,16 @@
               "anchor": "skipped",
               "signature": "SKIPPED",
               "doc": "Never run, for the reason on the mutant: left out of the score.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "enum constant",
+              "name": "NOT_REACHED",
+              "anchor": "not_reached",
+              "signature": "NOT_REACHED",
+              "doc": "Every test that reaches the mutant's line passed without running its code, as when something\nkept for the whole test JVM, a security provider's registration say, held the class from\nbefore the mutant was in: the tests never met it. Left out of the score (decision 71).",
               "params": [],
               "returns": "",
               "throws": []

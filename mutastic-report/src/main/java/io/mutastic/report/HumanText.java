@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /// Output for people at a terminal, in four levels of detail: `full` cards, `brief` cards,
 /// `concise` lines and `grouped` lines. Each missed mutant reads like a compiler diagnostic about a
@@ -655,6 +656,7 @@ public final class HumanText {
       case CAUGHT, TIMED_OUT ->
           style.label(Glyphs.PASS + " " + words.detected.toUpperCase(Locale.ROOT), Style.GREEN);
       case NOT_COVERED -> style.label(Glyphs.OPEN + " NOT COVERED", Style.CYAN);
+      case NOT_REACHED -> style.label("NOT REACHED", Style.CYAN);
       default -> style.label("SKIPPED", Style.CYAN);
     };
   }
@@ -672,6 +674,7 @@ public final class HumanText {
                       .orElse(""));
       case TIMED_OUT -> AgentText.timedOut(result) + ", which counts as caught";
       case NOT_COVERED -> "no test reaches this line";
+      case NOT_REACHED -> AgentText.NOT_REACHED;
       case SKIPPED -> Untrusted.value(result.mutant().skipped().orElse(""));
       case MISSED -> "missed";
     };
@@ -1153,6 +1156,7 @@ public final class HumanText {
     fates.put(words.detected, report.count(Status.CAUGHT) + report.count(Status.TIMED_OUT));
     fates.put(words.undetected, report.count(Status.MISSED));
     fates.put(words.notCovered, report.count(Status.NOT_COVERED));
+    fates.put("not reached", report.count(Status.NOT_REACHED));
     fates.put("skipped", report.count(Status.SKIPPED));
     fates.forEach(
         (fate, count) -> {
@@ -1317,10 +1321,17 @@ public final class HumanText {
                     notCovered == 0
                         ? null
                         : style.amber(Glyphs.OPEN + " " + notCovered + " " + words.notCovered),
+                    notReached(report),
                     report.count(Status.SKIPPED) == 0 ? null : style.dim(skippedByKind(report)))
                 .filter(java.util.Objects::nonNull)
                 .toList())
         + style.dim(" (" + report.results().size() + ")");
+  }
+
+  /// `3 not reached`, or nothing when none was (decision 71).
+  private @Nullable String notReached(Report report) {
+    long count = report.count(Status.NOT_REACHED);
+    return count == 0 ? null : style.amber(count + " not reached");
   }
 
   /// The test runs made, and how many there would have been running every test on every mutant.
@@ -1522,6 +1533,7 @@ public final class HumanText {
           detectedFate("%s is %s: %s".formatted(id, words.detected, AgentText.timedOut(result)));
       case MISSED -> missedFate(id);
       case NOT_COVERED -> notCoveredFate(report, result);
+      case NOT_REACHED -> notReachedFate(id);
       case SKIPPED ->
           style.label("SKIPPED", Style.CYAN)
               + " "
@@ -1534,6 +1546,15 @@ public final class HumanText {
   private String notCoveredFate(Report report, MutantResult result) {
     var why = AgentText.onlyLikelyFlaky(report, result).orElse("no test reaches its line");
     return redFate(words.notCovered, "%s: %s".formatted(result.mutant().id(), why));
+  }
+
+  /// `[NOT REACHED] m855c8e3c isn't reached: …`: its tests passed without running it.
+  private String notReachedFate(String id) {
+    return style.label("NOT REACHED", Style.CYAN)
+        + " "
+        + id
+        + " isn't reached: "
+        + AgentText.NOT_REACHED;
   }
 
   /// `m855c8e3c is still missed · done when mutastic verify m855c8e3c passes`.

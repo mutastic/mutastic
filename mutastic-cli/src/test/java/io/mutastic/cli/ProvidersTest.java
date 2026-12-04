@@ -33,4 +33,23 @@ class ProvidersTest {
   void aMutantOfAClassTheJdkMakesFromAProviderIsCaught() {
     assertThat(mutants).hasSize(7).allMatch(line -> line.contains("\"status\":\"Killed\""));
   }
+
+  /// With the worker's own fix for the provider list turned off, a fresh run gets the worker's
+  /// loader's provider, never the mutant, and the tests pass without running its code: each mutant
+  /// a catch was run again for is not reached, out of the score, not missed (decision 71).
+  @Test
+  void aMutantItsTestsPassWithoutRunningIsNotReached() throws Exception {
+    var project = Samples.copy(SAMPLE, work.resolve("providers-kept"));
+    java.nio.file.Files.writeString(
+        project.resolve("build.gradle.kts"),
+        "\ntasks.test { jvmArgs(\"-Dmutastic.keepProviders=true\") }\n",
+        java.nio.file.StandardOpenOption.APPEND);
+    var run = Samples.mutastic("run", project.toString(), "--workers=1", "--format=jsonl");
+    var finished =
+        run.out().lines().filter(line -> line.contains("\"reason\":\"mutant-finished\"")).toList();
+    assertThat(finished).as(run.out() + run.err()).hasSize(7);
+    assertThat(finished).noneMatch(line -> line.contains("\"status\":\"Survived\""));
+    assertThat(finished).anyMatch(line -> line.contains("\"status\":\"NotReached\""));
+    assertThat(run.out()).contains("\"notReached\":");
+  }
 }

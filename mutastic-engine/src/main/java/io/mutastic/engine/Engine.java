@@ -1796,9 +1796,16 @@ public final class Engine {
           expected, slow.compareTo(halfTimeout) < 0 ? slow : halfTimeout, covering.size());
     }
 
+    /// The mutant's class with its probe in, which marks it run (decision 71).
+    private byte[] probed(byte[] bytes, Mutant mutant) {
+      synchronized (mutations) {
+        return mutations.probed(bytes, mutant);
+      }
+    }
+
     /// The mutant run against the tests that reach it.
     private Outcome tested(Mutant mutant, byte[] bytes, TestWorker worker, List<String> covering) {
-      var trial = new Trial(worker, mutant, bytes, limits);
+      var trial = new Trial(worker, mutant, probed(bytes, mutant), limits);
       var tested = shrunk(trial, testConfirmed(trial, covering));
       var inputs = coverage().inputs(mutant, covering);
       var result =
@@ -1993,7 +2000,7 @@ public final class Engine {
       var result =
           new MutantResult(
                   trial.mutant(),
-                  run.status(),
+                  trial.judged(run.status()),
                   covering,
                   run.failedTest(),
                   run.failure(),
@@ -2456,6 +2463,11 @@ public final class Engine {
     /// The last run the ceiling stopped, if the last that timed out was: its result says so.
     private TestWorker.@Nullable Run atCeiling;
 
+    /// Whether the last run of the mutant's tests, the one that decides it, ran its code, as the
+    /// probe in it says (decision 71): a catch run again in a fresh loader that passes there
+    /// without running the mutant was never the mutant's, whatever the first run did.
+    private boolean reached;
+
     /// The limit the last run that timed out was stopped at.
     private @Nullable Duration stoppedAt;
 
@@ -2494,11 +2506,18 @@ public final class Engine {
       boolean ceilinged = left.compareTo(limit) < 0;
       var budget = ceilinged ? (left.isNegative() ? Duration.ZERO : left) : limit;
       var result = run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests)));
+      reached = worker.lastReached();
       if (result.status() == Status.TIMED_OUT) {
         atCeiling = ceilinged ? result : null;
         stoppedAt = worker.lastLimit().orElse(budget);
       }
       return result;
+    }
+
+    /// `status`, but a miss none of the mutant's runs reached, which is [Status#NOT_REACHED]: its
+    /// tests passed without running its code, so they said nothing of it (decision 71).
+    Status judged(Status status) {
+      return status == Status.MISSED && !reached ? Status.NOT_REACHED : status;
     }
 
     /// The limit `run`'s tests were stopped at, when it timed out (decision 26): the group's, a

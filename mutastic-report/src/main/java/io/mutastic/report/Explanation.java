@@ -253,6 +253,7 @@ public final class Explanation {
       case MISSED -> "missed: every covering test still passed";
       case TIMED_OUT -> "caught: its tests ran out of time";
       case NOT_COVERED -> "not covered: no test reached its line";
+      case NOT_REACHED -> "not reached: every covering test passed without running it";
       case SKIPPED -> "skipped";
     };
   }
