@@ -3007,39 +3007,6 @@
       "decision": 71
     },
     {
-      "id": "N102",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
-          "issue": "https://github.com/mutastic/mutastic/issues/387",
-          "target": "1.5.1"
-        }
-      },
-      "surface": "run",
-      "summary": "With --fail-on-new, a --threshold given with it still applies, and both must hold (decision 72)",
-      "reason": "Decided 4 Dec 2026 from proptastic's dogfooding; each edition carries it out in turn.",
-      "decision": 72
-    },
-    {
-      "id": "N103",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "takes no --from-shards on baseline",
-          "issue": "https://github.com/mutastic/mutastic/issues/392",
-          "target": "1.5.1"
-        }
-      },
-      "surface": "command line",
-      "summary": "baseline takes --from-shards, from a run split into shares (decision 73)",
-      "reason": "Decided 4 Dec 2026 from proptastic's dogfooding; each edition carries it out in turn.",
-      "items": [
-        "takes:baseline:--from-shards"
-      ],
-      "decision": 73
-    },
-    {
       "id": "S1",
       "editions": {
         "swift": {
