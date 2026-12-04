@@ -260,7 +260,7 @@ public final class AgentText {
             .formatted(
                 verdict(report),
                 report.score().isPresent() ? percent(report.score()) : "none (no mutants to score)",
-                failOnNew.isPresent() ? "threshold not applied" : "threshold " + threshold,
+                thresholdSaid(),
                 notCovered == 0 || report.coveredScore().isEmpty()
                     ? ""
                     : "; %s where tests reach".formatted(percent(report.coveredScore())),
@@ -273,6 +273,17 @@ public final class AgentText {
                 report.scored(),
                 report.scored() == 1 ? "" : "s",
                 skipped == 0 ? "" : " (%d more skipped)".formatted(skipped)));
+  }
+
+  /// `threshold 80`, or with `--fail-on-new` and no threshold given, `threshold not applied`.
+  private String thresholdSaid() {
+    return failOnNew
+        .map(
+            judged ->
+                judged.floor().isPresent()
+                    ? "threshold " + judged.floor().getAsInt()
+                    : "threshold not applied")
+        .orElse("threshold " + threshold);
   }
 
   /// `PASS`, `FAIL`, or why it failed when the score isn't why; with `--fail-on-new`, the new

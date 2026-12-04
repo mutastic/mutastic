@@ -4,6 +4,7 @@ import io.mutastic.api.MutantResult;
 import io.mutastic.api.Report;
 import io.mutastic.api.Status;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /// `run --fail-on-new`: a run judged on the misses a committed baseline doesn't hold, not on its
@@ -12,10 +13,32 @@ import java.util.Set;
 /// new, and the run passes while there are none. As with a score, a test that caught mutants and
 /// fails on its own fails the run: its catches can't be trusted.
 ///
+/// With a `--threshold` given too, the score must also reach it (decision 72): both must hold.
+///
 /// @param baseline the ids in the project's baseline
-public record FailOnNew(Set<String> baseline) {
+/// @param floor the threshold given with `--fail-on-new`, which the score must reach too; empty
+///   when none was given, and the score isn't judged
+public record FailOnNew(Set<String> baseline, OptionalInt floor) {
   public FailOnNew {
     baseline = Set.copyOf(baseline);
+  }
+
+  /// Judged on new misses alone, the score set aside.
+  public FailOnNew(Set<String> baseline) {
+    this(baseline, OptionalInt.empty());
+  }
+
+  /// Whether a floor was given and the score didn't reach it.
+  public boolean belowFloor(Report report) {
+    return floor.isPresent() && !report.passes(floor.getAsInt());
+  }
+
+  /// `score 72.5% below the threshold of 80`, for a FAIL the floor decided.
+  public String belowFloorSaid(Report report) {
+    return "score %s below the threshold of %d"
+        .formatted(
+            report.score().isPresent() ? "%.1f%%".formatted(report.score().getAsDouble()) : "none",
+            floor.orElse(0));
   }
 
   /// A mutant no test catches, missed or reached by none: what a baseline holds.
@@ -63,16 +86,29 @@ public record FailOnNew(Set<String> baseline) {
     }
     var added = newMisses(report);
     int known = inBaseline(report);
-    if (added.isEmpty()) {
+    var below = belowFloor(report);
+    if (added.isEmpty() && !below) {
       return "PASS · no new misses, %d in the baseline".formatted(known);
     }
-    return "FAIL · %d new %s, not in the baseline (%d in it): %s"
-        .formatted(
-            added.size(), added.size() == 1 ? "miss" : "misses", known, String.join(", ", added));
+    var failed = new java.util.ArrayList<String>();
+    if (!added.isEmpty()) {
+      failed.add(
+          "%d new %s, not in the baseline (%d in it): %s"
+              .formatted(
+                  added.size(),
+                  added.size() == 1 ? "miss" : "misses",
+                  known,
+                  String.join(", ", added)));
+    }
+    if (below) {
+      failed.add(belowFloorSaid(report));
+    }
+    return "FAIL · " + String.join("; ", failed);
   }
 
-  /// No new miss, and no test that caught mutants failing on its own.
+  /// No new miss, no test that caught mutants failing on its own, and the score at the floor when
+  /// one was given.
   public boolean passes(Report report) {
-    return report.failingAlone().isEmpty() && newMisses(report).isEmpty();
+    return report.failingAlone().isEmpty() && newMisses(report).isEmpty() && !belowFloor(report);
   }
 }
