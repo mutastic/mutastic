@@ -27,6 +27,12 @@
 # agent), printed and written to $RUNNER_TEMP/corpus/out/NAME.result.json (else $TMPDIR's), beside
 # the runs' events and logs. The clone is in $RUNNER_TEMP/corpus/src/NAME.
 #
+# mutastic's own run records, each work directory's last-run.tsv and last-runs/*.tsv, are kept in
+# $RUNNER_TEMP/corpus/records/NAME, by their paths in the clone: put back after the project's own
+# tests, so its runs compare with the last night's as a user's CI does (decision 27's cross-run
+# check, flaky-watch.tsv), and kept again after them. The workflow caches that directory, and
+# nothing else: each project's dependencies are still fetched fresh.
+#
 # The build runs on JAVA_HOME, which the workflow sets to the entry's jdk, and mutastic on
 # MUTASTIC_JAVA_HOME's JDK 25. CORPUS_LIMIT (900) is each mutastic run's time limit in seconds,
 # CORPUS_TEST_LIMIT (900) the project's own tests'. MUTASTIC_BIN is the mutastic to run,
@@ -91,6 +97,29 @@ own_tests() {
 }
 
 # Clones NAME at its commit, runs its tests and mutastic on a share of it, and prints its result.
+# The run records kept in $1, put back in the clone $2 at their paths.
+restore_records() {
+  [ -d "$1" ] || return 0
+  local file
+  while IFS= read -r file; do
+    mkdir -p "$2/$(dirname "$file")"
+    cp "$1/$file" "$2/$file"
+  done < <(cd "$1" && find . -type f)
+  echo "corpus: put back the last run's records ($(cd "$1" && find . -type f | wc -l) files)" >&2
+}
+
+# The clone $1's run records, each work directory's last-run.tsv and last-runs/*.tsv, kept in $2 at
+# their paths, in place of any kept before.
+keep_records() {
+  rm -rf "$2" && mkdir -p "$2"
+  local file
+  while IFS= read -r file; do
+    mkdir -p "$2/$(dirname "$file")"
+    cp "$1/$file" "$2/$file"
+  done < <(cd "$1" && find . -maxdepth 8 \( -path '*/build/mutastic/*' -o -path '*/target/mutastic/*' \) \
+    \( -name last-run.tsv -o -path '*/last-runs/*.tsv' \) -type f 2> /dev/null)
+}
+
 run_one() {
   local name=$1 entry
   entries | corpus_py matrix "$name" > /dev/null || exit 2
@@ -150,6 +179,9 @@ run_one() {
     tail -n 20 "$out/$name.own-tests.log" >&2
   fi
 
+  local records=$base/records/$name
+  restore_records "$records" "$src"
+
   local seconds=0 began agent_status=0
   : > "$out/$name.events.jsonl"
   : > "$out/$name.run.log"
@@ -179,6 +211,8 @@ run_one() {
       -o -path '*/target/mutastic/*.log' -o -path '*/build/mutastic/setup*.properties' \
       -o -path '*/target/mutastic/setup*.properties' \) 2> /dev/null)
   fi
+
+  [ -n "$red" ] || keep_records "$src" "$records"
 
   local line verdict
   line=$(corpus_py judge "$name" "$red" "$status" "$seconds" "$out/$name.events.jsonl" \

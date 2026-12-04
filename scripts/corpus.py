@@ -70,7 +70,7 @@ def problems_of(entry, where):
 
 def matrix(only):
     """Every entry checked, then those `only` picks (all of them when it's empty), as a JSON array
-    of {name, jdk} for a matrix."""
+    of {name, jdk, commit} for a matrix: the commit keys the entry's kept run records."""
     picked = only.replace(",", " ").split()
     entries = read_entries()
     problems = []
@@ -90,7 +90,11 @@ def matrix(only):
     if problems:
         print("\n".join("corpus: " + problem for problem in problems), file=sys.stderr)
         return 2
-    chosen = [{"name": e["name"], "jdk": e["jdk"]} for e in entries if not picked or e["name"] in picked]
+    chosen = [
+        {"name": e["name"], "jdk": e["jdk"], "commit": e["commit"]}
+        for e in entries
+        if not picked or e["name"] in picked
+    ]
     print(json.dumps(chosen))
     return 0
 
