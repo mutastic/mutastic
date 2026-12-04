@@ -862,7 +862,38 @@ final class TestWorker implements AutoCloseable {
     return current != null ? current : start();
   }
 
+  /// A started worker; once more, a second later, if Windows couldn't start the last
+  /// ([#WINDOWS_COULDNT_START]), as starting many processes at once can do there.
   private Running start() {
+    try {
+      return startOnce();
+    } catch (Engine.TestsCantRun first) {
+      if (!windowsCouldntStart) {
+        throw first;
+      }
+      try {
+        Thread.sleep(AGAIN.toMillis());
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw first;
+      }
+      return startOnce();
+    }
+  }
+
+  /// The exit status Windows gives a process it couldn't start, `STATUS_DLL_INIT_FAILED`
+  /// (0xC0000142): every worker start failure in CI since 26 Nov was one, on Windows runners
+  /// starting many processes at once, and none was a worker still starting after [#STARTUP].
+  static final int WINDOWS_COULDNT_START = 0xC0000142;
+
+  /// How long to wait before starting a worker Windows couldn't start again.
+  private static final Duration AGAIN = Duration.ofSeconds(1);
+
+  /// Whether the last worker that didn't start was one Windows couldn't start.
+  private boolean windowsCouldntStart;
+
+  private Running startOnce() {
+    windowsCouldntStart = false;
     var temp = WorkerTemp.create();
     var process = launch(temp);
     var shutdownHook = endsWithTheEngine(process, temp);
@@ -891,6 +922,7 @@ final class TestWorker implements AutoCloseable {
   /// and it's neither mutastic's failure nor the tests'.
   private Engine.TestsCantRun didntStart(Process process, Optional<String> answer) {
     var ended = exitOf(process, answer.isEmpty() ? ENDING : Duration.ZERO);
+    windowsCouldntStart = ended.filter(status -> status == WINDOWS_COULDNT_START).isPresent();
     var why =
         answer.isPresent()
             ? "Its test worker said `%s` where it should have said it was ready"
@@ -898,8 +930,8 @@ final class TestWorker implements AutoCloseable {
             : ended
                 .map(
                     status ->
-                        "Its test worker ended with status %d before it was ready%s"
-                            .formatted(status, lastLines()))
+                        "Its test worker ended with status %d%s before it was ready%s"
+                            .formatted(status, named(status), lastLines()))
                 .orElseGet(
                     () ->
                         ("Its test worker wasn't ready after %d seconds, which a busy machine can"
@@ -909,6 +941,15 @@ final class TestWorker implements AutoCloseable {
     kill();
     var said = why.endsWith(".") ? why : why + ".";
     return new Engine.TestsCantRun(project, said + " Its output is in " + log + ".");
+  }
+
+  /// What `status` means where it names a cause: Windows couldn't start the process.
+  static String named(int status) {
+    if (status != WINDOWS_COULDNT_START) {
+      return "";
+    }
+    return " (0xC0000142: Windows couldn't start it, as happens when many processes start at once;"
+        + " run it again, or with fewer workers, `--workers=2`)";
   }
 
   /// How `process` ended, if it has within `wait`: its output can close a moment before it's gone.
