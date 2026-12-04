@@ -106,6 +106,7 @@ class CaughtInputTest {
   /// characters, then `…`.
   @Test
   void anInputIsOneShortLine() {
+    Renamer.renamed("a.BTest", "a.BTest", 7);
     var renamed =
         new AssertionError("Property failed after 1 attempts\n\tArg 0: a.BTest__m7@1f\tx");
     var longList = new StringBuilder("[");
