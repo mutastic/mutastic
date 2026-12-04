@@ -3009,12 +3009,6 @@
     {
       "id": "N102",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
-          "issue": "https://github.com/mutastic/mutastic/issues/387",
-          "target": "1.5.1"
-        },
         "swift": {
           "kind": "pending",
           "does": "sets the threshold aside with --fail-on-new, even one given on the command",
@@ -3030,12 +3024,6 @@
     {
       "id": "N103",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "takes no --from-shards on baseline",
-          "issue": "https://github.com/mutastic/mutastic/issues/392",
-          "target": "1.5.1"
-        },
         "swift": {
           "kind": "pending",
           "does": "takes no --from-shards on baseline",
