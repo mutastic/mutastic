@@ -710,7 +710,7 @@ public final class Main {
   /// whole.
   private static Optional<FailOnNew> judgedOnNew(Command command, Prepared prepared) {
     return command.failOnNew()
-        ? Optional.of(new FailOnNew(Baseline.ids(prepared.directory())))
+        ? Optional.of(new FailOnNew(Baseline.ids(prepared.directory()), command.floor()))
         : Optional.empty();
   }
 
@@ -1788,10 +1788,18 @@ public final class Main {
       boolean suggestions, boolean forceCoverage, boolean estimate, boolean reportsNamed) {}
 
   /// What a run must clear to pass: its score reaching `threshold`, or with `failOnNew`
-  /// (`--fail-on-new`), no miss that the project's baseline doesn't hold, whatever the score.
-  record Bar(int threshold, boolean failOnNew) {
+  /// (`--fail-on-new`), no miss that the project's baseline doesn't hold, and the score reaching
+  /// `threshold` too when it was given (`thresholdGiven`, decision 72).
+  record Bar(int threshold, boolean failOnNew, boolean thresholdGiven) {
     /// Any score passes: the gate's run, which judges its mutants itself.
-    static final Bar ANY_SCORE = new Bar(0, false);
+    static final Bar ANY_SCORE = new Bar(0, false, false);
+
+    /// The floor a `--fail-on-new` run's score must reach too: the threshold, when it was given.
+    java.util.OptionalInt floor() {
+      return failOnNew && thresholdGiven
+          ? java.util.OptionalInt.of(threshold)
+          : java.util.OptionalInt.empty();
+    }
   }
 
   /// Which of the module's mutants a command is of: those with the ids `only` (`--only`, or the one
@@ -2745,11 +2753,12 @@ public final class Main {
         "DIR is the build, here unless given, and :MODULE one of its modules: as Gradle names it"
             + " (:app), or as Maven's -pl takes it (:services/api). The run passes when the score"
             + " reaches the threshold, or with --fail-on-new when every mutant no test catches is"
-            + " in the baseline. A full run writes report files, keeps a record the next run"
+            + " in the baseline, and the score reaches --threshold too when it's given. A full run writes report files, keeps a record the next run"
             + " compares with, and offers the commands to work on each missed mutant. A build that"
             + " needs an argument, where its JDK is, say, gets what follows -- on the line.",
         "0 when the score reaches the threshold, 1 when it doesn't; with --fail-on-new, 0 when"
-            + " every mutant no test catches is in the baseline, 1 when one isn't.",
+            + " every mutant no test catches is in the baseline, and the score reaches any"
+            + " --threshold given, 1 when not.",
         List.of(
             "mutastic run",
             "mutastic run samples/pricing --threshold=70",
@@ -3079,6 +3088,11 @@ public final class Main {
       return bar.failOnNew();
     }
 
+    /// With `--fail-on-new`, the threshold given too, which the score must also reach.
+    java.util.OptionalInt floor() {
+      return bar.floor();
+    }
+
     /// With `--shard`, the share of the mutants this run runs.
     Optional<Shard> shard() {
       return sharing.shard();
@@ -3355,6 +3369,16 @@ public final class Main {
       private final List<String> positional = new ArrayList<>();
       private Optional<String> format = Optional.empty();
       private int threshold = DEFAULT_THRESHOLD;
+
+      /// Whether `--threshold` was given, which a `--fail-on-new` run holds too (decision 72).
+      private boolean thresholdGiven;
+
+      /// `--threshold`'s value, given on the command.
+      private void threshold(int given) {
+        threshold = given;
+        thresholdGiven = true;
+      }
+
       private boolean failOnNew = false;
       private List<String> only = List.of();
       private final List<At> at = new ArrayList<>();
@@ -3549,7 +3573,7 @@ public final class Main {
         }
         var given = value == null ? "" : value;
         switch (option.name()) {
-          case "--threshold" -> threshold = number(option, given, 0, 100);
+          case "--threshold" -> threshold(number(option, given, 0, 100));
           case "--since" -> since(value);
           case "--only" -> only = onlyIds(given);
           case "--at" -> at.addAll(At.parse(given));
@@ -3902,7 +3926,7 @@ public final class Main {
                       + " mutants each pass when they're caught")
                   .formatted(some));
         }
-        return new Bar(threshold, failOnNew && subcommand == Subcommand.RUN);
+        return new Bar(threshold, failOnNew && subcommand == Subcommand.RUN, thresholdGiven);
       }
 
       /// The option that chose some of the mutants, `--only` or `--at`; empty when none did.

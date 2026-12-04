@@ -614,7 +614,7 @@
         "--operators",
         "--progress",
         "--prune"
-      ]
+      , "--from-shards"]
     },
     {
       "name": "gate open",
@@ -2179,6 +2179,10 @@
     {
       "id": 72,
       "rule": "`--fail-on-new` keeps a `--threshold` given with it (4 Dec 2026, dogfooding proptastic, whose CI needed a second run or a script to hold both). With `--fail-on-new` alone, a run passes while no mutant no test catches is new to the project's baseline, whatever its score, as before: the default threshold isn't applied. With `--threshold=N` given on the same command, or set in a build plugin's own configuration, both must hold: no new miss, and the score reaching N. `run-finished` then has `threshold` N beside `failOnNew`, and `passed` is whether both held. The human formats' Score row says PASS only when both hold; a FAIL names each that didn't: the new misses, as `--fail-on-new` says them, and the score below the threshold, as a run without it says it. The agent format's verdict line does the same. A run of mutants asked for by id still refuses `--fail-on-new`."
+    },
+    {
+      "id": 73,
+      "rule": "`baseline --from-shards=DIR` takes a baseline, or with `--prune` prunes one, from a run split into shares (4 Dec 2026, dogfooding proptastic, whose library's run of 8,411 mutants is longer than a CI job). It reads the shares' results as `run --from-shards` does, refusing the same shares it refuses, runs no mutant, and writes or prunes the baseline from the whole run they make, as `baseline` does from a run of its own: every mutant no test catches, missed or not covered, under the operators the shares ran. `--prune` checks the shares ran under the baseline's operators, as it checks a run of its own. `baseline` takes no `--shard`: one share's misses aren't the module's."
     }
   ],
   "differences": [
@@ -3004,12 +3008,6 @@
     {
       "id": "N102",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
-          "issue": "https://github.com/mutastic/mutastic/issues/387",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "sets the threshold aside with --fail-on-new, even one given on the command",
@@ -3027,6 +3025,36 @@
       "summary": "With --fail-on-new, a --threshold given with it still applies, and both must hold (decision 72)",
       "reason": "Decided 4 Dec 2026 from proptastic's dogfooding; each edition carries it out in turn.",
       "decision": 72
+    },
+    {
+      "id": "N103",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "takes no --from-shards on baseline",
+          "issue": "https://github.com/mutastic/mutastic/issues/392",
+          "target": "1.5.1"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "takes no --from-shards on baseline",
+          "issue": "https://github.com/mutastic/mutastic/issues/392",
+          "target": "1.5.1"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "takes no --from-shards on baseline",
+          "issue": "https://github.com/mutastic/mutastic/issues/392",
+          "target": "1.5.1"
+        }
+      },
+      "surface": "command line",
+      "summary": "baseline takes --from-shards, from a run split into shares (decision 73)",
+      "reason": "Decided 4 Dec 2026 from proptastic's dogfooding; each edition carries it out in turn.",
+      "items": [
+        "takes:baseline:--from-shards"
+      ],
+      "decision": 73
     },
     {
       "id": "S1",

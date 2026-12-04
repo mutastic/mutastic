@@ -79,8 +79,9 @@ final class Options {
               "",
               List.of(),
               "Pass when every mutant no test catches is in .mutastic/baseline.yaml, and fail on"
-                  + " one that isn't, whatever the score: the threshold isn't applied. For a project"
-                  + " whose score can't reach it yet; mutastic baseline writes the file",
+                  + " one that isn't: the threshold isn't applied, unless --threshold is given too,"
+                  + " when both must hold. For a project whose score can't reach it yet; mutastic"
+                  + " baseline writes the file",
               RUNS,
               "failOnNew",
               true,

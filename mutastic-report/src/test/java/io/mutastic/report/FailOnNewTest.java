@@ -75,6 +75,28 @@ class FailOnNewTest {
     assertThat(new FailOnNew(Set.of(known, added)).passes(report)).isTrue();
   }
 
+  /// With a threshold given too, both must hold, and a FAIL names each that didn't (decision 72).
+  @Test
+  void aThresholdGivenTooMustHoldAsWell() {
+    var allHeld = new FailOnNew(Set.of(known, added), java.util.OptionalInt.of(30));
+    assertThat(allHeld.passes(report)).as("33.3%% reaches 30").isTrue();
+
+    var floor = new FailOnNew(Set.of(known, added), java.util.OptionalInt.of(50));
+    assertThat(floor.passes(report)).as("33.3%% is below 50").isFalse();
+    assertThat(floor.verdict(report)).isEqualTo("FAIL · score 33.3% below the threshold of 50");
+    assertThat(human().failingOnNew(floor).render(report, none(), run()))
+        .contains("[FAIL] Score 33.3% below the threshold of 50.");
+
+    var both = new FailOnNew(Set.of(known), java.util.OptionalInt.of(50));
+    assertThat(both.verdict(report))
+        .isEqualTo(
+            "FAIL · 1 new miss, not in the baseline (1 in it): %s; score 33.3%% below the"
+                    .formatted(added)
+                + " threshold of 50");
+    assertThat(new AgentText(sources, 80).failingOnNew(both).render(report))
+        .contains("score 33.3% (threshold 50;");
+  }
+
   @Test
   void theSummarySaysNoNewMissesWhateverTheScore() {
     var output =

@@ -20,7 +20,7 @@ class CommandTest {
                 ":",
                 new Main.Shown(
                     Optional.empty(), "auto", "auto", Optional.empty(), Optional.empty(), false),
-                new Main.Bar(80, false),
+                new Main.Bar(80, false, false),
                 Main.Chosen.EVERY,
                 new Main.Catches(false, false),
                 Optional.empty(),
@@ -58,7 +58,7 @@ class CommandTest {
                     Optional.empty(),
                     Optional.empty(),
                     false),
-                new Main.Bar(60, false),
+                new Main.Bar(60, false, true),
                 Main.Chosen.EVERY,
                 new Main.Catches(false, false),
                 Optional.empty(),
