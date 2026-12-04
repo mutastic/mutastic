@@ -94,6 +94,9 @@ final class TestWorker implements AutoCloseable {
   /// Whether the last run that answered ran the mutant's code (decision 71).
   private boolean lastReached = true;
 
+  /// The limit the last run that ran out of time was stopped at: the run's, or a test's own.
+  private @Nullable Duration lastLimit;
+
   /// The tests the current run's worker said were [#UNJUDGED].
   private final List<String> unjudged = new ArrayList<>();
 
@@ -676,6 +679,7 @@ final class TestWorker implements AutoCloseable {
   }
 
   private Optional<String> testsRun(String command, Budget budget) {
+    lastLimit = null;
     var current = running();
     var before = current.temp().contents();
     send(command);
@@ -694,6 +698,11 @@ final class TestWorker implements AutoCloseable {
       workersStarted--;
     }
     aged = false;
+  }
+
+  /// The limit the last run of mutants' tests that ran out of time was stopped at, if it did.
+  Optional<Duration> lastLimit() {
+    return Optional.ofNullable(lastLimit);
   }
 
   /// How many worker JVMs have started: one, plus one after each kill.
@@ -768,6 +777,7 @@ final class TestWorker implements AutoCloseable {
           return Optional.of(answer).filter(line -> !line.equals(STOPPED));
         }
       }
+      lastLimit = deadline.limit();
       return Optional.empty();
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -798,6 +808,7 @@ final class TestWorker implements AutoCloseable {
     private final Budget budget;
     private final long start = System.nanoTime();
     private long testEnd = Long.MAX_VALUE;
+    private @Nullable Duration testLimit;
 
     Deadline(Budget budget) {
       this.budget = budget;
@@ -818,7 +829,19 @@ final class TestWorker implements AutoCloseable {
         return;
       }
       var own = budget.ownLimits();
-      testEnd = at >= 0 && at < own.size() ? addTo(System.nanoTime(), own.get(at)) : Long.MAX_VALUE;
+      testLimit = at >= 0 && at < own.size() ? own.get(at) : null;
+      testEnd = testLimit != null ? addTo(System.nanoTime(), testLimit) : Long.MAX_VALUE;
+    }
+
+    /// The limit that ends the wait: the run's, or the running test's own, or [Limits#FLOOR] when
+    /// that comes before the floor.
+    Duration limit() {
+      long runEnd = addTo(start, budget.run());
+      long floor = addTo(start, Limits.FLOOR);
+      if (runEnd <= Math.max(testEnd, floor)) {
+        return budget.run();
+      }
+      return testEnd >= floor ? java.util.Objects.requireNonNull(testLimit) : Limits.FLOOR;
     }
 
     private long end() {

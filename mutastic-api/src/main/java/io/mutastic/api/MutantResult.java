@@ -43,6 +43,9 @@ import java.util.Optional;
 /// @param ceiling for a mutant timed out at the ceiling, the most one mutant's tests may take in
 ///   all (`timeout-ceiling:`, decision 26), that ceiling: its tests ran for it and were stopped,
 ///   rather than stopping finishing within their own limits. Empty otherwise.
+/// @param limit for a timed-out mutant, the limit its tests were stopped at: the group's, a test's
+///   own when they ran one at a time, or what was left under the ceiling. Beside [#took], it tells
+///   a mutant stopped at its limit from one whose run went on far past it. Empty otherwise.
 @Internal
 public record MutantResult(
     Mutant mutant,
@@ -62,12 +65,55 @@ public record MutantResult(
     Optional<String> caughtInput,
     Optional<String> flakyCatchBy,
     Optional<String> duplicateClassBy,
-    Optional<Duration> ceiling) {
+    Optional<Duration> ceiling,
+    Optional<Duration> limit) {
 
   public MutantResult {
     coveredBy = listed(mutant, coveredBy);
     inputs = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(inputs));
     caughtByAll = List.copyOf(caughtByAll);
+  }
+
+  /// A result with no limit it was stopped at: not timed out, or from before limits were kept.
+  public MutantResult(
+      Mutant mutant,
+      Status status,
+      List<String> coveredBy,
+      Optional<String> caughtBy,
+      Optional<String> failure,
+      Optional<String> failureOrigin,
+      int testsRun,
+      Optional<String> unconfirmed,
+      java.util.Map<String, List<Long>> inputs,
+      Optional<Suggestion> suggestion,
+      Duration took,
+      Optional<String> falseCatchBy,
+      List<String> caughtByAll,
+      Optional<TestCase> caughtCase,
+      Optional<String> caughtInput,
+      Optional<String> flakyCatchBy,
+      Optional<String> duplicateClassBy,
+      Optional<Duration> ceiling) {
+    this(
+        mutant,
+        status,
+        coveredBy,
+        caughtBy,
+        failure,
+        failureOrigin,
+        testsRun,
+        unconfirmed,
+        inputs,
+        suggestion,
+        took,
+        falseCatchBy,
+        caughtByAll,
+        caughtCase,
+        caughtInput,
+        flakyCatchBy,
+        duplicateClassBy,
+        ceiling,
+        Optional.empty());
   }
 
   /// A result not stopped at the ceiling.
@@ -372,7 +418,8 @@ public record MutantResult(
         caughtInput,
         flakyCatchBy,
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result with a suggested test.
@@ -395,7 +442,8 @@ public record MutantResult(
         caughtInput,
         flakyCatchBy,
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result, its catch by `test` found false: the mutant's result without that test.
@@ -418,7 +466,8 @@ public record MutantResult(
         caughtInput,
         flakyCatchBy,
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result, with every covering test that catches it (`--kill-matrix`).
@@ -441,7 +490,8 @@ public record MutantResult(
         caughtInput,
         flakyCatchBy,
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result, naming the case of its catcher that failed.
@@ -464,7 +514,8 @@ public record MutantResult(
         caughtInput,
         flakyCatchBy,
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result, naming the input its catcher, a property test, failed on.
@@ -487,7 +538,8 @@ public record MutantResult(
         input,
         flakyCatchBy,
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result, its catch by `test` not counted if a test is given: as a share's events say.
@@ -516,7 +568,8 @@ public record MutantResult(
         caughtInput,
         Optional.of(test),
         duplicateClassBy,
-        ceiling);
+        ceiling,
+        limit);
   }
 
   /// The same result, naming `test` as having failed against it only on a class defined twice, if a
@@ -566,6 +619,31 @@ public record MutantResult(
         caughtInput,
         flakyCatchBy,
         duplicateClassBy,
-        Optional.of(ceiling));
+        Optional.of(ceiling),
+        limit);
+  }
+
+  /// The same result, timed out at `limit`, the limit its tests were stopped at.
+  public MutantResult withLimit(Duration limit) {
+    return new MutantResult(
+        mutant,
+        status,
+        coveredBy,
+        caughtBy,
+        failure,
+        failureOrigin,
+        testsRun,
+        unconfirmed,
+        inputs,
+        suggestion,
+        took,
+        falseCatchBy,
+        caughtByAll,
+        caughtCase,
+        caughtInput,
+        flakyCatchBy,
+        duplicateClassBy,
+        ceiling,
+        Optional.of(limit));
   }
 }
