@@ -266,7 +266,7 @@
       "environment": "",
       "maven": { "property": "-Dmutastic.fromShards", "setting": null },
       "gradle": { "property": "-Pmutastic.fromShards", "setting": null },
-      "examples": { "baseline": { "gradle": "", "maven": "", "commandLine": "mutastic baseline --from-shards=shares --threshold=60", "gradleBuild": "", "mavenBuild": "" }, "run": { "gradle": "./gradlew mutasticRun -Pmutastic.fromShards=shares -Pmutastic.threshold=60", "maven": "mvn mutastic:run -Dmutastic.fromShards=shares -Dmutastic.threshold=60", "commandLine": "mutastic run --from-shards=shares --threshold=60", "gradleBuild": "", "mavenBuild": "" } }
+      "examples": { "baseline": { "gradle": "", "maven": "", "commandLine": "mutastic baseline --from-shards=shares", "gradleBuild": "", "mavenBuild": "" }, "run": { "gradle": "./gradlew mutasticRun -Pmutastic.fromShards=shares", "maven": "mvn mutastic:run -Dmutastic.fromShards=shares", "commandLine": "mutastic run --from-shards=shares", "gradleBuild": "", "mavenBuild": "" } }
     },
     {
       "name": "--no-suggestions",

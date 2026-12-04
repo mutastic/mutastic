@@ -202,7 +202,7 @@ final class Options {
               "fromShards",
               false,
               "",
-              "mutastic run --from-shards=shares --threshold=60"),
+              "mutastic run --from-shards=shares"),
           new Option(
               "--no-suggestions",
               Kind.FLAG,
