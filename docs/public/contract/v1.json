@@ -2972,21 +2972,6 @@
       "decision": 40
     },
     {
-      "id": "N99",
-      "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "stops with an I/O error where the file system can't lock",
-          "issue": "https://github.com/mutastic/mutastic/issues/309",
-          "target": "1.6.0"
-        }
-      },
-      "surface": "run",
-      "summary": "Where the file system can't lock files, a run holds no lock and goes on (decision 41)",
-      "reason": "A network mount, say, shouldn't stop a run; the Rust edition goes on without the lock.",
-      "decision": 41
-    },
-    {
       "id": "N100",
       "editions": {
         "java": {
