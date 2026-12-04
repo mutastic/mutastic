@@ -356,6 +356,45 @@ class ConfigurationTest {
             tuple("com.acme.PricingTest#bigOrders", Optional.of("rounding changes next week")));
   }
 
+  /// A long reason folds onto the lines under its key, as YAML's `>-` does, so it needn't sit on
+  /// one line past the width; a literal `|`, whose lines a one-line reason can't keep, is refused.
+  /// The Rust edition's `config.rs` has the same cases.
+  @Test
+  void aLongReasonFoldsOntoTheLinesUnderIt() throws Exception {
+    var text =
+        """
+        exclude-tests:
+          - test: CheckoutRaceTest
+            reason: >-
+              shares port 8080 with the payment stub,
+              which starts once per JVM
+
+          - test: PricingTest
+            reason: >
+              rounding changes next week
+        rules:
+          - skip: com.acme.Telemetry
+            reason: >-
+              shown to no one
+        """;
+    write(text);
+    var read = Configuration.read(project);
+    assertThat(read.excludedTests())
+        .extracting(LeftOut::test, LeftOut::reason)
+        .containsExactly(
+            tuple(
+                "CheckoutRaceTest",
+                Optional.of("shares port 8080 with the payment stub, which starts once per JVM")),
+            tuple("PricingTest", Optional.of("rounding changes next week")));
+    assertThat(Schemas.yamlProblems("mutastic-yaml/v1.json", text)).isEmpty();
+
+    write("exclude-tests:\n  - test: a\n    reason: |\n      two\n      lines\n");
+    assertThatThrownBy(() -> Configuration.read(project))
+        .hasMessage(
+            "mutastic.yaml line 3: a value is one line: fold a long one with `>-` and the lines"
+                + " under it");
+  }
+
   @Test
   void aTestLeftOutWithoutAReasonIsRefused() throws Exception {
     var refused =

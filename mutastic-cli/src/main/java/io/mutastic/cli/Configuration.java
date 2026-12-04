@@ -379,6 +379,47 @@ record Configuration(
     /// What a rule starts with: `- skip:`, `- mutate:` or `- output:`.
     private static final List<String> VERBS = List.of("skip", "mutate", "output");
 
+    /// A key whose value is folded onto the lines under it, YAML's `>` or `>-`: `reason: >-`.
+    private static final java.util.regex.Pattern FOLDED =
+        java.util.regex.Pattern.compile("(?<key>.*:)\\s+>[-+]?\\s*");
+
+    /// A key whose value keeps the lines under it, YAML's `|`, which a one-line value can't hold.
+    private static final java.util.regex.Pattern LITERAL =
+        java.util.regex.Pattern.compile("(?<key>.*:)\\s+\\|[-+]?\\s*");
+
+    /// A line of the file, numbered from 1, its comment gone.
+    private record Line(int number, String text) {}
+
+    /// The file's lines, each folded value on its key's line, numbered as the key's: `reason: >-`
+    /// and the lines under it read as one, as YAML folds them. A literal `|` is refused.
+    private List<Line> folded(List<String> lines) {
+      var out = new ArrayList<Line>();
+      for (int at = 0; at < lines.size(); at++) {
+        number = at + 1;
+        var text = withoutComment(lines.get(at));
+        var folded = FOLDED.matcher(text);
+        if (folded.matches()) {
+          var key = folded.group("key");
+          var indent = key.length() - key.stripLeading().length();
+          var value = new StringBuilder();
+          while (at + 1 < lines.size() && continues(lines.get(at + 1), indent)) {
+            var more = withoutComment(lines.get(++at)).strip();
+            value.append(value.isEmpty() || more.isEmpty() ? "" : " ").append(more);
+          }
+          text = key + " " + value;
+        } else if (LITERAL.matcher(text).matches()) {
+          throw error("a value is one line: fold a long one with `>-` and the lines under it");
+        }
+        out.add(new Line(number, text));
+      }
+      return out;
+    }
+
+    /// Whether `raw` is a line of a folded value whose key is `indent` in: blank, or further in.
+    private static boolean continues(String raw, int indent) {
+      return raw.isBlank() || raw.length() - raw.stripLeading().length() > indent;
+    }
+
     /// What `gate:` takes, as an error says it.
     private static final String GATE_SHAPE =
         "gate: takes operators:, a list under it:\n  gate:\n    operators:\n      - stronger";
@@ -404,11 +445,10 @@ record Configuration(
     }
 
     Configuration read() throws IOException {
-      for (String raw : Files.readAllLines(file)) {
-        number++;
-        var line = withoutComment(raw);
-        if (!line.isBlank()) {
-          read(line);
+      for (var line : folded(Files.readAllLines(file))) {
+        number = line.number();
+        if (!line.text().isBlank()) {
+          read(line.text());
         }
       }
       requireReason();

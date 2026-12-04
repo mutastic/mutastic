@@ -180,6 +180,9 @@ prints it: a test class by its name or full name, which leaves out every test in
 `Class#method`, with every overload and every row of it; or one overload with its parameter types,
 by their names or full names, `PricingTest#bigOrders(Cart, int)` or
 `com.example.PricingTest#bigOrders(com.example.Cart, int)`. A test without a `reason:` is an error.
+A long reason, or any value, can fold onto the lines under its key, as YAML's `>-` does: `reason:
+>-`, then the reason on lines indented further, read as one line. A literal `|` is refused, as a
+reason is one line.
 A name that matches none of the module's tests leaves nothing out, and the run says so: `! left out
 nothing: PricingTest#bigOrder names no test of pricing. There's one called PricingTest#bigOrders.`,
 and `matched: false` in `run-finished`. It's a warning, not an error, so a test removed or renamed
