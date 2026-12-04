@@ -56,6 +56,17 @@ class TimeoutCeilingTest {
     // ran at least that long and far short of the 10s floor the ceiling goes under.
     var took = Duration.ofMillis(finished.getFirst().path("durationMs").asLong());
     assertThat(took).isBetween(Duration.ofSeconds(2), Duration.ofMillis(9_999));
+    // stopped at what was left under the 2s ceiling, which the run's own limit was past
+    var limit = finished.getFirst().path("limitMs").asLong(-1);
+    assertThat(limit).as("%s", finished.getFirst()).isBetween(1L, 2_000L);
+    assertThat(
+            run.out()
+                .lines()
+                .map(JsonMapper.shared()::readTree)
+                .filter(event -> event.path("reason").asString("").equals("mutant-finished"))
+                .filter(event -> !event.path("status").asString("").equals("Timeout")))
+        .as("only a timed-out mutant has a limit")
+        .noneMatch(event -> event.has("limitMs"));
 
     var report =
         JsonMapper.shared()

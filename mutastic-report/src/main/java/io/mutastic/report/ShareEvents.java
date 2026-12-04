@@ -124,6 +124,15 @@ public final class ShareEvents {
   /// The share's result for `mutant`, one of its [#ids].
   public MutantResult result(Mutant mutant) {
     var fields = java.util.Objects.requireNonNull(results.get(mutant.id()), mutant.id());
+    var result = resultWithoutLimit(mutant, fields);
+    return fields.get("limitMs") instanceof Number limit
+        ? result.withLimit(Duration.ofMillis(limit.longValue()))
+        : result;
+  }
+
+  /// The share's result for `mutant` from its `mutant-finished` `fields`, but the limit its tests
+  /// were stopped at.
+  private static MutantResult resultWithoutLimit(Mutant mutant, Map<String, Object> fields) {
     return new MutantResult(
             mutant,
             status(fields),

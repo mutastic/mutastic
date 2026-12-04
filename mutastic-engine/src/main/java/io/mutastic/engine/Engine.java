@@ -2005,6 +2005,7 @@ public final class Engine {
                   trial.took())
               .withCaughtCase(run.failedCase())
               .withCaughtInput(run.input().map(TestWorker.CaughtInput::text));
+      result = trial.stoppedAt(run).map(result::withLimit).orElse(result);
       return trial.stoppedAtCeiling(run).map(result::withCeiling).orElse(result);
     }
 
@@ -2455,6 +2456,9 @@ public final class Engine {
     /// The last run the ceiling stopped, if the last that timed out was: its result says so.
     private TestWorker.@Nullable Run atCeiling;
 
+    /// The limit the last run that timed out was stopped at.
+    private @Nullable Duration stoppedAt;
+
     Trial(TestWorker worker, Mutant mutant, byte[] bytes, Limits limits) {
       this.worker = worker;
       this.mutant = mutant;
@@ -2492,8 +2496,15 @@ public final class Engine {
       var result = run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests)));
       if (result.status() == Status.TIMED_OUT) {
         atCeiling = ceilinged ? result : null;
+        stoppedAt = worker.lastLimit().orElse(budget);
       }
       return result;
+    }
+
+    /// The limit `run`'s tests were stopped at, when it timed out (decision 26): the group's, a
+    /// test's own, or what was left under the ceiling.
+    Optional<Duration> stoppedAt(TestWorker.Run run) {
+      return run.status() == Status.TIMED_OUT ? Optional.ofNullable(stoppedAt) : Optional.empty();
     }
 
     /// The ceiling, when it stopped `run`, the run that decided the mutant.
