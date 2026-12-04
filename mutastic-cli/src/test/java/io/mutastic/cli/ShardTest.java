@@ -134,6 +134,26 @@ class ShardTest {
     }
   }
 
+  /// A baseline is taken from the shares as a whole run would take it, running no mutant, and
+  /// pruned from them (decision 73): a project whose run is longer than a CI job takes one in CI.
+  @Test
+  void aBaselineIsTakenAndPrunedFromTheShares() throws IOException {
+    var file = Path.of(project, ".mutastic", "baseline.yaml");
+    try {
+      var taken = mutastic("baseline", project, "--from-shards=" + shares);
+      assertThat(taken.exit()).as(taken.err()).isZero();
+      assertThat(Files.readString(file)).contains("- id: " + missedId());
+      assertThat(taken.out()).contains("1 mutant no test catches is in .mutastic/baseline.yaml");
+
+      var pruned = mutastic("baseline", project, "--prune", "--from-shards=" + shares);
+      assertThat(pruned.exit()).as(pruned.err()).isZero();
+      assertThat(pruned.out()).contains("0 of the baseline's mutants are caught now");
+      assertThat(Files.readString(file)).contains("- id: " + missedId());
+    } finally {
+      Files.deleteIfExists(file);
+    }
+  }
+
   /// The threshold is checked on the whole run's score, as a whole run checks it.
   @Test
   void theThresholdIsTheWholeRuns() {

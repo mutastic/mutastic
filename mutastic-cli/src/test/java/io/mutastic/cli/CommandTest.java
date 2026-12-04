@@ -240,7 +240,7 @@ class CommandTest {
     assertThatThrownBy(() -> parse("verify", "m855c8e3c", "--from-shards=shares"))
         .hasMessage("verify doesn't take --from-shards");
     assertThatThrownBy(() -> parse("verify", "m855c8e3c", "-Dmutastic.fromShards=shares"))
-        .hasMessage("--from-shards is run's: mutastic run --from-shards=DIR");
+        .hasMessage("--from-shards is run's and baseline's: mutastic run --from-shards=DIR");
   }
 
   @Test

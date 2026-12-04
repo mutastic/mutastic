@@ -610,11 +610,12 @@
       "options": [
         "--workers",
         "--confirm-catches",
+        "--from-shards",
         "--exclude-tests",
         "--operators",
         "--progress",
         "--prune"
-      , "--from-shards"]
+      ]
     },
     {
       "name": "gate open",
@@ -3029,12 +3030,6 @@
     {
       "id": "N103",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "takes no --from-shards on baseline",
-          "issue": "https://github.com/mutastic/mutastic/issues/392",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "takes no --from-shards on baseline",

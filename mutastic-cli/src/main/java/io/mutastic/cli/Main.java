@@ -3940,9 +3940,11 @@ public final class Main {
       /// A run is a share or made of them, not both; made of them, it runs no mutants itself, so
       /// the options for what runs are the shares'.
       private Sharing sharing(Subcommand subcommand) {
-        if (fromShards.isPresent() && subcommand != Subcommand.RUN) {
+        if (fromShards.isPresent()
+            && subcommand != Subcommand.RUN
+            && subcommand != Subcommand.BASELINE) {
           throw new UsageException(
-              "shards", "--from-shards is run's: mutastic run --from-shards=DIR");
+              "shards", "--from-shards is run's and baseline's: mutastic run --from-shards=DIR");
         }
         var clash = fromShards.isPresent() ? clashWithShares() : Optional.<String>empty();
         if (clash.isPresent()) {

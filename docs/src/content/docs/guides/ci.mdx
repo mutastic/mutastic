@@ -1021,6 +1021,8 @@ mutation-score:
 
 When a share's job fails, the pipeline fails, and the last job doesn't run; when they all pass, the last job fails if the whole score is below the threshold.
 
+A [baseline](#brownfield-fail-only-on-new-misses) can be taken from the shares too, for a run too long to take in one job: `mutastic baseline --from-shards=shares` in the last job writes the one the whole run would, running no mutant, and `mutastic baseline --prune --from-shards=shares` prunes it.
+
 <EditionTabs>
 <div slot="java">
 

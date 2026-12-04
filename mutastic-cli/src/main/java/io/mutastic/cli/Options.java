@@ -196,12 +196,13 @@ final class Options {
               "DIR",
               List.of(),
               "Run no mutants: put together the results every share of a split run kept, found"
-                  + " anywhere in DIR, as the whole run, with its reports, record and threshold",
-              RUNS,
+                  + " anywhere in DIR, as the whole run, with its reports, record and threshold;"
+                  + " for baseline, the whole run its baseline is taken or pruned from",
+              EnumSet.of(RUN, Main.Subcommand.BASELINE),
               "fromShards",
               false,
               "",
-              "mutastic run --from-shards=shares --threshold=60"),
+              "mutastic run --from-shards=shares"),
           new Option(
               "--no-suggestions",
               Kind.FLAG,
