@@ -203,6 +203,9 @@ public final class JsonEvents {
     putSuggestion(fields, result);
     fields.put("testsRun", result.testsRun());
     fields.put("durationMs", result.took().toMillis());
+    if (result.status() == Status.TIMED_OUT) {
+      result.limit().ifPresent(limit -> fields.put("limitMs", limit.toMillis()));
+    }
     if (result.status() == Status.MISSED) {
       putMissedHelp(fields, result);
     }

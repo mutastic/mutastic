@@ -47,6 +47,8 @@ class OwnTestLimitTest {
     assertThat(spun.path("coveredBy").size()).isGreaterThan(TESTS);
     var took = Duration.ofMillis(spun.path("durationMs").asLong());
     assertThat(took).isBetween(Duration.ofSeconds(10), Duration.ofSeconds(30));
+    // the spinning test's own limit is a fraction of a second, so the 10s floor stopped it
+    assertThat(spun.path("limitMs").asLong()).as("%s", spun).isEqualTo(10_000);
   }
 
   /// Forty tests of the write loop, each as fast as `ChunksTest`'s.
