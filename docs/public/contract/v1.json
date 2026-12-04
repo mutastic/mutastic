@@ -1452,7 +1452,7 @@
         },
         {
           "label": "Mutants",
-          "shape": "^✓ \\d+ caught( · ✗ \\d+ missed)?( · \\d+ not covered)?( · \\d+ skipped \\(.+\\))? \\(\\d+\\)$"
+          "shape": "^✓ \\d+ caught( · ✗ \\d+ missed)?( · \\d+ not covered)?( · \\d+ not reached)?( · \\d+ skipped \\(.+\\))? \\(\\d+\\)$"
         },
         {
           "label": "Changed",
@@ -1673,7 +1673,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "8f3abaed4c02e5ef96d155a6835c6563bd54cdb5cb3effedb56c712a3a0fb4c5"
+      "sha256": "241a0797c9b6c10e215aa43a6d537dc14f330d10264ecc21ca3dba2b6b8e6ffc"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2170,6 +2170,10 @@
     {
       "id": 43,
       "rule": "A run whose tests ran and reached none of the mutants it scored, so that every one is not covered, says so, as its score says nothing of the tests: in the human formats a warning among the others, ` ! no test reached any of the <n> mutants, so the score says nothing of the tests. If the tests do run this code, mutastic's coverage didn't record it: see nothing-covered.`; the same line after `note: `, as the agent format labels its notes, among its head lines; and `noTestReached: true` on `run-finished`. A whole run whose coverage recorded nothing at all is refused with `nothing-covered` before it gets there. A part of a run, a share, `--since`, `--only` or tests left out, may rightly reach none of its code, so it's a warning there, not a refusal: one whose coverage didn't record, as an Xcode build writing it where the run never looked, is then said rather than passed in silence."
+    },
+    {
+      "id": 71,
+      "rule": "A mutant its tests never reached isn't missed (Brian, 4 Dec 2026, #377). A mutant whose covering tests all pass, though none of them ran the mutated code, says nothing of the tests: they never met it. It happens where something kept for the whole test process holds what an earlier test loaded before the mutant was in, most often a registry (Java's `java.security.Security` providers, a URL stream handler factory, a `ServiceLoader`'s cache), so a test asks the registry and gets the unmutated class. So the mutated code carries a probe that marks it run, in every kind of run the edition has (Java: the worker's own loader and a fresh one), and a mutant whose covering tests all pass with the probe unmarked is `NotReached`, not `Survived`. One reached by any of them is judged as ever. `NotReached` is left out of the score, neither caught nor missed, as `Ignored` and `RuntimeError` are: `score = (caught + timed out) / (every mutant − skipped − not reached) × 100`, and `coveredScore` leaves it out too. The human formats count it in the summary's `Mutants` row, `· N not reached`, and show it as a warning, not a miss: its card says the tests passed without running it, names the likely cause, a registry kept for the whole test process, and the way round it, a test's setup replacing the registration so each test meets the code under test (Java: `Security.removeProvider` before `Security.addProvider`). The agent format says the same under the mutant's id. `mutant-finished` has status `NotReached`, and `run-finished` counts it as `notReached`. `mutation.json`, whose schema has no such status, says `Ignored`, its `statusReason` `not reached: its covering tests passed without running it`, so tools that read that schema leave it out of their scores too. An edition whose runs can't tell yet (N101) never reports it, but reads it in another's events, as a share's merge does, and counts it as this says."
     }
   ],
   "differences": [
@@ -2999,6 +3003,33 @@
       "surface": "events",
       "summary": "A timed-out mutant's mutant-finished has limitMs, the limit its tests were stopped at",
       "reason": "Added to the events schema: beside durationMs, it tells a mutant stopped at its limit from one whose run went on past it, which the Swift edition's Kingfisher timeouts needed worked out by hand."
+    },
+    {
+      "id": "N101",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "reports a mutant whose covering tests passed without running it as Survived: the probe isn't built yet",
+          "issue": "https://github.com/mutastic/mutastic/issues/377",
+          "target": "1.6.0"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "never detects a mutant its tests didn't reach, so reports it Survived; reads and counts NotReached from another edition's events",
+          "issue": "https://github.com/mutastic/mutastic/issues/377",
+          "target": "1.6.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "never detects a mutant its tests didn't reach, so reports it Survived; reads and counts NotReached from another edition's events",
+          "issue": "https://github.com/mutastic/mutastic/issues/377",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "reports",
+      "summary": "A mutant whose covering tests all passed without running it is NotReached, out of the score (decision 71)",
+      "reason": "Java's probe finds it first, where the JVM keeps a registered class across tests; the others need a probe of their own in the mutant.",
+      "decision": 71
     },
     {
       "id": "S1",
