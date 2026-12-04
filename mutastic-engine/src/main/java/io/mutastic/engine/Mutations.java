@@ -897,6 +897,37 @@ final class Mutations {
     return context.transformClass(model, changing(model, mutant));
   }
 
+  /// The mutant's class `bytes` with a probe: a call to the worker's `Probes.reached()` as the
+  /// mutated method starts, or as each method of a whole-class mutant does, so a run can tell
+  /// whether any test ran the mutated code (decision 71). A constructor may call it before its
+  /// `super(…)`, as it touches nothing of the object.
+  byte[] probed(byte[] bytes, Mutant mutant) {
+    boolean whole = mutant.operator() instanceof ClassMutator;
+    var probe =
+        java.lang.classfile.ClassTransform.transformingMethodBodies(
+            method -> whole || isMethodOf(mutant, method),
+            java.lang.classfile.CodeTransform.ofStateful(ProbeFirst::new));
+    return context.transformClass(context.parse(bytes), probe);
+  }
+
+  /// A method's code with the probe before its first instruction.
+  private static final class ProbeFirst implements java.lang.classfile.CodeTransform {
+    private static final java.lang.constant.MethodTypeDesc NONE =
+        java.lang.constant.MethodTypeDesc.of(java.lang.constant.ConstantDescs.CD_void);
+
+    private boolean probed;
+
+    @Override
+    public void accept(
+        java.lang.classfile.CodeBuilder builder, java.lang.classfile.CodeElement element) {
+      if (!probed) {
+        builder.invokestatic(Coverage.WORKER_PROBES, "reached", NONE);
+        probed = true;
+      }
+      builder.with(element);
+    }
+  }
+
   /// A mutant's class, as it would load, or why it wouldn't.
   sealed interface Applied {
     /// The mutated class, which verifies. Not a record: its bytes are an array.

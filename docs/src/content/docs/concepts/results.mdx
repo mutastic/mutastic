@@ -44,6 +44,17 @@ safe code is the mutant's doing, and counts as caught: see
 
 </EditionOnly>
 
+<EditionOnly edition="java">
+
+The Java edition has one more: **not reached**. Every test that reaches the mutant's line passed,
+but none ran its code: something kept for the whole test JVM, such as a security provider's
+registration, held the class from before the mutant was in, so the tests never met it. A probe in
+the mutated code says whether it ran. The mutant is left out of the score, and its card says how
+to let the tests meet it: see
+[When a miss is a registration another test made](#when-a-miss-is-a-registration-another-test-made).
+
+</EditionOnly>
+
 Colour is never the only signal: every result also has its symbol or its words. The JSON report and
 the event stream always use the standard names: `Killed`, `Survived`, `Timeout`, `NoCoverage` and
 `Ignored`, and the Rust edition's `RuntimeError` for a crash that proves nothing.
@@ -435,7 +446,7 @@ The score is the share of the mutants that ran which the tests noticed:
 <div slot="java">
 
 ```text
-score = (caught + timed out) / (every mutant − skipped) × 100
+score = (caught + timed out) / (every mutant − skipped − not reached) × 100
 ```
 
 </div>
@@ -542,6 +553,13 @@ handler. So a mutant that removes a registration is missed if anything registere
 earlier, even when the test that reaches it would fail in a JVM of its own. Your build runs a
 module's test classes in one JVM too, so its tests miss the same change in the same way: the gap
 is real, but the test that would close it has to start from a JVM without the registration.
+
+A test of the registered class itself has the opposite trouble. It asks the registry for the class
+(`MessageDigest.getInstance("Sum", "SUM")`) and gets the one an earlier test registered, from
+before the mutant was in, so it passes without running the mutant at all. mutastic puts a probe in
+the mutated code, and a mutant whose tests all pass without running it is **not reached**, not
+missed: left out of the score, with a card that says so. The tests can meet it if their setup
+replaces the registration, `Security.removeProvider` before `Security.addProvider`.
 
 Such a test takes the registration away first, then checks the code puts it back:
 

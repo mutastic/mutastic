@@ -392,7 +392,7 @@ public final class ReportFiles {
         .ifPresent(replacement -> entry.put("replacement", replacement));
     entry.put("description", advice.change());
     entry.put("location", location(change, sources.place(mutant)));
-    entry.put("status", result.status().schemaName());
+    entry.put("status", schemaStatus(result));
     var reason =
         AgentText.onlyLikelyFlaky(report, result).orElseGet(() -> statusReason(result, advice));
     if (!reason.isEmpty()) {
@@ -481,6 +481,14 @@ public final class ReportFiles {
     return id.startsWith("mutastic/") ? id.substring("mutastic/".length()) : id;
   }
 
+  /// The mutant's status in the report's schema, which has no NotReached: `Ignored`, as it's out of
+  /// the score, and its status reason says why (decision 71).
+  private static String schemaStatus(MutantResult result) {
+    return result.status() == Status.NOT_REACHED
+        ? Status.SKIPPED.schemaName()
+        : result.status().schemaName();
+  }
+
   /// Why the mutant has its status, or empty when there's nothing to say.
   private static String statusReason(MutantResult result, Advice advice) {
     return switch (result.status()) {
@@ -493,6 +501,7 @@ public final class ReportFiles {
               .map(ceiling -> "the tests " + AgentText.atCeiling(ceiling))
               .orElse("the tests didn't finish in time");
       case NOT_COVERED -> "no test reaches this line";
+      case NOT_REACHED -> "not reached: " + AgentText.NOT_REACHED;
     };
   }
 

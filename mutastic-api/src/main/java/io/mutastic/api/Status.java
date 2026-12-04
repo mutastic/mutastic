@@ -13,7 +13,11 @@ public enum Status {
   /// No test reaches the mutant's line.
   NOT_COVERED("NoCoverage"),
   /// Never run, for the reason on the mutant: left out of the score.
-  SKIPPED("Ignored");
+  SKIPPED("Ignored"),
+  /// Every test that reaches the mutant's line passed without running its code, as when something
+  /// kept for the whole test JVM, a security provider's registration say, held the class from
+  /// before the mutant was in: the tests never met it. Left out of the score (decision 71).
+  NOT_REACHED("NotReached");
 
   private final String schemaName;
 

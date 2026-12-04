@@ -497,9 +497,10 @@ public record Report(
     return results.stream().filter(result -> result.status() == status).count();
   }
 
-  /// The mutants that ran or could have: all but the skipped ones.
+  /// The mutants that ran or could have: all but the skipped ones, and those whose tests passed
+  /// without running them, which said nothing of them (decision 71).
   public long scored() {
-    return results.size() - count(Status.SKIPPED);
+    return results.size() - count(Status.SKIPPED) - count(Status.NOT_REACHED);
   }
 
   /// Detected mutants as a share of the scored ones, from 0 to 100; none when nothing was scored,

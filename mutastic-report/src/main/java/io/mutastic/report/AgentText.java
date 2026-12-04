@@ -225,6 +225,14 @@ public final class AgentText {
     return out.toString();
   }
 
+  /// Why a mutant is [Status#NOT_REACHED], and the way round it (decision 71).
+  public static final String NOT_REACHED =
+      "its covering tests passed without running it, so they never met it: something kept for the"
+          + " whole test JVM, such as a security provider's registration, can hold a class from"
+          + " before the mutant was in. Replace the registration in the tests' setup"
+          + " (Security.removeProvider before Security.addProvider) so each test meets the code"
+          + " under test";
+
   private String fate(Report report, MutantResult result) {
     return switch (result.status()) {
       case CAUGHT ->
@@ -235,6 +243,7 @@ public final class AgentText {
                   evidence(result));
       case TIMED_OUT -> "is %s: %s".formatted(words.detected, timedOut(result));
       case MISSED -> "is still %s".formatted(words.undetected);
+      case NOT_REACHED -> "isn't reached: " + NOT_REACHED;
       case NOT_COVERED ->
           onlyLikelyFlaky(report, result)
               .map(only -> "isn't covered: " + only)

@@ -1777,6 +1777,7 @@
         "likelyFlaky",
         "mutants",
         "noCoverage",
+        "notReached",
         "passed",
         "previousScore",
         "reason",
@@ -2992,12 +2993,6 @@
     {
       "id": "N101",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "reports a mutant whose covering tests passed without running it as Survived: the probe isn't built yet",
-          "issue": "https://github.com/mutastic/mutastic/issues/377",
-          "target": "1.6.0"
-        },
         "rust": {
           "kind": "pending",
           "does": "never detects a mutant its tests didn't reach, so reports it Survived; reads and counts NotReached from another edition's events",

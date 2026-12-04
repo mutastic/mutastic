@@ -46,7 +46,30 @@ public final class Probes {
   /// never a wrong result.
   private static final AtomicInteger LOADING = shared("loading", AtomicInteger::new);
 
+  /// Whether the staged mutant's code has run since the run began: the engine puts a call to
+  /// [#reached] at the start of the mutated method, so a run whose tests all pass without it said
+  /// nothing of the mutant (decision 71).
+  private static final java.util.concurrent.atomic.AtomicBoolean REACHED =
+      shared("reached", java.util.concurrent.atomic.AtomicBoolean::new);
+
   private Probes() {}
+
+  /// Called as a mutant's mutated method starts: its code ran.
+  public static void reached() {
+    if (!REACHED.get()) {
+      REACHED.set(true);
+    }
+  }
+
+  /// Before a run of a mutant's tests: nothing has reached it yet.
+  static void unreached() {
+    REACHED.set(false);
+  }
+
+  /// Whether the mutant's code ran since [#unreached].
+  static boolean wasReached() {
+    return REACHED.get();
+  }
 
   /// The state every copy of this class shares, `mutastic.probes.<key>`, made by the first.
   @SuppressWarnings("unchecked")

@@ -2324,6 +2324,7 @@ public final class Main {
               + result.ceiling().map(ceiling -> ": " + AgentText.timedOut(result)).orElse("")
               + AgentText.evidence(result);
       case MISSED -> "is still missed";
+      case NOT_REACHED -> "isn't reached: " + AgentText.NOT_REACHED;
       case NOT_COVERED ->
           AgentText.onlyLikelyFlaky(report, result)
               .map(only -> "isn't covered: " + only)
