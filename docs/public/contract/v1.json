@@ -881,7 +881,7 @@
     "CLAUDECODE"
   ],
   "exitCodes": {
-    "0": "The run passes: the score reaches the threshold, or with --fail-on-new no miss is new; verify's mutants are caught or skipped; gate check's task is done",
+    "0": "The run passes: the score reaches the threshold, or with --fail-on-new no miss is new, and the score reaches --threshold when it's given too (decision 72); verify's mutants are caught or skipped; gate check's task is done",
     "1": "The run doesn't pass: the score is below the threshold, a miss is new, a mutant verify names is still missed, gate check's task isn't done, or a refusal that changes nothing (decision 4)",
     "2": "A usage error, or a project mutastic couldn't read or build",
     "3": "The tests fail without any mutant",
@@ -1673,7 +1673,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "241a0797c9b6c10e215aa43a6d537dc14f330d10264ecc21ca3dba2b6b8e6ffc"
+      "sha256": "396a39b4c917aa2297970729d07f369359c13f80da8b8a2bcb22b14309715335"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2175,6 +2175,10 @@
     {
       "id": 71,
       "rule": "A mutant its tests never reached isn't missed (Brian, 4 Dec 2026, #377). A mutant whose covering tests all pass, though none of them ran the mutated code, says nothing of the tests: they never met it. It happens where something kept for the whole test process holds what an earlier test loaded before the mutant was in, most often a registry (Java's `java.security.Security` providers, a URL stream handler factory, a `ServiceLoader`'s cache), so a test asks the registry and gets the unmutated class. So the mutated code carries a probe that marks it run, in every kind of run the edition has (Java: the worker's own loader and a fresh one), and a mutant whose covering tests all pass with the probe unmarked is `NotReached`, not `Survived`. One reached by any of them is judged as ever. `NotReached` is left out of the score, neither caught nor missed, as `Ignored` and `RuntimeError` are: `score = (caught + timed out) / (every mutant − skipped − not reached) × 100`, and `coveredScore` leaves it out too. The human formats count it in the summary's `Mutants` row, `· N not reached`, and show it as a warning, not a miss: its card says the tests passed without running it, names the likely cause, a registry kept for the whole test process, and the way round it, a test's setup replacing the registration so each test meets the code under test (Java: `Security.removeProvider` before `Security.addProvider`). The agent format says the same under the mutant's id. `mutant-finished` has status `NotReached`, and `run-finished` counts it as `notReached`. `mutation.json`, whose schema has no such status, says `Ignored`, its `statusReason` `not reached: its covering tests passed without running it`, so tools that read that schema leave it out of their scores too. An edition whose runs can't tell yet (N101) never reports it, but reads it in another's events, as a share's merge does, and counts it as this says."
+    },
+    {
+      "id": 72,
+      "rule": "`--fail-on-new` keeps a `--threshold` given with it (4 Dec 2026, dogfooding proptastic, whose CI needed a second run or a script to hold both). With `--fail-on-new` alone, a run passes while no mutant no test catches is new to the project's baseline, whatever its score, as before: the default threshold isn't applied. With `--threshold=N` given on the same command, or set in a build plugin's own configuration, both must hold: no new miss, and the score reaching N. `run-finished` then has `threshold` N beside `failOnNew`, and `passed` is whether both held. The human formats' Score row says PASS only when both hold; a FAIL names each that didn't: the new misses, as `--fail-on-new` says them, and the score below the threshold, as a run without it says it. The agent format's verdict line does the same. A run of mutants asked for by id still refuses `--fail-on-new`."
     }
   ],
   "differences": [
@@ -2996,6 +3000,33 @@
       "summary": "A mutant whose covering tests all passed without running it is NotReached, out of the score (decision 71)",
       "reason": "Java's probe finds it first, where the JVM keeps a registered class across tests; the others need a probe of their own in the mutant.",
       "decision": 71
+    },
+    {
+      "id": "N102",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
+          "issue": "https://github.com/mutastic/mutastic/issues/387",
+          "target": "1.5.1"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
+          "issue": "https://github.com/mutastic/mutastic/issues/387",
+          "target": "1.5.1"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
+          "issue": "https://github.com/mutastic/mutastic/issues/387",
+          "target": "1.5.1"
+        }
+      },
+      "surface": "run",
+      "summary": "With --fail-on-new, a --threshold given with it still applies, and both must hold (decision 72)",
+      "reason": "Decided 4 Dec 2026 from proptastic's dogfooding; each edition carries it out in turn.",
+      "decision": 72
     },
     {
       "id": "S1",
