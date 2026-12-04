@@ -6,7 +6,9 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /// Fresh copies of test classes that share a package with production code. A runtime package is a
@@ -20,27 +22,58 @@ import java.util.regex.Pattern;
 /// The worker runs on the project's JDK (17+), so no ClassFile API: a class's names all live in its
 /// constant pool's UTF-8 entries (class refs, descriptors, signatures, annotations), and renaming
 /// is rewriting those.
+///
+/// A copy is known by the names this worker made, never by their look: a project's own class may be
+/// named `Legacy__m2`, and is reported, loaded and found as itself.
 final class Renamer {
-  private static final Pattern SUFFIX = Pattern.compile("__m\\d+");
+  /// A name that may be a copy's, `com.example.FooTest__m7` or, in a message, `FooTest__m7`: a
+  /// class name, then a run's suffix. Only one this worker made is one.
+  private static final Pattern MAYBE_COPY =
+      Pattern.compile(
+          "(?<![A-Za-z0-9_$.])(?<name>(?:[A-Za-z_][A-Za-z0-9_]*\\.)*[A-Za-z_][A-Za-z0-9_]*)"
+              + "(?<suffix>__m(?<run>[0-9]+))");
+
+  /// The copies made, `com.example.FooTest__m7`, each with its run.
+  private static final Map<String, Integer> MADE = new ConcurrentHashMap<>();
+
+  /// The copies made by their simple name, `FooTest__m7`, for a message that names one so.
+  private static final Set<String> MADE_SIMPLY = ConcurrentHashMap.newKeySet();
 
   private Renamer() {}
 
   /// `com.example.FooTest$Nested` in run 7 → `com.example.FooTest__m7$Nested`.
   static String renamed(String name, String topLevel, int run) {
-    return topLevel + "__m" + run + name.substring(topLevel.length());
+    return made(topLevel, run) + name.substring(topLevel.length());
   }
 
-  /// The name the build gave it: what tests are reported under.
+  /// `topLevel`'s copy for `run`, kept as one this worker made.
+  private static String made(String topLevel, int run) {
+    var copy = topLevel + "__m" + run;
+    MADE.put(copy, run);
+    MADE_SIMPLY.add(copy.substring(copy.lastIndexOf('.') + 1));
+    return copy;
+  }
+
+  /// The name the build gave it: what tests are reported under. Text that names a copy, a message
+  /// or a stack line, names the class it was made from instead.
   static String original(String name) {
-    return SUFFIX.matcher(name).replaceAll("");
+    var matcher = MAYBE_COPY.matcher(name);
+    var out = new StringBuilder();
+    while (matcher.find()) {
+      var copy = matcher.group("name") + matcher.group("suffix");
+      boolean ours = copy.indexOf('.') < 0 ? MADE_SIMPLY.contains(copy) : MADE.containsKey(copy);
+      matcher.appendReplacement(
+          out, java.util.regex.Matcher.quoteReplacement(ours ? matcher.group("name") : copy));
+    }
+    matcher.appendTail(out);
+    return out.toString();
   }
 
-  /// The run a renamed name belongs to, or -1 if it isn't one.
+  /// The run a copy this worker made belongs to, by its name or a class nested in it, or -1 if it
+  /// isn't one.
   static int runOf(String name) {
-    var matcher = SUFFIX.matcher(name);
-    return matcher.find()
-        ? Integer.parseInt(name.substring(matcher.start() + 3, matcher.end()))
-        : -1;
+    int dollar = name.indexOf('$');
+    return MADE.getOrDefault(dollar < 0 ? name : name.substring(0, dollar), -1);
   }
 
   /// Every reference to one of `topLevels` (internal names, `com/example/FooTest`), or to a class
@@ -55,6 +88,8 @@ final class Renamer {
       int count = in.readUnsignedShort();
       out.writeShort(count);
       String suffix = "__m" + run;
+      // Every split test's copy for this run is named in it, so each is one this worker made.
+      topLevels.forEach(name -> made(name.replace('/', '.'), run));
       int index = 1;
       while (index < count) {
         index += copyConstant(in, out, topLevels, suffix);

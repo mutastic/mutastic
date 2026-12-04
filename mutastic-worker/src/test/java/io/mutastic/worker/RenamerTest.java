@@ -39,10 +39,31 @@ class RenamerTest {
 
   @Test
   void reportsTheOriginalName() {
-    assertThat(Renamer.original("com.example.FooTest__m12$Nested"))
-        .isEqualTo("com.example.FooTest$Nested");
-    assertThat(Renamer.runOf("com.example.FooTest__m12$Nested")).isEqualTo(12);
+    var copy = Renamer.renamed("com.example.FooTest$Nested", "com.example.FooTest", 12);
+
+    assertThat(copy).isEqualTo("com.example.FooTest__m12$Nested");
+    assertThat(Renamer.original(copy)).isEqualTo("com.example.FooTest$Nested");
+    assertThat(Renamer.runOf(copy)).isEqualTo(12);
     assertThat(Renamer.runOf("com.example.FooTest")).isEqualTo(-1);
+    assertThat(Renamer.original("expected FooTest__m12 at com.example.FooTest__m12.check(x)"))
+        .isEqualTo("expected FooTest at com.example.FooTest.check(x)");
+  }
+
+  /// A project's own class named like a copy is itself: only a copy this worker made is one.
+  @Test
+  void aClassNamedLikeACopyIsItself() {
+    Renamer.renamed("com.example.BarTest", "com.example.BarTest", 4);
+
+    assertThat(Renamer.runOf("com.example.Legacy__m2")).isEqualTo(-1);
+    assertThat(Renamer.runOf("com.example.Legacy__m2$Row")).isEqualTo(-1);
+    assertThat(Renamer.original("com.example.Legacy__m2 said Legacy__m2"))
+        .isEqualTo("com.example.Legacy__m2 said Legacy__m2");
+    // a copy of a class whose own name ends like one
+    var copy = Renamer.renamed("com.example.Legacy__m2Test", "com.example.Legacy__m2Test", 3);
+    assertThat(Renamer.original(copy)).isEqualTo("com.example.Legacy__m2Test");
+    // another package's class of a copy's name, named in full, is itself
+    assertThat(Renamer.original("org.other.BarTest__m4")).isEqualTo("org.other.BarTest__m4");
+    assertThat(Renamer.runOf("org.other.BarTest__m4")).isEqualTo(-1);
   }
 
   @Test

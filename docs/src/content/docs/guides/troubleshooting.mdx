@@ -259,6 +259,18 @@ beyond mutastic's reach, so clean that up in the test.
 A process a test starts and leaves running ends with its worker too. One that has detached itself,
 as a Gradle daemon or a container under Docker's own daemon has, is left alone.
 
+### A test sees its class under another name
+
+A test class in the same package as the code it tests runs as a copy of itself, renamed for each
+run: `PricingTest` runs as `PricingTest__m7`. The copy is defined beside the code under test, so
+the test can still call that code's package-private methods, and its statics start clean in every
+run. mutastic reports it, its failures and their stack lines under the name your build gave it.
+
+A test that checks its own class's name sees the copy's: `getClass().getName()`, `getSimpleName()`,
+or the name of a type nested in the test class, as a record of its cases prints it. It fails
+without any mutant. Check the name it ends with or begins with, or move what it names out of the
+test class: only the test class and the types nested in it are renamed.
+
 ### Mockito can't mock on a newer JDK
 
 Mockito makes its mocks with Byte Buddy, and each Byte Buddy knows the JDKs of its day. On a newer
