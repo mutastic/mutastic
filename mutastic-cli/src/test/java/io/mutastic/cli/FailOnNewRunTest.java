@@ -29,7 +29,7 @@ class FailOnNewRunTest {
   void aMissInTheBaselinePassesARunTheThresholdWouldFail() {
     mutastic("baseline", project.toString());
 
-    var unjudged = run("--format=agent");
+    var unjudged = run("--format=agent", "--threshold=95");
     var agent = run("--format=agent", "--fail-on-new");
     var human = run("--format=concise", "--color=never", "--fail-on-new");
     var jsonl = run("--format=jsonl", "--fail-on-new");
@@ -44,8 +44,30 @@ class FailOnNewRunTest {
     assertThat(human.out()).contains("90.9%  [PASS] No new misses: 1 in the baseline.");
     assertThat(jsonl.exit()).isEqualTo(Main.PASSED);
     assertThat(jsonl.out())
-        .contains("\"threshold\":95,\"passed\":true,\"failOnNew\":true,\"newMisses\":[]")
+        .contains("\"passed\":true,\"failOnNew\":true,\"newMisses\":[]")
         .contains("\"inBaseline\":1");
+  }
+
+  /// With a threshold given too, both must hold (decision 72): no miss is new, but 90.9% is below
+  /// 95, so the run fails, naming the score; at 90 it passes.
+  @Test
+  void aThresholdGivenWithItMustHoldToo() {
+    mutastic("baseline", project.toString());
+
+    var below = run("--format=agent", "--fail-on-new", "--threshold=95");
+    var human = run("--format=concise", "--color=never", "--fail-on-new", "--threshold=95");
+    var jsonl = run("--format=jsonl", "--fail-on-new", "--threshold=95");
+    var above = run("--format=agent", "--fail-on-new", "--threshold=90");
+
+    assertThat(below.exit()).as(below.err()).isEqualTo(Main.FAILED);
+    assertThat(below.out())
+        .startsWith(
+            "mutastic: FAIL · score 90.9% below the threshold of 95 · score 90.9% (threshold 95)");
+    assertThat(human.out()).contains("[FAIL] Score 90.9% below the threshold of 95.");
+    assertThat(jsonl.out())
+        .contains("\"threshold\":95,\"passed\":false,\"failOnNew\":true,\"newMisses\":[]");
+    assertThat(above.exit()).as(above.err()).isEqualTo(Main.PASSED);
+    assertThat(above.out()).startsWith("mutastic: PASS · no new misses, 1 in the baseline");
   }
 
   /// A miss the baseline doesn't hold is new, whatever the score: here the threshold is one the
@@ -94,7 +116,6 @@ class FailOnNewRunTest {
 
   private Samples.Result run(String... options) {
     var args = new java.util.ArrayList<>(java.util.List.of("run", project.toString()));
-    args.add("--threshold=95");
     args.addAll(java.util.List.of(options));
     return mutastic(args.toArray(String[]::new));
   }

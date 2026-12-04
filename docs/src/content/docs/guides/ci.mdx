@@ -130,7 +130,8 @@ each catching test again, and a catch that doesn't repeat doesn't count.
 
 **In the Swift edition,** where a score has to hold, `--confirm-catches` runs each catching test
 again on its own, to confirm the catch. For a package whose score can't reach a threshold yet,
-`--fail-on-new` fails the run only on misses that aren't in its baseline, whatever the score: take
+`--fail-on-new` fails the run only on misses that aren't in its baseline, whatever the score
+(with `--threshold` given too, the score must reach it as well): take
 the baseline once, from `main`, with `mutastic baseline`, commit `.mutastic/baseline.yaml`, and run
 CI with `mutastic run --fail-on-new`. Without a baseline, it stops with exit code 2. On GitHub
 Actions, a full run also annotates the line of each of its first ten misses and adds a summary to
@@ -146,7 +147,9 @@ A project that comes to mutastic with years of code may have a score far below a
 holding, and a job that fails on every run is soon ignored. `--fail-on-new` fails the run only on
 misses that are new: it passes while every mutant no test catches, missed or reached by none, is in
 the project's [baseline](/concepts/next/#a-baseline-for-older-misses), and fails on any that isn't,
-whatever the score. The threshold isn't applied; the score is still shown.
+whatever the score. The threshold isn't applied; the score is still shown. To hold a floor too, give
+`--threshold` with it, `mutastic run --fail-on-new --threshold=60`: the run passes only when no miss
+is new and the score reaches 60, and a failure says which didn't hold.
 
 Take the baseline once, from `main`, and commit it:
 

@@ -1481,16 +1481,25 @@ public final class HumanText {
   private String onNewMisses(Report report, FailOnNew judged) {
     var added = judged.newMisses(report);
     int known = judged.inBaseline(report);
-    if (added.isEmpty()) {
+    var below = judged.belowFloor(report);
+    if (added.isEmpty() && !below) {
       return passed(style.green("No new misses: %d in the baseline.".formatted(known)));
     }
-    return failed(
-        "%d new %s, not in the baseline (%d in it): %s."
-            .formatted(
-                added.size(),
-                added.size() == 1 ? "miss" : "misses",
-                known,
-                String.join(", ", added)));
+    var why = new ArrayList<String>();
+    if (!added.isEmpty()) {
+      why.add(
+          "%d new %s, not in the baseline (%d in it): %s"
+              .formatted(
+                  added.size(),
+                  added.size() == 1 ? "miss" : "misses",
+                  known,
+                  String.join(", ", added)));
+    }
+    if (below) {
+      why.add(judged.belowFloorSaid(report));
+    }
+    var said = String.join("; ", why);
+    return failed(Character.toUpperCase(said.charAt(0)) + said.substring(1) + ".");
   }
 
   /// Each mutant's fate, one a line, when they were asked for by id.

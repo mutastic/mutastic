@@ -3004,12 +3004,6 @@
     {
       "id": "N102",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "sets the threshold aside with --fail-on-new, even one given on the command",
-          "issue": "https://github.com/mutastic/mutastic/issues/387",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "sets the threshold aside with --fail-on-new, even one given on the command",
