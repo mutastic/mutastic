@@ -3190,3 +3190,19 @@ mfb1b3896	testng	com/example/rates/Rates#lateFee(I)I	mutastic/remove-conditional
 mc032bd13	testng	com/example/rates/Rates#lateFee(I)I	mutastic/replace-body	6	ILOAD_1 → body return 0
 m22fb1598	testng	com/example/rates/Rates#lateFee(I)I	mutastic/return-value	7	IRETURN → return 0
 md0b245be	testng	com/example/rates/Rates#lateFee(I)I	mutastic/return-value	9	IRETURN → return 1
+m5d89679b	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/boundary	6	IF_ICMPGT → IF_ICMPGE
+m04ab3208	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/comparison	6	IF_ICMPGT → IF_ICMPNE
+m7e3847d4	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/constant-value	6	LDC → constant 19820919 to -1
+m95a6403d	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/constant-value	6	LDC → constant 19820919 to 0
+m57564833	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/constant-value	6	LDC → constant 19820919 to 1
+m83de345a	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/constant-value	6	LDC → constant 19820919 to 19820918
+m5aa59f20	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/constant-value	6	LDC → constant 19820919 to 19820920
+m86627593	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/other-comparison	6	IF_ICMPGT → IF_ICMPEQ
+m347757b3	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/other-comparison	6	IF_ICMPGT → IF_ICMPLE
+mda89249a	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/other-comparison	6	IF_ICMPGT → IF_ICMPLT
+ma7d7f069	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/remove-conditional	6	IF_ICMPGT → always jump
+mfe4fdb12	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/remove-conditional	6	IF_ICMPGT → never jump
+mf11af4da	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/replace-body	6	ILOAD_1 → body return false
+m95e35a9b	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/replace-body	6	ILOAD_1 → body return true
+m4bd0ca07	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/return-value	6	IRETURN → return false
+md7a3fd9b	transfers	com/example/transfers/Transfers#withinLimit(I)Z	mutastic/return-value	6	IRETURN → return true
