@@ -74,6 +74,8 @@ class ContractTest {
     var ids = strings(ids());
     assertThat(ids).doesNotHaveDuplicates();
     assertThat(CONTRACT.editions()).contains(EditionContract.EDITION);
+    assertThat(CONTRACT.get("provenance")).isNotNull();
+    assertThat(CONTRACT.get("provenance").asString()).matches("^sha256:[0-9a-f]{64}$");
   }
 
   private static JsonNode ids() {
