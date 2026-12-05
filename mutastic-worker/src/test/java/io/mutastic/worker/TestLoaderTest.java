@@ -1,6 +1,7 @@
 package io.mutastic.worker;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.mutastic.worker.fixture.CounterTest;
 import java.nio.file.Path;
@@ -54,6 +55,26 @@ class TestLoaderTest {
         .isEqualTo(COUNTER + "__m3$Step[][], " + COUNTER + "__m3[]");
     assertThat(tests.parametersOfCopy("[[L" + COUNTER + ";, [I"))
         .isEqualTo("[[L" + COUNTER + "__m3;, [I");
+  }
+
+  /// A name of thousands of parts, as commons-lang's fuzz test asks for, isn't found, as the JDK's
+  /// loaders say: it overflowed the stack reading it for a copy's name.
+  @Test
+  void aNameOfThousandsOfPartsIsNotFound() throws Exception {
+    var roots = roots();
+    var production =
+        new ProductionLoader(
+            List.of(),
+            Map.of(),
+            roots,
+            new TestSplit(Set.of(COUNTER), Set.of()),
+            ClassLoader.getPlatformClassLoader());
+    var tests = new TestLoader(roots, production, 2);
+
+    for (ClassLoader loader : List.of(production, tests)) {
+      assertThatThrownBy(() -> Class.forName("a.".repeat(5_000) + "b", false, loader))
+          .isInstanceOf(ClassNotFoundException.class);
+    }
   }
 
   private static List<Path> roots() throws Exception {
