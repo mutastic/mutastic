@@ -88,3 +88,4 @@ not covered (no test reaches these lines; fix the missed mutants first):
 - src/main/java/com/example/nested/Shipping.java:85 days() in an anonymous class (1 mutant)
   or propose: mutastic ignore m10760902 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/nested
 <<end mutastic-data 3f9a0c1e>>
+next: `mutastic next --format=agent samples/nested` (the 6 missed mutants one at a time, the one most worth a test first)

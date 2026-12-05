@@ -212,6 +212,7 @@ export default defineConfig({
                 { label: 'mutastic gate check', link: `${base}reference/gate-check/` },
                 { label: 'mutastic gate close', link: `${base}reference/gate-close/` },
                 { label: 'mutastic mutants', link: `${base}reference/mutants/` },
+                { label: 'mutastic init', link: `${base}reference/init/` },
                 { label: 'Environment and exit codes', link: `${base}reference/environment/` },
                 'reference/errors',
                 'reference/arid',

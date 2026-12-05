@@ -293,7 +293,7 @@ class JsonEventsTest {
         .contains("\"tests\":2,\"workers\":1,\"workersStarted\":1,\"coverageMs\":100")
         .contains("\"flaky\":[\"com.example.PricingTest#f\"]")
         .contains("\"reports\":[\"build/mutastic/mutation.json\"]")
-        .contains("\"staleIgnores\":[\"m1\"],\"durationMs\":300,\"sleptMs\":0}")
+        .contains("\"staleIgnores\":[\"m1\"],\"next\":[],\"durationMs\":300,\"sleptMs\":0}")
         .doesNotContain("previousScore", "\"only\"", "aridAudit", "scope");
   }
 

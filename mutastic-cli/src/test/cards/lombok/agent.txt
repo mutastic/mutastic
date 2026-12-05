@@ -122,3 +122,4 @@ not covered (no test reaches these lines; fix the missed mutants first):
 - src/main/java/com/example/orders/Order.java:36 discounted() (1 mutant)
   or propose: mutastic ignore mdd725aea --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/lombok
 <<end mutastic-data 3f9a0c1e>>
+next: `mutastic next --format=agent samples/lombok` (the 10 missed mutants one at a time, the one most worth a test first)

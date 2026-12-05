@@ -963,12 +963,18 @@ public final class Engine {
     }
   }
 
+  /// Tells `listener` the mutants found: how many, then each.
+  private static void found(Plan plan, Listener listener) {
+    listener.mutantsFound(plan.mutants().size());
+    listener.mutantsChosen(plan.mutants());
+  }
+
   /// Each mutant, then each catch checked on the unmutated code ([FalseCatchGuard]), once the
   /// workers that ran them have gone with what their tests started (a server on a fixed port); then
   /// each test the run names likely flaky left out, and what it reached run again
   /// ([LikelyFlakyGuard]).
   private Ran ran(Project project, Plan plan, List<TestWorker> workers, Listener listener) {
-    listener.mutantsFound(plan.mutants().size());
+    found(plan, listener);
     var files = WorkingFiles.of(project.workingDirectory(), work(project));
     var covered = coveragePass(project, plan, workers.getFirst(), listener);
     var written = workers.size() > 1 ? files.written() : List.<String>of();

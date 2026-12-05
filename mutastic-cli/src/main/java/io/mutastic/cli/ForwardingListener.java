@@ -23,6 +23,11 @@ class ForwardingListener implements Listener {
   }
 
   @Override
+  public void mutantsChosen(List<Mutant> mutants) {
+    to.mutantsChosen(mutants);
+  }
+
+  @Override
   public void coverageProgress(int done, int planned) {
     to.coverageProgress(done, planned);
   }

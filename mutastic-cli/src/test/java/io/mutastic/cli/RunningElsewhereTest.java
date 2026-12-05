@@ -26,8 +26,9 @@ class RunningElsewhereTest {
         .contains("done when  mutastic verify %s %s passes".formatted(ID, project))
         .contains("reproduce  mutastic run --only=%s %s".formatted(ID, project))
         .contains(
-            "Next: mutastic verify <id> %1$s · mutastic run --only=<id> %1$s · mutastic explain <id> %1$s"
-                .formatted(project));
+            ("Next: mutastic explain %1$s %2$s   (why no test catches it; then mutastic verify %1$s"
+                    + " %2$s once one does)")
+                .formatted(ID, project));
   }
 
   @Test

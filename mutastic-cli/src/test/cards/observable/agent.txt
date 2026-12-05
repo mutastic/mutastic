@@ -13,3 +13,4 @@ decline: if a mutant's case can't happen in practice, or the change is one no ca
    reproduce: mutastic run --only=mddb9663e samples/observable
    or propose: mutastic ignore mddb9663e --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/observable
 <<end mutastic-data 3f9a0c1e>>
+next: `mutastic explain mddb9663e samples/observable` (why no test catches it; then mutastic verify mddb9663e samples/observable once one does)

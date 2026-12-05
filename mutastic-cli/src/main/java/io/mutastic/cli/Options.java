@@ -55,7 +55,11 @@ final class Options {
 
   private static final Set<Main.Subcommand> GATES =
       EnumSet.of(Main.Subcommand.GATE_OPEN, Main.Subcommand.GATE_CHECK, Main.Subcommand.GATE_CLOSE);
-  private static final Set<Main.Subcommand> EVERY = EnumSet.allOf(Main.Subcommand.class);
+
+  /// Every command that reads a build: all but `init`, which a build plugin never runs.
+  private static final Set<Main.Subcommand> EVERY =
+      EnumSet.complementOf(EnumSet.of(Main.Subcommand.INIT));
+
   private static final List<String> SWITCHES = List.of("auto", "always", "never");
 
   static final List<Option> ALL =
@@ -93,8 +97,9 @@ final class Options {
               Group.RUNNING,
               "REF",
               List.of(),
-              "Mutate only the lines changed since REF; the default branch without one. With no"
-                  + " mutant on those lines, nothing is built or run",
+              "The fast way while you work: mutate only the lines changed since the merge-base of"
+                  + " HEAD and REF, uncommitted and new files included; the default branch without"
+                  + " one. With no mutant on those lines, nothing is built or run",
               MODULE_RUNS,
               "since",
               true,
@@ -500,6 +505,31 @@ final class Options {
               false,
               "",
               "mutastic next --top=5"),
+          new Option(
+              "--agents",
+              Kind.FLAG,
+              Group.INIT,
+              "",
+              List.of(),
+              "Notes for a coding agent's always-loaded instructions, AGENTS.md or CLAUDE.md",
+              EnumSet.of(Main.Subcommand.INIT),
+              "",
+              false,
+              "",
+              "mutastic init --agents"),
+          new Option(
+              "--write",
+              Kind.OPTIONAL_VALUE,
+              Group.INIT,
+              "FILE",
+              List.of(),
+              "Write the notes into DIR's AGENTS.md, or FILE, in place of an older version's;"
+                  + " without it they're only printed",
+              EnumSet.of(Main.Subcommand.INIT),
+              "",
+              false,
+              "",
+              "mutastic init --agents --write=CLAUDE.md"),
           new Option(
               "--setup",
               Kind.VALUE,

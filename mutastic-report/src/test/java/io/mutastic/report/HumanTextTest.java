@@ -164,13 +164,18 @@ class HumanTextTest {
         .doesNotContain("<field", "<class>");
   }
 
-  /// `Next:` under the misses it's about, then the rows, and last the score with its verdict: the
-  /// line the cursor lands under.
+  /// What to run next under the misses it's about, then the rows, and last the score with its
+  /// verdict: the line the cursor lands under.
   @Test
   void theSummaryEndsOnTheScoreAndItsVerdict() {
+    var id = boundary().id();
+    var explain = new Hint(MutantCommand.EXPLAIN.arguments(id), "why no test catches it");
     var output =
         text(HumanText.Detail.FULL, Vocabulary.PLAIN)
-            .render(report(missed(boundary(), Map.of())), Optional.empty(), RUN);
+            .render(
+                report(missed(boundary(), Map.of())),
+                Optional.empty(),
+                RUN.saying(List.of(explain)));
     var lines = output.strip().lines().toList();
 
     assertThat(output)
@@ -185,10 +190,21 @@ class HumanTextTest {
         .contains(
             """
 
-             Next: mutastic verify <id> · mutastic run --only=<id> · mutastic explain <id>
+             Next: mutastic explain %s   (why no test catches it)
 
                Classes  0 clean | 1 with misses
-            """);
+            """
+                .formatted(id));
+  }
+
+  /// With nothing to run next, nothing is said: no fixed line of commands to fill in.
+  @Test
+  void noHintSaysNoNext() {
+    var output =
+        text(HumanText.Detail.FULL, Vocabulary.PLAIN)
+            .render(report(missed(boundary(), Map.of())), Optional.empty(), RUN);
+
+    assertThat(output).doesNotContain("Next:");
   }
 
   /// At `--threshold=0` every run passes, so the verdict names no bar to be above.

@@ -134,7 +134,7 @@
     reproduce  mutastic run --only=m8bfed71b samples/parameterized-kotlin
     or ignore  mutastic ignore m8bfed71b --reason="<why>" samples/parameterized-kotlin
 
- Next: mutastic verify <id> samples/parameterized-kotlin · mutastic run --only=<id> samples/parameterized-kotlin · mutastic explain <id> samples/parameterized-kotlin
+ Next: mutastic next samples/parameterized-kotlin   (the 5 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 9 caught · ✗ 5 missed · 2 skipped (2 twin) (16)

@@ -17,6 +17,27 @@ class TerminalTest {
         .isEqualTo("agent");
   }
 
+  /// Under a coding agent's harness, its own variable picks the agent format (decision 75); a
+  /// variable a person's shell can have too changes only progress, and `MUTASTIC_AGENT=0` says no
+  /// agent runs it.
+  @Test
+  void anAgentsHarnessPicksTheAgentFormat() {
+    for (String harness : ProgressChoice.HARNESSES) {
+      assertThat(new Terminal(true, Map.of(harness, "1")).defaultFormat())
+          .as(harness)
+          .isEqualTo("agent");
+    }
+    assertThat(new Terminal(false, Map.of("CLAUDECODE", "1")).defaultFormat()).isEqualTo("agent");
+    assertThat(new Terminal(true, Map.of("REPL_ID", "x")).defaultFormat()).isEqualTo("full");
+    assertThat(new Terminal(true, Map.of("GOOSE_PROVIDER", "x")).defaultFormat()).isEqualTo("full");
+    assertThat(new Terminal(true, Map.of("CLAUDECODE", "1", "MUTASTIC_AGENT", "0")).defaultFormat())
+        .isEqualTo("full");
+    assertThat(
+            new Terminal(false, Map.of("CLAUDECODE", "1", "MUTASTIC_FORMAT", "jsonl"))
+                .defaultFormat())
+        .isEqualTo("jsonl");
+  }
+
   @Test
   void colourOnlyOnATerminalThatWantsIt() {
     assertThat(TTY.colour("auto")).isTrue();

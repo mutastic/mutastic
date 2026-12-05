@@ -49,14 +49,15 @@ record Terminal(boolean interactive, Map<String, String> env) {
     };
   }
 
-  /// `MUTASTIC_FORMAT` if set; else `agent` when an agent says so (`MUTASTIC_AGENT=1`); else `full`
-  /// for people at a terminal and `concise` for logs.
+  /// `MUTASTIC_FORMAT` if set; else `agent` when an agent runs mutastic, as `MUTASTIC_AGENT=1` or
+  /// its harness's own variable says (decision 75); else `full` for people at a terminal and
+  /// `concise` for logs.
   String defaultFormat() {
     var chosen = env.get("MUTASTIC_FORMAT");
     if (chosen != null && !chosen.isBlank()) {
       return chosen;
     }
-    return "1".equals(env.get("MUTASTIC_AGENT")) ? "agent" : interactive ? "full" : "concise";
+    return ProgressChoice.agentFormat(env) ? "agent" : interactive ? "full" : "concise";
   }
 
   /// `MUTASTIC_VOCABULARY`, `plain` unless set.
