@@ -86,12 +86,16 @@ abstract class RootsLoader extends ClassLoader {
   /// build's class path loader gives it: a project that finds its own files from its classes' code
   /// source (`X.class.getProtectionDomain().getCodeSource()`, Spring Boot's `ApplicationHome`, a
   /// library telling its own frames from its callers') finds them here too. A renamed copy of a
-  /// test takes its original's; a class in no root (generated in memory) has none, as before.
+  /// test takes its original's, from the test roots the production loader finds resources in, as do
+  /// the test-only classes it defines; a class in no root (generated in memory) has none, as
+  /// before.
   private @Nullable ProtectionDomain domainOf(String name) {
     var relative = Renamer.original(name).replace('.', '/') + ".class";
-    for (Path root : roots) {
-      if (Files.isRegularFile(root.resolve(relative))) {
-        return domains.computeIfAbsent(root, RootsLoader::domain);
+    for (var where : List.of(roots, resourceRoots)) {
+      for (Path root : where) {
+        if (Files.isRegularFile(root.resolve(relative))) {
+          return domains.computeIfAbsent(root, RootsLoader::domain);
+        }
       }
     }
     return null;
