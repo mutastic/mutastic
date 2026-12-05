@@ -41,6 +41,10 @@ final class FalseCatchGuard {
   /// What progress calls this, as it goes.
   static final String STEP = "running each catching test on the unmutated code";
 
+  /// What progress calls running again what such a test reached, as it goes: a step of its own,
+  /// counted, as it can take hours where the check of the tests took minutes.
+  static final String AGAIN_STEP = "running again what each test that fails on its own reached";
+
   /// Runs a mutant again, against the tests coverage still has.
   @FunctionalInterface
   interface Rerun {
@@ -82,7 +86,8 @@ final class FalseCatchGuard {
         }
         found.putAll(failing);
         rerunBy.putAll(
-            new WithoutTests(coverage, rerun, worker.get(), listener)
+            new WithoutTests(
+                    coverage, mutant -> rerun.run(mutant, worker.get()), listener, AGAIN_STEP)
                 .runAgain(failing.keySet(), current, MutantResult::withFalseCatchBy));
       }
     }
@@ -129,6 +134,7 @@ final class FalseCatchGuard {
         failing.put(test, run.failure().orElse("an unknown exception"));
       }
     }
+    listener.checking(STEP, tests.size(), tests.size());
     return failing;
   }
 

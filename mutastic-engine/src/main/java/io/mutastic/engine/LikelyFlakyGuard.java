@@ -58,8 +58,7 @@ final class LikelyFlakyGuard {
           !toDrop.isEmpty();
           toDrop = unhandled(current, named, handled)) {
         handled.addAll(toDrop);
-        listener.checking(STEP, 0, 0);
-        new WithoutTests(coverage, rerun, worker.get(), listener)
+        new WithoutTests(coverage, mutant -> rerun.run(mutant, worker.get()), listener, STEP)
             .runAgain(toDrop, current, MutantResult::withFlakyCatchBy)
             .forEach((test, mutants) -> accused(named, test).rerun().addAll(mutants));
       }
