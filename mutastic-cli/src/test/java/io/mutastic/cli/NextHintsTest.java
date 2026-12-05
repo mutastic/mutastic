@@ -182,7 +182,7 @@ class NextHintsTest {
     assertThat(NextHints.on(Map.of())).isTrue();
   }
 
-  /// `run-finished` always has `next`: what to run, without a format, or nothing at all under
+  /// `run-finished` always has `hints`: what to run, without a format, or nothing at all under
   /// `MUTASTIC_HINTS=0`.
   @Test
   void runFinishedSaysWhatsNextUnlessHintsAreOff() throws Exception {
@@ -197,10 +197,10 @@ class NextHintsTest {
 
     assertThat(on.out().strip().lines().toList().getLast())
         .contains(
-            ("\"next\":[{\"command\":\"mutastic explain m855c8e3c %1$s\",\"why\":\"why no test"
+            ("\"hints\":[{\"command\":\"mutastic explain m855c8e3c %1$s\",\"why\":\"why no test"
                     + " catches it; then mutastic verify m855c8e3c %1$s once one does\"}]")
                 .formatted(project));
-    assertThat(off.out().strip().lines().toList().getLast()).contains("\"next\":[]");
+    assertThat(off.out().strip().lines().toList().getLast()).contains("\"hints\":[]");
   }
 
   /// Before a long wait, the note names the cheaper scope, as the hint after it would.
@@ -223,9 +223,9 @@ class NextHintsTest {
     return NextHints.after(asked, report, took);
   }
 
-  /// Each hint as the summary says it, after ` Next: `.
+  /// Each hint as the summary says it, after ` hint: `.
   private static List<String> said(List<Hint> hints) {
-    return hints.stream().map(hint -> hint.humanLine(TYPED).substring(" Next: ".length())).toList();
+    return hints.stream().map(hint -> hint.humanLine(TYPED).substring(" hint: ".length())).toList();
   }
 
   /// The project as typed: its directory, `.`.

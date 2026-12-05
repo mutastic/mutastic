@@ -190,7 +190,7 @@ class HumanTextTest {
         .contains(
             """
 
-             Next: mutastic explain %s   (why no test catches it)
+             hint: mutastic explain %s   (why no test catches it)
 
                Classes  0 clean | 1 with misses
             """
@@ -204,7 +204,7 @@ class HumanTextTest {
         text(HumanText.Detail.FULL, Vocabulary.PLAIN)
             .render(report(missed(boundary(), Map.of())), Optional.empty(), RUN);
 
-    assertThat(output).doesNotContain("Next:");
+    assertThat(output).doesNotContain("hint:");
   }
 
   /// At `--threshold=0` every run passes, so the verdict names no bar to be above.

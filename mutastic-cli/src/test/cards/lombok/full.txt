@@ -193,7 +193,7 @@
    ○ src/main/java/com/example/orders/Money.java:26 isZero() (2 mutants)
    ○ src/main/java/com/example/orders/Order.java:36 discounted() (1 mutant)
 
- Next: mutastic next samples/lombok   (the 10 missed mutants one at a time, the one most worth a test first)
+ hint: mutastic next samples/lombok   (the 10 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 5 with misses
    Mutants  ✓ 24 caught · ✗ 10 missed · ○ 7 not covered · 157 skipped (1 arid, 154 generated, 2 twin) (198)

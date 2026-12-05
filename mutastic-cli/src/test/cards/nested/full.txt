@@ -129,7 +129,7 @@
  Not covered (no test reaches these lines)
    ○ src/main/java/com/example/nested/Shipping.java:85 days() in an anonymous class (1 mutant)
 
- Next: mutastic next samples/nested   (the 6 missed mutants one at a time, the one most worth a test first)
+ hint: mutastic next samples/nested   (the 6 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 17 caught · ✗ 6 missed · ○ 1 not covered · 8 skipped (4 arid, 4 twin) (32)

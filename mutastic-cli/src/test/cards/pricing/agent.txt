@@ -22,4 +22,4 @@ decline: if a mutant's case can't happen in practice, or the change is one no ca
    reproduce: mutastic run --only=m855c8e3c samples/pricing
    or propose: mutastic ignore m855c8e3c --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/pricing
 <<end mutastic-data 3f9a0c1e>>
-next: `mutastic explain m855c8e3c samples/pricing` (why no test catches it; then mutastic verify m855c8e3c samples/pricing once one does)
+hint: `mutastic explain m855c8e3c samples/pricing` (why no test catches it; then mutastic verify m855c8e3c samples/pricing once one does)

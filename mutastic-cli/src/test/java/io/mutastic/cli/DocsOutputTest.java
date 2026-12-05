@@ -819,7 +819,7 @@ class DocsOutputTest {
     var card = theCard(result, headline);
     var lines = card.out().lines().toList();
     var end = 0;
-    while (end < lines.size() && !ANSI.matcher(lines.get(end)).replaceAll("").contains("Next:")) {
+    while (end < lines.size() && !ANSI.matcher(lines.get(end)).replaceAll("").contains(" hint: ")) {
       end++;
     }
     var shown = String.join("\n", lines.subList(0, end)).stripTrailing() + "\n";

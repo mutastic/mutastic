@@ -39,4 +39,4 @@ not covered (no test reaches these lines; fix the missed mutants first):
   or propose: mutastic ignore md7f1a98e --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/pricing
   start with: assertEquals(0, new Pricing().loyaltyCredit(0));
 <<end mutastic-data feaa78ec>>
-next: `mutastic next --since=HEAD --format=agent samples/pricing` (the 2 missed mutants one at a time, the one most worth a test first)
+hint: `mutastic next --since=HEAD --format=agent samples/pricing` (the 2 missed mutants one at a time, the one most worth a test first)

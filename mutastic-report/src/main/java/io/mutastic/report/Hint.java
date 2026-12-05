@@ -40,16 +40,16 @@ public record Hint(List<String> words, String why) {
   /// The commands that take the agent format.
   private static final List<String> AGENT_FORMATTED = List.of("run", "next");
 
-  /// ` Next: mutastic next . (the 2 missed mutants …)`: a line of the human summary, unstyled.
+  /// ` hint: mutastic next . (the 2 missed mutants …)`: a line of the human summary, unstyled.
   public String humanLine(Invocation invocation) {
-    return " Next: %s   (%s)".formatted(command(invocation), why);
+    return " hint: %s   (%s)".formatted(command(invocation), why);
   }
 
-  /// The agent format's last lines, one for each hint: ``next: `mutastic next --format=agent .`
+  /// The agent format's last lines, one for each hint: ``hint: `mutastic next --format=agent .`
   /// (…)``; nothing when there's none.
   public static String agentLines(List<Hint> hints, Invocation invocation) {
     return hints.stream()
-        .map(hint -> "next: `%s` (%s)\n".formatted(hint.forAgent(invocation), hint.why()))
+        .map(hint -> "hint: `%s` (%s)\n".formatted(hint.forAgent(invocation), hint.why()))
         .collect(Collectors.joining());
   }
 }

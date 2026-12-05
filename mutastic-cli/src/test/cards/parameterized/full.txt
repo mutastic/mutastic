@@ -108,7 +108,7 @@
     reproduce  mutastic run --only=m8bfed71b samples/parameterized
     or ignore  mutastic ignore m8bfed71b --reason="<why>" samples/parameterized
 
- Next: mutastic next samples/parameterized   (the 4 missed mutants one at a time, the one most worth a test first)
+ hint: mutastic next samples/parameterized   (the 4 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 10 caught · ✗ 4 missed · 2 skipped (2 twin) (16)

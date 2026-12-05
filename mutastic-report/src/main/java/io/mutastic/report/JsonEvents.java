@@ -42,9 +42,9 @@ public final class JsonEvents {
   /// `PATH:FROM-TO` from the project; empty for any other run.
   private final List<String> at;
 
-  /// What `run-finished` says to run next (decision 74): empty for every command but a run that has
-  /// something to say.
-  private final List<Hint> next;
+  /// What `run-finished`'s `hints` say to run next (decision 74): empty for every command but a run
+  /// that has something to say.
+  private final List<Hint> hints;
 
   public JsonEvents(PrintStream out, SourceView sources, int threshold) {
     this(out, sources, threshold, Optional.empty());
@@ -86,7 +86,7 @@ public final class JsonEvents {
       Optional<Slept> clocks,
       List<LeftOut> leftOut,
       List<String> at,
-      List<Hint> next) {
+      List<Hint> hints) {
     this.out = out;
     this.sources = sources;
     this.text = new AgentText(sources, threshold);
@@ -97,34 +97,35 @@ public final class JsonEvents {
     this.clocks = clocks;
     this.leftOut = List.copyOf(leftOut);
     this.at = List.copyOf(at);
-    this.next = List.copyOf(next);
+    this.hints = List.copyOf(hints);
   }
 
   /// The same, passing a run on its misses the baseline doesn't hold, not on its score
   /// (`--fail-on-new`): `run-finished` says so, with the new misses by id.
   public JsonEvents failingOnNew(FailOnNew judged) {
     return new JsonEvents(
-        out, sources, threshold, share, docs, Optional.of(judged), clocks, leftOut, at, next);
+        out, sources, threshold, share, docs, Optional.of(judged), clocks, leftOut, at, hints);
   }
 
   /// The same, for a run whose clocks read these when it started: `run-finished`'s `sleptMs` says
   /// how long the machine slept since, when it's worth saying (see [Slept]).
   public JsonEvents sleptFrom(Slept started) {
     return new JsonEvents(
-        out, sources, threshold, share, docs, failOnNew, Optional.of(started), leftOut, at, next);
+        out, sources, threshold, share, docs, failOnNew, Optional.of(started), leftOut, at, hints);
   }
 
   /// The same, for a run that left out these tests: `run-finished`'s `testsLeftOut` names each,
   /// with its reason, or null for one given on the command line.
   public JsonEvents leavingOut(List<LeftOut> tests) {
-    return new JsonEvents(out, sources, threshold, share, docs, failOnNew, clocks, tests, at, next);
+    return new JsonEvents(
+        out, sources, threshold, share, docs, failOnNew, clocks, tests, at, hints);
   }
 
   /// The same, for a run of the mutants on these lines (`--at`), each `PATH:LINE` or `PATH:FROM-TO`
   /// from the project: `run-started` and `run-finished` name them.
   public JsonEvents at(List<String> lines) {
     return new JsonEvents(
-        out, sources, threshold, share, docs, failOnNew, clocks, leftOut, lines, next);
+        out, sources, threshold, share, docs, failOnNew, clocks, leftOut, lines, hints);
   }
 
   /// The same, its `run-finished` saying `hints` of what to run next.
@@ -504,7 +505,7 @@ public final class JsonEvents {
     report.scope().ifPresent(scope -> fields.put("scope", scopeOf(scope)));
     fields.put(
         "staleIgnores", report.staleIgnores().stream().map(io.mutastic.api.Ignore::id).toList());
-    fields.put("next", next.stream().map(this::hint).toList());
+    fields.put("hints", hints.stream().map(this::hint).toList());
     fields.put("durationMs", report.took().toMillis());
     fields.put("sleptMs", clocks.map(Slept::untilNow).orElse(Duration.ZERO).toMillis());
     emit("run-finished", fields);

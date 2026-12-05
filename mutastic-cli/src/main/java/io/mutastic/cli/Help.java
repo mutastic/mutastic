@@ -136,8 +136,9 @@ final class Help {
           new Entry(
               "MUTASTIC_HINTS=0",
               "No hints of what to run next",
-              "After a run, the summary, the agent format's last lines and `run-finished`'s"
-                  + " `next` say what to run next, with every value filled in, only where it"
+              "After a run, the `hint:` lines of the summary and the agent format, and"
+                  + " `run-finished`'s `hints`, say what to run next, with every value filled in,"
+                  + " only where it"
                   + " applies: `explain` for one miss, `next` for several, and after a run of every"
                   + " mutant that took two minutes or more, the `--since` that checks only your"
                   + " branch's or your uncommitted changes, which a progress note names before a"

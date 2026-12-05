@@ -30,7 +30,7 @@
     reproduce  mutastic run --only=m855c8e3c samples/pricing
     or ignore  mutastic ignore m855c8e3c --reason="<why>" samples/pricing
 
- Next: mutastic explain m855c8e3c samples/pricing   (why no test catches it; then mutastic verify m855c8e3c samples/pricing once one does)
+ hint: mutastic explain m855c8e3c samples/pricing   (why no test catches it; then mutastic verify m855c8e3c samples/pricing once one does)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 10 caught · ✗ 1 missed (11)

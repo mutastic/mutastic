@@ -112,7 +112,7 @@
     reproduce  mutastic run --only=m187e7e27 samples/constants
     or ignore  mutastic ignore m187e7e27 --reason="<why>" samples/constants
 
- Next: mutastic next samples/constants   (the 6 missed mutants one at a time, the one most worth a test first)
+ hint: mutastic next samples/constants   (the 6 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 10 caught · ✗ 6 missed (16)

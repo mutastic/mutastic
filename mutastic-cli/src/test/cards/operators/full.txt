@@ -57,7 +57,7 @@
    reproduce  mutastic run --only=me98ceb51 samples/operators
    or ignore  mutastic ignore me98ceb51 --reason="<why>" samples/operators
 
- Next: mutastic next samples/operators   (the 3 missed mutants one at a time, the one most worth a test first)
+ hint: mutastic next samples/operators   (the 3 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 6 caught · ✗ 3 missed · 2 skipped (2 twin) (11)
