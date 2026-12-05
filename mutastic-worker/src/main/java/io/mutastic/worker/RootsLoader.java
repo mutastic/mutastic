@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.CodeSigner;
 import java.security.CodeSource;
@@ -148,8 +149,8 @@ abstract class RootsLoader extends ClassLoader {
   static byte @Nullable [] classFile(List<Path> roots, String name) {
     var relative = name.replace('.', '/') + ".class";
     for (Path root : roots) {
-      var file = root.resolve(relative);
-      if (Files.isRegularFile(file)) {
+      var file = in(root, relative);
+      if (file != null && Files.isRegularFile(file)) {
         try {
           return Files.readAllBytes(file);
         } catch (IOException e) {
@@ -160,11 +161,22 @@ abstract class RootsLoader extends ClassLoader {
     return null;
   }
 
+  /// `relative` in `root`, or null when it names no path there: a class or resource name with a
+  /// character the file system refuses, as a fuzz test asks a loader for, isn't in any root, as the
+  /// JDK's class path loader says, rather than an `InvalidPathException`.
+  static @Nullable Path in(Path root, String relative) {
+    try {
+      return root.resolve(relative);
+    } catch (InvalidPathException e) {
+      return null;
+    }
+  }
+
   private static List<URL> resourcesIn(List<Path> roots, String name) {
     var found = new ArrayList<URL>();
     for (Path root : roots) {
-      var file = root.resolve(name);
-      if (Files.exists(file)) {
+      var file = in(root, name);
+      if (file != null && Files.exists(file)) {
         try {
           found.add(file.toUri().toURL());
         } catch (MalformedURLException e) {

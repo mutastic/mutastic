@@ -77,6 +77,29 @@ class TestLoaderTest {
     }
   }
 
+  /// A name with a character no path may have, as commons-lang's fuzz test asks for through its
+  /// context loader, isn't a class or resource of the roots: not found, as the JDK's loader says.
+  /// `Class.forName` refuses some such names before asking a loader, so the loaders are asked
+  /// directly.
+  @Test
+  void aNameNoPathCanHaveIsNotFound() throws Exception {
+    var roots = roots();
+    var production =
+        new ProductionLoader(
+            List.of(),
+            Map.of(),
+            roots,
+            new TestSplit(Set.of(COUNTER), Set.of()),
+            ClassLoader.getPlatformClassLoader());
+    var tests = new TestLoader(roots, production, 2);
+
+    for (ClassLoader loader : List.of(production, tests)) {
+      assertThatThrownBy(() -> loader.loadClass("a\u0000b"))
+          .isInstanceOf(ClassNotFoundException.class);
+      assertThat(loader.getResource("a\u0000b")).isNull();
+    }
+  }
+
   private static List<Path> roots() throws Exception {
     return List.of(
         Path.of(CounterTest.class.getProtectionDomain().getCodeSource().getLocation().toURI()));
