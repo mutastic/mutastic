@@ -93,84 +93,63 @@ before that, unpublished, so the tag ruleset ([Once](#once), step 8) keeps other
 1. **The namespace.** On [central.sonatype.com](https://central.sonatype.com), go to *Namespaces*,
    then *Add Namespace*, and enter `io.mutastic`. Add the verification key it shows as a DNS TXT
    record on `mutastic.io` (its DNS is at Cloudflare), then press *Verify*.
-2. **A token.** In the Central Portal, open *View Account*, then *Generate User Token*. Keep the
-   username and password it shows for step 4.
-3. **A signing key,** used only for mutastic's releases, and only by the `stage` environment,
+2. **Bitwarden and the Central token.** Bitwarden is the only place a secret is typed:
+   `gh-secrets-bw` (from Brian's dotfiles-nix, with `bw`, `gh` and `gpg` beside it) sets GitHub
+   from it, and only once every value checks out. [.github/secrets.yml](.github/secrets.yml)
+   lists each environment's secrets and the Bitwarden item each comes from, never a value. `bw
+   login` once; then, in the shell the next steps run in, `export BW_SESSION="$(bw unlock
+   --raw)"`. The items go in the folder *Tastic releases*. In the Central Portal, open *View
+   Account*, then *Generate User Token*, and copy the username and password it shows into an
+   item *Maven Central token*, as custom fields `username` and `password`. It's not your Central
+   Portal login, and the portal shows it once. Tokens belong to the account, not the namespace,
+   so proptastic's manifest names the same item, and generating a new one may retire the old.
+3. **The signing key,** used only for mutastic's releases, and only by the `stage` environment,
    which signs before the approval ([Signing keys](#signing-keys) says which key signed which
-   release):
+   release). The stage key, from your own keyring into Bitwarden as *mutastic signing key*:
    ```sh
-   brew install gnupg
-   # Give it a passphrase when asked: it protects the private key wherever a copy of it sits.
-   gpg --quick-gen-key "mutastic releases (stage) <your email>" rsa4096 sign 3y
-   gpg --list-secret-keys   # the 40 hex digits under `sec` are its fingerprint
-   FPR=<fingerprint>
-   # Gradle takes only the short id, the fingerprint's last 8 digits: a full one is refused
-   # ("The key ID must be in a valid form").
-   KEY=${FPR: -8}
-   # Central checks signatures against public keyservers.
-   gpg --keyserver keyserver.ubuntu.com --send-keys $FPR
-   gpg --keyserver keys.openpgp.org --send-keys $FPR   # emails a link: until it's followed, the key has no name
+   gh-secrets-bw import-key mutastic EF1163F950BC135DB83265A7AB5A3DE40E561074
    ```
-   Back up the private key and its revocation certificate (`~/.gnupg/openpgp-revocs.d/`), for
-   example in a password manager. If you made the key without a passphrase, add one with
-   `gpg --passwd $KEY`; the public key and fingerprint don't change.
+   It asks for the key's passphrase once, hidden, exports only that key, proves the export signs
+   with it in an empty folder of its own, then saves the key, passphrase, fingerprint, short id
+   and revocation certificate, and reads them back. A new key, at a rotation, is
+   `gh-secrets-bw keygen mutastic`: no prompts, and it sends the public key to both keyservers;
+   follow the link keys.openpgp.org emails, and add the key to [Signing keys](#signing-keys).
 4. **Two environments and their secrets.** `stage` builds, signs and uploads a release before
    the approval, so it has no reviewer; `release` publishes it, so it has you as its required
    reviewer, and no tag is published without you. Each lets only `v*` tags deploy to it:
    ```sh
-   for env in stage release; do
-     gh api -X PUT repos/mutastic/mutastic/environments/$env \
-       -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-     gh api -X POST repos/mutastic/mutastic/environments/$env/deployment-branch-policies -f name='v*' -f type=tag
-   done
+   gh-secrets-bw envs --repo mutastic/mutastic   # the environments, tag rule and reviewer
+   gh-secrets-bw sync --repo mutastic/mutastic   # check, set, then prove
    ```
-   Then add yourself under *Settings → Environments → release → Required reviewers*. The signing
-   key is needed only to upload, so only `stage`'s is used; both have the Central token, which
-   uploads and validates in one and publishes in the other:
-   ```sh
-   # The private key goes straight from gpg to GitHub: it's never printed.
-   gpg --armor --export-secret-keys $KEY | gh secret set SIGNING_KEY --env stage --repo mutastic/mutastic
-   gh secret set SIGNING_KEY_ID --env stage --repo mutastic/mutastic --body $KEY   # the short id
-   # These prompt, so the values stay out of shell history.
-   gh secret set SIGNING_KEY_PASSWORD --env stage --repo mutastic/mutastic    # the key's passphrase
-   for env in stage release; do
-     gh secret set MAVEN_CENTRAL_USERNAME --env $env --repo mutastic/mutastic  # the token's username, from step 2
-     gh secret set MAVEN_CENTRAL_PASSWORD --env $env --repo mutastic/mutastic  # the token's password, from step 2
-   done
-   ```
-   `release` still has the `SIGNING_KEY` secrets of the key that signed up to 1.4.0, when it
-   uploaded after the approval; no job reads them now. The token is not your Central Portal
-   login, and the portal shows it once. Tokens belong to the account, not the namespace, and
-   generating a new one may retire the old. Central's tokens can't be limited to uploading, so
-   `stage`'s could publish too: what keeps a tag from reaching it unreviewed is that only a commit
-   `main` has and CI passed is staged, and the tag ruleset in step 8.
+   `sync` checks everything first and sets nothing while anything is wrong, each problem with
+   its fix: Bitwarden unlocked, every item and field there and one line, the key readable, its
+   short id its own and the passphrase unlocking it, the key on a keyserver, and the environments
+   as above. Then it sets each secret from Bitwarden and runs
+   [secrets-check.yml](.github/workflows/secrets-check.yml) on a tag of `main` it deletes after,
+   which signs with the key as gpg and Gradle do, has Central take the token and the Plugin
+   Portal the key. `gh-secrets-bw check --repo mutastic/mutastic` checks without setting. The
+   signing key is needed only to upload, so only `stage` has it; both have the Central token,
+   which uploads and validates in one and publishes in the other. `release` still has the
+   `SIGNING_KEY` secrets of the key that signed up to 1.4.0, when it uploaded after the approval;
+   no job reads them now, and `check` notes them. Central's tokens can't be limited to
+   uploading, so `stage`'s could publish too: what keeps a tag from reaching it unreviewed is that
+   only a commit `main` has and CI passed is staged, and the tag ruleset in step 8.
 5. **The Gradle Plugin Portal.** Sign in at [plugins.gradle.org](https://plugins.gradle.org), and
-   on your profile's *API Keys* tab generate a key and secret. Both environments have it: the
-   portal checks a plugin (`publishPlugins --validate-only`) with the same key it publishes with.
-   ```sh
-   for env in stage release; do
-     gh secret set GRADLE_PUBLISH_KEY --env $env --repo mutastic/mutastic
-     gh secret set GRADLE_PUBLISH_SECRET --env $env --repo mutastic/mutastic
-   done
-   ```
-   The portal reviews a plugin's first version by hand, usually in a few days, and asks for proof
-   of `mutastic.io` with a DNS TXT record. Its DNS is at Cloudflare: *mutastic.io → DNS →
-   Records*, a TXT record on `@`, beside the Central one. Keep both.
+   on your profile's *API Keys* tab generate a key and secret, and copy them into an item
+   *Gradle Plugin Portal key*, as custom fields `key` and `secret` (proptastic's too, being your
+   account's); step 4 sets them. Both environments have it: the portal checks a plugin
+   (`publishPlugins --validate-only`) with the same key it publishes with. The portal reviews a
+   plugin's first version by hand, usually in a few days, and asks for proof of `mutastic.io`
+   with a DNS TXT record. Its DNS is at Cloudflare: *mutastic.io → DNS → Records*, a TXT record
+   on `@`, beside the Central one. Keep both.
 6. **The docs site.** A Cloudflare Pages project and two repository secrets, so the release and
    docs workflows can deploy: [docs/README.md](docs/README.md) has the steps. They're the
    repository's, not an environment's, as docs.yml's previews use them too, and the release
    workflow deploys the docs after its one approval.
-7. **A signed dry run,** to check the key works before a real release:
-   ```sh
-   read -s "PASS?key password: "   # zsh; in bash, read -sp "key password: " PASS
-   # GnuPG asks for the passphrase before exporting a secret key: give it $PASS rather than a prompt.
-   ORG_GRADLE_PROJECT_signingInMemoryKey="$(gpg --pinentry-mode loopback --passphrase "$PASS" --armor --export-secret-keys $KEY)" \
-   ORG_GRADLE_PROJECT_signingInMemoryKeyId=$KEY \
-   ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="$PASS" \
-     ./gradlew publishToMavenLocal -PreleaseVersion=0.0.0-dryrun
-   ls ~/.m2/repository/io/mutastic/mutastic-api/0.0.0-dryrun/   # each file has an .asc beside it
-   rm -rf ~/.m2/repository/io/mutastic
-   ```
+7. **A signed dry run,** to check the key works before a real release: step 4's `sync` runs
+   [secrets-check.yml](.github/workflows/secrets-check.yml), which signs a module with Gradle as
+   a release does and checks each signature. `gh workflow run` it on a `v*` tag to run it again
+   (its header says how).
 8. **Tags.** A `v*` tag starts a release, so only you should be able to push one: a ruleset on
    tags `v*` that restricts creating, updating and deleting them, with you able to bypass it
    (*Settings → Rules → Rulesets → New tag ruleset*), named `release tags`, and its enforcement
