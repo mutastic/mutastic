@@ -10,11 +10,13 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /// The input a failing property test says it failed on, read from what it threw: evidence of this
-/// run, as another seed draws other inputs. The protocol carries it as how it was drawn and the
-/// input on one line, `unshrunk\tArg 0: 18`, and `-\t` for a failure that names none.
+/// run, as another seed draws other inputs. Every framework shrinks it as the build has it: the
+/// worker never turns shrinking off, as a test can check what a failure shrank to, and with
+/// shrinking off such a test fails whatever the code does. The protocol carries it as `input` and
+/// the input on one line, `input\tArg 0: 18`, and `-\t` for a failure that names none.
 ///
-/// - junit-quickcheck: `With arguments: [18]`, shrunk as the property says (no setting from outside
-///   turns that off), or `Unexpected error in property … with args [18] and seeds […]`.
+/// - junit-quickcheck: `With arguments: [18]`, shrunk as the property says, or `Unexpected error in
+///   property … with args [18] and seeds […]`.
 /// - QuickTheories: the lines after `Smallest found falsifying value(s) :-`.
 /// - Kotest: each `Arg 0: 18` line, without its `(shrunk from …)`.
 /// - proptastic: the fact on the line after its report's header, `shrunk counterexample: xs = [0,
@@ -54,7 +56,7 @@ final class CaughtInput {
               + " \\(seed 0x[0-9a-f]+\\)|on .*)$");
 
   private static final Pattern PROPTASTIC_FACT =
-      Pattern.compile("^ {2}(?<shrunk>shrunk )?counterexample:(?: (?<input>.*))?$");
+      Pattern.compile("^ {2}(?:shrunk )?counterexample:(?: (?<input>.*))?$");
 
   /// The indent of a stacked fact's value.
   private static final String STACKED = "    ";
@@ -65,25 +67,19 @@ final class CaughtInput {
   private CaughtInput() {}
 
   /// How the protocol says what `thrown`, or a cause of it, names as the input, or [#NONE].
-  /// `unshrunk` when it's from a framework whose shrinking this run turned off, so a run with it on
-  /// would name a smaller one; `shrunk` otherwise.
-  static String of(Throwable thrown, boolean shrinkingOff) {
+  static String of(Throwable thrown) {
     for (Throwable cause : chain(thrown)) {
       var said = cause.getMessage();
       if (said == null) {
         continue;
       }
-      var quickcheck = quickcheck(said);
-      if (quickcheck.isPresent()) {
-        return "shrunk\t" + oneLine(quickcheck.get());
-      }
-      var shrinkable = quickTheories(said).or(() -> kotest(said));
-      if (shrinkable.isPresent()) {
-        return (shrinkingOff ? "unshrunk\t" : "shrunk\t") + oneLine(shrinkable.get());
-      }
-      var proptastic = proptastic(cause, said);
-      if (proptastic.isPresent()) {
-        return proptastic.get();
+      var input =
+          quickcheck(said)
+              .or(() -> quickTheories(said))
+              .or(() -> kotest(said))
+              .or(() -> proptastic(cause, said));
+      if (input.isPresent()) {
+        return "input\t" + oneLine(input.get());
       }
     }
     return NONE;
@@ -123,9 +119,7 @@ final class CaughtInput {
     return Optional.of(value).filter(text -> !text.isBlank());
   }
 
-  /// proptastic's counterexample, as the protocol says it: always `shrunk`, as small as a run gets
-  /// it. proptastic shrinks as the build has it on every run ([Shrinking]), so running the property
-  /// again would name the same input.
+  /// proptastic's counterexample.
   static Optional<String> proptastic(Throwable thrown, String said) {
     if (!thrown.getClass().getName().equals(PROPTASTIC_FAILURE)) {
       return Optional.empty();
@@ -138,7 +132,7 @@ final class CaughtInput {
         var input = fact.group("input");
         var value =
             input == null || input.isBlank() ? stacked(lines.subList(at + 1, lines.size())) : input;
-        return Optional.of("shrunk\t" + oneLine(value));
+        return Optional.of(value);
       }
     }
     return Optional.empty();

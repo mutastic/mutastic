@@ -18,8 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /// `samples/properties`: functions checked only by property tests, QuickTheories' and Kotest's,
 /// which mutastic seeds, and junit-quickcheck's, which it can't. A property draws its inputs at
-/// random, so mutastic gives every test JVM of a run one seed, runs a mutant's properties without
-/// shrinking, names the input that caught each mutant, and says which frameworks it can't seed.
+/// random, so mutastic gives every test JVM of a run one seed, lets each framework shrink as the
+/// build has it, names the input that caught each mutant, and says which frameworks it can't seed.
 class PropertiesSampleTest {
   private static final Path SAMPLES = Path.of(System.getProperty("mutastic.samples"));
 
@@ -31,6 +31,18 @@ class PropertiesSampleTest {
 
   /// `clamp`'s `x < low` made always false: any number below 0 catches it.
   private static final String NO_FLOOR = "m9a66e570";
+
+  /// `isTeen`'s `age >= 13` made `age > 13`: the youngest teen is 14.
+  private static final String TEEN_FROM_14 = "m62a537a5";
+
+  /// `isTeen`'s `age <= 19` made `age < 19`: the youngest teen is still 13.
+  private static final String TEEN_TO_18 = "md0374266";
+
+  /// `isOfWorkingAge`'s `age >= 16` made `age > 16`: the youngest worker is 17.
+  private static final String WORK_FROM_17 = "m7b4e873c";
+
+  /// `isOfWorkingAge`'s `age <= 66` made `age < 66`: the youngest worker is still 16.
+  private static final String WORK_TO_65 = "m837a8f9d";
 
   private static final String NOTE =
       "note: property tests in %s run with their own seeds, which mutastic can't set: a mutant only"
@@ -44,8 +56,8 @@ class PropertiesSampleTest {
   @TempDir Path work;
 
   /// Two runs are one run: every mutant's status is the same, and so is the input each seeded
-  /// property names, the first its seed draws that fails, unshrunk. junit-quickcheck's inputs are
-  /// its own draw's, and its property here catches whatever it draws. `run-started` says which
+  /// property names, the one its seed's first failure shrinks to. junit-quickcheck's inputs are its
+  /// own draw's, and its property here catches whatever it draws. `run-started` says which
   /// frameworks were seeded, with what, and the run ends with a note on the one that wasn't.
   @Test
   void aRunWithTheSameSeedIsTheSameRun() throws Exception {
@@ -68,10 +80,9 @@ class PropertiesSampleTest {
     assertThat(oneShort.get("caughtBy").asString())
         .isEqualTo("com.example.props.ListsTest#reversesTwice");
     assertThat(oneShort.get("caughtInput").asString())
-        .as("the first list that fails, not shrunk")
-        .startsWith("[")
-        .isNotEqualTo("[0]");
-    assertThat(mutants.get(NO_FLOOR).get("caughtInput").asString()).isEqualTo("Arg 0: -13");
+        .as("the first list that fails, shrunk")
+        .isEqualTo("[0]");
+    assertThat(mutants.get(NO_FLOOR).get("caughtInput").asString()).isEqualTo("Arg 0: -1");
     assertThat(mutants.values())
         .filteredOn(mutant -> mutant.at("/location/method").asString().startsWith("twice("))
         .isNotEmpty()
@@ -81,9 +92,31 @@ class PropertiesSampleTest {
                     .isEqualTo("com.example.props.TwiceTest#doubles(int)"));
   }
 
+  /// A test can check what QuickTheories or Kotest shrank a failure to, as `TeensTest` and
+  /// `WorkingAgeTest` do. mutastic never turns their shrinking off, on a mutant's run or on the
+  /// unmutated code, so such a test passes without a mutant, isn't taken for one that fails on its
+  /// own, and catches only the mutants that change what the failure shrinks to.
+  @Test
+  void aTestOfWhatAFailureShrankToJudgesTheCode() throws Exception {
+    var project = Samples.copy(SAMPLES.resolve("properties"), work.resolve("properties"));
+
+    var run = mutastic("run", project.toString(), "--format=jsonl", "--report=none");
+
+    var ended = ended(run.out());
+    assertThat(ended.get("flaky").toString()).isEqualTo("[]");
+    assertThat(ended.get("flakyEvidence").toString()).isEqualTo("[]");
+    var mutants = finished(run.out());
+    assertThat(mutants.get(TEEN_FROM_14).get("caughtBy").asString())
+        .isEqualTo("com.example.props.TeensTest#theYoungestTeenIsThirteen");
+    assertThat(mutants.get(TEEN_TO_18).get("status").asString()).isEqualTo("Survived");
+    assertThat(mutants.get(WORK_FROM_17).get("caughtBy").asString())
+        .isEqualTo("com.example.props.WorkingAgeTest#theYoungestWorkerIsSixteen");
+    assertThat(mutants.get(WORK_TO_65).get("status").asString()).isEqualTo("Survived");
+  }
+
   /// Another seed is another draw: the person's seed 2 draws an 18, which catches the boundary seed
-  /// 0's draw misses. A mutant run by id has its input shrunk once, for its card: `[0]`, not the
-  /// long list the run caught it with. A jar named as jqwik's is detected, and only listed.
+  /// 0's draw misses. A mutant run by id names its input shrunk, as every run does: `[0]`. A jar
+  /// named as jqwik's is detected, and only listed.
   @Test
   void aNamedMutantsInputIsShrunkForItsCard() throws Exception {
     var project = Samples.copy(SAMPLES.resolve("properties"), work.resolve("properties"));
@@ -146,6 +179,13 @@ class PropertiesSampleTest {
                   + input;
             })
         .toList();
+  }
+
+  private static JsonNode ended(String events) {
+    return events(events).stream()
+        .filter(event -> event.get("reason").asString().equals("run-finished"))
+        .findFirst()
+        .orElseThrow();
   }
 
   private static JsonNode started(String events) {

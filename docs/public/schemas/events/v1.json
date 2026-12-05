@@ -321,7 +321,7 @@
         },
         "caughtInput": {
           "type": "string",
-          "description": "The input the property test that caught it failed on, on one line as its framework prints it, `xs = [0, 0]`, at most 300 characters then `…` (decision 25): as evidence of this run. In a run of every mutant the first that failed, as shrinking is off; in a run of mutants named by id, the one the framework shrinks it to. Only when a property caught it and its framework names an input."
+          "description": "The input the property test that caught it failed on, on one line as its framework prints it, `xs = [0, 0]`, at most 300 characters then `…` (decision 25): as evidence of this run. As small as the person's shrinking makes it, in every run: no run turns a framework's shrinking off. Only when a property caught it and its framework names an input."
         },
         "nearUnsafe": {
           "type": "string",
