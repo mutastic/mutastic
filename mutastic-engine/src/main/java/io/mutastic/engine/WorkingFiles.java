@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,8 +22,9 @@ import java.util.TreeMap;
 /// is one workers side by side delete or rewrite under each other: a test that fails for that would
 /// read as a catch no test made. Such a run's mutants run on one worker.
 ///
-/// mutastic's own work directory is left out, as are version control's. A directory of more than
-/// [#MOST] files isn't listed: nothing is said of it.
+/// mutastic's own work directory is left out, as are version control's, and the files the run's own
+/// output goes to: `mutastic run > out.jsonl` grows that file all through the pass. A directory of
+/// more than [#MOST] files isn't listed: nothing is said of it.
 final class WorkingFiles {
   /// The most files listed: past it, the directory isn't compared.
   static final int MOST = 50_000;
@@ -32,16 +35,26 @@ final class WorkingFiles {
   private static final Set<String> LEFT_OUT =
       Set.of(".git", ".hg", ".svn", ".gradle", ".kotlin", ".mvn", "node_modules");
 
+  /// Where this process's stdout and stderr can be read as the files they're open on, on Linux and
+  /// macOS; Windows has no such path, and leaves nothing out.
+  private static final List<String> OWN_STREAMS = List.of("/dev/stdout", "/dev/stderr");
+
   /// When a file was last changed, and its size: either differs once it's rewritten.
   private record Stamp(long size, java.nio.file.attribute.FileTime modified) {}
 
   private final Path directory;
   private final List<Path> own;
+
+  /// The files the run's own output goes to, by their [BasicFileAttributes#fileKey()]: a device and
+  /// an inode, whatever path names them.
+  private final Set<Object> outputs;
+
   private final Optional<Map<String, Stamp>> before;
 
-  private WorkingFiles(Path directory, List<Path> own) {
+  private WorkingFiles(Path directory, List<Path> own, Set<Object> outputs) {
     this.directory = directory;
     this.own = own.stream().flatMap(each -> within(directory, each).stream()).toList();
+    this.outputs = outputs;
     this.before = listed();
   }
 
@@ -64,7 +77,30 @@ final class WorkingFiles {
   /// The files in `directory` now, all but those in `own`, mutastic's work directory as it may be
   /// named.
   static WorkingFiles of(Path directory, List<Path> own) {
-    return new WorkingFiles(directory, own);
+    return of(directory, own, ownOutputs());
+  }
+
+  /// As [#of(Path, List)], leaving out the files whose keys are `outputs` as the run's own output.
+  static WorkingFiles of(Path directory, List<Path> own, Set<Object> outputs) {
+    return new WorkingFiles(directory, own, outputs);
+  }
+
+  /// The keys of the files this process's stdout and stderr are open on, where they're files: none
+  /// for a terminal or a pipe, or where the system can't say.
+  static Set<Object> ownOutputs() {
+    var keys = new HashSet<Object>();
+    for (var stream : OWN_STREAMS) {
+      try {
+        var attributes = Files.readAttributes(Path.of(stream), BasicFileAttributes.class);
+        var key = attributes.fileKey();
+        if (attributes.isRegularFile() && key != null) {
+          keys.add(key);
+        }
+      } catch (IOException | InvalidPathException | UnsupportedOperationException e) {
+        // No such path here, as on Windows: nothing to leave out.
+      }
+    }
+    return Set.copyOf(keys);
   }
 
   /// Each file the tests made, changed or deleted since, by its path from the directory, in order.
@@ -131,6 +167,10 @@ final class WorkingFiles {
 
     @Override
     public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+      var key = attributes.fileKey();
+      if (key != null && outputs.contains(key)) {
+        return FileVisitResult.CONTINUE;
+      }
       var relative = directory.relativize(file).toString().replace('\\', '/');
       files.put(relative, new Stamp(attributes.size(), attributes.lastModifiedTime()));
       return files.size() > MOST ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
