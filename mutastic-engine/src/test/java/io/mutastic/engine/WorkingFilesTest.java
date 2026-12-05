@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,6 +35,25 @@ class WorkingFilesTest {
         Files.createDirectories(directory.resolve(".gradle/9.2")).resolve("lock"), "Gradle's");
 
     assertThat(files.written()).containsExactly("changed.db", "data/made.txt", "deleted.lock");
+  }
+
+  /// The run's own output, `mutastic run > full-run.jsonl` in the project's directory, grows all
+  /// through the pass: it's the run's, known by the file it is, and the tests don't write it.
+  @Test
+  void theRunsOwnOutputIsNotTheTests() throws Exception {
+    var output = Files.writeString(directory.resolve("full-run.jsonl"), "");
+    var key = Files.readAttributes(output, BasicFileAttributes.class).fileKey();
+    var outputs = key == null ? Set.of() : Set.of(key);
+    var files = WorkingFiles.of(directory, List.of(directory.resolve("build/mutastic")), outputs);
+
+    Files.writeString(output, "{\"reason\":\"progress\"}\n");
+    Files.writeString(directory.resolve("execution_log.db"), "a test's");
+
+    assertThat(files.written())
+        .containsExactlyElementsOf(
+            key == null
+                ? List.of("execution_log.db", "full-run.jsonl")
+                : List.of("execution_log.db"));
   }
 
   /// A file rewritten with the same size is seen by when it was changed.
