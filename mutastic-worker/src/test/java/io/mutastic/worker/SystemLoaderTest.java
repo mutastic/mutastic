@@ -89,6 +89,18 @@ class SystemLoaderTest {
     assertThat(first.loadClass(COUNTER).getClassLoader()).isSameAs(production);
   }
 
+  /// A name with a character no path may have, as commons-lang's fuzz test asks for, is no class or
+  /// resource of a library directory: not found, as the JDK's loader says.
+  @Test
+  void aNameNoPathCanHaveIsNotFoundInALibraryDirectory() throws Exception {
+    var directory = Files.createDirectories(temp.resolve("classes"));
+    var system = new SystemLoader(ClassLoader.getPlatformClassLoader(), directory.toString());
+
+    assertThatThrownBy(() -> Class.forName("a\u0000b", false, system))
+        .isInstanceOf(ClassNotFoundException.class);
+    assertThat(system.getResource("a\u0000b")).isNull();
+  }
+
   /// A library's class is the system loader's own, with the jar it came from, so a library that
   /// looks a class up by its own loader finds the project's, as it does on a build's class path.
   @Test

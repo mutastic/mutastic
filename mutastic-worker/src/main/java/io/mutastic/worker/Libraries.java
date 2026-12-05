@@ -7,6 +7,7 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.security.CodeSigner;
 import java.security.CodeSource;
@@ -98,8 +99,8 @@ final class Libraries {
   @Nullable Found classFile(String name) throws IOException {
     var entry = name.replace('.', '/') + ".class";
     for (var directory : directories) {
-      var file = directory.resolve(entry);
-      if (Files.isRegularFile(file)) {
+      var file = resolved(directory, entry);
+      if (file != null && Files.isRegularFile(file)) {
         var source = new CodeSource(url(directory), (CodeSigner[]) null);
         return new Found(Files.readAllBytes(file), source, null, entry);
       }
@@ -113,12 +114,24 @@ final class Libraries {
     return null;
   }
 
+  /// `entry` in `directory`, or null when it names no path there: a name with a character the file
+  /// system refuses, as a fuzz test asks a loader for, is no class or resource of a directory, as
+  /// the JDK's class path loader says, rather than an `InvalidPathException`.
+  private static @Nullable Path resolved(Path directory, String entry) {
+    try {
+      return directory.resolve(entry);
+    } catch (InvalidPathException e) {
+      return null;
+    }
+  }
+
   /// Every library's resource `name`, in order.
   List<URL> resources(String name) {
     var found = new ArrayList<URL>();
     for (var directory : directories) {
-      if (Files.exists(directory.resolve(name))) {
-        found.add(url(directory.resolve(name)));
+      var file = resolved(directory, name);
+      if (file != null && Files.exists(file)) {
+        found.add(url(file));
       }
     }
     for (var jar : jars) {

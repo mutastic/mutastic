@@ -27,11 +27,12 @@ import java.util.regex.Pattern;
 /// named `Legacy__m2`, and is reported, loaded and found as itself.
 final class Renamer {
   /// A name that may be a copy's, `com.example.FooTest__m7` or, in a message, `FooTest__m7`: a
-  /// class name, then a run's suffix. Only one this worker made is one.
+  /// class name, then a run's suffix. Only one this worker made is one, so the name's dots aren't
+  /// checked: a group repeated for each part of it recursed once per part, and a name of thousands
+  /// of parts, as a fuzz test asks a loader for, overflowed the stack.
   private static final Pattern MAYBE_COPY =
       Pattern.compile(
-          "(?<![A-Za-z0-9_$.])(?<name>(?:[A-Za-z_][A-Za-z0-9_]*\\.)*[A-Za-z_][A-Za-z0-9_]*)"
-              + "(?<suffix>__m(?<run>[0-9]+))");
+          "(?<![A-Za-z0-9_$.])(?<name>[A-Za-z_][A-Za-z0-9_.]*)(?<suffix>__m(?<run>[0-9]+))");
 
   /// The copies made, `com.example.FooTest__m7`, each with its run.
   private static final Map<String, Integer> MADE = new ConcurrentHashMap<>();
@@ -57,6 +58,9 @@ final class Renamer {
   /// The name the build gave it: what tests are reported under. Text that names a copy, a message
   /// or a stack line, names the class it was made from instead.
   static String original(String name) {
+    if (!name.contains("__m")) {
+      return name;
+    }
     var matcher = MAYBE_COPY.matcher(name);
     var out = new StringBuilder();
     while (matcher.find()) {
