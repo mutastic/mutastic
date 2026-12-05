@@ -3093,6 +3093,7 @@
         "env:MUTASTIC_HINTS",
         "help:init:usage",
         "help:init:exits",
+        "help:init:exit",
         "help:init:section:Options:",
         "help:init:docs"
       ]
