@@ -31,7 +31,10 @@ does.
 - **The agent format.** `mutastic run --format=agent` writes the cards for an agent to act on: the
   rules (tests only, and never production code changed to make a mutant go away), each missed
   mutant's line as it changes, the test to
-  add, and its `done when` command. See [the agent format](/concepts/output/#formats).
+  add, and its `done when` command. See [the agent format](/concepts/output/#formats). Under an
+  agent's harness (`CLAUDECODE` and the others it sets) it's the default, and `mutastic init
+  --agents --write` puts notes on using mutastic in the project's `AGENTS.md`, from the version you
+  run.
 - **The gate.** [`mutastic gate`](/agents/gate/) holds "done": it notes where a task starts, and
   when the agent says it's finished, checks the mutants on the lines it changed since. While one
   is missed, the agent is sent back with its cards.

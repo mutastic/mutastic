@@ -34,3 +34,4 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    reproduce: mutastic run --only=m71d455f1 samples/selection
    or propose: mutastic ignore m71d455f1 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/selection
 <<end mutastic-data 3f9a0c1e>>
+hint: `mutastic next --format=agent samples/selection` (the 2 missed mutants one at a time, the one most worth a test first)

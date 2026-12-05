@@ -268,6 +268,32 @@ final class Git {
             + " main or master: name one, as --since=develop");
   }
 
+  /// The remote's default branch, as git names it: where `origin/HEAD` points, `origin/main` say;
+  /// else `origin/main`, else `origin/master`, whichever git knows. None when it knows none.
+  Optional<String> remoteDefault() {
+    var pointed =
+        run(List.of("rev-parse", "--abbrev-ref", "origin/HEAD"))
+            .map(String::strip)
+            .filter(name -> !name.isEmpty() && !name.equals("origin/HEAD"));
+    if (pointed.isPresent()) {
+      return pointed;
+    }
+    return java.util.stream.Stream.of("origin/main", "origin/master")
+        .filter(candidate -> succeeds(List.of("rev-parse", "--verify", "--quiet", candidate)))
+        .findFirst();
+  }
+
+  /// Whether `HEAD` has commits since its merge-base with `base`: a branch with work of its own.
+  /// None when git can't say.
+  Optional<Boolean> aheadOf(String base) {
+    var head = run(List.of("rev-parse", "--verify", "--quiet", "HEAD")).map(String::strip);
+    var mergeBase = run(List.of("merge-base", base, "HEAD")).map(String::strip);
+    if (head.isEmpty() || mergeBase.isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(!head.get().equals(mergeBase.get()));
+  }
+
   private boolean succeeds(List<String> args) {
     return run(args).isPresent();
   }

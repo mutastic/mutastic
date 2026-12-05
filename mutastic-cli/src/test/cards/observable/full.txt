@@ -20,7 +20,7 @@
     reproduce  mutastic run --only=mddb9663e samples/observable
     or ignore  mutastic ignore mddb9663e --reason="<why>" samples/observable
 
- Next: mutastic verify <id> samples/observable · mutastic run --only=<id> samples/observable · mutastic explain <id> samples/observable
+ hint: mutastic explain mddb9663e samples/observable   (why no test catches it; then mutastic verify mddb9663e samples/observable once one does)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 2 caught · ✗ 1 missed · 3 skipped (3 arid) (6)

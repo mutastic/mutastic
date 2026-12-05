@@ -55,6 +55,8 @@ public final class HumanText {
   ///   worth saying (see [Slept]); else zero
   /// @param writing how long writing `reports` took, which Duration counts: with thousands of tests
   ///   it can take longer than the mutants did
+  /// @param hints what to run next, each a `hint:` line where the fixed `Next:` line once was
+  ///   (decision 74)
   public record Run(
       LocalTime startedAt,
       Duration setup,
@@ -64,10 +66,32 @@ public final class HumanText {
       Duration build,
       Optional<Path> pages,
       Duration slept,
-      Duration writing) {
+      Duration writing,
+      List<Hint> hints) {
     public Run {
       reports = List.copyOf(reports);
       leftOut = List.copyOf(leftOut);
+      hints = List.copyOf(hints);
+    }
+
+    /// A run that says nothing of what to run next.
+    public Run(
+        LocalTime startedAt,
+        Duration setup,
+        List<Path> reports,
+        boolean oneMutant,
+        List<LeftOut> leftOut,
+        Duration build,
+        Optional<Path> pages,
+        Duration slept,
+        Duration writing) {
+      this(startedAt, setup, reports, oneMutant, leftOut, build, pages, slept, writing, List.of());
+    }
+
+    /// The same, saying `hints` of what to run next.
+    public Run saying(List<Hint> hints) {
+      return new Run(
+          startedAt, setup, reports, oneMutant, leftOut, build, pages, slept, writing, hints);
     }
 
     /// A run whose reports' writing wasn't timed.
@@ -85,7 +109,8 @@ public final class HumanText {
 
     /// The same, its reports written in `took`.
     public Run writtenIn(Duration took) {
-      return new Run(startedAt, setup, reports, oneMutant, leftOut, build, pages, slept, took);
+      return new Run(
+          startedAt, setup, reports, oneMutant, leftOut, build, pages, slept, took, hints);
     }
 
     /// A run the machine didn't sleep through.
@@ -1132,12 +1157,14 @@ public final class HumanText {
             Untrusted.value(note.failure().substring(note.failure().lastIndexOf('.') + 1)));
   }
 
-  /// What to do next, under the misses it's about; the rows; and last the score with its verdict,
+  /// What to run next, under the misses it's about; the rows; and last the score with its verdict,
   /// the line the cursor lands under. A run of mutants asked for by id ends on each one's fate.
   private void summary(Report report, Optional<Comparison> comparison, Run run, StringBuilder out) {
-    if (report.count(Status.MISSED) > 0 && !run.oneMutant()) {
+    if (!run.hints().isEmpty()) {
       out.append('\n');
-      out.append(style.dim(" Next: " + MutantCommand.next(sources.invocation()))).append('\n');
+      run.hints()
+          .forEach(
+              hint -> out.append(style.dim(hint.humanLine(sources.invocation()))).append('\n'));
     }
     appendRows(out, rows(report, comparison, run));
     if (run.oneMutant()) {

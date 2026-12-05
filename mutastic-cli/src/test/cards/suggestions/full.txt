@@ -506,7 +506,7 @@
    reproduce  mutastic run --only=m1339c5fd samples/suggestions
    or ignore  mutastic ignore m1339c5fd --reason="<why>" samples/suggestions
 
- Next: mutastic verify <id> samples/suggestions · mutastic run --only=<id> samples/suggestions · mutastic explain <id> samples/suggestions
+ hint: mutastic next samples/suggestions   (the 19 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 4 with misses
    Mutants  ✓ 19 caught · ✗ 19 missed · 6 skipped (2 arid, 4 twin) (44)

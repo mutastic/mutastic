@@ -34,4 +34,9 @@ public enum Vocabulary {
     this.allDetected = allDetected;
     this.notCovered = notCovered;
   }
+
+  /// `missed`, or `survived`: what a mutant no test catches is.
+  public String undetected() {
+    return undetected;
+  }
 }

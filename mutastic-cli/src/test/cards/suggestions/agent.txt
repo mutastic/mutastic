@@ -193,3 +193,4 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
 
 9 more missed mutants: run again after fixing these
 <<end mutastic-data 3f9a0c1e>>
+hint: `mutastic next --format=agent samples/suggestions` (the 19 missed mutants one at a time, the one most worth a test first)

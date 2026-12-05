@@ -190,9 +190,11 @@ writes about 120 heartbeats.
   `GITLAB_CI`, `BUILDKITE`, `JENKINS_URL`, `TEAMCITY_VERSION` or `CIRCLECI` set. Some CI pretends to
   be a terminal.
 - No coding agent is detected: `MUTASTIC_AGENT=1`, or any of `CLAUDECODE`, `CLAUDE_CODE`,
-  `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `OPENCODE`, `COPILOT_AGENT`, `COPILOT_CLI`,
-  `CURSOR_AGENT`, `REPL_ID`, `JUNIE_DATA`, `GOOSE_PROVIDER`, `AUGMENT_AGENT`. Detecting an agent
-  changes progress only, never stdout's format.
+  `AI_AGENT`, `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `OPENCODE`, `CURSOR_AGENT`,
+  `COPILOT_AGENT`, `COPILOT_CLI`, `AUGMENT_AGENT`, `JUNIE_DATA`, `REPL_ID` or `GOOSE_PROVIDER`, and
+  no `MUTASTIC_AGENT=0`. Those but the last two pick the agent format too, when neither `--format`
+  nor `MUTASTIC_FORMAT` does (decision 75); `REPL_ID` and `GOOSE_PROVIDER` can be set where a
+  person types, so they change progress only.
 
 `counter` means heartbeats for every command, `run` included. `none` is silent.
 

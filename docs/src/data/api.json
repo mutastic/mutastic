@@ -2523,6 +2523,16 @@
             },
             {
               "kind": "method",
+              "name": "mutantsChosen",
+              "anchor": "mutantschosen",
+              "signature": "default void mutantsChosen(List<Mutant> mutants)",
+              "doc": "The mutants found, each with its place: what a run of every mutant plans by, such as how many\na run of a change would take of them. Comes after `mutantsFound`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
               "name": "coverageProgress",
               "anchor": "coverageprogress",
               "signature": "default void coverageProgress(int done, int planned)",

@@ -75,6 +75,7 @@ record Option(
     OUTPUT("Output"),
     IGNORING("Ignoring"),
     GATE("Gate"),
+    INIT("Init"),
     /// Passed by the build plugins, which run inside the build; never shown in help.
     BUILD_PLUGINS("");
 

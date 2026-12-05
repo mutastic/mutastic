@@ -148,13 +148,21 @@ class UntrustedTextTest {
             "mutastic ignore (?:<id>|m[0-9a-f]{8}) %s %s(?: for each of m[0-9a-f]{8}(?:, m[0-9a-f]{8})*)?"
                 .formatted(propose, dir),
             "mutastic next %s".formatted(dir),
+            // What to run next (decision 74): `next` and a cheaper `run`, as an agent runs them.
+            "mutastic next (?:--since(?:=\\S+)? )?(?:--format=agent )?%s".formatted(dir),
+            "mutastic run --since=\\S+ (?:--format=agent )?%s".formatted(dir),
             "mutastic run --since=[0-9a-f]{7,40} --format=agent");
     var strict = shapes.stream().map(shape -> Pattern.compile("^" + shape + "$")).toList();
     var offered =
         Pattern.compile("mutastic (?:verify|run|explain|ignore|next) [^`\n]*").matcher(text);
     int seen = 0;
     while (offered.find()) {
-      var command = offered.group().replaceFirst(" passes$", "").replaceFirst("\\)$", "");
+      var command =
+          offered
+              .group()
+              .replaceFirst(" passes$", "")
+              .replaceFirst("\\)$", "")
+              .replaceFirst(" once one does$", "");
       assertThat(strict.stream().anyMatch(shape -> shape.matcher(command).matches()))
           .as("a command not in mutastic's shape: %s%n%s", command, text)
           .isTrue();
