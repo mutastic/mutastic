@@ -28,10 +28,10 @@ class CaughtInputTest {
             "Unexpected error in property doubles with args [3, \"a b\"] and seeds [-55, 7]",
             new ArithmeticException("/ by zero"));
 
-    // Its shrinking can't be turned off from outside: what it names is as it shrank it.
-    assertThat(CaughtInput.of(unshrunk, true)).isEqualTo("shrunk\t[1]");
-    assertThat(CaughtInput.of(shrunk, true)).isEqualTo("shrunk\t[1]");
-    assertThat(CaughtInput.of(error, true)).isEqualTo("shrunk\t[3, \"a b\"]");
+    // What it names is as it shrank it, as every framework's is.
+    assertThat(CaughtInput.of(unshrunk)).isEqualTo("input\t[1]");
+    assertThat(CaughtInput.of(shrunk)).isEqualTo("input\t[1]");
+    assertThat(CaughtInput.of(error)).isEqualTo("input\t[3, \"a b\"]");
   }
 
   @Test
@@ -61,8 +61,8 @@ class CaughtInputTest {
             \s
             Seed was 1""");
 
-    assertThat(CaughtInput.of(falsified, true)).isEqualTo("unshrunk\t[1000, 764, -624]");
-    assertThat(CaughtInput.of(threw, false)).isEqualTo("shrunk\t{18, 2}");
+    assertThat(CaughtInput.of(falsified)).isEqualTo("input\t[1000, 764, -624]");
+    assertThat(CaughtInput.of(threw)).isEqualTo("input\t{18, 2}");
   }
 
   @Test
@@ -79,7 +79,7 @@ class CaughtInputTest {
 
             Caused by: expected:<true> but was:<false>""");
 
-    assertThat(CaughtInput.of(failed, true)).isEqualTo("unshrunk\tArg 0: -1, Arg 1: \"a (b)\"");
+    assertThat(CaughtInput.of(failed)).isEqualTo("input\tArg 0: -1, Arg 1: \"a (b)\"");
   }
 
   /// A cause's input is found too: a framework's error wrapped by the test's own.
@@ -90,15 +90,15 @@ class CaughtInputTest {
             "checking ages",
             new AssertionError("Property failed after 1 attempts\n\n\tArg 0: 18\n"));
 
-    assertThat(CaughtInput.of(wrapped, true)).isEqualTo("unshrunk\tArg 0: 18");
+    assertThat(CaughtInput.of(wrapped)).isEqualTo("input\tArg 0: 18");
   }
 
   @Test
   void aFailureThatNamesNoInputHasNone() {
-    assertThat(CaughtInput.of(new AssertionError("expected: <5> but was: <4>"), true))
+    assertThat(CaughtInput.of(new AssertionError("expected: <5> but was: <4>")))
         .isEqualTo(CaughtInput.NONE);
-    assertThat(CaughtInput.of(new NullPointerException(), true)).isEqualTo(CaughtInput.NONE);
-    assertThat(CaughtInput.of(new AssertionError("Property failed after 2 attempts\n"), true))
+    assertThat(CaughtInput.of(new NullPointerException())).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(new AssertionError("Property failed after 2 attempts\n")))
         .isEqualTo(CaughtInput.NONE);
   }
 
@@ -115,16 +115,15 @@ class CaughtInputTest {
     }
     var tooLong = new AssertionError("With arguments: " + longList + "]");
 
-    assertThat(CaughtInput.of(renamed, true)).isEqualTo("unshrunk\tArg 0: a.BTest@1f x");
-    var cut = CaughtInput.of(tooLong, true).substring("shrunk\t".length());
+    assertThat(CaughtInput.of(renamed)).isEqualTo("input\tArg 0: a.BTest@1f x");
+    var cut = CaughtInput.of(tooLong).substring("input\t".length());
     assertThat(cut.codePointCount(0, cut.length())).isEqualTo(CaughtInput.LONGEST + 1);
     assertThat(cut).startsWith("[0, 1, 2").endsWith("…");
   }
 
   /// proptastic's failure: the assertion's own message, a blank line, then its report, the
-  /// counterexample the fact under the header. It's always as small as it gets: proptastic shrinks
-  /// as the build has it on every run, so where the build turns shrinking off, as here, running it
-  /// again names the same input.
+  /// counterexample the fact under the header, as the build's shrinking left it: shrunk or not,
+  /// from a pinned example or a flaky input, it's named as said.
   @Test
   void proptasticNamesItsCounterexample() {
     var unshrunk =
@@ -153,10 +152,10 @@ class CaughtInputTest {
                       pin it: .example(List.of(9))
               ! flaky: the same input passed and failed""");
 
-    assertThat(CaughtInput.of(unshrunk, true)).isEqualTo("shrunk\txs = [-7, 12]");
-    assertThat(CaughtInput.of(shrunk, false)).isEqualTo("shrunk\txs = [0, 1]");
-    assertThat(CaughtInput.of(example, true)).isEqualTo("shrunk\txs = [3]");
-    assertThat(CaughtInput.of(flaky, true)).isEqualTo("shrunk\txs = [9]");
+    assertThat(CaughtInput.of(unshrunk)).isEqualTo("input\txs = [-7, 12]");
+    assertThat(CaughtInput.of(shrunk)).isEqualTo("input\txs = [0, 1]");
+    assertThat(CaughtInput.of(example)).isEqualTo("input\txs = [3]");
+    assertThat(CaughtInput.of(flaky)).isEqualTo("input\txs = [9]");
   }
 
   /// Stacked, when a value spans lines or is wider than the line: each key on its own line, its
@@ -174,8 +173,7 @@ class CaughtInputTest {
               pin it:
                 .example(List.of(1475577793, -89898502, 23), 4)""");
 
-    assertThat(CaughtInput.of(stacked, true))
-        .isEqualTo("shrunk\txs = [1475577793, -89898502, 23] n = 4");
+    assertThat(CaughtInput.of(stacked)).isEqualTo("input\txs = [1475577793, -89898502, 23] n = 4");
   }
 
   /// From 1,000 tries proptastic groups the count's thousands, in the test JVM's locale.
@@ -207,11 +205,11 @@ class CaughtInputTest {
             reversesTwice failed after 1,23 tries (seed 0x5eed)
               counterexample: xs = [9]""");
 
-    assertThat(CaughtInput.of(comma, true)).isEqualTo("shrunk\txs = [-7, 12]");
-    assertThat(CaughtInput.of(millions, true)).isEqualTo("shrunk\txs = [0, 1]");
-    assertThat(CaughtInput.of(dot, true)).isEqualTo("shrunk\txs = [3]");
-    assertThat(CaughtInput.of(narrowSpace, true)).isEqualTo("shrunk\txs = [9]");
-    assertThat(CaughtInput.of(notGroupsOfThree, true)).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(comma)).isEqualTo("input\txs = [-7, 12]");
+    assertThat(CaughtInput.of(millions)).isEqualTo("input\txs = [0, 1]");
+    assertThat(CaughtInput.of(dot)).isEqualTo("input\txs = [3]");
+    assertThat(CaughtInput.of(narrowSpace)).isEqualTo("input\txs = [9]");
+    assertThat(CaughtInput.of(notGroupsOfThree)).isEqualTo(CaughtInput.NONE);
   }
 
   /// The same words in a test's own failure, or anywhere but under proptastic's header, aren't its
@@ -225,8 +223,8 @@ class CaughtInputTest {
               counterexample: from the user""");
     var noHeader = proptastic("  counterexample: n = 3");
 
-    assertThat(CaughtInput.of(mimic, true)).isEqualTo(CaughtInput.NONE);
-    assertThat(CaughtInput.of(noHeader, true)).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(mimic)).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(noHeader)).isEqualTo(CaughtInput.NONE);
   }
 
   /// proptastic's failure for `report`, after the assertion's own message, as it throws it.
