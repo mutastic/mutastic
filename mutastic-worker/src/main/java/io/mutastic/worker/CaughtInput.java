@@ -45,10 +45,9 @@ final class CaughtInput {
 
   private static final String PROPTASTIC_FAILURE = "io.proptastic.core.PropertyFailure";
 
-  /// proptastic's header: the test's name, then how it failed. `after N tries` is the one form a
-  /// run with shrinking on makes smaller; a pinned example or a flaky input never shrinks.
-  /// proptastic groups a count's thousands (`after 1,234 tries`), with `%,d`, so in the test JVM's
-  /// locale: a comma, a dot, an apostrophe or a no-break space.
+  /// proptastic's header: the test's name, then how it failed: after random tries, or on a pinned
+  /// example or a flaky input. proptastic groups a count's thousands (`after 1,234 tries`), with
+  /// `%,d`, so in the test JVM's locale: a comma, a dot, an apostrophe or a no-break space.
   private static final Pattern PROPTASTIC_HEADER =
       Pattern.compile(
           "^\\S+ failed (?<how>after \\d++(?:[,.'\\u2019\\u00a0\\u202f]\\d{3})*+ tr(?:y|ies)"
@@ -124,8 +123,9 @@ final class CaughtInput {
     return Optional.of(value).filter(text -> !text.isBlank());
   }
 
-  /// proptastic's counterexample, as the protocol says it: `unshrunk` when it was found after
-  /// random tries and not shrunk, as on a mutant's run.
+  /// proptastic's counterexample, as the protocol says it: always `shrunk`, as small as a run gets
+  /// it. proptastic shrinks as the build has it on every run ([Shrinking]), so running the property
+  /// again would name the same input.
   static Optional<String> proptastic(Throwable thrown, String said) {
     if (!thrown.getClass().getName().equals(PROPTASTIC_FAILURE)) {
       return Optional.empty();
@@ -138,8 +138,7 @@ final class CaughtInput {
         var input = fact.group("input");
         var value =
             input == null || input.isBlank() ? stacked(lines.subList(at + 1, lines.size())) : input;
-        boolean unshrunk = fact.group("shrunk") == null && header.group("how").startsWith("after ");
-        return Optional.of((unshrunk ? "unshrunk\t" : "shrunk\t") + oneLine(value));
+        return Optional.of("shrunk\t" + oneLine(value));
       }
     }
     return Optional.empty();

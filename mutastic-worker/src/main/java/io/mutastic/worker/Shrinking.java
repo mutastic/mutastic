@@ -11,11 +11,11 @@ import org.jspecify.annotations.Nullable;
 /// - Kotest's property tests read `PropertyTesting.defaultShrinkingMode` for each property: set to
 ///   `ShrinkingMode.Off`. Kotest 6 also reads a system property for it, but only once, as it
 ///   starts, and Kotest 5 none.
-/// - proptastic reads the system property `proptastic.shrink` as each property starts: `false`
-///   reports the first counterexample found. Its other settings reach the test JVM as
-///   `PROPTASTIC_*` variables, but this one changes between tests in the one running JVM, whose
-///   environment is fixed when it starts: so the system property, which proptastic reads before
-///   `PROPTASTIC_SHRINK`, and which beats one the person set there.
+/// - proptastic shrinks as the build has it, on every run: never touched. Its failure is a value a
+///   test can check, as proptastic's own tests check what a failure shrank to, and with its
+///   shrinking off such a test fails whatever the code does. Turned off on a mutant's run, it would
+///   take the catch from the mutant; on the unmutated code too, the false-catch guard sets the test
+///   aside and its catches are lost.
 /// - junit-quickcheck shrinks as its `@Property(shrink=…)` says, which nothing outside the test
 ///   sets.
 ///
@@ -23,11 +23,7 @@ import org.jspecify.annotations.Nullable;
 final class Shrinking {
   private static final String QT_SHRINKS = "QT_SHRINKS";
 
-  private static final String PROPTASTIC_SHRINK = "proptastic.shrink";
-
   private final @Nullable String theirShrinks = System.getProperty(QT_SHRINKS);
-
-  private final @Nullable String theirProptastic = System.getProperty(PROPTASTIC_SHRINK);
 
   /// Kotest's `PropertyTesting`, once looked for: empty when the tests don't use Kotest.
   private @Nullable Kotest kotest;
@@ -45,10 +41,8 @@ final class Shrinking {
     off = !shrink;
     if (shrink) {
       restore(QT_SHRINKS, theirShrinks);
-      restore(PROPTASTIC_SHRINK, theirProptastic);
     } else {
       System.setProperty(QT_SHRINKS, "0");
-      System.setProperty(PROPTASTIC_SHRINK, "false");
     }
     var found = kotest();
     if (found != null) {

@@ -35,14 +35,23 @@ class ProptasticSampleTest {
   /// `isAdult`'s `age >= 18` made always false: every age from 18 fails.
   private static final String FROM_18 = "mf5e3b605";
 
+  /// `isTeen`'s `age >= 13` made `age > 13`: the youngest teen is 14.
+  private static final String FROM_14 = "me388949c";
+
+  /// `isTeen`'s `age <= 19` made `age < 19`: the youngest teen is still 13.
+  private static final String TO_18 = "mb55eff9e";
+
+  private static final String YOUNGEST_TEEN =
+      "com.example.proptastic.TeensTest#theYoungestTeenIsThirteen";
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   @TempDir Path work;
 
   /// Two runs are one run, with proptastic found by its class in a jar named for no one, seeded
-  /// from `0x0` (the fixture refuses a bare number, so nothing would pass), and its first
-  /// counterexample read, unshrunk, from the stacked form when it's wide. No run writes the
-  /// person's files: no events, no saved failure, no corpus.
+  /// from `0x0` (the fixture refuses a bare number, so nothing would pass), and its counterexample
+  /// read as it shrank it, as the build has proptastic shrink. No run writes the person's files: no
+  /// events, no saved failure, no corpus.
   @Test
   void aRunWithTheSameSeedIsTheSameRun() throws IOException {
     var project = sample(null);
@@ -57,11 +66,60 @@ class ProptasticSampleTest {
                 """
                 {"frameworks": ["proptastic"], "seed": "0", "seeded": ["proptastic"]}"""));
     assertThat(first.err()).doesNotContain("note: property tests");
-    var wide = finished(first.out()).get(AT_THE_END).get("caughtInput").asString();
-    assertThat(wide).as("the first list that failed, stacked").startsWith("a = [");
-    assertThat(wide.split(",")).as(wide).hasSizeGreaterThan(5);
+    assertThat(finished(first.out()).get(AT_THE_END).get("caughtInput").asString())
+        .isEqualTo("a = [0]");
     assertThat(project.resolve("build/proptastic")).doesNotExist();
     assertThat(project.resolve(".proptastic")).doesNotExist();
+  }
+
+  /// A test can check what proptastic shrank a failure to, as proptastic's own tests do, and as
+  /// `TeensTest` does. mutastic never turns proptastic's shrinking off, on a mutant's run or on the
+  /// unmutated code, so that test passes without a mutant, isn't taken for one that fails on its
+  /// own, and catches only the mutants that change what the failure shrinks to.
+  @Test
+  void aTestOfWhatAFailureShrankToJudgesTheCode() throws IOException {
+    var project = sample(null);
+
+    var run = mutastic("run", project.toString(), "--format=jsonl", "--report=none");
+
+    var ended = ended(run.out());
+    assertThat(ended.get("flaky").toString()).isEqualTo("[]");
+    assertThat(ended.get("flakyEvidence").toString()).isEqualTo("[]");
+    var mutants = finished(run.out());
+    assertThat(mutants.get(FROM_14).get("caughtBy").asString()).isEqualTo(YOUNGEST_TEEN);
+    assertThat(mutants.get(TO_18).get("status").asString()).isEqualTo("Survived");
+    assertThat(run.exit()).isZero();
+  }
+
+  /// Where the build turns proptastic's shrinking off, a run keeps it off: a mutant's run draws and
+  /// reports as the build's own tests do, the first list that failed, stacked when it's wide.
+  @Test
+  void theBuildsOwnShrinkingIsKept() throws IOException {
+    var project = sample(null);
+    var build = project.resolve("build.gradle.kts");
+    Files.writeString(
+        build,
+        Files.readString(build)
+            .replace(
+                "    useJUnitPlatform()",
+                "    useJUnitPlatform()\n    systemProperty(\"proptastic.shrink\", \"false\")"));
+
+    var run =
+        mutastic(
+            "run",
+            project.toString(),
+            "--format=jsonl",
+            "--report=none",
+            "--only=%s,%s".formatted(AT_THE_END, FROM_18),
+            // It checks a shrunk input, so with shrinking off it fails whatever the code does.
+            "--exclude-tests=" + YOUNGEST_TEEN);
+
+    var wide = finished(run.out()).get(AT_THE_END).get("caughtInput").asString();
+    assertThat(wide).as("the first list that failed, stacked").startsWith("a = [");
+    assertThat(wide.split(",")).as(wide).hasSizeGreaterThan(5);
+    assertThat(finished(run.out()).get(FROM_18).get("caughtInput").asString())
+        .as("the first age that failed")
+        .isNotEqualTo("a = 18");
   }
 
   /// What the person's test task sets for proptastic, by variable or by system property, gives way
@@ -78,8 +136,8 @@ class ProptasticSampleTest {
     assertThat(project.resolve(".proptastic")).doesNotExist();
   }
 
-  /// A mutant run by id has its input shrunk once, for its card; the person's seed, `0x` and hex
-  /// digits, is the run's, said in decimal.
+  /// A mutant run by id has its input shrunk, as every run has, for its card; the person's seed,
+  /// `0x` and hex digits, is the run's, said in decimal.
   @Test
   void aNamedMutantsInputIsShrunkForItsCard() throws IOException {
     var project = sample(null);
@@ -187,6 +245,13 @@ class ProptasticSampleTest {
                     + " "
                     + mutant.path("caughtInput").asString("-"))
         .toList();
+  }
+
+  private static JsonNode ended(String events) {
+    return events(events).stream()
+        .filter(event -> event.get("reason").asString().equals("run-finished"))
+        .findFirst()
+        .orElseThrow();
   }
 
   private static JsonNode started(String events) {
