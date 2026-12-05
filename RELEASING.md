@@ -98,21 +98,21 @@ before that, unpublished, so the tag ruleset ([Once](#once), step 8) keeps other
    from it, and only once every value checks out. [.github/secrets.yml](.github/secrets.yml)
    lists each environment's secrets and the Bitwarden item each comes from, never a value. `bw
    login` once; then, in the shell the next steps run in, `export BW_SESSION="$(bw unlock
-   --raw)"`. The items go in the folder *Tastic releases*. In the Central Portal, open *View
+   --raw)"`. The items go in the folder *tastic.releases*. In the Central Portal, open *View
    Account*, then *Generate User Token*, and copy the username and password it shows into an
-   item *Maven Central token*, as custom fields `username` and `password`. It's not your Central
+   item *maven.central.token*, as custom fields `username` and `password`. It's not your Central
    Portal login, and the portal shows it once. Tokens belong to the account, not the namespace,
    so proptastic's manifest names the same item, and generating a new one may retire the old.
 3. **The signing key,** used only for mutastic's releases, and only by the `stage` environment,
    which signs before the approval ([Signing keys](#signing-keys) says which key signed which
-   release). The stage key, from your own keyring into Bitwarden as *mutastic signing key*:
+   release). The stage key, from your own keyring into Bitwarden as *mutastic.signing.key*:
    ```sh
-   gh-secrets-bw import-key mutastic EF1163F950BC135DB83265A7AB5A3DE40E561074
+   gh-secrets-bw import-key mutastic EF1163F950BC135DB83265A7AB5A3DE40E561074 --repo mutastic/mutastic
    ```
    It asks for the key's passphrase once, hidden, exports only that key, proves the export signs
    with it in an empty folder of its own, then saves the key, passphrase, fingerprint, short id
    and revocation certificate, and reads them back. A new key, at a rotation, is
-   `gh-secrets-bw keygen mutastic`: no prompts, and it sends the public key to both keyservers;
+   `gh-secrets-bw keygen mutastic --repo mutastic/mutastic`: no prompts, and it sends the public key to both keyservers;
    follow the link keys.openpgp.org emails, and add the key to [Signing keys](#signing-keys).
 4. **Two environments and their secrets.** `stage` builds, signs and uploads a release before
    the approval, so it has no reviewer; `release` publishes it, so it has you as its required
@@ -136,7 +136,7 @@ before that, unpublished, so the tag ruleset ([Once](#once), step 8) keeps other
    only a commit `main` has and CI passed is staged, and the tag ruleset in step 8.
 5. **The Gradle Plugin Portal.** Sign in at [plugins.gradle.org](https://plugins.gradle.org), and
    on your profile's *API Keys* tab generate a key and secret, and copy them into an item
-   *Gradle Plugin Portal key*, as custom fields `key` and `secret` (proptastic's too, being your
+   *gradle.plugin.portal.key*, as custom fields `key` and `secret` (proptastic's too, being your
    account's); step 4 sets them. Both environments have it: the portal checks a plugin
    (`publishPlugins --validate-only`) with the same key it publishes with. The portal reviews a
    plugin's first version by hand, usually in a few days, and asks for proof of `mutastic.io`
