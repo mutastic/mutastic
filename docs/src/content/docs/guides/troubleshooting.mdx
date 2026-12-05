@@ -271,6 +271,11 @@ or the name of a type nested in the test class, as a record of its cases prints 
 without any mutant. Check the name it ends with or begins with, or move what it names out of the
 test class: only the test class and the types nested in it are renamed.
 
+Its message shows the copy's name as the test saw it, where the test compared it with the name your
+build gives: `expected: <PricingTest.Order[...]> but was: <PricingTest__m7.Order[...]>`. That's the
+difference it failed on, so mutastic leaves it as it is. A message that names only the copy names
+it as your build does.
+
 ### Mockito can't mock on a newer JDK
 
 Mockito makes its mocks with Byte Buddy, and each Byte Buddy knows the JDKs of its day. On a newer

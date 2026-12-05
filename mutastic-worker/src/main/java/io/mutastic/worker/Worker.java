@@ -790,7 +790,8 @@ public final class Worker {
   /// What a failure says, on one line: the first line of its message, else its class's name. A
   /// first line that ends in a colon says what follows it, so the lines after it come too: JUnit
   /// 4's `Invalid test class 'a.BTest':` and then why. A test class's copy is named as the build
-  /// names it.
+  /// names it, unless the message names that class too: then the two names are what differs, and
+  /// the message stays as the test made it ([Renamer#namesACopyBesideItsOriginal]).
   static String message(Throwable thrown) {
     var said = thrown.getMessage() == null ? "" : thrown.getMessage();
     var lines = said.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
@@ -798,7 +799,10 @@ public final class Worker {
         lines.isEmpty()
             ? thrown.getClass().getName()
             : lines.get(0).endsWith(":") ? String.join(" ", lines) : lines.get(0);
-    line = Renamer.original(line).replace('\t', ' ');
+    if (!Renamer.namesACopyBesideItsOriginal(said)) {
+      line = Renamer.original(line);
+    }
+    line = line.replace('\t', ' ');
     return line.substring(0, Math.min(line.length(), MESSAGE));
   }
 

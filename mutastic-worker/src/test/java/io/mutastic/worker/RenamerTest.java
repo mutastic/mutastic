@@ -2,7 +2,6 @@ package io.mutastic.worker;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.mutastic.worker.fixture.CounterTest;
 import java.util.Set;
 import java.util.function.IntSupplier;
 import org.junit.jupiter.api.Test;
@@ -13,7 +12,7 @@ class RenamerTest {
 
   @Test
   void eachRunsCopyHasItsOwnStatics() throws Exception {
-    var loader = new CopiesLoader();
+    var loader = new CopiesLoader(TOP_LEVELS);
     var first = loader.loadClass(Renamer.renamed(COUNTER, COUNTER, 1));
     var second = loader.loadClass(Renamer.renamed(COUNTER, COUNTER, 2));
 
@@ -28,7 +27,7 @@ class RenamerTest {
 
   @Test
   void nestedClassesFollowTheirRenamedOuterClass() throws Exception {
-    var copy = new CopiesLoader().loadClass(Renamer.renamed(COUNTER, COUNTER, 3));
+    var copy = new CopiesLoader(TOP_LEVELS).loadClass(Renamer.renamed(COUNTER, COUNTER, 3));
     copy.getConstructor().newInstance();
 
     var reader = (IntSupplier) copy.getMethod("reader").invoke(null);
@@ -70,41 +69,9 @@ class RenamerTest {
   void leavesLongerNamesAlone() throws Exception {
     var bytes =
         java.util.Objects.requireNonNull(
-            RootsLoader.classFile(roots(), COUNTER), "the fixture's class file");
+            RootsLoader.classFile(CopiesLoader.roots(), COUNTER), "the fixture's class file");
     var renamed = Renamer.rename(bytes, Set.of("io/mutastic/worker/fixture/Counter"), 1);
 
     assertThat(renamed).isEqualTo(bytes);
-  }
-
-  private static java.util.List<java.nio.file.Path> roots() throws Exception {
-    var location = CounterTest.class.getProtectionDomain().getCodeSource().getLocation().toURI();
-    return java.util.List.of(java.nio.file.Path.of(location));
-  }
-
-  /// Defines renamed copies from the test classes, as the production loader does.
-  private static final class CopiesLoader extends ClassLoader {
-    CopiesLoader() {
-      super(RenamerTest.class.getClassLoader());
-    }
-
-    @Override
-    protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-      synchronized (getClassLoadingLock(name)) {
-        var loaded = findLoadedClass(name);
-        if (loaded == null && Renamer.runOf(name) >= 0) {
-          try {
-            var original =
-                java.util.Objects.requireNonNull(
-                    RootsLoader.classFile(roots(), Renamer.original(name)),
-                    "a fixture's class file");
-            var bytes = Renamer.rename(original, TOP_LEVELS, Renamer.runOf(name));
-            loaded = defineClass(name, bytes, 0, bytes.length);
-          } catch (Exception e) {
-            throw new ClassNotFoundException(name, e);
-          }
-        }
-        return loaded != null ? loaded : super.loadClass(name, resolve);
-      }
-    }
   }
 }

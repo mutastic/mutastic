@@ -65,12 +65,43 @@ final class Renamer {
     var out = new StringBuilder();
     while (matcher.find()) {
       var copy = matcher.group("name") + matcher.group("suffix");
-      boolean ours = copy.indexOf('.') < 0 ? MADE_SIMPLY.contains(copy) : MADE.containsKey(copy);
       matcher.appendReplacement(
-          out, java.util.regex.Matcher.quoteReplacement(ours ? matcher.group("name") : copy));
+          out, java.util.regex.Matcher.quoteReplacement(made(copy) ? matcher.group("name") : copy));
     }
     matcher.appendTail(out);
     return out.toString();
+  }
+
+  /// Whether `copy`, a name in full or a simple name as a message has it, is one this worker made.
+  private static boolean made(String copy) {
+    return copy.indexOf('.') < 0 ? MADE_SIMPLY.contains(copy) : MADE.containsKey(copy);
+  }
+
+  /// Whether `text` names a copy this worker made and, apart from it, the class it was made from:
+  /// `expected: <FooTest.Row> but was: <FooTest__m7.Row>`, where a test compared the build's name
+  /// with its copy's. Named as the build names it, the copy would read the same as the class, and
+  /// the message would say two different things are equal, so such a message is left as the test
+  /// made it.
+  static boolean namesACopyBesideItsOriginal(String text) {
+    if (!text.contains("__m")) {
+      return false;
+    }
+    var matcher = MAYBE_COPY.matcher(text);
+    while (matcher.find()) {
+      var name = matcher.group("name");
+      var copy = name + matcher.group("suffix");
+      var simpleName = name.substring(name.lastIndexOf('.') + 1);
+      if (made(copy) && wholeName(simpleName).matcher(text).find()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// `simpleName` on its own, `FooTest` in `FooTest.Row`, `FooTest$Row` or `com.example.FooTest`,
+  /// and not in `FooTest__m7` or `BigFooTest`.
+  private static Pattern wholeName(String simpleName) {
+    return Pattern.compile("(?<![A-Za-z0-9_$])" + Pattern.quote(simpleName) + "(?![A-Za-z0-9_])");
   }
 
   /// The run a copy this worker made belongs to, by its name or a class nested in it, or -1 if it
