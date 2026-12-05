@@ -876,6 +876,20 @@
           "items": { "type": "string" },
           "description": "The ids of ignored mutants whose line has changed since, as `.mutastic/ignores.yaml` has them: the ignore no longer holds, and they ran."
         },
+        "next": {
+          "type": "array",
+          "description": "What to run next, at most two, the most worth it first, each only when its rule holds (decision 74): a cheaper `--since` after a slow run of every mutant, `next` for two or more missed mutants, `explain` for one. Empty when none applies, or with `MUTASTIC_HINTS=0`. From 1.5.1.",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["command", "why"],
+            "additionalProperties": false,
+            "properties": {
+              "command": { "type": "string", "description": "The command, every value filled in: `mutastic next .`." },
+              "why": { "type": "string", "description": "What it does here, in the run's own numbers: `the 37 missed mutants one at a time, the one most worth a test first`." }
+            }
+          }
+        },
         "durationMs": {
           "$ref": "#/$defs/count",
           "description": "How long the run took, in milliseconds."

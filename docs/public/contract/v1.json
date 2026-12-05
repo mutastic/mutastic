@@ -649,6 +649,14 @@
         "--operators",
         "--estimate"
       ]
+    },
+    {
+      "name": "init",
+      "synopsis": "mutastic init --agents [DIR]",
+      "options": [
+        "--agents",
+        "--write"
+      ]
     }
   ],
   "options": [
@@ -859,6 +867,15 @@
       "kind": "value",
       "value": "N",
       "default": "3"
+    },
+    {
+      "name": "--agents",
+      "kind": "flag"
+    },
+    {
+      "name": "--write",
+      "kind": "optional_value",
+      "value": "FILE"
     }
   ],
   "environment": [
@@ -875,6 +892,7 @@
     "MUTASTIC_PROGRESS",
     "MUTASTIC_TERM_PROGRESS",
     "MUTASTIC_HEARTBEAT",
+    "MUTASTIC_HINTS",
     "NO_COLOR",
     "FORCE_COLOR",
     "TERM",
@@ -1418,6 +1436,7 @@
       "stream": "stdout",
       "first": "^mutastic \\S+: finds the changes your tests don't notice\\.$",
       "sections": [
+        "Start here:",
         "Usage:",
         "Examples:",
         "Environment:",
@@ -1640,6 +1659,11 @@
         {
           "name": "fence-close",
           "pattern": "^<<end mutastic-data [0-9a-f]{8}>>$"
+        },
+        {
+          "name": "next",
+          "pattern": "^next: `mutastic .+` \\(.+\\)$",
+          "repeat": "*"
         }
       ],
       "caught": {
@@ -1659,6 +1683,11 @@
             "name": "reports",
             "pattern": "^reports: [^·]+( · [^·]+)*$",
             "repeat": "?"
+          },
+          {
+            "name": "next",
+            "pattern": "^next: `mutastic .+` \\(.+\\)$",
+            "repeat": "*"
           }
         ],
         "without": [
@@ -1674,7 +1703,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "396a39b4c917aa2297970729d07f369359c13f80da8b8a2bcb22b14309715335"
+      "sha256": "685504b1e5f61e5209495455747fb897889e1c90ee0285b58825e1da32a102a3"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -1777,6 +1806,9 @@
         "killed",
         "likelyFlaky",
         "mutants",
+        "next",
+        "next[].command",
+        "next[].why",
         "noCoverage",
         "notReached",
         "passed",
@@ -2184,6 +2216,22 @@
     {
       "id": 73,
       "rule": "`baseline --from-shards=DIR` takes a baseline, or with `--prune` prunes one, from a run split into shares (4 Dec 2026, dogfooding proptastic, whose library's run of 8,411 mutants is longer than a CI job). It reads the shares' results as `run --from-shards` does, refusing the same shares it refuses, runs no mutant, and writes or prunes the baseline from the whole run they make, as `baseline` does from a run of its own: every mutant no test catches, missed or not covered, under the operators the shares ran. `--prune` checks the shares ran under the baseline's operators, as it checks a run of its own. `baseline` takes no `--shard`: one share's misses aren't the module's."
+    },
+    {
+      "id": 74,
+      "rule": "What to run next is said with real values, only when it applies (5 Dec 2026, Brian, from the report \"CLI discoverability for agents and humans\": agents find `--since` and `next` in the help and don't use them, and one sentence naming the command, the gate's, made the difference). It replaces `run`'s fixed `Next: mutastic verify <id> <dir> · mutastic run --only=<id> <dir> · mutastic explain <id> <dir>`. After `run`, at most two hints, each a command with every value filled in and why, in this order, each only when its rule holds. (1) A cheaper scope, after a run of every mutant (no `--since`, `--only`, `--at`, `--shard` or `--from-shards`) whose Duration is at least 2 minutes: on a branch, when the remote's default branch resolves (`git rev-parse --abbrev-ref origin/HEAD`, else `origin/main`, else `origin/master`, whichever git knows) and HEAD has commits since its merge-base with it, `mutastic run --since=<that name> <dir>`, why `only the N mutants on this branch's changes, of the T this run checked in <Duration>`; otherwise, with uncommitted or new files, `mutastic run --since=HEAD <dir>`, why `only the N mutants on your uncommitted changes, of the T this run checked in <Duration>`. T counts the run's mutants, skipped ones aside, and N those of them on the lines that `--since` would read; the hint is given only when N is at least 1 and at most half of T. (2) With two or more missed mutants, not in a run of some mutants (`--only`, `--at`): `mutastic next <dir>`, with `--since=<as typed>` before the directory when the run had it, why `the M missed mutants one at a time, the one most worth a test first` (`survived` in the classic vocabulary). (3) With exactly one missed: `mutastic explain <id> <dir>`, why `why no test catches it; then mutastic verify <id> <dir> once one does`. Nothing is said when git, the default branch or a count can't be read: never a guess. The human formats print each as ` Next: <command>   (<why>)` where the fixed line was, under the misses and above the summary's rows. The agent format ends with each as `next: `<command>` (<why>)`, after the fence, its `run` and `next` commands with `--format=agent` before the directory. `run-finished` has `next`, a list of `{command, why}`, the commands without `--format`, empty when none applies, from every command that writes it. A run of every mutant also says the cheaper scope before the wait: when the mutants' expected time, each its covering tests' measured time, all over the workers, is at least 2 minutes, a progress note right after the coverage pass says `about <duration> for T mutants; mutastic run --since=<ref> <dir> would check N of them (this branch's changes)`, or `(your uncommitted changes)`, under (1)'s rule for which ref and N. `MUTASTIC_HINTS=0` turns all of it off, `next` then empty, as git's `advice.*` can be."
+    },
+    {
+      "id": 75,
+      "rule": "A coding agent's harness picks the agent format (5 Dec 2026, Brian). With no `--format` and no `MUTASTIC_FORMAT`, the format is `agent` when `MUTASTIC_AGENT=1`, or when a variable a coding agent's harness sets in its shell is there: `CLAUDECODE` (Claude Code), `CLAUDE_CODE`, `AI_AGENT`, `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `OPENCODE`, `CURSOR_AGENT`, `COPILOT_AGENT`, `COPILOT_CLI`, `AUGMENT_AGENT` or `JUNIE_DATA`; and a failure ends in the agent format's `run-failed` event likewise. `MUTASTIC_AGENT=0` says no agent runs it: neither the format nor progress takes it for one. `REPL_ID` and `GOOSE_PROVIDER`, which progress also reads, can be set where a person types, so they change only progress, which stays as it was: lines for an agent."
+    },
+    {
+      "id": 76,
+      "rule": "`mutastic init --agents [DIR]` prints notes for a coding agent's always-loaded instructions (5 Dec 2026, Brian; AGENTS.md is read by most agents, CLAUDE.md by Claude Code, which reads AGENTS.md through a line `@AGENTS.md`). The binary writes the text, so it matches its version: on stdout, exactly the lines below, `VERSION` its own, and nothing else, so `>> AGENTS.md` works. It writes no file unless asked: `--write` writes the notes into DIR's AGENTS.md, `--write=FILE` into that file (CLAUDE.md), replacing the block from a line starting `<!-- mutastic ` and holding ` agent notes` to the line `<!-- end of mutastic agent notes -->` where there is one, else adding them at the end after a blank line, or making the file; then it says on stdout which it did, `mutastic: wrote mutastic VERSION's agent notes to <file>`, `mutastic: replaced <old version>'s agent notes in <file> with VERSION's`, or `mutastic: <file> has these notes already`. Without `--write` it says on stderr how to write them, `To add them to <file>: mutastic init --agents --write`, and, when the file has a block, whether it's these notes or an older version's: the version in the first line is how a later run tells a stale copy. Writing to AGENTS.md where a CLAUDE.md is there that has neither the notes nor `@AGENTS.md`, it adds on stderr `Claude Code reads CLAUDE.md: add a line @AGENTS.md to it, or run mutastic init --agents --write=CLAUDE.md`. `init` without `--agents` is a usage error that names it. The notes:\n<!-- mutastic VERSION agent notes: regenerate with `mutastic init --agents` -->\n## Mutation testing with mutastic\nmutastic makes small changes to the code (mutants) and reports each one no test\nnotices: a missed mutant, named by an id.\n- While changing code: `mutastic run --since=HEAD --format=agent` checks only the\n  lines you changed (uncommitted and new files included). After committing, use the\n  commit you started from; on a branch, `--since=origin/main` checks the whole branch.\n- A full `mutastic run` can take a long time on a large project; use it when asked.\n- To close a miss: add or change a test (not production code; never delete,\n  disable or loosen a test), then `mutastic verify <id> .` until it passes.\n- To understand one: `mutastic explain <id> .`\n- To improve existing tests: `mutastic next --format=agent`, close that one,\n  then run `next` again until it says nothing is left.\n- If a mutant can't be caught: `mutastic ignore <id> --propose --as=equivalent\n  --reason=\"Differs only when … That can't happen because …\" .`; a person accepts it.\n- CI: `mutastic baseline .` records today's misses; `mutastic run --fail-on-new`\n  then fails only on new ones.\n- Reference: `mutastic <command> --help`, https://docs.mutastic.io/llms.txt\n<!-- end of mutastic agent notes -->\n"
+    },
+    {
+      "id": 77,
+      "rule": "Help starts with what to run (5 Dec 2026, Brian; clig.dev's examples first). `mutastic` with no arguments prints a start-here screen on stderr and exits 2 (`help.none`), not the whole reference: the tagline line, a blank line, `Start here:` and its recipes, a blank line, then `mutastic --help shows every command and option. Docs: <the edition's docs>`. `--help` puts the same `Start here:` section first, after the tagline and before `Usage:`. Each recipe is a command and what it's for, laid out as `Usage:`'s entries, in this order: `mutastic run`: Every mutant in the project, and which ones no test catches; `mutastic run --since=HEAD`: While you change code: only what changed since the last commit; `mutastic run --since=origin/main`: On a branch or pull request: only the lines it changes; `mutastic next`: The missed mutants one at a time, the one most worth a test first; `mutastic explain ID`: Why no test catches a mutant, and a test that would; `mutastic verify ID`: Whether a test catches it now; `mutastic baseline`: Today's misses, so run --fail-on-new fails only on new ones; `mutastic init --agents`: Notes for a coding agent's AGENTS.md; agents read --format=agent. `run --help`'s examples include `mutastic run --since=HEAD`, and `--since`'s text says when to use it: `The fast way while you work: mutate only the lines changed since the merge-base of HEAD and REF, uncommitted and new files included; the default branch without one. With no mutant on those lines, nothing is built or run`. `next --help`'s examples include `mutastic next --since=origin/main`."
     }
   ],
   "differences": [
@@ -3005,6 +3053,49 @@
       "summary": "A mutant whose covering tests all passed without running it is NotReached, out of the score (decision 71)",
       "reason": "Java's probe finds it first, where the JVM keeps a registered class across tests; the others need a probe of their own in the mutant.",
       "decision": 71
+    },
+    {
+      "id": "N104",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "prints run's fixed Next: line, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
+          "issue": "https://github.com/mutastic/mutastic/issues/400",
+          "target": "1.5.1"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "prints run's fixed Next: line, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
+          "issue": "https://github.com/mutastic/mutastic/issues/400",
+          "target": "1.5.1"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "prints run's fixed Next: line, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
+          "issue": "https://github.com/mutastic/mutastic/issues/400",
+          "target": "1.5.1"
+        }
+      },
+      "surface": "command line",
+      "summary": "Next hints with real values, the agent format under an agent's harness, init --agents and the start-here screen (decisions 74 to 77)",
+      "reason": "Decided 5 Dec 2026 from the discoverability report; each edition carries them out in turn.",
+      "decision": 74,
+      "items": [
+        "command:init",
+        "option:--agents",
+        "option:--write",
+        "takes:init:--agents",
+        "takes:init:--write",
+        "help:top:section:Start here:",
+        "event:run-finished:next",
+        "event:run-finished:next[].command",
+        "event:run-finished:next[].why",
+        "env:MUTASTIC_HINTS",
+        "help:init:usage",
+        "help:init:exits",
+        "help:init:section:Options:",
+        "help:init:docs"
+      ]
     },
     {
       "id": "S1",
