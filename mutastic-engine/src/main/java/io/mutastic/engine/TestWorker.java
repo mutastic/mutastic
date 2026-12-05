@@ -318,12 +318,6 @@ final class TestWorker implements AutoCloseable {
     return Arrays.stream(values.split(",", -1)).map(parse).collect(Collectors.toSet());
   }
 
-  /// The input a property test failed on, on one line as its framework says it.
-  ///
-  /// @param unshrunk whether it's the first that failed, from a framework whose shrinking a
-  ///   mutant's run turns off: a run with it on names a smaller one
-  record CaughtInput(String text, boolean unshrunk) {}
-
   /// The outcome of `tests`, run in order until one fails, with `bytes` in place of `className`.
   ///
   /// @param origin where the failure came from: `assertion`, `test`, `code` or `unknown`
@@ -341,7 +335,7 @@ final class TestWorker implements AutoCloseable {
       int testsRun,
       boolean portClash,
       Optional<TestCase> failedCase,
-      Optional<CaughtInput> input,
+      Optional<String> input,
       List<String> unjudged) {
 
     Run {
@@ -356,7 +350,7 @@ final class TestWorker implements AutoCloseable {
         int testsRun,
         boolean portClash,
         Optional<TestCase> failedCase,
-        Optional<CaughtInput> input) {
+        Optional<String> input) {
       this(status, failedTest, failure, origin, testsRun, portClash, failedCase, input, List.of());
     }
 
@@ -394,12 +388,6 @@ final class TestWorker implements AutoCloseable {
           Optional.of("exit"),
           testsRun,
           false);
-    }
-
-    /// The same run, its failing test having named `named` as its input.
-    Run withInput(Optional<CaughtInput> named) {
-      return new Run(
-          status, failedTest, failure, origin, testsRun, portClash, failedCase, named, unjudged);
     }
 
     /// The same run, with `tests` among those that failed only on a class defined twice.
@@ -530,7 +518,7 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// `RESULT PASSED <ran>` or `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or ->
-  /// <case's index or -> <case's name or -> <shrunk, unshrunk or -> <input>`.
+  /// <case's index or -> <case's name or -> <input or -> <input>`.
   private static Run parsed(String answer) {
     var parts = answer.split("\t", -1);
     return switch (parts[1]) {
@@ -559,18 +547,13 @@ final class TestWorker implements AutoCloseable {
     return Optional.of(new TestCase(Integer.parseInt(parts[at]), parts[at + 1]));
   }
 
-  /// The input at `at` in a worker's line, how it was drawn then the input, unless that's `-`.
-  static Optional<CaughtInput> input(String[] parts, int at) {
+  /// The input at `at` in a worker's line, a property test's input on one line as its framework
+  /// says it, after `input`, unless that's `-`.
+  static Optional<String> input(String[] parts, int at) {
     if (parts.length < at + 2 || parts[at].equals("-")) {
       return Optional.empty();
     }
-    return Optional.of(new CaughtInput(parts[at + 1], parts[at].equals("unshrunk")));
-  }
-
-  /// The next run's property tests shrink a failing input as their framework would: for the
-  /// smallest input to name, once the mutant is caught. The mutant stays in place.
-  void shrinkNext() {
-    send("SHRINK");
+    return Optional.of(parts[at + 1]);
   }
 
   /// How `test` fares on its own with no mutant in, within `timeout`: missed if it passes, caught

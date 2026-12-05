@@ -298,12 +298,10 @@ anything up.
 A property's name alone doesn't say what went wrong, so a caught mutant names the input too:
 ``ListsTest#reversesTwice with `[0]` ``.
 
-- **In a run of every mutant,** it's the first input that failed. Shrinking it to a smaller one is
-  often the slow part, and one failing input is enough to catch a mutant, so mutastic turns
-  shrinking off where the framework lets it. proptastic is the exception: it shrinks as your build
-  has it, and its input is the smallest it found.
-- **With `run --only`, `verify` or `explain`,** the property runs once more with shrinking on, and
-  the smallest input is named.
+It's the input as small as your build has the framework shrink it, in a full run and with
+`run --only`, `verify` or `explain` alike. mutastic never turns shrinking off: a test can check
+what a failure shrank to, and with shrinking off such a test would fail whatever the code does. So
+such a test judges the code, and a caught mutant's tests take as long as your shrinking does.
 
 It's on one line, as the framework says it (Kotest's is `Arg 0: -1`), cut at 300 characters. The
 events and `mutation.json` have it as `caughtInput`
@@ -316,12 +314,12 @@ the test task the framework's own system property, such as `systemProperty("QT_S
 Gradle, or `<systemPropertyVariables>` in Surefire. It's then the seed for every framework in the
 run. A test that sets its own in code (`withFixedSeed`, `PropTestConfig(seed = …)`) keeps it.
 
-| Framework | Its seed | Shrinking turned off by |
-|---|---|---|
-| QuickTheories | `QT_SEED` | `QT_SHRINKS=0` |
-| Kotest (`forAll`, `checkAll`) | `kotest.proptest.default.seed`, with saved failures off (`kotest.proptest.seed.write-failed=false`) | `PropertyTesting.defaultShrinkingMode` |
-| junit-quickcheck | Only in the test, `@When(seed = …)` | Only in the test, `@Property(shrink = …)` |
-| proptastic | `proptastic.seed`, as `0x` and hex digits: `0x2a` | Never: it shrinks as your build has it |
+| Framework | Its seed |
+|---|---|
+| QuickTheories | `QT_SEED` |
+| Kotest (`forAll`, `checkAll`) | `kotest.proptest.default.seed`, with saved failures off (`kotest.proptest.seed.write-failed=false`) |
+| junit-quickcheck | Only in the test, `@When(seed = …)` |
+| proptastic | `proptastic.seed`, as `0x` and hex digits: `0x2a` |
 
 ### proptastic
 
@@ -343,9 +341,8 @@ the test, so mutastic sets both, and you set nothing.
   that grew between two runs would change what they draw.
 - **The same test draws the same inputs in mutastic's copies of its class.** proptastic keys a
   property's inputs on its test method's signature and the seed, never the class's name.
-- **It shrinks as your build has it,** in every run, with a mutant in or not. A test can check
-  what a failure shrank to, as proptastic's own tests do, and with shrinking off such a test would
-  fail whatever the code does: so mutastic leaves it alone, and such a test judges the code.
+- **It shrinks as your build has it,** in every run, with a mutant in or not, as every framework
+  does: a test that checks what a failure shrank to, as proptastic's own tests do, judges the code.
 - **The card names the input,** from proptastic's report: the line after its header. When a value
   is wide or spans lines, proptastic stacks the report, each value four spaces in below its key,
   and mutastic joins those lines onto one.
@@ -396,8 +393,8 @@ table is written:
   `assert_eq!(subtract(a, b), difference, "subtract({a}, {b})")`, so the test's own output does.
 - **A proptest property draws the same cases every run,** as mutastic seeds it, so it catches a
   mutant in every run or in none. A card's `inputs seen` shows its smallest and largest few values,
-  and a caught mutant's card names the input that caught it, ``with `xs = [0]` ``, as
-  `mutant-finished`'s `caughtInput` does. quickcheck, arbtest and bolero seed themselves, and a run
+  and a caught mutant's card names the input that caught it, shrunk as you have proptest shrink
+  in every run, ``with `xs = [0]` ``, as `mutant-finished`'s `caughtInput` does. quickcheck, arbtest and bolero seed themselves, and a run
   of a package that uses them says so.
 - **A proptastic property draws the same inputs every run too.** mutastic finds proptastic in the
   package's `Cargo.lock`, depended on directly or through a crate that wraps it, and gives every
