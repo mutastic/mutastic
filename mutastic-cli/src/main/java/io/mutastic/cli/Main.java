@@ -27,6 +27,7 @@ import io.mutastic.report.Explanation;
 import io.mutastic.report.FailOnNew;
 import io.mutastic.report.GitHubActions;
 import io.mutastic.report.Here;
+import io.mutastic.report.Hint;
 import io.mutastic.report.HumanText;
 import io.mutastic.report.Invocation;
 import io.mutastic.report.JsonEvents;
@@ -139,7 +140,11 @@ public final class Main {
       return answered.getAsInt();
     }
     try {
-      var command = AtFiles.onItsModule(enclosing(Command.parse(args)));
+      var parsed = Command.parse(args);
+      if (parsed.subcommand() == Subcommand.INIT) {
+        return InitCommand.run(parsed, List.of(args), out, err);
+      }
+      var command = AtFiles.onItsModule(enclosing(parsed));
       return nothingToGate(command) ? PASSED : run(command, out, err, terminal);
     } catch (RuntimeException e) {
       var failure = Failure.of(e, List.of(args), terminal.env());
@@ -672,7 +677,8 @@ public final class Main {
     var judged = judgedOnNew(command, prepared);
     var display = display(command, prepared, output, judged);
     command.shard().ifPresent(shard -> Shares.forget(shareEvents(prepared, shard)));
-    var tested = watched(command, prepared, passes.run(command, prepared, display.listener()));
+    var listener = planning(command, prepared, output, display.listener());
+    var tested = watched(command, prepared, passes.run(command, prepared, listener));
     passes.progress().checking(RECORDING, 0, 0);
     var kept = kept(command, prepared, tested, judged);
     passes.progress().finished();
@@ -1941,7 +1947,7 @@ public final class Main {
   }
 
   /// Help and the version, answered before any command reads a build; and, with no command at all,
-  /// help as the error. Empty when there's a command to run.
+  /// where to start, as the error (decision 77). Empty when there's a command to run.
   private static java.util.OptionalInt answeredWithoutRunning(
       List<String> args, PrintStream out, PrintStream err) {
     var asked = helpAsked(BuildArgs.own(args));
@@ -1950,7 +1956,7 @@ public final class Main {
       return java.util.OptionalInt.of(PASSED);
     }
     if (args.isEmpty()) {
-      err.print(Help.general(version()));
+      err.print(Help.startHere(version()));
       return java.util.OptionalInt.of(USAGE);
     }
     return java.util.OptionalInt.empty();
@@ -1984,6 +1990,8 @@ public final class Main {
 
   /// Where and how the result is shown: stdout and progress, the format, the words for results and
   /// the terminal's style.
+  ///
+  /// @param hints whether a run says what to run next (decision 74): unless `MUTASTIC_HINTS=0`
   private record Output(
       PrintStream out,
       PrintStream err,
@@ -1991,7 +1999,8 @@ public final class Main {
       String format,
       Vocabulary words,
       Style style,
-      GitHubRun github)
+      GitHubRun github,
+      boolean hints)
       implements AutoCloseable {
     /// Progress stops, and its live line goes, before whatever is said next.
     @Override
@@ -2025,6 +2034,19 @@ public final class Main {
           "unknown format %s in MUTASTIC_FORMAT (one of %s)"
               .formatted(format, String.join(", ", FORMATS)));
     }
+    return new Output(
+        out,
+        err,
+        progress(command, err, format, terminal),
+        format,
+        words(command, terminal),
+        style(command, terminal),
+        GitHubRun.of(terminal, err),
+        NextHints.on(terminal.env()));
+  }
+
+  /// The words for results: `--vocabulary`, else `MUTASTIC_VOCABULARY`, else plain.
+  private static Vocabulary words(Command command, Terminal terminal) {
     var vocabulary = command.vocabulary().orElse(terminal.defaultVocabulary());
     if (!VOCABULARIES.contains(vocabulary)) {
       throw new ConfigException(
@@ -2032,15 +2054,7 @@ public final class Main {
           "unknown vocabulary %s in MUTASTIC_VOCABULARY (one of plain, classic)"
               .formatted(vocabulary));
     }
-    var words = Vocabulary.valueOf(vocabulary.toUpperCase(java.util.Locale.ROOT));
-    return new Output(
-        out,
-        err,
-        progress(command, err, format, terminal),
-        format,
-        words,
-        style(command, terminal),
-        GitHubRun.of(terminal, err));
+    return Vocabulary.valueOf(vocabulary.toUpperCase(java.util.Locale.ROOT));
   }
 
   /// Progress on `err`, saying how many tests it found to suggest only when it looks for them.
@@ -2365,10 +2379,16 @@ public final class Main {
       case "jsonl" -> jsonl(command, prepared, output, judged);
       case "agent" -> {
         var agent = agentText(command, prepared, output, judged);
+        var next = saying(command, prepared, output);
+        var invocation = prepared.sources().invocation();
         yield new Display(
             output.progress(),
             (report, comparison, written, writing) ->
-                output.out().print(agent.render(report, comparison, oneMutant, written)));
+                output
+                    .out()
+                    .print(
+                        agent.render(report, comparison, oneMutant, written)
+                            + Hint.agentLines(next.after(report, writing), invocation)));
       }
       default -> human(command, prepared, output, judged);
     };
@@ -2379,6 +2399,7 @@ public final class Main {
       Command command, Prepared prepared, Output output, Optional<FailOnNew> judged) {
     var plain = onTheLines(humanText(command, output, prepared.sources()), prepared);
     var human = judged.map(plain::failingOnNew).orElse(plain);
+    var next = saying(command, prepared, output);
     return new Display(
         output.progress(),
         (report, comparison, written, writing) ->
@@ -2386,7 +2407,35 @@ public final class Main {
                 .out()
                 .print(
                     human.render(
-                        report, comparison, run(command, prepared, written).writtenIn(writing))));
+                        report,
+                        comparison,
+                        run(command, prepared, written)
+                            .writtenIn(writing)
+                            .saying(next.after(report, writing)))));
+  }
+
+  /// What a run says to run next (decision 74), from its report and how long writing its reports
+  /// took, which its Duration counts: nothing with `MUTASTIC_HINTS=0`.
+  private static NextHints.Saying saying(Command command, Prepared prepared, Output output) {
+    if (!output.hints()) {
+      return NextHints.Saying.NOTHING;
+    }
+    var asked = asked(command, prepared, output);
+    return (report, writing) ->
+        NextHints.after(asked, report, prepared.setup().plus(report.took()).plus(writing));
+  }
+
+  private static NextHints.Asked asked(Command command, Prepared prepared, Output output) {
+    return new NextHints.Asked(command, prepared.directory(), prepared.sources(), output.words());
+  }
+
+  /// What the engine tells of a run of every mutant: with hints on, a note naming the cheaper scope
+  /// before a long wait.
+  private static Listener planning(
+      Command command, Prepared prepared, Output output, Listener listener) {
+    return output.hints() && NextHints.everyMutant(command)
+        ? NextHints.planning(asked(command, prepared, output), output.progress(), listener)
+        : listener;
   }
 
   /// With `--at`, the human formats with a line counting the mutants on its lines, and their fates:
@@ -2447,19 +2496,24 @@ public final class Main {
       Command command, Prepared prepared, Output output, Optional<FailOnNew> judged) {
     var events = events(command, prepared, output, judged);
     events.runStarted(prepared.project().name(), PropertyLibraries.of(prepared.project()));
+    var next = saying(command, prepared, output);
     if (!command.testsFrom().isEmpty()) {
       // Each mutant's result is known only once every module's tests have run: all at the end.
       return new Display(
           output.progress(),
           (report, comparison, written, writing) -> {
             report.results().forEach(events::mutantFinished);
-            events.runFinished(report, comparison, listed(prepared, written), command.partial());
+            events
+                .saying(next.after(report, writing))
+                .runFinished(report, comparison, listed(prepared, written), command.partial());
           });
     }
     return new Display(
         progressAndEvents(output.progress(), events),
         (report, comparison, written, writing) ->
-            events.runFinished(report, comparison, listed(prepared, written), command.partial()));
+            events
+                .saying(next.after(report, writing))
+                .runFinished(report, comparison, listed(prepared, written), command.partial()));
   }
 
   /// The files written, as `run-finished` lists them: from the project where they're in it.
@@ -2719,7 +2773,7 @@ public final class Main {
     return new OperatorDocs(Help.docs(version()));
   }
 
-  private static String version() {
+  static String version() {
     var version = Main.class.getPackage().getImplementationVersion();
     return version == null ? "dev" : version;
   }
@@ -2762,6 +2816,7 @@ public final class Main {
         List.of(
             "mutastic run",
             "mutastic run samples/pricing --threshold=70",
+            "mutastic run --since=HEAD",
             "mutastic run --since=main",
             "mutastic run . :core --tests-from=dependents")),
     VERIFY(
@@ -2814,7 +2869,11 @@ public final class Main {
             + " last next left uncaught, so any a new test catches drop out. For an agent, one"
             + " task, and to run next again after it.",
         "0 when nothing missed is left; 1 while something is queued.",
-        List.of("mutastic next", "mutastic next --top=5", "mutastic next --format=agent")),
+        List.of(
+            "mutastic next",
+            "mutastic next --since=origin/main",
+            "mutastic next --top=5",
+            "mutastic next --format=agent")),
     BASELINE(
         false,
         "baseline [DIR] [:MODULE]",
@@ -2868,7 +2927,22 @@ public final class Main {
             + " and the line before the count estimates what they add to the tests' time, by the"
             + " last run's record; --estimate runs every test once to measure them first.",
         "0 once they're listed.",
-        List.of("mutastic mutants", "mutastic mutants samples/pricing --operators=stronger"));
+        List.of("mutastic mutants", "mutastic mutants samples/pricing --operators=stronger")),
+    INIT(
+        false,
+        "init --agents [DIR]",
+        "Print notes for a coding agent's AGENTS.md or CLAUDE.md, and write them with --write",
+        "The notes say how to check only the lines changed, close a miss, look into one and set"
+            + " up CI, for the instructions an agent always loads: AGENTS.md, which most agents"
+            + " read, or CLAUDE.md, Claude Code's. They're printed on stdout and nothing else, so"
+            + " >> AGENTS.md works. --write puts them in DIR's AGENTS.md, or --write=FILE in that"
+            + " file, in place of an older version's where there is one, else at its end. Their"
+            + " first line names the version that wrote them, so a later init tells a stale copy.",
+        "0 once the notes are printed, written, or found there already.",
+        List.of(
+            "mutastic init --agents",
+            "mutastic init --agents --write",
+            "mutastic init --agents --write=CLAUDE.md"));
 
     final boolean takesMutantId;
     final String synopsis;
@@ -3649,6 +3723,9 @@ public final class Main {
           case "--from-shards" -> fromShards = Optional.of(Path.of(given));
           case "--setup" -> setup = Optional.of(Path.of(given));
           case "--commands" -> commands = commands(given);
+          case "--agents", "--write" -> {
+            // init's own, which it reads itself: no other command takes them
+          }
           default -> throw new IllegalStateException("no reader for " + option.name());
         }
       }

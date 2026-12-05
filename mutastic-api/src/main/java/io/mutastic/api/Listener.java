@@ -10,6 +10,10 @@ public interface Listener {
   /// The mutants are found, `mutants` of them, and the coverage pass is about to start.
   default void mutantsFound(int mutants) {}
 
+  /// The mutants found, each with its place: what a run of every mutant plans by, such as how many
+  /// a run of a change would take of them. Comes after `mutantsFound`.
+  default void mutantsChosen(List<Mutant> mutants) {}
+
   /// How far the coverage pass is: `done` tests have run of the `planned`, which is 0 until the
   /// tests are known.
   default void coverageProgress(int done, int planned) {}

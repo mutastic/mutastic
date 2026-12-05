@@ -94,6 +94,51 @@ class HelpTest {
     assertThat(run()).startsWith("2 ");
   }
 
+  /// `mutastic` alone says where to start, on stderr, and exits 2 (decision 77): the tagline, the
+  /// recipes, and where the rest is. `--help` starts with the same recipes.
+  @Test
+  void noArgumentsIsTheStartHereScreen() {
+    var out = new ByteArrayOutputStream();
+    var err = new ByteArrayOutputStream();
+
+    int exit =
+        Main.run(
+            new String[0],
+            new PrintStream(out, true, StandardCharsets.UTF_8),
+            new PrintStream(err, true, StandardCharsets.UTF_8),
+            new Terminal(false, Map.of()));
+
+    assertThat(exit).isEqualTo(Main.USAGE);
+    assertThat(out.toString(StandardCharsets.UTF_8)).isEmpty();
+    assertThat(err.toString(StandardCharsets.UTF_8))
+        .isEqualTo(
+            """
+            mutastic dev: finds the changes your tests don't notice.
+
+            Start here:
+              mutastic run                        Every mutant in the project, and which ones no test catches
+              mutastic run --since=HEAD           While you change code: only what changed since the last commit
+              mutastic run --since=origin/main    On a branch or pull request: only the lines it changes
+              mutastic next                       The missed mutants one at a time, the one most worth a test
+                                                  first
+              mutastic explain ID                 Why no test catches a mutant, and a test that would
+              mutastic verify ID                  Whether a test catches it now
+              mutastic baseline                   Today's misses, so run --fail-on-new fails only on new ones
+              mutastic init --agents              Notes for a coding agent's AGENTS.md; agents read
+                                                  --format=agent
+
+            mutastic --help shows every command and option. Docs: https://docs.mutastic.io/
+            """);
+    assertThat(Help.general("dev"))
+        .startsWith(
+            """
+            mutastic dev: finds the changes your tests don't notice.
+
+            Start here:
+              mutastic run                        Every mutant""")
+        .contains("--format=agent\n\nUsage:\n");
+  }
+
   /// `gate --help` without its action is each action's help, as in the Rust edition.
   @Test
   void gateHelpIsEachActionsHelp() {

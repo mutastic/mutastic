@@ -30,7 +30,7 @@
    reproduce  mutastic run --only=m48bf36cf samples/testng
    or ignore  mutastic ignore m48bf36cf --reason="<why>" samples/testng
 
- Next: mutastic verify <id> samples/testng · mutastic run --only=<id> samples/testng · mutastic explain <id> samples/testng
+ hint: mutastic explain m48bf36cf samples/testng   (why no test catches it; then mutastic verify m48bf36cf samples/testng once one does)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 4 caught · ✗ 1 missed (5)

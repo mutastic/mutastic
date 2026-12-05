@@ -2,6 +2,7 @@ package io.mutastic.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.mutastic.report.Hint;
 import io.mutastic.report.Invocation;
 import io.mutastic.report.MutantCommand;
 import java.nio.file.Path;
@@ -292,11 +293,41 @@ class MutantCommandTest {
     }
   }
 
+  /// What a run says to run next (decision 74) is offered as every other command is: each parses,
+  /// as people and agents type it, for the run's project.
   @Test
-  void theSummaryOffersTheWaysToAFixAndExplain() {
-    assertThat(MutantCommand.next(Invocation.of("mutastic", List.of("samples/pricing"))))
-        .isEqualTo(
-            "mutastic verify <id> samples/pricing · mutastic run --only=<id> samples/pricing"
-                + " · mutastic explain <id> samples/pricing");
+  void everyHintParsesForTheSameProject() {
+    var target = List.of("samples/pricing", ":api");
+    var invocation = Invocation.of("mutastic", target);
+    var hints =
+        List.of(
+            new Hint(List.of("run", "--since=origin/main"), "why"),
+            new Hint(List.of("run", "--since=HEAD"), "why"),
+            new Hint(List.of("next", "--since=main"), "why"),
+            new Hint(List.of("next"), "why"),
+            new Hint(MutantCommand.EXPLAIN.arguments(ID), "why"));
+    for (Hint hint : hints) {
+      for (String command : List.of(hint.command(invocation), hint.forAgent(invocation))) {
+        var words = List.of(command.split(" ", -1));
+        assertThat(words.getFirst()).isEqualTo("mutastic");
+
+        var parsed = Main.Command.parse(words.subList(1, words.size()).toArray(String[]::new));
+
+        assertThat(parsed.directory()).as(command).isEqualTo(Path.of("samples/pricing"));
+        assertThat(parsed.module()).as(command).isEqualTo(":api");
+      }
+    }
+  }
+
+  @Test
+  void anAgentRunsRunAndNextInItsFormatBeforeTheDirectory() {
+    var invocation = Invocation.of("mutastic", List.of("samples/pricing"));
+
+    assertThat(new Hint(List.of("next"), "why").forAgent(invocation))
+        .isEqualTo("mutastic next --format=agent samples/pricing");
+    assertThat(new Hint(List.of("run", "--since=HEAD"), "why").forAgent(invocation))
+        .isEqualTo("mutastic run --since=HEAD --format=agent samples/pricing");
+    assertThat(new Hint(MutantCommand.EXPLAIN.arguments(ID), "why").forAgent(invocation))
+        .isEqualTo("mutastic explain m855c8e3c samples/pricing");
   }
 }

@@ -51,7 +51,8 @@ sending the agent back after a few tries, and tell the person what's left. [The 
 mutastic skill, in
 [tasticlabs/plugins](https://github.com/tasticlabs/plugins/blob/main/plugins/mutastic/skills/mutastic/SKILL.md),
 is a starting point for the agent's instructions: most agents read a `SKILL.md`, or the same text
-in their own instructions file, such as `AGENTS.md`.
+in their own instructions file, such as `AGENTS.md`. `mutastic init --agents` prints shorter notes
+for that file, which `--write` adds to it, or replaces where an older version's are.
 
 An agent whose hooks take Claude Code's input and answers, as Codex's do, can run
 `mutastic gate open --hook=claude` and `mutastic gate check --hook=claude` as they are, and gets the

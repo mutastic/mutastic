@@ -59,6 +59,25 @@ class ProgressChoiceTest {
         .isEqualTo(Progress.Mode.BAR);
   }
 
+  /// `MUTASTIC_AGENT=0` says no agent runs mutastic: a harness's variable, or one a person's shell
+  /// has too, then leaves progress live on a terminal.
+  @Test
+  void mutasticAgentZeroIsAPerson() {
+    for (var env :
+        java.util.List.of(
+            Map.of("CLAUDECODE", "1", "MUTASTIC_AGENT", "0"),
+            Map.of("AI_AGENT", "x", "MUTASTIC_AGENT", "0"),
+            Map.of("REPL_ID", "x", "MUTASTIC_AGENT", "0"))) {
+      assertThat(ProgressChoice.mode(NOT_GIVEN, "full", watched(env)))
+          .as(env.toString())
+          .isEqualTo(Progress.Mode.BAR);
+    }
+    assertThat(ProgressChoice.mode(NOT_GIVEN, "full", watched(Map.of("AI_AGENT", "x"))))
+        .isEqualTo(Progress.Mode.COUNTER);
+    assertThat(ProgressChoice.mode(NOT_GIVEN, "full", watched(Map.of("GOOSE_PROVIDER", "x"))))
+        .isEqualTo(Progress.Mode.COUNTER);
+  }
+
   @Test
   void agentAndJsonlGetCounterLinesUnlessToldOtherwise() {
     assertThat(ProgressChoice.mode(NOT_GIVEN, "jsonl", watched(Map.of())))

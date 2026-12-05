@@ -67,9 +67,11 @@ final class Help {
               "For a machine or a CI job that always wants the same format, `concise` say."),
           new Entry(
               "MUTASTIC_AGENT=1",
-              "The agent format, for coding agents",
-              "Coding agents set it, so mutastic answers in the format they read best."
-                  + " `MUTASTIC_FORMAT` still wins."),
+              "The agent format, for coding agents; 0 for neither it nor an agent's progress",
+              "A coding agent's harness is seen by its own variable (`CLAUDECODE` and the rest),"
+                  + " so mutastic answers in the format agents read best; 1 says so anywhere else."
+                  + " 0 says no agent runs it, where a harness's variable is set but a person"
+                  + " reads the output. `--format` and `MUTASTIC_FORMAT` still win."),
           new Entry(
               "MUTASTIC_VOCABULARY",
               "plain or classic, when --vocabulary isn't given",
@@ -132,6 +134,16 @@ final class Help {
                   + " printed whenever this long has passed since the last. A value that isn't a"
                   + " number above 0 is refused."),
           new Entry(
+              "MUTASTIC_HINTS=0",
+              "No hints of what to run next",
+              "After a run, the `hint:` lines of the summary and the agent format, and"
+                  + " `run-finished`'s `hints`, say what to run next, with every value filled in,"
+                  + " only where it"
+                  + " applies: `explain` for one miss, `next` for several, and after a run of every"
+                  + " mutant that took two minutes or more, the `--since` that checks only your"
+                  + " branch's or your uncommitted changes, which a progress note names before a"
+                  + " long run too. 0 leaves them all out."),
+          new Entry(
               "NO_COLOR",
               "No colour",
               "Set to anything, it turns colour off, as it does for many tools."),
@@ -149,16 +161,76 @@ final class Help {
                   + " since some CI services pretend to be a terminal."),
           new Entry(
               "CLAUDECODE",
-              "Progress as lines, for a coding agent",
-              "As are `CLAUDE_CODE`, `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`,"
-                  + " `OPENCODE`, `COPILOT_AGENT`, `COPILOT_CLI`, `CURSOR_AGENT`, `REPL_ID`,"
-                  + " `JUNIE_DATA`, `GOOSE_PROVIDER` and `AUGMENT_AGENT`, which coding agents set."
-                  + " Only progress changes: the format is still `--format`'s."));
+              "The agent format and progress as lines, for a coding agent",
+              "As are `CLAUDE_CODE`, `AI_AGENT`, `GEMINI_CLI`, `CODEX_SANDBOX`,"
+                  + " `CODEX_THREAD_ID`, `OPENCODE`, `CURSOR_AGENT`, `COPILOT_AGENT`,"
+                  + " `COPILOT_CLI`, `AUGMENT_AGENT` and `JUNIE_DATA`, which coding agents' harnesses"
+                  + " set, unless `MUTASTIC_AGENT=0`; `--format` and `MUTASTIC_FORMAT` still win."
+                  + " `REPL_ID` and `GOOSE_PROVIDER`, which can be set where a person types, change"
+                  + " only progress."));
+
+  /// What to run first, each with what it's for: the start-here screen, and the top of `--help`
+  /// (decision 77), as examples come first in a command line's help.
+  static final List<Entry> START_HERE =
+      List.of(
+          new Entry("mutastic run", "Every mutant in the project, and which ones no test catches"),
+          new Entry(
+              "mutastic run --since=HEAD",
+              "While you change code: only what changed since the last commit"),
+          new Entry(
+              "mutastic run --since=origin/main",
+              "On a branch or pull request: only the lines it changes"),
+          new Entry(
+              "mutastic next", "The missed mutants one at a time, the one most worth a test first"),
+          new Entry("mutastic explain ID", "Why no test catches a mutant, and a test that would"),
+          new Entry("mutastic verify ID", "Whether a test catches it now"),
+          new Entry(
+              "mutastic baseline", "Today's misses, so run --fail-on-new fails only on new ones"),
+          new Entry(
+              "mutastic init --agents",
+              "Notes for a coding agent's AGENTS.md; agents read --format=agent"));
+
+  /// `mutastic` with no arguments: the tagline, what to run first and where the rest is, not the
+  /// whole reference, which buried the few commands a newcomer needs.
+  static String startHere(String version) {
+    var out = new ArrayList<String>();
+    out.add(tagline(version));
+    out.addAll(startHereSection());
+    out.add("");
+    out.add("mutastic --help shows every command and option. Docs: " + docs(version));
+    return String.join("\n", out) + "\n";
+  }
+
+  private static String tagline(String version) {
+    return "mutastic %s: finds the changes your tests don't notice.".formatted(version);
+  }
+
+  /// `Start here:` and its recipes, laid out as `Usage:`'s entries: the commands in a column as
+  /// wide as the longest and four spaces, what each is for wrapped beside it.
+  private static List<String> startHereSection() {
+    var out = new ArrayList<String>();
+    out.add("");
+    out.add("Start here:");
+    int column = START_HERE.stream().mapToInt(entry -> entry.name().length()).max().orElse(0) + 4;
+    START_HERE.forEach(entry -> out.addAll(entry(entry.name(), column, entry.meaning())));
+    return out;
+  }
+
+  /// ` name meaning`, the meaning wrapped under its first line.
+  private static List<String> entry(String name, int column, String meaning) {
+    var out = new ArrayList<String>();
+    var first = "  " + HelpLayout.padded(name, column);
+    var lines = HelpLayout.wrapped(meaning, WIDTH - first.length());
+    out.add(first + lines.getFirst());
+    lines.stream().skip(1).forEach(line -> out.add(" ".repeat(first.length()) + line));
+    return out;
+  }
 
   /// `mutastic --help`: every command, examples, every option, the environment and exit codes.
   static String general(String version) {
     var out = new ArrayList<String>();
-    out.add("mutastic %s: finds the changes your tests don't notice.".formatted(version));
+    out.add(tagline(version));
+    out.addAll(startHereSection());
     out.addAll(commandsAndExamples());
     for (Group group : Group.values()) {
       var options = Options.ALL.stream().filter(option -> option.group() == group).toList();
@@ -181,10 +253,7 @@ final class Help {
     out.add("");
     out.add("Usage:");
     for (Main.Subcommand command : Main.Subcommand.values()) {
-      var first = "  " + HelpLayout.padded("mutastic " + command.synopsis, 49);
-      var lines = HelpLayout.wrapped(command.summary, WIDTH - first.length());
-      out.add(first + lines.getFirst());
-      lines.stream().skip(1).forEach(line -> out.add(" ".repeat(first.length()) + line));
+      out.addAll(entry("mutastic " + command.synopsis, 49, command.summary));
     }
     out.add("");
     out.add("Examples:");

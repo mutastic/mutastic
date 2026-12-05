@@ -45,7 +45,8 @@ wraps both should treat any status above 1 as "didn't run", and read the event's
 
 ## The `run-failed` event
 
-With `--format=agent` or `--format=jsonl` (or `MUTASTIC_AGENT=1`), the error is also the last line
+With `--format=agent` or `--format=jsonl` (or under a coding agent's harness, or with
+`MUTASTIC_AGENT=1`), the error is also the last line
 on stdout, a `run-failed` event in [`mutastic.events/v1`](/reference/schemas/), the same in both
 editions. Whatever came before it on stdout, a run that fails part way has no `run-finished`. Here
 it is for `mutastic run samples/pricing --formt=jsonl`:

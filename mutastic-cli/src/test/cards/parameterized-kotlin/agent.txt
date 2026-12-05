@@ -95,3 +95,4 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    reproduce: mutastic run --only=m6f2c2618 samples/parameterized-kotlin
    or propose: mutastic ignore m6f2c2618 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/parameterized-kotlin
 <<end mutastic-data 3f9a0c1e>>
+hint: `mutastic next --format=agent samples/parameterized-kotlin` (the 5 missed mutants one at a time, the one most worth a test first)

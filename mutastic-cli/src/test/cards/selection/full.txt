@@ -48,7 +48,7 @@
     reproduce  mutastic run --only=m71d455f1 samples/selection
     or ignore  mutastic ignore m71d455f1 --reason="<why>" samples/selection
 
- Next: mutastic verify <id> samples/selection · mutastic run --only=<id> samples/selection · mutastic explain <id> samples/selection
+ hint: mutastic next samples/selection   (the 2 missed mutants one at a time, the one most worth a test first)
 
    Classes  0 clean | 1 with misses
    Mutants  ✓ 9 caught · ✗ 2 missed (11)

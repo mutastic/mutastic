@@ -5,7 +5,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /// How progress is shown, from `--progress`, else `MUTASTIC_PROGRESS`, else where it goes: see
-/// `PROGRESS.md`. Who is watching changes only progress, never the format of the result.
+/// `PROGRESS.md`. Who is watching changes progress; an agent's harness changes the format too
+/// ([Terminal#defaultFormat]).
 final class ProgressChoice {
   private ProgressChoice() {}
 
@@ -22,22 +23,27 @@ final class ProgressChoice {
           "TEAMCITY_VERSION",
           "CIRCLECI");
 
-  /// Variables a coding agent sets, besides `MUTASTIC_AGENT=1`.
-  private static final List<String> AGENTS =
+  /// Variables a coding agent's harness sets in its shell (decision 75): with one there, and no
+  /// `MUTASTIC_AGENT=0`, an agent is running mutastic, so the format is the agent's and progress
+  /// comes as lines.
+  static final List<String> HARNESSES =
       List.of(
           "CLAUDECODE",
           "CLAUDE_CODE",
+          "AI_AGENT",
           "GEMINI_CLI",
           "CODEX_SANDBOX",
           "CODEX_THREAD_ID",
           "OPENCODE",
+          "CURSOR_AGENT",
           "COPILOT_AGENT",
           "COPILOT_CLI",
-          "CURSOR_AGENT",
-          "REPL_ID",
-          "JUNIE_DATA",
-          "GOOSE_PROVIDER",
-          "AUGMENT_AGENT");
+          "AUGMENT_AGENT",
+          "JUNIE_DATA");
+
+  /// Variables an agent's environment sets that can be set where a person types too: they change
+  /// only progress, which stays lines, never the format.
+  static final List<String> PROGRESS_ONLY = List.of("REPL_ID", "GOOSE_PROVIDER");
 
   /// The mode: as chosen, by option or environment; else counter lines for the agent and JSON Lines
   /// formats, whose readers' harnesses stop a process quiet for too long; else `auto`.
@@ -86,9 +92,22 @@ final class ProgressChoice {
         || List.of("ghostty", "WezTerm").contains(env.getOrDefault("TERM_PROGRAM", ""));
   }
 
-  /// `MUTASTIC_AGENT=1`, or a coding agent's own variable.
+  /// Whether progress is for an agent: `MUTASTIC_AGENT=1`, or a coding agent's own variable, unless
+  /// `MUTASTIC_AGENT=0` says no agent runs it.
   static boolean agent(Map<String, String> env) {
-    return "1".equals(env.get("MUTASTIC_AGENT")) || AGENTS.stream().anyMatch(env::containsKey);
+    return agentFormat(env)
+        || (!"0".equals(env.get("MUTASTIC_AGENT"))
+            && PROGRESS_ONLY.stream().anyMatch(env::containsKey));
+  }
+
+  /// Whether the format is the agent's when none is chosen (decision 75): `MUTASTIC_AGENT=1`, or a
+  /// variable a coding agent's harness sets, unless `MUTASTIC_AGENT=0`.
+  static boolean agentFormat(Map<String, String> env) {
+    return switch (env.getOrDefault("MUTASTIC_AGENT", "")) {
+      case "1" -> true;
+      case "0" -> false;
+      default -> HARNESSES.stream().anyMatch(env::containsKey);
+    };
   }
 
   private static Optional<String> fromEnvironment(Map<String, String> env) {

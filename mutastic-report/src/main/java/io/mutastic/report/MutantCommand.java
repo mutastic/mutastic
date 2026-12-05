@@ -4,8 +4,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /// The commands every output offers for one mutant, in the order shown. Cards, agent text, the
-/// event stream and the summary's `Next:` line all take them from here, so a command added here
-/// appears everywhere, and the CLI's tests check that each one is a command the CLI has.
+/// event stream and the hint after a run with one miss ([Hint]) all take them from here, so a
+/// command added here appears everywhere, and the CLI's tests check that each one is a command the
+/// CLI has.
 ///
 /// Each is written by the run's [Invocation]: for the project the run was on (its directory and
 /// module, as typed from where mutastic ran), and as the `mutastic` command or a Maven goal, as it
@@ -30,9 +31,9 @@ public enum MutantCommand {
   /// Everything known of it, for a line that only names it.
   EXPLAIN("explain", "explain", "explain %s", "", Shown.IN_THE_SUMMARY);
 
-  /// Where a command is offered: with each mutant (cards, agent text, events), in the summary's
-  /// `Next:` line, or both. A full card explains its mutant, so `explain` is offered for the
-  /// one-line formats, by the summary; ignoring isn't a way to a fix, so not there.
+  /// Where a command is offered: with each mutant (cards, agent text, events), after the run as a
+  /// hint ([Hint]), or both. A full card explains its mutant, so `explain` is offered after the
+  /// run, when there's one miss; ignoring isn't a way to a fix, so not there.
   enum Shown {
     EVERYWHERE,
     WITH_A_MUTANT,
@@ -187,15 +188,6 @@ public enum MutantCommand {
     return java.util.Arrays.stream(ids.split(",", -1))
         .map(id -> Untrusted.isId(id) ? id : "<id>")
         .collect(Collectors.joining(","));
-  }
-
-  /// `mutastic verify <id> · mutastic run --only=<id> · mutastic explain <id>`: the summary's.
-  public static String next(Invocation invocation) {
-    return List.of(values()).stream()
-        .filter(
-            command -> command.shown == Shown.EVERYWHERE || command.shown == Shown.IN_THE_SUMMARY)
-        .map(command -> command.command("<id>", invocation))
-        .collect(Collectors.joining(" · "));
   }
 
   /// A path, quoted if a shell needs it to be.

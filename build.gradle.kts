@@ -30,6 +30,31 @@ subprojects {
         mavenCentral()
     }
 
+    // A coding agent's harness sets variables in its shell that make mutastic answer an agent
+    // (decision 75): the agent format, progress as lines, no hints. The tests run mutastic, and the
+    // builds that start it, as a person does, so none of them reaches a test, whoever runs it.
+    tasks.withType<Test>().configureEach {
+        listOf(
+            "CLAUDECODE",
+            "CLAUDE_CODE",
+            "AI_AGENT",
+            "GEMINI_CLI",
+            "CODEX_SANDBOX",
+            "CODEX_THREAD_ID",
+            "OPENCODE",
+            "CURSOR_AGENT",
+            "COPILOT_AGENT",
+            "COPILOT_CLI",
+            "AUGMENT_AGENT",
+            "JUNIE_DATA",
+            "REPL_ID",
+            "GOOSE_PROVIDER",
+            "MUTASTIC_AGENT",
+            "MUTASTIC_FORMAT",
+            "MUTASTIC_HINTS",
+        ).forEach { environment.remove(it) }
+    }
+
     // Every warning fails the build: a warning nobody acts on hides the next one.
     tasks.withType<JavaCompile>().configureEach {
         options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))

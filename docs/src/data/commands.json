@@ -10,7 +10,7 @@
       "detail": "DIR is the build, here unless given, and :MODULE one of its modules: as Gradle names it (:app), or as Maven's -pl takes it (:services/api). The run passes when the score reaches the threshold, or with --fail-on-new when every mutant no test catches is in the baseline, and the score reaches --threshold too when it's given. A full run writes report files, keeps a record the next run compares with, and offers the commands to work on each missed mutant. A build that needs an argument, where its JDK is, say, gets what follows -- on the line.",
       "exits": "0 when the score reaches the threshold, 1 when it doesn't; with --fail-on-new, 0 when every mutant no test catches is in the baseline, and the score reaches any --threshold given, 1 when not.",
       "takesMutantId": false,
-      "examples": [{ "gradle": "./gradlew mutasticRun", "maven": "mvn mutastic:run", "commandLine": "mutastic run" }, { "gradle": "./gradlew mutasticRun -Pmutastic.threshold=70 -p samples/pricing", "maven": "mvn mutastic:run -Dmutastic.threshold=70 -f samples/pricing", "commandLine": "mutastic run samples/pricing --threshold=70" }, { "gradle": "./gradlew mutasticRun -Pmutastic.since=main", "maven": "mvn mutastic:run -Dmutastic.since=main", "commandLine": "mutastic run --since=main" }, { "gradle": "./gradlew :core:mutasticRun -Pmutastic.testsFrom=dependents", "maven": "mvn mutastic:run -Dmutastic.testsFrom=dependents -pl core", "commandLine": "mutastic run . :core --tests-from=dependents" }],
+      "examples": [{ "gradle": "./gradlew mutasticRun", "maven": "mvn mutastic:run", "commandLine": "mutastic run" }, { "gradle": "./gradlew mutasticRun -Pmutastic.threshold=70 -p samples/pricing", "maven": "mvn mutastic:run -Dmutastic.threshold=70 -f samples/pricing", "commandLine": "mutastic run samples/pricing --threshold=70" }, { "gradle": "./gradlew mutasticRun -Pmutastic.since=HEAD", "maven": "mvn mutastic:run -Dmutastic.since=HEAD", "commandLine": "mutastic run --since=HEAD" }, { "gradle": "./gradlew mutasticRun -Pmutastic.since=main", "maven": "mvn mutastic:run -Dmutastic.since=main", "commandLine": "mutastic run --since=main" }, { "gradle": "./gradlew :core:mutasticRun -Pmutastic.testsFrom=dependents", "maven": "mvn mutastic:run -Dmutastic.testsFrom=dependents -pl core", "commandLine": "mutastic run . :core --tests-from=dependents" }],
       "options": ["--threshold", "--fail-on-new", "--since", "--only", "--at", "--tests-from", "--workers", "--confirm-catches", "--kill-matrix", "--shard", "--from-shards", "--no-suggestions", "--force-coverage", "--exclude-tests", "--suite", "--operators", "--experimental", "--report", "--format", "--each-mutant", "--vocabulary", "--color", "--hyperlinks", "--progress"]
     },
     {
@@ -54,7 +54,7 @@
       "detail": "The missed mutants as a queue, one line's at a time, in the order a run ranks them: its card, why it's first, and the command that says when it's done. --top shows the first few, spread over the code. With a baseline, new misses come before the baseline's. While the code under test is the same, it runs only the mutants the last next left uncaught, so any a new test catches drop out. For an agent, one task, and to run next again after it.",
       "exits": "0 when nothing missed is left; 1 while something is queued.",
       "takesMutantId": false,
-      "examples": [{ "gradle": "", "maven": "", "commandLine": "mutastic next" }, { "gradle": "", "maven": "", "commandLine": "mutastic next --top=5" }, { "gradle": "", "maven": "", "commandLine": "mutastic next --format=agent" }],
+      "examples": [{ "gradle": "", "maven": "", "commandLine": "mutastic next" }, { "gradle": "", "maven": "", "commandLine": "mutastic next --since=origin/main" }, { "gradle": "", "maven": "", "commandLine": "mutastic next --top=5" }, { "gradle": "", "maven": "", "commandLine": "mutastic next --format=agent" }],
       "options": ["--since", "--tests-from", "--workers", "--confirm-catches", "--no-suggestions", "--exclude-tests", "--suite", "--operators", "--experimental", "--format", "--vocabulary", "--color", "--hyperlinks", "--progress", "--top"]
     },
     {
@@ -111,6 +111,17 @@
       "takesMutantId": false,
       "examples": [{ "gradle": "", "maven": "", "commandLine": "mutastic mutants" }, { "gradle": "", "maven": "", "commandLine": "mutastic mutants samples/pricing --operators=stronger" }],
       "options": ["--at", "--operators", "--estimate"]
+    },
+    {
+      "name": "init",
+      "page": "init",
+      "synopsis": "mutastic init --agents [DIR]",
+      "summary": "Print notes for a coding agent's AGENTS.md or CLAUDE.md, and write them with --write",
+      "detail": "The notes say how to check only the lines changed, close a miss, look into one and set up CI, for the instructions an agent always loads: AGENTS.md, which most agents read, or CLAUDE.md, Claude Code's. They're printed on stdout and nothing else, so >> AGENTS.md works. --write puts them in DIR's AGENTS.md, or --write=FILE in that file, in place of an older version's where there is one, else at its end. Their first line names the version that wrote them, so a later init tells a stale copy.",
+      "exits": "0 once the notes are printed, written, or found there already.",
+      "takesMutantId": false,
+      "examples": [{ "gradle": "", "maven": "", "commandLine": "mutastic init --agents" }, { "gradle": "", "maven": "", "commandLine": "mutastic init --agents --write" }, { "gradle": "", "maven": "", "commandLine": "mutastic init --agents --write=CLAUDE.md" }],
+      "options": ["--agents", "--write"]
     }
   ],
   "options": [
@@ -149,7 +160,7 @@
       "group": "Running",
       "value": "REF",
       "choices": [],
-      "help": "Mutate only the lines changed since REF; the default branch without one. With no mutant on those lines, nothing is built or run",
+      "help": "The fast way while you work: mutate only the lines changed since the merge-base of HEAD and REF, uncommitted and new files included; the default branch without one. With no mutant on those lines, nothing is built or run",
       "commands": ["next", "run"],
       "environment": "",
       "maven": { "property": "-Dmutastic.since", "setting": "<since>…</since>" },
@@ -589,11 +600,39 @@
       "maven": null,
       "gradle": null,
       "examples": { "next": { "gradle": "", "maven": "", "commandLine": "mutastic next --top=5", "gradleBuild": "", "mavenBuild": "" } }
+    },
+    {
+      "name": "--agents",
+      "synopsis": "--agents",
+      "kind": "flag",
+      "group": "Init",
+      "value": "",
+      "choices": [],
+      "help": "Notes for a coding agent's always-loaded instructions, AGENTS.md or CLAUDE.md",
+      "commands": ["init"],
+      "environment": "",
+      "maven": null,
+      "gradle": null,
+      "examples": { "init": { "gradle": "", "maven": "", "commandLine": "mutastic init --agents", "gradleBuild": "", "mavenBuild": "" } }
+    },
+    {
+      "name": "--write",
+      "synopsis": "--write[=FILE]",
+      "kind": "optional_value",
+      "group": "Init",
+      "value": "FILE",
+      "choices": [],
+      "help": "Write the notes into DIR's AGENTS.md, or FILE, in place of an older version's; without it they're only printed",
+      "commands": ["init"],
+      "environment": "",
+      "maven": null,
+      "gradle": null,
+      "examples": { "init": { "gradle": "", "maven": "", "commandLine": "mutastic init --agents --write=CLAUDE.md", "gradleBuild": "", "mavenBuild": "" } }
     }
   ],
   "environment": [
     { "name": "MUTASTIC_FORMAT", "meaning": "The format when --format isn't given", "detail": "For a machine or a CI job that always wants the same format, `concise` say." },
-    { "name": "MUTASTIC_AGENT=1", "meaning": "The agent format, for coding agents", "detail": "Coding agents set it, so mutastic answers in the format they read best. `MUTASTIC_FORMAT` still wins." },
+    { "name": "MUTASTIC_AGENT=1", "meaning": "The agent format, for coding agents; 0 for neither it nor an agent's progress", "detail": "A coding agent's harness is seen by its own variable (`CLAUDECODE` and the rest), so mutastic answers in the format agents read best; 1 says so anywhere else. 0 says no agent runs it, where a harness's variable is set but a person reads the output. `--format` and `MUTASTIC_FORMAT` still win." },
     { "name": "MUTASTIC_VOCABULARY", "meaning": "plain or classic, when --vocabulary isn't given", "detail": "`classic` says killed and survived instead of caught and missed. The JSON report and the event stream always use the standard names." },
     { "name": "MUTASTIC_PILLS", "meaning": "Labels: square (the default), rounded (for a Nerd Font) or off", "detail": "How labels such as MISSED and PASS are drawn. `rounded` needs a terminal font with Nerd Font glyphs; `off` leaves out the coloured blocks and keeps the words." },
     { "name": "MUTASTIC_ARID=audit", "meaning": "Run the mutants the arid filters skip, and say what happened", "detail": "Adds an Arid audit row to the summary: how many of those mutants ran, and how many the tests caught." },
@@ -605,11 +644,12 @@
     { "name": "MUTASTIC_PROGRESS", "meaning": "auto, bar, counter or none, when --progress isn't given", "detail": "For a Gradle or Maven build, or a CI job, that always wants the same. Any other value is refused." },
     { "name": "MUTASTIC_TERM_PROGRESS", "meaning": "true or false: whether the terminal's tab shows the run's progress", "detail": "Unset, it does in Windows Terminal, ConEmu, Ghostty and WezTerm, which say they draw it. Cargo's `CARGO_TERM_PROGRESS_TERM_INTEGRATION` is read too." },
     { "name": "MUTASTIC_HEARTBEAT", "meaning": "Seconds a log may go without a progress line", "detail": "30 unless set. Off a terminal, a line with the phase, its counts and its clock is printed whenever this long has passed since the last. A value that isn't a number above 0 is refused." },
+    { "name": "MUTASTIC_HINTS=0", "meaning": "No hints of what to run next", "detail": "After a run, the `hint:` lines of the summary and the agent format, and `run-finished`'s `hints`, say what to run next, with every value filled in, only where it applies: `explain` for one miss, `next` for several, and after a run of every mutant that took two minutes or more, the `--since` that checks only your branch's or your uncommitted changes, which a progress note names before a long run too. 0 leaves them all out." },
     { "name": "NO_COLOR", "meaning": "No colour", "detail": "Set to anything, it turns colour off, as it does for many tools." },
     { "name": "FORCE_COLOR", "meaning": "Colour even off a terminal", "detail": "Set to anything, it turns colour on where mutastic can't tell a person is reading, such as a CI log that shows colour. It wins over `NO_COLOR`." },
     { "name": "TERM=dumb", "meaning": "No colour, unless `FORCE_COLOR` is set, and progress as lines", "detail": "" },
     { "name": "CI", "meaning": "Progress as lines, not redrawn in place", "detail": "Set to anything but `false` or `0`; as are `TF_BUILD`, `GITHUB_ACTIONS`, `GITLAB_CI`, `BUILDKITE`, `JENKINS_URL`, `TEAMCITY_VERSION` and `CIRCLECI`, since some CI services pretend to be a terminal." },
-    { "name": "CLAUDECODE", "meaning": "Progress as lines, for a coding agent", "detail": "As are `CLAUDE_CODE`, `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `OPENCODE`, `COPILOT_AGENT`, `COPILOT_CLI`, `CURSOR_AGENT`, `REPL_ID`, `JUNIE_DATA`, `GOOSE_PROVIDER` and `AUGMENT_AGENT`, which coding agents set. Only progress changes: the format is still `--format`'s." }
+    { "name": "CLAUDECODE", "meaning": "The agent format and progress as lines, for a coding agent", "detail": "As are `CLAUDE_CODE`, `AI_AGENT`, `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `OPENCODE`, `CURSOR_AGENT`, `COPILOT_AGENT`, `COPILOT_CLI`, `AUGMENT_AGENT` and `JUNIE_DATA`, which coding agents' harnesses set, unless `MUTASTIC_AGENT=0`; `--format` and `MUTASTIC_FORMAT` still win. `REPL_ID` and `GOOSE_PROVIDER`, which can be set where a person types, change only progress." }
   ],
   "exitCodes": [
     { "name": "0", "meaning": "The score reaches the threshold, or with --fail-on-new no miss is new; for verify, the mutant is caught or skipped; for gate check, the task is done", "detail": "" },
