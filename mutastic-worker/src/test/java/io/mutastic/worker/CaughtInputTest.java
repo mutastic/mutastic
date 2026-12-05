@@ -122,8 +122,9 @@ class CaughtInputTest {
   }
 
   /// proptastic's failure: the assertion's own message, a blank line, then its report, the
-  /// counterexample the fact under the header. Found after random tries with shrinking off, it's
-  /// unshrunk; shrunk, or from a pinned example or a flaky input, it's as small as it gets.
+  /// counterexample the fact under the header. It's always as small as it gets: proptastic shrinks
+  /// as the build has it on every run, so where the build turns shrinking off, as here, running it
+  /// again names the same input.
   @Test
   void proptasticNamesItsCounterexample() {
     var unshrunk =
@@ -152,7 +153,7 @@ class CaughtInputTest {
                       pin it: .example(List.of(9))
               ! flaky: the same input passed and failed""");
 
-    assertThat(CaughtInput.of(unshrunk, true)).isEqualTo("unshrunk\txs = [-7, 12]");
+    assertThat(CaughtInput.of(unshrunk, true)).isEqualTo("shrunk\txs = [-7, 12]");
     assertThat(CaughtInput.of(shrunk, false)).isEqualTo("shrunk\txs = [0, 1]");
     assertThat(CaughtInput.of(example, true)).isEqualTo("shrunk\txs = [3]");
     assertThat(CaughtInput.of(flaky, true)).isEqualTo("shrunk\txs = [9]");
@@ -174,7 +175,7 @@ class CaughtInputTest {
                 .example(List.of(1475577793, -89898502, 23), 4)""");
 
     assertThat(CaughtInput.of(stacked, true))
-        .isEqualTo("unshrunk\txs = [1475577793, -89898502, 23] n = 4");
+        .isEqualTo("shrunk\txs = [1475577793, -89898502, 23] n = 4");
   }
 
   /// From 1,000 tries proptastic groups the count's thousands, in the test JVM's locale.
@@ -206,10 +207,10 @@ class CaughtInputTest {
             reversesTwice failed after 1,23 tries (seed 0x5eed)
               counterexample: xs = [9]""");
 
-    assertThat(CaughtInput.of(comma, true)).isEqualTo("unshrunk\txs = [-7, 12]");
+    assertThat(CaughtInput.of(comma, true)).isEqualTo("shrunk\txs = [-7, 12]");
     assertThat(CaughtInput.of(millions, true)).isEqualTo("shrunk\txs = [0, 1]");
-    assertThat(CaughtInput.of(dot, true)).isEqualTo("unshrunk\txs = [3]");
-    assertThat(CaughtInput.of(narrowSpace, true)).isEqualTo("unshrunk\txs = [9]");
+    assertThat(CaughtInput.of(dot, true)).isEqualTo("shrunk\txs = [3]");
+    assertThat(CaughtInput.of(narrowSpace, true)).isEqualTo("shrunk\txs = [9]");
     assertThat(CaughtInput.of(notGroupsOfThree, true)).isEqualTo(CaughtInput.NONE);
   }
 
