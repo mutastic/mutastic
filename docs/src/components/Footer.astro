@@ -1,0 +1,30 @@
+---
+// Starlight's footer, with a link under it to what the site records about its readers
+// (src/content/docs/privacy.md), on every page, under this build's base path.
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const privacy = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/privacy/`;
+---
+
+<Default />
+<p class="privacy"><a href={privacy}>Privacy</a></p>
+
+<style>
+  .privacy {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: var(--sl-text-xs);
+  }
+  .privacy a {
+    color: var(--sl-color-gray-3);
+    text-decoration: none;
+  }
+  .privacy a:hover {
+    color: var(--sl-color-white);
+  }
+  @media print {
+    .privacy {
+      display: none;
+    }
+  }
+</style>

@@ -102,7 +102,8 @@ export default defineConfig({
       head: [
         ...(notLatest ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : []),
         // Umami, the same cookie-free analytics as mutastic.io, as its own website: counted only
-        // on docs.mutastic.io itself, never on a preview.
+        // on docs.mutastic.io itself, never on a preview. The Privacy page,
+        // src/content/docs/privacy.md, says what it records: change it with it.
         {
           tag: 'script',
           attrs: {
@@ -131,6 +132,8 @@ export default defineConfig({
         Sidebar: './src/components/Sidebar.astro',
         PageTitle: './src/components/PageTitle.astro',
         Pagination: './src/components/Pagination.astro',
+        // A link to the Privacy page under every page's footer.
+        Footer: './src/components/Footer.astro',
       },
       // Every link between pages, and to a heading on one, goes somewhere: the build fails
       // otherwise, where before links were checked by hand. The pages written from the CLI's and
