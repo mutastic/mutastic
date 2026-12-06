@@ -111,6 +111,8 @@ export default defineConfig({
             src: 'https://umami.wazolabs.co/script.js',
             'data-website-id': 'ba6d5674-59d9-4086-93dd-b58640d3925b',
             'data-domains': 'docs.mutastic.io',
+            // Nothing is sent from a browser that asks not to be tracked.
+            'data-do-not-track': 'true',
           },
         },
       ],

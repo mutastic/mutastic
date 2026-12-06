@@ -33,9 +33,10 @@ just docs-build  # dist/, as deployed
 
 Code is set in JetBrains Mono with its ligatures off: these pages are about telling `>=` from `>`.
 
-The site counts its page views with Umami, cookie-free, only on docs.mutastic.io itself
-(`astro.config.mjs`). The Privacy page (`src/content/docs/privacy.md`, linked under every page's
-footer) tells readers what that records, so a change to what's recorded changes it too.
+The site counts its page views with Umami, cookie-free, only on docs.mutastic.io itself and never
+from a browser that sends Do Not Track (`astro.config.mjs`). The Privacy page
+(`src/content/docs/privacy.md`, linked under every page's footer) tells readers what that records,
+so a change to what's recorded changes it too.
 
 ## Versions
 
