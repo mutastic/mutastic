@@ -269,7 +269,13 @@ run. mutastic reports it, its failures and their stack lines under the name your
 A test that checks its own class's name sees the copy's: `getClass().getName()`, `getSimpleName()`,
 or the name of a type nested in the test class, as a record of its cases prints it. It fails
 without any mutant. Check the name it ends with or begins with, or move what it names out of the
-test class: only the test class and the types nested in it are renamed.
+test class: a test class is renamed with the types nested in it, and so is any other class of the
+tests in a package your code also uses.
+
+Where your code reads a class's name anywhere, a class of the tests that a test hands it as a
+literal, `Order.class`, runs by its own name, as does an annotation of the tests, so code that
+prints a type or knows a mark by its simple name sees the name your build gave it. A test's
+literal of its own class, as for a logger, leaves it a copy.
 
 ### Mockito can't mock on a newer JDK
 
