@@ -47,7 +47,15 @@ class SharedTestsTest {
                 source(
                     "demo.Configured",
                     "package demo; @demo.args.Marker(Configured.Extra.class) class Configured {"
-                        + " static class Extra {} }")),
+                        + " static class Extra {} }"),
+                source("demo.Shape", "package demo; record Shape(int sides) {}"),
+                source("demo.Mark", "package demo; @interface Mark {}"),
+                source(
+                    "demo.Draws",
+                    "package demo; class Draws { @Mark Object drawn() { return Shape.class; } }"),
+                source(
+                    "demo.Logs",
+                    "package demo; class Logs { static final Object LOG = Logs.class; }")),
             List.of(),
             "-g");
     tests = new HashMap<>();
@@ -61,7 +69,12 @@ class SharedTestsTest {
   }
 
   private static Set<String> shared() {
-    return SharedTests.of(PRODUCTION_PACKAGES, tests);
+    return SharedTests.of(PRODUCTION_PACKAGES, false, tests);
+  }
+
+  /// As production code that reads a class's name anywhere has them.
+  private static Set<String> sharedWhereTheCodeReadsNames() {
+    return SharedTests.of(PRODUCTION_PACKAGES, true, tests);
   }
 
   @Test
@@ -88,6 +101,18 @@ class SharedTestsTest {
   void everyOtherIsACopy() {
     assertThat(shared())
         .doesNotContain("demo.Plain", "demo.Reads", "demo.Configured")
+        .doesNotContain("demo.Shape", "demo.Mark", "demo.Draws", "demo.Logs")
         .noneMatch(name -> name.startsWith("demo.args."));
+  }
+
+  @Test
+  void whereTheCodeReadsNamesSoDoesAClassATestHandsItAndAnAnnotation() {
+    assertThat(sharedWhereTheCodeReadsNames()).contains("demo.Shape", "demo.Mark");
+  }
+
+  @Test
+  void butATestThatNamesOnlyItselfIsStillACopy() {
+    assertThat(sharedWhereTheCodeReadsNames())
+        .doesNotContain("demo.Draws", "demo.Logs", "demo.Plain", "demo.Reads", "demo.Configured");
   }
 }

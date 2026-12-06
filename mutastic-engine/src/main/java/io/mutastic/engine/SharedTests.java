@@ -4,17 +4,20 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
+import java.lang.classfile.CodeElement;
 import java.lang.classfile.constantpool.ClassEntry;
 import java.lang.classfile.constantpool.StringEntry;
 import java.lang.classfile.constantpool.Utf8Entry;
 import java.lang.classfile.instruction.ConstantInstruction;
 import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.reflect.AccessFlag;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -31,7 +34,10 @@ import java.util.stream.Stream;
 ///   so the two don't meet (A4, as in jcommander: a holder class in another package with a field of
 ///   a test class's type);
 /// - it reads its own name, as a string in its class file holds it, and the copy's name is another
-///   (A4, as in kotlinpoet: generated code that names its test classes).
+///   (A4, as in kotlinpoet: generated code that names its test classes);
+/// - the code under test reads its name: a test hands it a class from the tests, as a type to draw
+///   or a model to start, and the code prints it, or knows an annotation by its simple name, as
+///   code that stands in for a framework's marks does (proptastic's `Show` and `Caller`).
 ///
 /// Each such class, with the classes nested in it, runs by its own name, and so does every test
 /// class it refers to that would be a copy, since it finds them by their own names too. All the
@@ -41,19 +47,30 @@ final class SharedTests {
   private SharedTests() {}
 
   /// The top-level test classes in `testRoots` that run by their own names, by binary name
-  /// (`com.example.BinderTest`), sorted; `productionRoots` say which packages production code uses.
+  /// (`com.example.BinderTest`), sorted; `productionRoots` say which packages production code uses,
+  /// and whether it reads a class's name anywhere.
   static Set<String> in(List<Path> productionRoots, List<Path> testRoots) {
     var packages = new HashSet<String>();
-    productionRoots.forEach(
-        root -> classFiles(root).forEach(file -> packages.add(packageOf(root, file))));
+    boolean codeReadsNames = false;
+    for (var root : productionRoots) {
+      for (var file : classFiles(root)) {
+        packages.add(packageOf(root, file));
+        codeReadsNames = codeReadsNames || parse(file).map(SharedTests::readsNames).orElse(false);
+      }
+    }
     var tests = new HashMap<String, ClassModel>();
-    testRoots.forEach(root -> classFiles(root).forEach(file -> read(file, tests)));
-    return of(packages, tests);
+    testRoots.forEach(
+        root ->
+            classFiles(root).stream()
+                .flatMap(file -> parse(file).stream())
+                .forEach(model -> tests.put(model.thisClass().asInternalName(), model)));
+    return of(packages, codeReadsNames, tests);
   }
 
-  /// The same, from the packages production code uses (`com/example`) and the test classes by
-  /// internal name.
-  static Set<String> of(Set<String> packages, Map<String, ClassModel> tests) {
+  /// The same, from the packages production code uses (`com/example`), whether that code reads a
+  /// class's name anywhere (`codeReadsNames`), and the test classes by internal name.
+  static Set<String> of(
+      Set<String> packages, boolean codeReadsNames, Map<String, ClassModel> tests) {
     var copied = new HashSet<String>();
     tests.keySet().stream()
         .map(SharedTests::topLevel)
@@ -61,6 +78,9 @@ final class SharedTests {
         .forEach(copied::add);
     var shared = new HashSet<String>();
     tests.forEach((name, model) -> addWhatACopyBreaks(name, model, copied, shared));
+    if (codeReadsNames) {
+      tests.forEach((name, model) -> addWhatTheCodeMayName(name, model, copied, shared));
+    }
     closeOver(shared, copied, tests);
     var names = new TreeSet<String>();
     shared.forEach(name -> names.add(name.replace('/', '.')));
@@ -82,6 +102,22 @@ final class SharedTests {
     literalsWhoseNamesAreRead(model).stream()
         .map(SharedTests::topLevel)
         .filter(copied::contains)
+        .forEach(shared::add);
+  }
+
+  /// Adds to `shared` the copied classes whose names code that reads names may be given: those
+  /// `model` loads as class literals, but for its own and those nested in it, as it names itself
+  /// for a logger; and `model` itself if it's an annotation type, which code knows by its name, and
+  /// whose statics are only constants.
+  private static void addWhatTheCodeMayName(
+      String name, ClassModel model, Set<String> copied, Set<String> shared) {
+    var own = topLevel(name);
+    if (model.flags().has(AccessFlag.ANNOTATION) && copied.contains(own)) {
+      shared.add(own);
+    }
+    literalsOf(model).stream()
+        .map(SharedTests::topLevel)
+        .filter(top -> copied.contains(top) && !top.equals(own))
         .forEach(shared::add);
   }
 
@@ -158,21 +194,37 @@ final class SharedTests {
   /// The class literals `model`'s code loads (`Foo.class`), if it reads a class's name anywhere
   /// (`getCanonicalName()`): a copy of one would be found by a name the code doesn't expect.
   private static Set<String> literalsWhoseNamesAreRead(ClassModel model) {
+    return readsNames(model) ? literalsOf(model) : Set.of();
+  }
+
+  /// The class literals `model`'s code loads (`Foo.class`), by internal name.
+  private static Set<String> literalsOf(ClassModel model) {
     var literals = new HashSet<String>();
-    boolean readsNames = false;
-    for (var method : model.methods()) {
-      for (var element : method.code().map(code -> code.elementList()).orElse(List.of())) {
-        if (element instanceof ConstantInstruction.LoadConstantInstruction load
-            && load.constantEntry() instanceof ClassEntry literal) {
-          literals.add(literal.asInternalName());
-        } else if (element instanceof InvokeInstruction call
-            && call.owner().asInternalName().equals("java/lang/Class")
-            && NAME_METHODS.contains(call.name().stringValue())) {
-          readsNames = true;
-        }
+    for (var element : codeOf(model)) {
+      if (element instanceof ConstantInstruction.LoadConstantInstruction load
+          && load.constantEntry() instanceof ClassEntry literal) {
+        literals.add(literal.asInternalName());
       }
     }
-    return readsNames ? literals : Set.of();
+    return literals;
+  }
+
+  /// Whether `model`'s code reads a class's name anywhere (`getCanonicalName()`).
+  private static boolean readsNames(ClassModel model) {
+    return codeOf(model).stream()
+        .anyMatch(
+            element ->
+                element instanceof InvokeInstruction call
+                    && call.owner().asInternalName().equals("java/lang/Class")
+                    && NAME_METHODS.contains(call.name().stringValue()));
+  }
+
+  /// Every instruction in `model`'s methods, in order.
+  private static List<CodeElement> codeOf(ClassModel model) {
+    return model.methods().stream()
+        .flatMap(method -> method.code().stream())
+        .flatMap(code -> code.elementList().stream())
+        .toList();
   }
 
   /// `com/example/BinderTest$Nested` → `com/example/BinderTest`.
@@ -202,14 +254,15 @@ final class SharedTests {
     }
   }
 
-  private static void read(Path file, Map<String, ClassModel> tests) {
+  /// The class `file` holds, or none if it holds none.
+  private static Optional<ClassModel> parse(Path file) {
     try {
-      var model = ClassFile.of().parse(Files.readAllBytes(file));
-      tests.put(model.thisClass().asInternalName(), model);
+      return Optional.of(ClassFile.of().parse(Files.readAllBytes(file)));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     } catch (IllegalArgumentException notAClass) {
       // A file named .class that isn't one, or module-info of a newer JDK: it names nothing.
+      return Optional.empty();
     }
   }
 }
