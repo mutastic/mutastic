@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -28,12 +29,19 @@ final class GradleSetup {
   /// The request's module is a Gradle project path, `:` for the root project; its suite the `Test`
   /// task to read.
   static Project read(BuildTool.Request request, BuildArguments arguments) {
+    return read(request, arguments, GradleClient.STRANDED);
+  }
+
+  /// As [#read(BuildTool.Request, BuildArguments)], a build that said it couldn't start a thread
+  /// given `stranded` to say more.
+  static Project read(BuildTool.Request request, BuildArguments arguments, Duration stranded) {
     var build =
         new Build(
             request.directory(),
             request.workDirectory().resolve("mutastic.init.gradle.kts"),
             request.suite(),
-            arguments);
+            arguments,
+            stranded);
     try {
       return setUp(build, request);
     } catch (IOException e) {
@@ -103,10 +111,12 @@ final class GradleSetup {
     return workDirectory.resolve("gradle.log");
   }
 
-  /// A build to run, mutastic's init script to run it with, and the `Test` task it reads.
-  private record Build(Path directory, Path init, String suite, BuildArguments arguments) {
+  /// A build to run, mutastic's init script to run it with, the `Test` task it reads, and how long
+  /// it's given to say more once it has said it couldn't start a thread.
+  private record Build(
+      Path directory, Path init, String suite, BuildArguments arguments, Duration stranded) {
     Build(Path directory, Path init, BuildArguments arguments) {
-      this(directory, init, BuildTool.DEFAULT_SUITE, arguments);
+      this(directory, init, BuildTool.DEFAULT_SUITE, arguments, GradleClient.STRANDED);
     }
   }
 
@@ -119,9 +129,12 @@ final class GradleSetup {
     Files.createDirectories(workDirectory);
     writeInitScript(build.init());
     Files.deleteIfExists(out);
-    int exit =
+    var exit =
         gradle(build, out, log(workDirectory), task(build.directory(), module, "mutasticSetup"));
-    if (exit != 0 || !Files.exists(out)) {
+    if (exit.stranded().isPresent()) {
+      throw stranded(build, request, exit.stranded().get());
+    }
+    if (exit.status() != 0 || !Files.exists(out)) {
       // A Gradle too old for the build's JDK stops before it reads the build, in words that don't
       // say why.
       var tooOld = tooOldFor(build, request);
@@ -177,13 +190,30 @@ final class GradleSetup {
     return new SetupFailed(
         jdk.isPresent() ? "build-jdk" : "build-failed",
         BuildErrors.failed(
-            new BuildErrors.Build(
-                "Gradle",
-                name(build.directory(), request.module()),
-                log(request.workDirectory()),
-                built(build.directory(), request) + build.arguments().buildEnding()),
-            lines,
-            jdk.or(() -> likely(build.directory(), path()))));
+            failedBuild(build, request), lines, jdk.or(() -> likely(build.directory(), path()))));
+  }
+
+  /// The build said its JVM couldn't start a thread, then nothing more: mutastic ended it, and says
+  /// the line it said it with, as the rest of its output is the thread's stack.
+  private static SetupFailed stranded(Build build, BuildTool.Request request, String said) {
+    var why =
+        ("Its JVM couldn't start a thread, as when the machine is at its limit of threads, and it"
+                + " said nothing more for %d seconds, so mutastic ended it. Run it again once"
+                + " fewer threads are running.")
+            .formatted(build.stranded().toSeconds());
+    return new SetupFailed(
+        "build-failed",
+        BuildErrors.failed(failedBuild(build, request), List.of(said), Optional.of(why)));
+  }
+
+  /// The build that failed, as a failure names it: its project, its log, and the command that
+  /// builds it as mutastic did.
+  private static BuildErrors.Build failedBuild(Build build, BuildTool.Request request) {
+    return new BuildErrors.Build(
+        "Gradle",
+        name(build.directory(), request.module()),
+        log(request.workDirectory()),
+        built(build.directory(), request) + build.arguments().buildEnding());
   }
 
   /// Why a build run with the Gradle on the PATH likely failed: it may not be the Gradle the build
@@ -326,7 +356,8 @@ final class GradleSetup {
       var listed = workDirectory.resolve("dependents.txt");
       Files.deleteIfExists(listed);
       var task = task(directory, module, "mutasticDependents");
-      if (gradle(build, listed, workDirectory.resolve("gradle-dependents.log"), task) != 0) {
+      var exit = gradle(build, listed, workDirectory.resolve("gradle-dependents.log"), task);
+      if (exit.status() != 0) {
         throw new SetupFailed(
             "build-failed",
             "Gradle couldn't list the modules that depend on %s; its output is in %s"
@@ -353,8 +384,9 @@ final class GradleSetup {
   }
 
   /// Runs the build's own Gradle with mutastic's init script, on the JDK the build was given; its
-  /// output goes to `log`, the tasks it runs among it, so that progress can show the latest.
-  private static int gradle(Build build, Path out, Path log, String task)
+  /// output goes to `log`, the tasks it runs among it, so that progress can show the latest. Gradle
+  /// is ended if it's stranded, or if mutastic exits first (see [GradleClient]).
+  private static GradleClient.Exit gradle(Build build, Path out, Path log, String task)
       throws IOException, InterruptedException {
     var builder =
         new ProcessBuilder(gradleCommand(build, out, task))
@@ -362,7 +394,7 @@ final class GradleSetup {
             .redirectOutput(log.toFile())
             .redirectErrorStream(true);
     BuildJava.restore(builder.environment());
-    return builder.start().waitFor();
+    return GradleClient.waitFor(builder.start(), log, build.stranded());
   }
 
   private static List<String> gradleCommand(Build build, Path out, String task) {
