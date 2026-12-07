@@ -13,6 +13,9 @@
 # threshold, and the last job puts each module's shares back together (`--from-shards`), as the
 # whole run, with the module's floor as its threshold.
 #
+# The api's tests are in two tiers (AGENTS.md's "Test tiers"), and its run takes both, as one
+# suite (`--suite=allTests`), so its records are in that suite's folder (`suites/allTests`).
+#
 # Each night adds a row to score-history.tsv, kept in the Actions cache and attached to the run.
 name: Nightly
 
@@ -46,8 +49,12 @@ jobs:
           - module: mutastic-api
             share: 1
             of: 1
-            args: --tests-from=:mutastic-engine --tests-from=:mutastic-report
+            suite: allTests
+            args: --suite=allTests --tests-from=:mutastic-engine --tests-from=:mutastic-report
     name: ${{ matrix.module }} ${{ matrix.share }}/${{ matrix.of }}
+    env:
+      # The module's work directory, or its suite's when the run names one.
+      WORK: build/mutastic/${{ matrix.module }}${{ matrix.suite && format('/suites/{0}', matrix.suite) || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
@@ -67,9 +74,9 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            build/mutastic/${{ matrix.module }}/last-run.tsv
-            build/mutastic/${{ matrix.module }}/last-runs/*.tsv
-            build/mutastic/${{ matrix.module }}/shares/
+            ${{ env.WORK }}/last-run.tsv
+            ${{ env.WORK }}/last-runs/*.tsv
+            ${{ env.WORK }}/shares/
           key: mutastic-share-${{ matrix.module }}-${{ matrix.share }}-of-${{ matrix.of }}-${{ github.run_id }}
           restore-keys: mutastic-share-${{ matrix.module }}-${{ matrix.share }}-of-${{ matrix.of }}-
       - name: mutastic run, on a share of the module
@@ -78,15 +85,15 @@ jobs:
         if: always()
         with:
           path: |
-            build/mutastic/${{ matrix.module }}/last-run.tsv
-            build/mutastic/${{ matrix.module }}/last-runs/*.tsv
-            build/mutastic/${{ matrix.module }}/shares/
+            ${{ env.WORK }}/last-run.tsv
+            ${{ env.WORK }}/last-runs/*.tsv
+            ${{ env.WORK }}/shares/
           key: mutastic-share-${{ matrix.module }}-${{ matrix.share }}-of-${{ matrix.of }}-${{ github.run_id }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: share-${{ matrix.module }}-${{ matrix.share }}-of-${{ matrix.of }}
-          path: build/mutastic/${{ matrix.module }}/shares/${{ matrix.share }}-of-${{ matrix.of }}/
+          path: ${{ env.WORK }}/shares/${{ matrix.share }}-of-${{ matrix.of }}/
 
   # Each module's shares put back together as its whole run, with its floor as the threshold; the
   # whole run's record kept for the next night's to compare with, and the score history.
@@ -127,6 +134,8 @@ jobs:
           path: |
             build/mutastic/*/last-run.tsv
             build/mutastic/*/last-runs/*.tsv
+            build/mutastic/*/suites/*/last-run.tsv
+            build/mutastic/*/suites/*/last-runs/*.tsv
             score-history.tsv
           key: mutastic-nightly-${{ github.run_id }}
           restore-keys: mutastic-nightly-
@@ -146,6 +155,8 @@ jobs:
           path: |
             build/mutastic/*/last-run.tsv
             build/mutastic/*/last-runs/*.tsv
+            build/mutastic/*/suites/*/last-run.tsv
+            build/mutastic/*/suites/*/last-runs/*.tsv
             score-history.tsv
           key: mutastic-nightly-${{ github.run_id }}
       # A share that failed or didn't finish fails the Nightly, whatever the floors say.
@@ -160,3 +171,4 @@ jobs:
             mutastic-*.jsonl
             score-history.tsv
             build/mutastic/*/mutation.*
+            build/mutastic/*/suites/*/mutation.*

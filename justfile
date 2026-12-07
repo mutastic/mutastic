@@ -51,12 +51,17 @@ fmt:
 # Checks the format, Error Prone, NullAway, Checkstyle and the javadoc, without the tests
 [group('check')]
 lint:
-    {{ gradle }} check -x test -x coverageReport -x coverageCheck
+    {{ gradle }} check -x test -x integrationTest -x coverageReport -x coverageCheck
 
-# Runs the tests, or those the arguments pick: just test -p mutastic-cli --tests '*CommandTest'
+# Runs the unit tests, or those the arguments pick: just test -p mutastic-cli --tests '*CommandTest'
 [group('check')]
 test *args:
     {{ gradle }} test "$@"
+
+# Runs the integration tests (workers, builds, the samples end to end), or those the arguments pick
+[group('check')]
+integration *args:
+    {{ gradle }} integrationTest "$@"
 
 # Everything a pull request needs to pass: the checks, the tests and the coverage floor
 [group('check')]
@@ -214,17 +219,17 @@ docs-redeploy:
 # The build without the CLI's end-to-end tests and the coverage floor, which have jobs of their own
 [group('ci')]
 ci-build:
-    {{ gradle }} build cyclonedxBom -x :mutastic-cli:test -x coverageReport -x coverageCheck
+    {{ gradle }} build cyclonedxBom -x :mutastic-cli:integrationTest -x coverageReport -x coverageCheck
 
 # Runs a share of the CLI's end-to-end test classes: just test-cli 2/4
 [group('ci')]
 test-cli SHARE:
-    {{ gradle }} :mutastic-cli:test -Pmutastic.shard="$1"
+    {{ gradle }} :mutastic-cli:integrationTest -Pmutastic.shard="$1"
 
 # Runs Windows share 1 (cards, both build tools) or 2 (Gradle plugin, gate, Quarkus) of the CLI's
 [group('ci')]
 test-windows SHARE:
-    {{ gradle }} :mutastic-cli:test {{ if SHARE == "1" { windows-share-1 } else if SHARE == "2" { windows-share-2 } else { error("A Windows share is 1 or 2, not " + SHARE) } }} --continue
+    {{ gradle }} :mutastic-cli:integrationTest {{ if SHARE == "1" { windows-share-1 } else if SHARE == "2" { windows-share-2 } else { error("A Windows share is 1 or 2, not " + SHARE) } }} --continue
 
 # Checks report.html is the build of report-ui's sources, and renders each view in Chrome
 [group('ci')]
@@ -242,12 +247,12 @@ coverage-merge DIR:
     mkdir -p "$outside"
     for shard in "$1"/*; do
       name=$(basename "$shard")
-      cp "$shard/test.exec" "$outside/$name-test.exec"
+      cp "$shard/integrationTest.exec" "$outside/$name-integrationTest.exec"
       for file in "$shard"/outside/*.exec; do
         cp "$file" "$outside/$name-$(basename "$file")"
       done
     done
-    {{ gradle }} coverageReport coverageCheck -x test
+    {{ gradle }} coverageReport coverageCheck -x test -x integrationTest
 
 # Runs one project of the corpus as the nightly does, in GitHub Actions only: just corpus NAME
 [group('ci')]
@@ -268,7 +273,7 @@ self-merge DIR: install
     failed=0
     floor() {
       {{ mutastic }} run ":$1" --from-shards="$shares/$1" \
-        --threshold="$2" --format=jsonl > "$1.jsonl" || failed=1
+        --threshold="$2" "${@:3}" --format=jsonl > "$1.jsonl" || failed=1
       grep '"reason":"run-finished"' "$1.jsonl" \
         | python3 -c 'import json,sys; e=json.load(sys.stdin); print(sys.argv[1], e["mutants"], "mutants, score", e["score"], "against", e["threshold"], "passed" if e["passed"] else "FAILED")' "$1" \
         || true
@@ -276,7 +281,8 @@ self-merge DIR: install
     # Floors under the scores, raised as tests are added: never lowered.
     floor mutastic-engine 53
     floor mutastic-report 60
-    floor mutastic-api 50
+    # The api's run takes both tiers of its tests, as one suite (nightly.yml).
+    floor mutastic-api 50 --suite=allTests
     exit $failed
 
 # Checks the justfile's format, that its verbs are those .github/just-verbs.txt lists, and that

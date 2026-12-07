@@ -113,7 +113,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-build
-          path: "*/build/jacoco/test.exec"
+          path: |
+            */build/jacoco/test.exec
+            */build/jacoco/integrationTest.exec
       # The reports, kept when the build fails too: test results, Checkstyle, the SBOM.
       # Test reports are named for the attempt: a rerun can't replace an artifact, and a rerun's
       # reports are the ones wanted when it fails.

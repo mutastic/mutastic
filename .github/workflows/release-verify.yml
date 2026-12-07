@@ -100,6 +100,7 @@ jobs:
           sparse-checkout: |
             samples/pricing
             samples/maven-modules
+            mutastic-cli/src/integrationTest/java/io/mutastic/cli/PricingSampleTest.java
             mutastic-cli/src/test/java/io/mutastic/cli/PricingSampleTest.java
           sparse-checkout-cone-mode: false
       # The sample's tests run on 17, mutastic on 25 (the last listed is JAVA_HOME). No cache.
