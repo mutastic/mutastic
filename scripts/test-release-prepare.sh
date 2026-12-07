@@ -158,7 +158,9 @@ class PlainTest {
   @Test
   void itRuns() throws Exception {
     var project = Samples.copy(SAMPLES.resolve("plain"), work.resolve("plain"));
-    assertThat(Samples.mutastic("run", project.toString()).exit()).isZero();
+    var run = Samples.mutastic("run", project.toString(), "--format=jsonl");
+    assertThat(run.exit()).isZero();
+    assertThat(run.out()).doesNotContain("\"reason\":\"run-failed\"");
   }
 
   @Test

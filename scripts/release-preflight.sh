@@ -167,7 +167,8 @@ else
   : > "$tmp/new"
 fi
 # The samples the CLI's tests expect refused: a test method that runs one, by its name or a
-# constant naming it, and expects the CLI's usage exit or a run-failed event. "<sample> <test>".
+# constant naming it, and expects the CLI's usage exit or a run-failed event, not one that checks
+# there's none (doesNotContain). "<sample> <test>".
 ls samples > "$tmp/samples"
 # shellcheck disable=SC2046 # one word a file
 awk -v list="$tmp/samples" '
@@ -201,7 +202,7 @@ awk -v list="$tmp/samples" '
     pending = ""
   }
   !/static final/ { for (c in constant) if ($0 ~ ("(^|[^A-Za-z0-9_])" c "([^A-Za-z0-9_]|$)")) used[constant[c]] = 1 }
-  /isEqualTo\(Main\.USAGE\)/ || /run-failed/ { refused = 1 }
+  /isEqualTo\(Main\.USAGE\)/ || (/run-failed/ && !/doesNotContain/) { refused = 1 }
   END { flush() }
 ' $(git ls-files 'mutastic-cli/src/test/java/*.java') /dev/null | sort -u -k1,1 > "$tmp/refused"
 while read -r sample test; do
