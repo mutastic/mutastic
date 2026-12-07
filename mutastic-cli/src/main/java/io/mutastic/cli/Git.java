@@ -268,13 +268,15 @@ final class Git {
             + " main or master: name one, as --since=develop");
   }
 
-  /// The remote's default branch, as git names it: where `origin/HEAD` points, `origin/main` say;
-  /// else `origin/main`, else `origin/master`, whichever git knows. None when it knows none.
+  /// The remote's default branch, as git names it: the branch `origin/HEAD` points to,
+  /// `origin/main` say; else `origin/main`, else `origin/master`, whichever git knows. None when it
+  /// knows none. An `origin/HEAD` that is a plain commit points to no branch, so it falls back too:
+  /// `rev-parse --abbrev-ref` would call it `origin`.
   Optional<String> remoteDefault() {
     var pointed =
-        run(List.of("rev-parse", "--abbrev-ref", "origin/HEAD"))
+        run(List.of("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"))
             .map(String::strip)
-            .filter(name -> !name.isEmpty() && !name.equals("origin/HEAD"));
+            .filter(name -> !name.isEmpty());
     if (pointed.isPresent()) {
       return pointed;
     }
