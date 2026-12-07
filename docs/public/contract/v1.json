@@ -2232,6 +2232,10 @@
     {
       "id": 77,
       "rule": "Help starts with what to run (5 Dec 2026, Brian; clig.dev's examples first). `mutastic` with no arguments prints a start-here screen on stderr and exits 2 (`help.none`), not the whole reference: the tagline line, a blank line, `Start here:` and its recipes, a blank line, then `mutastic --help shows every command and option. Docs: <the edition's docs>`. `--help` puts the same `Start here:` section first, after the tagline and before `Usage:`. Each recipe is a command and what it's for, laid out as `Usage:`'s entries, in this order: `mutastic run`: Every mutant in the project, and which ones no test catches; `mutastic run --since=HEAD`: While you change code: only what changed since the last commit; `mutastic run --since=origin/main`: On a branch or pull request: only the lines it changes; `mutastic next`: The missed mutants one at a time, the one most worth a test first; `mutastic explain ID`: Why no test catches a mutant, and a test that would; `mutastic verify ID`: Whether a test catches it now; `mutastic baseline`: Today's misses, so run --fail-on-new fails only on new ones; `mutastic init --agents`: Notes for a coding agent's AGENTS.md; agents read --format=agent. `run --help`'s examples include `mutastic run --since=HEAD`, and `--since`'s text says when to use it: `The fast way while you work: mutate only the lines changed since the merge-base of HEAD and REF, uncommitted and new files included; the default branch without one. With no mutant on those lines, nothing is built or run`. `next --help`'s examples include `mutastic next --since=origin/main`."
+    },
+    {
+      "id": 78,
+      "rule": "A boundary card's fix names an input only where the comparison's side is one (6 Dec 2026, Brian; mutastic#399, from the 1.5.1 soak, where fixes said `test dominantColor() with `bestSaturation = 0`` of a local). The fix is `test f() with `x = v` and assert the result` only when `x` is one of `f`'s inputs and `v` a constant. `x` is an input when it's a parameter of `f`, or a field reached from one by `.` alone (`order.total`; Rust's `pair.0`), and `f` neither assigns nor shadows that parameter; a receiver's field (`this.limit`, `self.limit`, or Java's and Swift's bare `limit`) isn't one, as a test sets it through how it makes the receiver or what it calls first. `v` is a constant when it's a number or character, or a name whose last part is in capitals (`FREE_FROM`, `Pricing.FREE_FROM`, `u32::MAX`). Otherwise the fix names no input and says the comparison: `add a test of f() where `x` equals `v`, and assert the result` (`add a test of `dominantColor()` where `c.saturation` equals `bestSaturation`, and assert the result`). The headline stays `no test checks f() at `x == v``, and the agent format's `fix:`, `explain` and the reports say the same fix."
     }
   ],
   "differences": [
@@ -3230,6 +3234,21 @@
       "surface": "files",
       "summary": "A baseline of a build of modules",
       "reason": "A Java build's modules share its root, where `gate`, `next` and `--fail-on-new` read the baseline; each package of a Cargo workspace, or a Swift package, keeps its own, in its directory, as their commands run one package at a time."
+    },
+    {
+      "id": "C10",
+      "editions": {
+        "swift": {
+          "kind": "pending",
+          "does": "names no input in a boundary card's fix: every fix says the comparison, a parameter's too, until it gives the core its functions' inputs",
+          "issue": "https://github.com/mutastic/mutastic-swift/issues/164",
+          "target": "1.5.1"
+        }
+      },
+      "surface": "human output",
+      "summary": "A boundary card's fix names an input only where the comparison's side is one (decision 78)",
+      "reason": "The core learns a function's inputs from `Reporting::inputs`, which the Swift edition doesn't fill in yet, so its fixes take the comparison's words throughout.",
+      "decision": 78
     }
   ]
 }
