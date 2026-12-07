@@ -209,18 +209,35 @@ public final class JsonEvents {
     fields.put("location", location(mutant));
     fields.put("mutation", mutation(mutant));
     mutant.skipped().ifPresent(reason -> putSkipReason(fields, reason));
+    AgentText.coveredOnlyByFailing(result).ifPresent(reason -> fields.put("statusReason", reason));
     mutant.sameAs().ifPresent(partner -> fields.put("sameAs", partner));
-    fields.put("coveredBy", result.coveredBy());
+    putCoverage(fields, result);
     putCatch(fields, result);
     if (!result.inputs().isEmpty()) {
       fields.put("inputs", result.inputs());
     }
     putSuggestion(fields, result);
     putTimes(fields, result);
+    putHelp(fields, result);
+    return fields;
+  }
+
+  /// The tests that reach it, and those that alone did before they were left out (decision 80).
+  private static void putCoverage(Map<String, Object> fields, MutantResult result) {
+    fields.put("coveredBy", result.coveredBy());
+    if (!result.coveredOnlyBy().isEmpty()) {
+      fields.put("coveredOnlyBy", result.coveredOnlyBy());
+    }
+  }
+
+  /// The commands and card of a mutant that needs work: a missed one, or one covered only by tests
+  /// that fail with no mutant in.
+  private void putHelp(Map<String, Object> fields, MutantResult result) {
     if (result.status() == Status.MISSED) {
       putMissedHelp(fields, result);
+    } else if (AgentText.coveredOnlyByFailing(result).isPresent()) {
+      putCoveredOnlyByHelp(fields, result);
     }
-    return fields;
   }
 
   /// How many tests ran and how long it took, and, for a timed-out mutant, the limit its tests were
@@ -364,6 +381,15 @@ public final class JsonEvents {
       }
     }
     fields.put("rendered", text.entry(0, result));
+  }
+
+  /// The commands to see a mutant covered only by tests that fail with no mutant in decided, once
+  /// they pass, and its card (decision 80).
+  private void putCoveredOnlyByHelp(Map<String, Object> fields, MutantResult result) {
+    for (MutantCommand command : List.of(MutantCommand.DONE_WHEN, MutantCommand.REPRODUCE)) {
+      fields.put(command.key(), command.text(result.mutant().id(), sources.invocation()));
+    }
+    fields.put("rendered", text.coveredOnlyByEntry(result));
   }
 
   public void runFinished(Report report) {

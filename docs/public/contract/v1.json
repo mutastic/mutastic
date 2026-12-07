@@ -3242,12 +3242,6 @@
     {
       "id": "N108",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`",
-          "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`",

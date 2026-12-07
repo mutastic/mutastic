@@ -2,6 +2,7 @@ package io.mutastic.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,4 +33,44 @@ class LeftFilesTest {
                     .doesNotContain("fails-alone"));
     assertThat(run.exit()).isZero();
   }
+
+  /// The mutants only that test reached run again without it and come back not covered, but no test
+  /// is missing: each names the test, says why, and has a card that sends the reader to it
+  /// (decision 80). `Outbox.send`'s `forget(message)` removed is one it caught.
+  @Test
+  void aMutantOnlyThatTestReachedNamesIt() throws Exception {
+    var project = Samples.copy(SAMPLE, work.resolve("left-files"));
+    var run = Samples.mutastic("run", project.toString(), "--threshold=0", "--format=jsonl");
+    var revised =
+        run.out().lines().filter(line -> line.contains("\"id\":\"" + FORGET + "\"")).toList();
+
+    assertThat(revised).as(run.err()).hasSize(2);
+    assertThat(revised.getLast())
+        .contains("\"reason\":\"mutant-revised\"", "\"status\":\"NoCoverage\"")
+        .contains("\"statusReason\":\"covered only by a test that fails with no mutant in\"")
+        .contains("\"coveredOnlyBy\":[\"" + TEST + "\"]")
+        .contains(
+            "\"rendered\":\"not covered %s: covered only by a test that fails with no mutant in"
+                .formatted(FORGET))
+        .contains(
+            "   covered by: OutboxTest#aSentMessageIsNotLeftUnsent, which fails with no mutant in,"
+                + " so its catch didn't count");
+    assertThat(Files.readString(project.resolve("build/mutastic/mutation.json")))
+        .contains("\"statusReason\":\"covered only by a test that fails with no mutant in\"")
+        .doesNotContain("no test reaches this line");
+
+    var agent =
+        Samples.mutastic(
+            "run", Samples.copy(SAMPLE, work.resolve("agent")).toString(), "--format=agent");
+    assertThat(agent.out())
+        .contains(
+            "no test reaches these lines, or only a test that fails with no mutant in does",
+            "  only OutboxTest#aSentMessageIsNotLeftUnsent reached it, and it fails with no mutant"
+                + " in: it was left out");
+  }
+
+  private static final String TEST = "com.example.outbox.OutboxTest#aSentMessageIsNotLeftUnsent";
+
+  /// `forget(message)` in `Outbox.send`, removed: the test catches it.
+  private static final String FORGET = "mf7315252";
 }

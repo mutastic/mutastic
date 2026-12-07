@@ -24,10 +24,11 @@ import java.util.regex.Pattern;
 /// there didn't need a mutant to fail, so its catches weren't the mutants' doing.
 ///
 /// Its catches don't count: it's left out, as a flaky test is, and each mutant it reached runs
-/// again on the same worker, where the other covering tests decide, so no result rests on it. A
-/// test those runs newly find catching is checked the same way. A test's catch rests on that test
-/// alone, as a mutant's tests stop at the first failure, so only the tests that caught are checked:
-/// a healthy run costs one run of each.
+/// again on the same worker, where the other covering tests decide, so no result rests on it; one
+/// no other test reaches names the tests it was left without (decision 80). A test those runs newly
+/// find catching is checked the same way. A test's catch rests on that test alone, as a mutant's
+/// tests stop at the first failure, so only the tests that caught are checked: a healthy run costs
+/// one run of each.
 ///
 /// A test that fails only in a worker that has run other mutants (a static a mutant left changed)
 /// passes here, in a worker that hasn't; what [ClassesToWarm] does keeps the commonest of those, a
@@ -118,13 +119,24 @@ final class FalseCatchGuard {
           break;
         }
         found.add(batch);
-        rerunBy.putAll(
-            new WithoutTests(
-                    coverage, mutant -> rerun.run(mutant, worker.get()), listener, AGAIN_STEP)
-                .runAgain(batch.tests(), current, MutantResult::withFalseCatchBy));
+        rerunBy.putAll(runAgainWithout(batch, current, worker, listener));
       }
     }
     return new Guarded(current, found.failing(), rerunBy, leftFiles(found.left(), rerunBy));
+  }
+
+  /// Each mutant `batch`'s tests reached, run again without them in place in `results`: a catch one
+  /// of them made is marked false, and a mutant no other test reaches names them (decision 80). The
+  /// mutants run again, by test.
+  private Map<String, List<String>> runAgainWithout(
+      Batch batch, List<MutantResult> results, LazyWorker worker, Listener listener) {
+    return new WithoutTests(
+            coverage, mutant -> rerun.run(mutant, worker.get()), listener, AGAIN_STEP)
+        .runAgain(
+            batch.tests(),
+            results,
+            MutantResult::withFalseCatchBy,
+            MutantResult::withCoveredOnlyBy);
   }
 
   /// Each test that failed only for the files earlier runs left, with them and the mutants run

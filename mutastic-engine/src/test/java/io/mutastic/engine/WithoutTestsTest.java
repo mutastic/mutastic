@@ -1,6 +1,7 @@
 package io.mutastic.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import io.mutastic.api.BuiltIn;
 import io.mutastic.api.Listener;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -52,6 +54,46 @@ class WithoutTestsTest {
 
     assertThat(steps)
         .containsExactly("running again 0/2", "running again 1/2", "running again 2/2");
+  }
+
+  /// A mutant no other test reaches comes back not covered, naming the tests it was left without;
+  /// one another test still reaches is judged by it, and names none (decision 80).
+  @Test
+  void aMutantLeftWithNoTestNamesTheTestsItWasLeftWithout() {
+    var coverage = new Coverage(ClassFile.of());
+    coverage.recordTest(BROKEN, Duration.ofMillis(1));
+    coverage.recordTest(SOUND, Duration.ofMillis(1));
+    var results =
+        new ArrayList<>(
+            List.of(
+                result(1, Status.CAUGHT, List.of(BROKEN, SOUND), BROKEN),
+                result(2, Status.CAUGHT, List.of(BROKEN), BROKEN),
+                result(3, Status.MISSED, List.of(BROKEN), null)));
+    var listener =
+        new Listener() {
+          @Override
+          public void mutantFinished(MutantResult result) {}
+        };
+    // What the other covering tests make of each: SOUND still reaches the first.
+    Function<Mutant, MutantResult> rerun =
+        mutant ->
+            mutant.ordinal() == 1
+                ? result(1, Status.MISSED, List.of(SOUND), null)
+                : MutantResult.notCovered(mutant);
+
+    new WithoutTests(coverage, rerun, listener, "running again")
+        .runAgain(
+            List.of(BROKEN),
+            results,
+            MutantResult::withFalseCatchBy,
+            MutantResult::withCoveredOnlyBy);
+
+    assertThat(results)
+        .extracting(MutantResult::status, MutantResult::coveredOnlyBy, MutantResult::falseCatchBy)
+        .containsExactly(
+            tuple(Status.MISSED, List.of(), Optional.of(BROKEN)),
+            tuple(Status.NOT_COVERED, List.of(BROKEN), Optional.of(BROKEN)),
+            tuple(Status.NOT_COVERED, List.of(BROKEN), Optional.empty()));
   }
 
   private static MutantResult result(

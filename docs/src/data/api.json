@@ -2949,7 +2949,7 @@
           "name": "MutantResult",
           "slug": "mutantresult",
           "kind": "record",
-          "signature": "@Internal record MutantResult(\n    Mutant mutant,\n    Status status,\n    List<String> coveredBy,\n    Optional<String> caughtBy,\n    Optional<String> failure,\n    Optional<String> failureOrigin,\n    int testsRun,\n    Optional<String> unconfirmed,\n    Map<String, List<Long>> inputs,\n    Optional<Suggestion> suggestion,\n    Duration took,\n    Optional<String> falseCatchBy,\n    List<String> caughtByAll,\n    Optional<TestCase> caughtCase,\n    Optional<String> caughtInput,\n    Optional<String> flakyCatchBy,\n    Optional<String> duplicateClassBy,\n    Optional<Duration> ceiling,\n    Optional<Duration> limit)",
+          "signature": "@Internal record MutantResult(\n    Mutant mutant,\n    Status status,\n    List<String> coveredBy,\n    Optional<String> caughtBy,\n    Optional<String> failure,\n    Optional<String> failureOrigin,\n    int testsRun,\n    Optional<String> unconfirmed,\n    Map<String, List<Long>> inputs,\n    Optional<Suggestion> suggestion,\n    Duration took,\n    Optional<String> falseCatchBy,\n    List<String> caughtByAll,\n    Optional<TestCase> caughtCase,\n    Optional<String> caughtInput,\n    Optional<String> flakyCatchBy,\n    Optional<String> duplicateClassBy,\n    Optional<Duration> ceiling,\n    Optional<Duration> limit,\n    List<String> coveredOnlyBy)",
           "summary": "One mutant's outcome.",
           "doc": "One mutant's outcome.",
           "params": [
@@ -3016,6 +3016,10 @@
             {
               "name": "limit",
               "doc": "for a timed-out mutant, the limit its tests were stopped at: the group's, a test's own when they ran one at a time, or what was left under the ceiling. Beside [`took`](#took), it tells a mutant stopped at its limit from one whose run went on far past it. Empty otherwise."
+            },
+            {
+              "name": "coveredOnlyBy",
+              "doc": "for a mutant not covered only because the tests that reached it were left out for failing with no mutant in, on their own or for the files earlier runs left: those tests, sorted. Empty otherwise (decision 80)."
             }
           ],
           "members": [
@@ -3023,6 +3027,16 @@
               "kind": "constructor",
               "name": "MutantResult",
               "anchor": "mutantresult",
+              "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll, Optional<TestCase> caughtCase, Optional<String> caughtInput, Optional<String> flakyCatchBy, Optional<String> duplicateClassBy, Optional<Duration> ceiling, Optional<Duration> limit)",
+              "doc": "A result not left without a covering test by tests that fail with no mutant in.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "constructor",
+              "name": "MutantResult",
+              "anchor": "mutantresult-2",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll, Optional<TestCase> caughtCase, Optional<String> caughtInput, Optional<String> flakyCatchBy, Optional<String> duplicateClassBy, Optional<Duration> ceiling)",
               "doc": "A result with no limit it was stopped at: not timed out, or from before limits were kept.",
               "params": [],
@@ -3032,7 +3046,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-2",
+              "anchor": "mutantresult-3",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll, Optional<TestCase> caughtCase, Optional<String> caughtInput, Optional<String> flakyCatchBy, Optional<String> duplicateClassBy)",
               "doc": "A result not stopped at the ceiling.",
               "params": [],
@@ -3042,7 +3056,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-3",
+              "anchor": "mutantresult-4",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll, Optional<TestCase> caughtCase, Optional<String> caughtInput, Optional<String> flakyCatchBy)",
               "doc": "A result no test failed against only on a class defined twice.",
               "params": [],
@@ -3052,7 +3066,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-4",
+              "anchor": "mutantresult-5",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll, Optional<TestCase> caughtCase, Optional<String> caughtInput)",
               "doc": "A result whose catch no test named likely flaky took away.",
               "params": [],
@@ -3062,7 +3076,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-5",
+              "anchor": "mutantresult-6",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll, Optional<TestCase> caughtCase)",
               "doc": "A result that names no input: no property caught it, or its framework named none.",
               "params": [],
@@ -3072,7 +3086,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-6",
+              "anchor": "mutantresult-7",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy, List<String> caughtByAll)",
               "doc": "A result that names no case: its catcher, if it has one, runs no table of them.",
               "params": [],
@@ -3082,7 +3096,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-7",
+              "anchor": "mutantresult-8",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took, Optional<String> falseCatchBy)",
               "doc": "A result without every catcher: the run stopped at the first.",
               "params": [],
@@ -3092,7 +3106,7 @@
             {
               "kind": "constructor",
               "name": "MutantResult",
-              "anchor": "mutantresult-8",
+              "anchor": "mutantresult-9",
               "signature": "MutantResult(Mutant mutant, Status status, List<String> coveredBy, Optional<String> caughtBy, Optional<String> failure, Optional<String> failureOrigin, int testsRun, Optional<String> unconfirmed, Map<String, List<Long>> inputs, Optional<Suggestion> suggestion, Duration took)",
               "doc": "A result whose catch, if it has one, stands.",
               "params": [],
@@ -3225,6 +3239,16 @@
               "anchor": "withlimit",
               "signature": "MutantResult withLimit(Duration limit)",
               "doc": "The same result, timed out at `limit`, the limit its tests were stopped at.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "withCoveredOnlyBy",
+              "anchor": "withcoveredonlyby",
+              "signature": "MutantResult withCoveredOnlyBy(List<String> tests)",
+              "doc": "The same result, not covered only because `tests`, which reached it, were left out for failing\nwith no mutant in (decision 80).",
               "params": [],
               "returns": "",
               "throws": []

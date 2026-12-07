@@ -698,7 +698,8 @@ public final class HumanText {
                       .map(origin -> by(origin, result.failure().orElse("")))
                       .orElse(""));
       case TIMED_OUT -> AgentText.timedOut(result) + ", which counts as caught";
-      case NOT_COVERED -> "no test reaches this line";
+      case NOT_COVERED ->
+          AgentText.coveredOnlyByFailing(result).orElse("no test reaches this line");
       case NOT_REACHED -> AgentText.NOT_REACHED;
       case SKIPPED -> Untrusted.value(result.mutant().skipped().orElse(""));
       case MISSED -> "missed";
@@ -970,8 +971,7 @@ public final class HumanText {
         .append(style.amber(style.bold(" " + capitalise(words.notCovered) + " ")))
         .append(
             style.dim(
-                "(no test reaches these lines%s)"
-                    .formatted(AgentText.anyFlaky(report) ? ", or only a flaky one does" : "")))
+                "(no test reaches these lines%s)".formatted(AgentText.onlyLeftOutReaching(report))))
         .append('\n');
     appendNotCoveredLines(out, report, byLine);
     var uncovered =
@@ -991,7 +991,7 @@ public final class HumanText {
         .forEach(
             entry -> {
               out.append(notCoveredLine(entry.getKey(), entry.getValue().size()));
-              AgentText.onlyLikelyFlaky(report, entry.getValue())
+              AgentText.onlyLeftOut(report, entry.getValue())
                   .ifPresent(only -> out.append("     %s\n".formatted(style.dim(only))));
               OnlyFromMain.advice(entry.getValue(), sources)
                   .ifPresent(advice -> out.append("     %s\n".formatted(code(advice))));
@@ -1583,7 +1583,7 @@ public final class HumanText {
 
   /// `m855c8e3c: no test reaches its line`, or which likely flaky test alone did.
   private String notCoveredFate(Report report, MutantResult result) {
-    var why = AgentText.onlyLikelyFlaky(report, result).orElse("no test reaches its line");
+    var why = AgentText.onlyLeftOut(report, result).orElse("no test reaches its line");
     return redFate(words.notCovered, "%s: %s".formatted(result.mutant().id(), why));
   }
 

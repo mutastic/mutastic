@@ -31,6 +31,16 @@ record WithoutTests(
       Collection<String> tests,
       List<MutantResult> results,
       BiFunction<MutantResult, String, MutantResult> marked) {
+    return runAgain(tests, results, marked, (result, reached) -> result);
+  }
+
+  /// As [#runAgain(Collection, List, BiFunction)], and a mutant no other test reaches is
+  /// `uncovered`, given the tests of `tests` that had reached it.
+  Map<String, List<String>> runAgain(
+      Collection<String> tests,
+      List<MutantResult> results,
+      BiFunction<MutantResult, String, MutantResult> marked,
+      BiFunction<MutantResult, List<String>, MutantResult> uncovered) {
     var leftOut = Set.copyOf(tests);
     coverage.exclude(List.copyOf(leftOut));
     var rerunBy = new LinkedHashMap<String, List<String>>();
@@ -46,7 +56,7 @@ record WithoutTests(
                   rerunBy
                       .computeIfAbsent(test, ignored -> new ArrayList<>())
                       .add(result.mutant().id()));
-      results.set(at, again(result, leftOut, marked));
+      results.set(at, again(result, leftOut, marked, uncovered));
     }
     listener.checking(step, reachedAt.size(), reachedAt.size());
     return rerunBy;
@@ -67,8 +77,13 @@ record WithoutTests(
   private MutantResult again(
       MutantResult result,
       Set<String> leftOut,
-      BiFunction<MutantResult, String, MutantResult> marked) {
+      BiFunction<MutantResult, String, MutantResult> marked,
+      BiFunction<MutantResult, List<String>, MutantResult> uncovered) {
     var again = rerun.apply(result.mutant());
+    if (again.status() == Status.NOT_COVERED) {
+      again =
+          uncovered.apply(again, result.coveredBy().stream().filter(leftOut::contains).toList());
+    }
     var catcher = caughtByOneOf(result, leftOut);
     var revised = catcher == null ? again : marked.apply(again, catcher);
     listener.mutantRevised(revised);

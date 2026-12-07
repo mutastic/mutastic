@@ -245,7 +245,7 @@ public final class AgentText {
       case MISSED -> "is still %s".formatted(words.undetected);
       case NOT_REACHED -> "isn't reached: " + NOT_REACHED;
       case NOT_COVERED ->
-          onlyLikelyFlaky(report, result)
+          onlyLeftOut(report, result)
               .map(only -> "isn't covered: " + only)
               .orElse("isn't reached by any test");
       case SKIPPED -> "is skipped: " + Untrusted.value(result.mutant().skipped().orElse(""));
@@ -586,15 +586,14 @@ public final class AgentText {
         "\n%s (no test reaches these lines%s%s):\n"
             .formatted(
                 words.notCovered,
-                anyFlaky(report) ? ", or only a flaky one does" : "",
+                onlyLeftOutReaching(report),
                 noneMissed ? "" : "; fix the %s mutants first".formatted(words.undetected)));
     notCoveredByLine(notCovered)
         .forEach(
             (where, mutants) -> {
               int count = mutants.size();
               out.append("- %s (%d mutant%s)\n".formatted(where, count, count == 1 ? "" : "s"));
-              onlyLikelyFlaky(report, mutants)
-                  .ifPresent(only -> out.append("  %s\n".formatted(only)));
+              onlyLeftOut(report, mutants).ifPresent(only -> out.append("  %s\n".formatted(only)));
               OnlyFromMain.advice(mutants, sources)
                   .ifPresent(advice -> out.append("  %s\n".formatted(advice)));
               appendProposals(out, mutants);
@@ -706,11 +705,22 @@ public final class AgentText {
                 .orElse(""));
   }
 
-  /// For a mutant that only tests named likely flaky reached, which were left out of it: `only
-  /// PricingTest#a reached it, and it's likely flaky: its catch didn't count`, or `… so it was left
-  /// out` for one that had reached it without catching it. Empty for any other mutant, so a person
-  /// isn't sent to write a test that already exists.
-  public static Optional<String> onlyLikelyFlaky(Report report, MutantResult result) {
+  /// For a mutant that only tests left out of the run reached: `only PricingTest#a reached it, and
+  /// it fails with no mutant in: its catch didn't count` (decision 80), or `… and it's likely
+  /// flaky: …` for a test named likely flaky for another reason (decision 27); `…: it was left out`
+  /// for one that had reached it without catching it. Empty for any other mutant, so a person isn't
+  /// sent to write a test that already exists.
+  public static Optional<String> onlyLeftOut(Report report, MutantResult result) {
+    if (!result.coveredOnlyBy().isEmpty() && result.status() == Status.NOT_COVERED) {
+      var tests = result.coveredOnlyBy();
+      boolean one = tests.size() == 1;
+      return Optional.of(
+          "only %s reached it, and %s with no mutant in: %s"
+              .formatted(
+                  String.join(" and ", shortNames(tests)),
+                  one ? "it fails" : "they fail",
+                  catchesOf(one, result.falseCatchBy().filter(tests::contains).isPresent())));
+    }
     var id = result.mutant().id();
     var tests = report.likelyFlakyReaching(id);
     if (result.status() != Status.NOT_COVERED || tests.isEmpty()) {
@@ -723,9 +733,67 @@ public final class AgentText {
             .formatted(
                 String.join(" and ", shortNames(tests)),
                 one ? "it's" : "they're",
-                caught
-                    ? (one ? "its catch didn't count" : "their catches didn't count")
-                    : (one ? "it was left out" : "they were left out")));
+                catchesOf(one, caught)));
+  }
+
+  /// `its catch didn't count`, or `it was left out` for a test that hadn't caught the mutant; for
+  /// more than `one`, `their catches …` and `they were …`.
+  private static String catchesOf(boolean one, boolean caught) {
+    return caught
+        ? (one ? "its catch didn't count" : "their catches didn't count")
+        : (one ? "it was left out" : "they were left out");
+  }
+
+  /// Why a mutant is [Status#NOT_COVERED] when the only tests that reached it were left out for
+  /// failing with no mutant in, on their own or for the files earlier runs left (decision 80):
+  /// `covered only by a test that fails with no mutant in`. Empty for any other mutant.
+  public static Optional<String> coveredOnlyByFailing(MutantResult result) {
+    if (result.status() != Status.NOT_COVERED || result.coveredOnlyBy().isEmpty()) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        result.coveredOnlyBy().size() == 1
+            ? "covered only by a test that fails with no mutant in"
+            : "covered only by tests that fail with no mutant in");
+  }
+
+  /// `covered by: PricingTest#a, which fails with no mutant in, so its catch didn't count`, and the
+  /// fix: making that test pass with no mutant in.
+  private static void addLeftOut(List<String> lines, MutantResult result) {
+    var tests = result.coveredOnlyBy();
+    var named = String.join(" and ", shortNames(tests));
+    boolean one = tests.size() == 1;
+    lines.add(
+        "   covered by: %s, which %s with no mutant in, so %s"
+            .formatted(
+                named,
+                one ? "fails" : "fail",
+                catchesOf(one, result.falseCatchBy().filter(tests::contains).isPresent())));
+    lines.add(
+        ("   fix: make %s pass with no mutant in, whatever other tests or earlier runs set up or"
+                + " leave behind; then %s this mutant")
+            .formatted(named, one ? "it decides" : "they decide"));
+  }
+
+  /// The card of a mutant [#coveredOnlyByFailing] says is covered only by tests that fail with no
+  /// mutant in, in a missed mutant's shape (decision 80): its events' `rendered`. It sends the
+  /// reader to those tests, as no test is missing.
+  public String coveredOnlyByEntry(MutantResult result) {
+    var mutant = result.mutant();
+    var advice = sources.advice(result);
+    var lines = new ArrayList<String>();
+    lines.add(
+        "%s %s: %s"
+            .formatted(words.notCovered, mutant.id(), coveredOnlyByFailing(result).orElseThrow()));
+    lines.add("   at %s:%d".formatted(sources.file(mutant), sources.place(mutant).line()));
+    addChange(lines, sources.diff(mutant, advice));
+    lines.add("   operator: " + mutant.operator().id());
+    addLeftOut(lines, result);
+    for (var command : List.of(MutantCommand.DONE_WHEN, MutantCommand.REPRODUCE)) {
+      lines.add(
+          "   %s: %s".formatted(command.label(), command.text(mutant.id(), sources.invocation())));
+    }
+    return String.join("\n", lines) + "\n";
   }
 
   /// Whether one of `tests` had caught the mutant before its catch was taken away.
@@ -739,19 +807,26 @@ public final class AgentText {
                     || result.falseCatchBy().filter(test::equals).isPresent());
   }
 
-  /// For a line's mutants, when the first is one only tests named likely flaky reached: what
-  /// [#onlyLikelyFlaky(Report, MutantResult)] says of it.
-  static Optional<String> onlyLikelyFlaky(Report report, List<Mutant> mutants) {
+  /// For a line's mutants, when the first is one only tests left out of the run reached: what
+  /// [#onlyLeftOut(Report, MutantResult)] says of it.
+  static Optional<String> onlyLeftOut(Report report, List<Mutant> mutants) {
     return report.results().stream()
         .filter(result -> result.mutant().id().equals(mutants.getFirst().id()))
         .findFirst()
-        .flatMap(result -> onlyLikelyFlaky(report, result));
+        .flatMap(result -> onlyLeftOut(report, result));
   }
 
-  /// Whether a test the run left out as flaky, or named likely flaky, may be all that reached a
-  /// mutant it doesn't cover.
-  static boolean anyFlaky(Report report) {
-    return !report.flaky().isEmpty() || !report.likelyFlaky().isEmpty();
+  /// What the not-covered list's heading adds when a test the run left out may be all that reached
+  /// one of its mutants: `, or only a flaky one does` where the run left out flaky or likely flaky
+  /// tests, else `, or only a test that fails with no mutant in does` where one failed only for the
+  /// files earlier runs left (decision 80); nothing otherwise.
+  static String onlyLeftOutReaching(Report report) {
+    if (!report.flaky().isEmpty() || !report.likelyFlaky().isEmpty()) {
+      return ", or only a flaky one does";
+    }
+    return report.results().stream().anyMatch(result -> !result.coveredOnlyBy().isEmpty())
+        ? ", or only a test that fails with no mutant in does"
+        : "";
   }
 
   /// What a mutant's card says of the likely flaky test whose catch of it didn't count.

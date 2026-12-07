@@ -137,13 +137,14 @@ class JsonEventsTest {
                                 Optional.empty(),
                                 "FREE_FROM (Pricing.FREE_FROM = 100)")),
                         Optional.of("PricingTest#a"))));
+    var uncovered = coveredOnlyBy(boundary(2), "com.example.PricingTest#c");
     var flaky =
         new FlakyTest("com.example.PricingTest#c", List.of("x.Y"), List.of(), List.of(), true);
     var report =
         new Report(
             "pricing",
             17,
-            List.of(caught, missed),
+            List.of(caught, missed, uncovered),
             2,
             List.of("com.example.PricingTest#c"),
             Duration.ofMillis(100),
@@ -172,9 +173,11 @@ class JsonEventsTest {
     assertThat(read.project()).isEqualTo("pricing");
     assertThat(read.finished()).isTrue();
     assertThat(read.partial()).isEmpty();
-    assertThat(read.ids()).containsExactly(caught.mutant().id(), missed.mutant().id());
+    assertThat(read.ids())
+        .containsExactly(caught.mutant().id(), missed.mutant().id(), uncovered.mutant().id());
     assertThat(read.result(caught.mutant())).isEqualTo(caught);
     assertThat(read.result(missed.mutant())).isEqualTo(missed);
+    assertThat(read.result(uncovered.mutant())).isEqualTo(uncovered);
     assertThat(read.status(missed.mutant().id())).isEqualTo(Status.MISSED);
     assertThat(List.of(read.jdk(), read.tests(), read.workers(), read.workersStarted()))
         .containsExactly(17, 2, 2, 3);
@@ -219,6 +222,46 @@ class JsonEventsTest {
         .contains("mutastic verify " + id + " passes")
         .contains("\"rendered\":\"missed " + id + ": ")
         .doesNotContain("caughtBy", "statusReason", "inputs");
+  }
+
+  /// A mutant whose only covering test was left out for failing with no mutant in is still not
+  /// covered, but names that test, says why, and has a card that sends the reader to it (decision
+  /// 80): no test is missing.
+  @Test
+  void aMutantCoveredOnlyByAFailingTestNamesItWithACard() {
+    events.mutantRevised(coveredOnlyBy(boundary(0), "com.example.PricingTest#a"));
+    events.mutantRevised(result(boundary(1), Status.NOT_COVERED));
+
+    var id = boundary(0).id();
+    assertThat(lines().get(0))
+        .contains("\"status\":\"NoCoverage\"")
+        .contains("\"statusReason\":\"covered only by a test that fails with no mutant in\"")
+        .contains(
+            "\"coveredBy\":[],\"coveredOnlyBy\":[\"com.example.PricingTest#a\"],"
+                + "\"falseCatchBy\":\"com.example.PricingTest#a\"")
+        .contains("\"doneWhen\":\"mutastic verify " + id + " passes\"")
+        .contains("\"reproduce\":\"mutastic run --only=" + id + "\"")
+        .contains(
+            ("\"rendered\":\"not covered %1$s: covered only by a test that fails with no mutant"
+                    + " in\\n   at src/main/java/com/example/Pricing.java:5\\n")
+                .formatted(id))
+        .contains(
+            "   covered by: PricingTest#a, which fails with no mutant in, so its catch didn't"
+                + " count\\n   fix: make PricingTest#a pass with no mutant in, whatever other tests or"
+                + " earlier runs set up or leave behind; then it decides this mutant\\n"
+                + "   done when: mutastic verify "
+                + id
+                + " passes\\n")
+        .doesNotContain("\"ignore\"", "\"propose\"");
+    assertThat(lines().get(1)).doesNotContain("statusReason", "coveredOnlyBy", "rendered");
+  }
+
+  /// A not-covered result whose only covering test, `test`, caught it and was then left out for
+  /// failing with no mutant in.
+  private static MutantResult coveredOnlyBy(Mutant mutant, String test) {
+    return result(mutant, Status.NOT_COVERED)
+        .withFalseCatchBy(test)
+        .withCoveredOnlyBy(List.of(test));
   }
 
   @Test
