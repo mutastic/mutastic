@@ -93,15 +93,29 @@ final class Sarif {
     return rules;
   }
 
-  /// An operator as a rule: what it changes, and where the docs describe it, for an operator that
-  /// has a page there.
+  /// An operator as a rule: what it changes, its first sentence as plain text and the whole as text
+  /// and Markdown; and for an operator that has a page in the docs, help that links to how to write
+  /// the test that catches it there (mutastic#456), rather than the description again. Warnings NG
+  /// shows a `markdown` field raw, where there is one, and GitHub shows a `text` one as it is, so
+  /// each `text` is plain, with no backticks (mutastic#457).
   private Map<String, Object> rule(Operator operator) {
+    var explanation = operator.explanation();
     var rule = new LinkedHashMap<String, Object>();
     rule.put("id", operator.id());
-    rule.put("shortDescription", text(firstSentence(operator.explanation())));
-    rule.put("fullDescription", text(operator.explanation()));
-    rule.put("help", text(operator.explanation()));
-    docs.url(operator).ifPresent(url -> rule.put("helpUri", url));
+    rule.put("shortDescription", text(plain(firstSentence(explanation))));
+    rule.put("fullDescription", Map.of("text", plain(explanation), "markdown", explanation));
+    docs.url(operator)
+        .ifPresent(
+            url -> {
+              rule.put(
+                  "help",
+                  Map.of(
+                      "text",
+                      "How to write the test that catches it: " + url,
+                      "markdown",
+                      "[How to write the test that catches it](" + url + ")"));
+              rule.put("helpUri", url);
+            });
     rule.put("defaultConfiguration", Map.of("level", "warning"));
     rule.put("properties", Map.of("tags", List.of("mutation-testing", "tests")));
     return rule;
@@ -125,12 +139,15 @@ final class Sarif {
     return entry;
   }
 
-  /// The card's headline: plain as text, with its code marked as Markdown, which viewers render.
+  /// The card's headline, as plain text: no `markdown`, which Warnings NG shows raw, backticks and
+  /// all, and GitHub doesn't read (mutastic#457).
   private static Map<String, Object> message(Advice advice) {
-    var message = new LinkedHashMap<String, Object>();
-    message.put("text", advice.headline().replace("`", ""));
-    message.put("markdown", advice.headline());
-    return message;
+    return text(plain(advice.headline()));
+  }
+
+  /// `text` without the backticks that mark its code.
+  private static String plain(String text) {
+    return text.replace("`", "");
   }
 
   /// Where the mutant is: its file, from the base, and the lines and columns of the source it
