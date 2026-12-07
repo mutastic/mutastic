@@ -275,7 +275,7 @@
         },
         "statusReason": {
           "type": "string",
-          "description": "Why it has its status, kind first: for a skipped mutant, why it was skipped, `arid: trivial getter of name`; in the Rust edition also why a mutant is a runtime error, `crash: SIGSEGV inside unsafe code, which may be undefined behaviour`. Not for another status."
+          "description": "Why it has its status, kind first: for a skipped mutant, why it was skipped, `arid: trivial getter of name`; in the Rust edition also why a mutant is a runtime error, `crash: SIGSEGV inside unsafe code, which may be undefined behaviour`; for a `NoCoverage` mutant whose tests all fail without the mutant, `covered only by a test that fails without the mutant` (decision 80). Not for another status."
         },
         "skipKind": {
           "enum": ["generated", "equivalent", "unviable", "arid", "user", "twin"],
@@ -294,6 +294,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/test" },
           "description": "The tests that reach the mutant's line: its own test class's first (PricingTest's, for Pricing), then the rest, each by name, whatever order they ran in. Empty when none does, or when it was skipped."
+        },
+        "coveredOnlyBy": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/test" },
+          "description": "For a `NoCoverage` mutant, the tests that alone reached it and were left out for failing without the mutant, on their own (decision 27's `fails-alone`) or for what earlier runs left in the working directory (decision 79's `left files`), by name, sorted: no test whose catches count reaches it, but these do, and once they pass on their own they decide it (decision 80). Only then."
         },
         "caughtBy": {
           "$ref": "#/$defs/test",
@@ -453,7 +458,7 @@
         },
         "rendered": {
           "type": "string",
-          "description": "The mutant's entry as `--format=agent` writes it. Only for a missed mutant. Its words are for reading, and change between releases."
+          "description": "The mutant's entry as `--format=agent` writes it. Only for a missed mutant, and a `NoCoverage` one whose `statusReason` is `covered only by a test that fails without the mutant`, whose card has the same shape, with its own `covered by`, `fix` and `done when` and no `or propose` (decision 80). Its words are for reading, and change between releases."
         },
         "ids": {
           "type": "array",
