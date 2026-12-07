@@ -61,7 +61,7 @@ import org.junit.platform.launcher.core.LauncherFactory;
 /// | `WARM <class>...`: load and initialise them, with no mutant in, as a worker that didn't run `COVER` must before its first mutant | `WARMED`, or `NOT-WARMED <class>` for the first that couldn't be |
 /// | `RUN <test>...`: run in order until one fails | `RESULT PASSED <ran> <reached or unreached>` (whether any test ran the mutant's code, which the engine marks with a probe), `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or -> <case> <input>` (the case as [FailedCase] says it, the input as [CaughtInput] does) or `RESULT ERROR <why>`, after `AGED` if this worker is now worth replacing ([Aging]) |
 /// | `FRESH <test>...`: the same, with every class loaded anew, so static initialisers run with the staged classes | as for `RUN` |
-/// | `SUGGEST <class> <method> <descriptor> <base64> <inputs> <receiver>`: find inputs where a mutant changes the result; inputs are `1;2\|3;4`, `-` for none; the receiver is `-` for a static method, else a constructor descriptor whose arguments start each input, or for an inner class its outer class's receiver, `>`, then its own | `SUGGESTED <inputs> <today> <with mutant> <stuck or ->`, or `SUGGESTED -` |
+/// | `SUGGEST <class> <method> <descriptor> <base64> <inputs> <receiver>`: find inputs where a mutant changes the result; inputs are `1;2\|3;4`, `-` for none; the receiver is `-` for a static method, else a constructor descriptor whose arguments start each input, or for an inner class its outer class's receiver, `>`, then its own | `SUGGESTED <inputs> <today> <with mutant> <stuck or ->`, or `SUGGESTED -`, or `SUGGESTED - - - stuck` for none where a call on the mutant didn't return |
 /// | `COVER` answers `UNSTARTED <exception> <message> <cause> <cause's message>` in place of `DONE` when the tests can't start: no engine runs them, or an engine fails to find them | |
 /// | `EXIT` | nothing; the worker exits |
 /// | each test of a `RUN` or `FRESH` as it starts | `RUNNING <n>`, its place among them from 1, so a test that hangs is stopped at its own limit |
@@ -414,7 +414,7 @@ public final class Worker {
                     + found.mutated()
                     + "\t"
                     + (found.stuck() ? "stuck" : "-"))
-        .orElse("SUGGESTED\t-");
+        .orElse(found.stuck() ? "SUGGESTED\t-\t-\t-\tstuck" : "SUGGESTED\t-");
   }
 
   /// The production loader: the coverage pass's, or a new one for a worker started after the last
