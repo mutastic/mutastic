@@ -3041,6 +3041,12 @@
     {
       "id": "N104",
       "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
+          "issue": "https://github.com/mutastic/mutastic/issues/400",
+          "target": "1.5.1"
+        },
         "swift": {
           "kind": "pending",
           "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
@@ -3069,12 +3075,21 @@
         "help:init:section:Options:",
         "help:init:docs",
         "capture:format-agent",
-        "capture:format-concise"
+        "capture:format-concise",
+        "capture:quickstart-run",
+        "capture:test-first-refactor-run-100",
+        "capture:test-first-refactor-run-250"
       ]
     },
     {
       "id": "N105",
       "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
+          "issue": "https://github.com/mutastic/mutastic/issues/400",
+          "target": "1.5.1"
+        },
         "swift": {
           "kind": "pending",
           "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
