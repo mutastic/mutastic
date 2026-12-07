@@ -228,6 +228,134 @@ class CardTruthTest {
         .noneMatch(change -> change.contains("local"));
   }
 
+  /// `test `f()` with `a = 3` and assert the result`: the input a boundary card's fix names, and
+  /// the value.
+  private static final Pattern NAMED_INPUT =
+      Pattern.compile("^test .* with `(?<name>[^`=]+) = (?<value>[^`]+)` and assert the result$");
+
+  /// A boundary card's fix names an input only where the compared side is one (decision 78): a
+  /// parameter the method never assigns, at a constant. Where it does, a test that calls the method
+  /// with that value tells the mutant from the original, whatever the other parameter; elsewhere (a
+  /// local, an expression, a parameter the method assigns, two variables) it names none and says
+  /// the comparison.
+  @Test
+  void aBoundaryFixNamesAnInputOnlyWhereTheSideIsOne() throws Exception {
+    var original = original();
+    var model = ClassFile.of().parse(original.get(CLASS));
+    var mutations =
+        new Mutations(
+            ClassFile.of(),
+            new Policy(List.of(), List.of(), List.of(), List.of("defaults"), List.of()));
+    var sources = new SourceView(FIXTURE, List.of(FIXTURE));
+    var text = Files.readString(SOURCE);
+    var before =
+        new OneClass(CLASS, Objects.requireNonNull(original.get(CLASS)), original).loadClass(CLASS);
+    var named = new ArrayList<String>();
+    var compared = new ArrayList<String>();
+    var equivalent = new ArrayList<String>();
+    var failures = new ArrayList<String>();
+    for (var mutant : mutations.find(model)) {
+      if (mutant.operator() != BuiltIn.BOUNDARY
+          || mutant.skipped().isPresent()
+          || HELPERS.contains(mutant.methodName())
+          || !mutant.descriptor().startsWith("(II)")) {
+        continue;
+      }
+      var fix = sources.advice(mutant).fix();
+      var input = NAMED_INPUT.matcher(fix);
+      if (!input.matches()) {
+        compared.add(mutant.methodName() + ": " + fix);
+        continue;
+      }
+      named.add(mutant.methodName() + ": " + fix);
+      var name = input.group("name");
+      if (!List.of("a", "b").contains(name) || assigns(text, mutant.methodName(), name)) {
+        failures.add(mutant.methodName() + ": " + fix + "\n  names " + name + ", not an input");
+        continue;
+      }
+      var value = valueOf(input.group("value"));
+      if (value.isEmpty()) {
+        continue;
+      }
+      var bytes = mutations.apply(model, mutant);
+      if (firstDifference(
+              outcomes(mutant.methodName(), Objects.requireNonNull(original.get(CLASS)), original),
+              outcomes(mutant.methodName(), bytes, original))
+          .isEmpty()) {
+        // Does what the original does on every input: no test can catch it, whatever it names.
+        equivalent.add(mutant.methodName());
+        continue;
+      }
+      var after = new OneClass(CLASS, bytes, original).loadClass(CLASS);
+      if (!differsAt(before, after, mutant.methodName(), name.equals("a"), value.getAsInt())) {
+        failures.add(
+            mutant.methodName() + ": " + fix + "\n  no call with that value tells the mutant");
+      }
+    }
+
+    assertThat(failures).as("fixes that name what isn't an input, or can't tell").isEmpty();
+    // An equivalent mutant no rule skips yet: `a > 0 || a > 2`, whose `>=` differs only at 2,
+    // where `a > 0` already holds (#429).
+    assertThat(equivalent).as("boundary mutants no input tells").containsExactly("notImplied");
+    assertThat(named).as("fixes that name an input").hasSizeGreaterThan(10);
+    // A local (`long wide = a`), a parameter the method assigns, and two parameters compared.
+    assertThat(compared)
+        .anySatisfy(fix -> assertThat(fix).startsWith("onALong: add a test of `onALong()` where"))
+        .anySatisfy(fix -> assertThat(fix).startsWith("claimReassigned: add a test of"))
+        .anySatisfy(
+            fix ->
+                assertThat(fix)
+                    .isEqualTo(
+                        "plainIf: add a test of `plainIf()` where `a` equals `b`, and assert the"
+                            + " result"));
+  }
+
+  /// Whether `method`'s source assigns `name`: `name = …`, `name += …`, `name++` or `--name`.
+  private static boolean assigns(String text, String method, String name) {
+    int start = text.indexOf(" " + method + "(");
+    int end = text.indexOf("\n  }\n", start);
+    var body = text.substring(text.indexOf('{', start), end);
+    var quoted = Pattern.quote(name);
+    return Pattern.compile(
+            "(?<![\\w.])"
+                + quoted
+                + "\\s*+(?:[-+*/%&|^]?=(?!=)|\\+\\+|--)|(?:\\+\\+|--)"
+                + quoted
+                + "(?!\\w)")
+        .matcher(body)
+        .find();
+  }
+
+  /// The whole number or character a fix names, if it's one.
+  private static java.util.OptionalInt valueOf(String value) {
+    var character = Pattern.compile("'(.)'").matcher(value);
+    if (character.matches()) {
+      return java.util.OptionalInt.of(character.group(1).charAt(0));
+    }
+    try {
+      return java.util.OptionalInt.of(Integer.parseInt(value));
+    } catch (NumberFormatException notWhole) {
+      return java.util.OptionalInt.empty();
+    }
+  }
+
+  /// Whether `after`'s `method` does otherwise than `before`'s for some call with the first
+  /// parameter (`first`) or the second at `value`, the other over the usual range.
+  private static boolean differsAt(
+      Class<?> before, Class<?> after, String method, boolean first, int value)
+      throws ReflectiveOperationException {
+    var was = method(before, method);
+    var is = method(after, method);
+    for (int other = LOW; other <= HIGH; other++) {
+      int left = first ? value : other;
+      int right = first ? other : value;
+      if (!outcome(was, left, right).equals(outcome(is, left, right))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// A twin does what the mutant it's the same as does, on every input: it doesn't run, and that
   /// one's result is its own, so a twin that isn't one would hide a mutant a test could catch.
   @Test

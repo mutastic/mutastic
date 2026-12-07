@@ -17,7 +17,7 @@
     = note: inputs seen: total = 50, with freeFrom = 20 (Delivery's field, from new Delivery(20))
             none has total == freeFrom
             covered by DeliveryTest#bigOrdersGoFree (its 1 covering test still passes)
-    = help: test isFree() with total = freeFrom and assert the result
+    = help: add a test of isFree() where total equals freeFrom, and assert the result
 
             // in DeliveryTest
             @Test
@@ -381,7 +381,7 @@
    = note: inputs seen: day = 5, with start = 1 (Window's field, from new Window(1, 10))
            none has day == start
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
-   = help: test openOn() with start = day and assert the result
+   = help: add a test of openOn() where start equals day, and assert the result
 
            // in WindowTest
            @Test
@@ -436,7 +436,7 @@
    = note: inputs seen: day = 5, with end = 10 (Window's field, from new Window(1, 10))
            none has day == end
            covered by WindowTest#openInTheMiddle (its 1 covering test still passes)
-   = help: test openOn() with day = end and assert the result
+   = help: add a test of openOn() where day equals end, and assert the result
 
            // in WindowTest
            @Test

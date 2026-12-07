@@ -10,7 +10,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + if (loyaltyPoints > 1000) {
    operator: mutastic/boundary
    covered by: CustomerTest#manyPointsMakeGold; all still pass with the change
-   fix: test `tier()` with `loyaltyPoints = 1000` and assert the result
+   fix: add a test of `tier()` where `loyaltyPoints` equals `1000`, and assert the result
    done when: mutastic verify m48de65a9 samples/lombok passes
    reproduce: mutastic run --only=m48de65a9 samples/lombok
    or propose: mutastic ignore m48de65a9 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/lombok
@@ -43,7 +43,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + if (customer.getLoyaltyPoints() > 1000 && total.getCents() > 10_000) {
    operator: mutastic/boundary
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
-   fix: test `discounted()` with `customer.getLoyaltyPoints() = 1000` and assert the result
+   fix: add a test of `discounted()` where `customer.getLoyaltyPoints()` equals `1000`, and assert the result
    done when: mutastic verify m182ea7a2 samples/lombok passes
    reproduce: mutastic run --only=m182ea7a2 samples/lombok
    or propose: mutastic ignore m182ea7a2 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/lombok
@@ -76,7 +76,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + if (customer.getLoyaltyPoints() >= 1000 && total.getCents() >= 10_000) {
    operator: mutastic/boundary
    covered by: OrderTest#goldCustomersGetTenPercentOffBigOrders; all still pass with the change
-   fix: test `discounted()` with `total.getCents() = 10000` and assert the result
+   fix: add a test of `discounted()` where `total.getCents()` equals `10000`, and assert the result
    done when: mutastic verify mbf582574 samples/lombok passes
    reproduce: mutastic run --only=mbf582574 samples/lombok
    or propose: mutastic ignore mbf582574 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/lombok

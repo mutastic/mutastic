@@ -414,7 +414,12 @@ public record Advice(
         before + " changed to " + after,
         boundaryHeadline(method, comparison, before),
         boundaryNotes(method, comparison, seen),
-        boundaryFix(method, comparison, before, after));
+        boundaryFix(
+            method,
+            comparison,
+            mutant.inputs(),
+            "add a test at the boundary value, where `%s` and `%s` disagree, and assert the result"
+                .formatted(before, after)));
   }
 
   /// That every test stays away from the boundary, when the inputs show it; else the inputs seen.
@@ -443,16 +448,20 @@ public record Advice(
         .orElse("no test checks the boundary of `%s` in %s".formatted(before, method));
   }
 
+  /// The test to add: one that calls the method with the input at the boundary when the
+  /// comparison's side is an input and its other a constant, else one where the two sides are equal
+  /// (decision 78); without a comparison, `otherwise`.
   private static String boundaryFix(
-      String method, Optional<Comparison> comparison, String before, String after) {
+      String method, Optional<Comparison> comparison, List<String> inputs, String otherwise) {
     return comparison
         .map(
             found ->
-                "test %s with `%s = %s` and assert the result"
-                    .formatted(method, found.name(), found.value()))
-        .orElse(
-            "add a test at the boundary value, where `%s` and `%s` disagree, and assert the result"
-                .formatted(before, after));
+                inputs.contains(found.name()) && constant(found.value())
+                    ? "test %s with `%s = %s` and assert the result"
+                        .formatted(method, found.name(), found.value())
+                    : "add a test of %s where `%s` equals `%s`, and assert the result"
+                        .formatted(method, found.name(), found.value()))
+        .orElse(otherwise);
   }
 
   private static Advice negateConditional(Mutant mutant, Inputs seen, boolean asWritten) {
@@ -888,7 +897,21 @@ public record Advice(
   }
 
   /// A comparison of a name with a value, the name first however the source has it: `total >= 100`
-  /// and `100 <= total` both give `total` and `100`.
+  /// and `100 <= total` both give `total` and `100`. A number, `100`, `0.15` or `-1`, a character,
+  /// `'a'`, or a name in capitals, `FREE_FROM` or `Integer.MAX_VALUE`: a value a test can pass as
+  /// it is (decision 78).
+  private static boolean constant(String value) {
+    return NUMBER_LITERAL.matcher(value).matches()
+        || CHARACTER.matcher(value).matches()
+        || CAPITALS.matcher(value).matches();
+  }
+
+  private static final Pattern NUMBER_LITERAL =
+      Pattern.compile("-?\\d[\\d_]*+(\\.\\d++)?+([eE][-+]?\\d++)?+[lLfFdD]?+");
+
+  /// A name whose last part is in capitals, after any qualifier.
+  private static final Pattern CAPITALS = Pattern.compile("(?:[\\w$]++\\.)*+[A-Z][A-Z0-9_]*+");
+
   private record Comparison(String name, String value) {
     static Optional<Comparison> of(List<String> operands) {
       if (operands.size() != 2) {

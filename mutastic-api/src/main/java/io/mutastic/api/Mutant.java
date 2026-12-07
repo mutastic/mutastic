@@ -26,6 +26,9 @@ import java.util.Optional;
 /// @param inlinedFrom the source file `line` is in, under a source root (`probe/Helpers.kt`), when
 ///   the instruction is a copy of code from another file than the class's: what kotlinc's inline
 ///   functions leave; not part of the fingerprint
+/// @param inputs which of the operands are the method's inputs, as the source names them: a
+///   parameter, or a field reached from one, that the method neither assigns nor shadows (decision
+///   78); a card's fix names an input only when it's one. Not part of the fingerprint
 public record Mutant(
     String className,
     String methodName,
@@ -38,11 +41,43 @@ public record Mutant(
     Optional<String> skipped,
     List<Integer> copies,
     List<String> operands,
-    Optional<String> inlinedFrom) {
+    Optional<String> inlinedFrom,
+    List<String> inputs) {
 
   public Mutant {
     copies = List.copyOf(copies);
     operands = List.copyOf(operands);
+    inputs = List.copyOf(inputs);
+  }
+
+  /// A mutant none of whose operands is known to be an input.
+  public Mutant(
+      String className,
+      String methodName,
+      String descriptor,
+      int ordinal,
+      int line,
+      Operator operator,
+      String original,
+      String replacement,
+      Optional<String> skipped,
+      List<Integer> copies,
+      List<String> operands,
+      Optional<String> inlinedFrom) {
+    this(
+        className,
+        methodName,
+        descriptor,
+        ordinal,
+        line,
+        operator,
+        original,
+        replacement,
+        skipped,
+        copies,
+        operands,
+        inlinedFrom,
+        List.of());
   }
 
   /// A mutant in its class's own file.
@@ -138,7 +173,8 @@ public record Mutant(
         Optional.of(reason),
         copies,
         operands,
-        inlinedFrom);
+        inlinedFrom,
+        inputs);
   }
 
   /// How a twin's skip starts: `twin: same as m11989fc0`. A twin always does what another mutant at
@@ -173,7 +209,8 @@ public record Mutant(
         Optional.empty(),
         copies,
         operands,
-        inlinedFrom);
+        inlinedFrom,
+        inputs);
   }
 
   /// The same mutant, at where its code really is: `file` when that's another file than its
@@ -192,7 +229,8 @@ public record Mutant(
         skipped,
         copies,
         operands,
-        file);
+        file,
+        inputs);
   }
 
   /// Whether the change is made at `site` (counted in this mutant's kind of site).

@@ -15,7 +15,7 @@
               + if (loyaltyPoints > 1000) {
     = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by CustomerTest#manyPointsMakeGold (its 1 covering test still passes)
-    = help: test tier() with loyaltyPoints = 1000 and assert the result
+    = help: add a test of tier() where loyaltyPoints equals 1000, and assert the result
 
     done when  mutastic verify m48de65a9 samples/lombok passes
     reproduce  mutastic run --only=m48de65a9 samples/lombok
@@ -73,7 +73,7 @@
               + if (customer.getLoyaltyPoints() > 1000 && total.getCents() > 10_000) {
     = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by OrderTest#goldCustomersGetTenPercentOffBigOrders (its 1 covering test still passes)
-    = help: test discounted() with customer.getLoyaltyPoints() = 1000 and assert the result
+    = help: add a test of discounted() where customer.getLoyaltyPoints() equals 1000, and assert the result
 
     done when  mutastic verify m182ea7a2 samples/lombok passes
     reproduce  mutastic run --only=m182ea7a2 samples/lombok
@@ -127,7 +127,7 @@
               + if (customer.getLoyaltyPoints() >= 1000 && total.getCents() >= 10_000) {
     = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by OrderTest#goldCustomersGetTenPercentOffBigOrders (its 1 covering test still passes)
-    = help: test discounted() with total.getCents() = 10000 and assert the result
+    = help: add a test of discounted() where total.getCents() equals 10000, and assert the result
 
     done when  mutastic verify mbf582574 samples/lombok passes
     reproduce  mutastic run --only=mbf582574 samples/lombok

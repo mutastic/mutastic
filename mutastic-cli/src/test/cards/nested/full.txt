@@ -70,7 +70,7 @@
               + return weights.stream().filter(weight -> weight > heavyFrom).count();
     = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by ShippingTest#heavyOnesAreCountedWellOverTheLimit (its 1 covering test still passes)
-    = help: test a lambda in heavyOnes() with weight = heavyFrom and assert the result
+    = help: add a test of a lambda in heavyOnes() where weight equals heavyFrom, and assert the result
 
     done when  mutastic verify m3a700d03 samples/nested passes
     reproduce  mutastic run --only=m3a700d03 samples/nested
@@ -88,7 +88,7 @@
               + return weight > heavyFrom;
     = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by ShippingTest$Parcels#heavyIsWellOverTheLimit (its 1 covering test still passes)
-    = help: test heavy() with weight = heavyFrom and assert the result
+    = help: add a test of heavy() where weight equals heavyFrom, and assert the result
 
             // in ShippingTest.Parcels
             @Test
@@ -113,7 +113,7 @@
               + if (distance > 100) {
     = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: covered by ShippingTest$Zones#farIsSurcharged (its 1 covering test still passes)
-    = help: test surcharge() with distance = 100 and assert the result
+    = help: add a test of surcharge() where distance equals 100, and assert the result
 
             // in ShippingTest.Zones
             @Test

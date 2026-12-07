@@ -224,7 +224,8 @@ public final class SourceView {
         mutant.skipped(),
         mutant.copies(),
         written,
-        mutant.inlinedFrom());
+        mutant.inlinedFrom(),
+        mutant.inputs());
   }
 
   /// `name.isEmpty()` is `length() == 0` to the bytecode, as kotlinc copies it in: the card says

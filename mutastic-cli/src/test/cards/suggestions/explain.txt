@@ -14,7 +14,7 @@ $ mutastic explain m86ee3ce6
     = note: inputs seen: total = 50, with freeFrom = 20 (Delivery's field, from new Delivery(20))
             none has total == freeFrom
             covered by DeliveryTest#bigOrdersGoFree (its 1 covering test still passes)
-    = help: test isFree() with total = freeFrom and assert the result
+    = help: add a test of isFree() where total equals freeFrom, and assert the result
 
             // in DeliveryTest
             @Test

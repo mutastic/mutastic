@@ -22,7 +22,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + return weights.stream().filter(weight -> weight > heavyFrom).count();
    operator: mutastic/boundary
    covered by: ShippingTest#heavyOnesAreCountedWellOverTheLimit; all still pass with the change
-   fix: test a lambda in `heavyOnes()` with `weight = heavyFrom` and assert the result
+   fix: add a test of a lambda in `heavyOnes()` where `weight` equals `heavyFrom`, and assert the result
    done when: mutastic verify m3a700d03 samples/nested passes
    reproduce: mutastic run --only=m3a700d03 samples/nested
    or propose: mutastic ignore m3a700d03 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/nested
@@ -45,7 +45,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + return weight > heavyFrom;
    operator: mutastic/boundary
    covered by: ShippingTest$Parcels#heavyIsWellOverTheLimit; all still pass with the change
-   fix: test `heavy()` with `weight = heavyFrom` and assert the result
+   fix: add a test of `heavy()` where `weight` equals `heavyFrom`, and assert the result
    test to add in ShippingTest.Parcels:
      @Test
      void heavyResultForWeight0InHeavyFrom0() {
@@ -62,7 +62,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + if (distance > 100) {
    operator: mutastic/boundary
    covered by: ShippingTest$Zones#farIsSurcharged; all still pass with the change
-   fix: test `surcharge()` with `distance = 100` and assert the result
+   fix: add a test of `surcharge()` where `distance` equals `100`, and assert the result
    test to add in ShippingTest.Zones:
      @Test
      void surchargeResultForDistance100() {
