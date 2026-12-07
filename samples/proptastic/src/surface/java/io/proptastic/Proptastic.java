@@ -8,7 +8,8 @@ package io.proptastic;
 ///
 /// - **Settings,** read as each property starts, each a system property, else its environment
 ///   variable: `proptastic.seed` (`PROPTASTIC_SEED`), `0x` and hex digits only (a bare number is
-///   refused); `proptastic.tries`; `proptastic.shrink=false` reports the first counterexample;
+///   refused); `proptastic.tries` (`PROPTASTIC_TRIES`), 100 when it's unset or empty;
+///   `proptastic.shrink=false` (`PROPTASTIC_SHRINK`) reports the first counterexample;
 ///   `proptastic.events=false` (`PROPTASTIC_EVENTS`) writes no event; `proptastic.replay=false`
 ///   (`PROPTASTIC_REPLAY`) saves no failure; `proptastic.dir`, where they go, `build/proptastic`
 ///   unless it says; `proptastic.corpus=off` (`PROPTASTIC_CORPUS`) leaves the corpus,

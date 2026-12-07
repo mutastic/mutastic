@@ -3285,12 +3285,6 @@
     {
       "id": "N110",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "leaves the caller's `PROPTASTIC_PROFILE`, `PROPTASTIC_TRIES`, `PROPTASTIC_REDRAWS`, `PROPTASTIC_SHRINK`, `PROPTASTIC_BUDGET` and `PROPTASTIC_CERTAINTY` to the tests, so a run's result hangs on the shell it's started from",
-          "issue": "https://github.com/mutastic/mutastic/issues/455",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "leaves the caller's `PROPTASTIC_PROFILE`, `PROPTASTIC_TRIES`, `PROPTASTIC_REDRAWS`, `PROPTASTIC_SHRINK`, `PROPTASTIC_BUDGET` and `PROPTASTIC_CERTAINTY` to the tests, so a run's result hangs on the shell it's started from",

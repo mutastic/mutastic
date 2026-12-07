@@ -37,7 +37,8 @@ final class Runner {
     describe(caller);
     long seed = seed();
     var random = new SplittableRandom(seed ^ key(caller.signature()));
-    int tries = Integer.getInteger("proptastic.tries", 100);
+    var triesSaid = setting("proptastic.tries", "PROPTASTIC_TRIES");
+    int tries = triesSaid == null ? 100 : Integer.parseInt(triesSaid);
     for (int tried = 1; tried <= tries; tried++) {
       var value = domain.draw(random);
       var thrown = thrown(check, value);

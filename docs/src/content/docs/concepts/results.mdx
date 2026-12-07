@@ -339,10 +339,18 @@ the test, so mutastic sets both, and you set nothing.
   task's (and by its system property, after yours, where you set one), so a mutant's failure is
   never replayed by the runs after it, and two runs of the same code draw the same inputs. Your corpus isn't read, as one
   that grew between two runs would change what they draw.
+- **Your shell's profile and tries don't reach a run.** Every test JVM runs proptastic with the
+  `local` profile, the tries each test asks for, all of them, at the default certainty
+  (`PROPTASTIC_TRIES`, `PROPTASTIC_BUDGET` and `PROPTASTIC_CERTAINTY` empty, which proptastic reads
+  as unset), and no redraws, whose `fails for any:` line mutastic doesn't read. So
+  `PROPTASTIC_PROFILE=nightly` or `PROPTASTIC_TRIES=5000` set for your own runs doesn't change what
+  a run catches, or how long it takes. Other libraries' settings, such as proptest's
+  `PROPTEST_CASES`, aren't pinned yet.
 - **The same test draws the same inputs in mutastic's copies of its class.** proptastic keys a
   property's inputs on its test method's signature and the seed, never the class's name.
-- **It shrinks as your build has it,** in every run, with a mutant in or not, as every framework
-  does: a test that checks what a failure shrank to, as proptastic's own tests do, judges the code.
+- **It always shrinks,** in every run, with a mutant in or not, even where your build or your
+  shell turns shrinking off (`PROPTASTIC_SHRINK=true` is set over it): a test that checks what a
+  failure shrank to, as proptastic's own tests do, judges the code.
 - **The card names the input,** from proptastic's report: the line after its header. When a value
   is wide or spans lines, proptastic stacks the report, each value four spaces in below its key,
   and mutastic joins those lines onto one.

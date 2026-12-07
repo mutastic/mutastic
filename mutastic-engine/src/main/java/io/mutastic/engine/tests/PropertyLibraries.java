@@ -56,8 +56,14 @@ public final class PropertyLibraries {
   /// saved (a mutant's failure would decide the runs after it), no events (a mutant's would
   /// overwrite the person's), no corpus, read or written (one that grew between two runs would make
   /// them draw differently with the code unchanged), and no colour, so its report reads as text
-  /// whatever the person set. As environment variables, the names proptastic's contract gives every
-  /// setting in every language, over the test task's own.
+  /// whatever the person set. What it spends pinned, so nothing set for the person's own runs
+  /// changes what a run draws (mutastic#455: on samples/proptastic, `nightly` caught one more
+  /// mutant and took 17% longer): the profile `local`, and the tries, the time budget and the
+  /// certainty empty, which proptastic reads as unset, so each test makes the tries it asks for,
+  /// all of them, at the default certainty. No redraws, whose `fails for any:` fact mutastic never
+  /// reads. Shrinking on, over a `false`, as a test can check what a failure shrank to (decision
+  /// 31). As environment variables, the names proptastic's contract gives every setting in every
+  /// language, over the test task's own.
   static final SequencedMap<String, String> PROPTASTIC_OFF = proptasticOff();
 
   private static SequencedMap<String, String> proptasticOff() {
@@ -66,6 +72,12 @@ public final class PropertyLibraries {
     off.put("PROPTASTIC_EVENTS", "false");
     off.put("PROPTASTIC_CORPUS", "off");
     off.put("PROPTASTIC_COLOR", "never");
+    off.put("PROPTASTIC_PROFILE", "local");
+    off.put("PROPTASTIC_TRIES", "");
+    off.put("PROPTASTIC_REDRAWS", "0");
+    off.put("PROPTASTIC_SHRINK", "true");
+    off.put("PROPTASTIC_BUDGET", "");
+    off.put("PROPTASTIC_CERTAINTY", "");
     return Collections.unmodifiableSequencedMap(off);
   }
 
@@ -218,9 +230,8 @@ public final class PropertyLibraries {
 
   /// What every test JVM of the run is given, after the project's own arguments, `theirs`, so it's
   /// the one seed: each seeded framework's seed property, Kotest's saved failures off, and any of
-  /// proptastic's saved failures, events, corpus and colour that `theirs` set as a system property,
-  /// off again: Java's proptastic reads the system property before the variable [#environment]
-  /// gives it.
+  /// proptastic's settings [#environment] gives that `theirs` set as a system property, set again
+  /// as it gives them: Java's proptastic reads the system property before the variable.
   public static List<String> jvmArgs(PropertyTests properties, List<String> theirs) {
     var seeded = properties.seeded();
     var seed = properties.seed();
@@ -247,7 +258,8 @@ public final class PropertyLibraries {
   }
 
   /// What every test JVM of the run has in its environment, over the test task's own: proptastic's
-  /// saved failures, events, corpus and colour off, when the tests use it.
+  /// saved failures, events, corpus and colour off, and what it spends pinned, when the tests use
+  /// it.
   public static SequencedMap<String, String> environment(PropertyTests properties) {
     return properties.frameworks().contains(Framework.PROPTASTIC.said)
         ? PROPTASTIC_OFF
