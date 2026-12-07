@@ -420,6 +420,9 @@ final class Mutations {
     private int index;
     private @Nullable Instruction previous;
 
+    /// Which of the operands of the instruction being scanned are the method's inputs.
+    private List<String> workedOnInputs = List.of();
+
     MethodScan(
         ClassModel model,
         MethodModel method,
@@ -477,6 +480,7 @@ final class Mutations {
 
     private void scan(Instruction instruction, int at) {
       var workedOn = operandsOf(instruction, at);
+      workedOnInputs = inputsOf(workedOn, at);
       if (isSwitch(instruction) && isCall(previous, "java/lang/String", "hashCode")) {
         stringSwitchLines.add(line); // javac's switch on a String: hashCode, then equals
       }
@@ -507,6 +511,19 @@ final class Mutations {
       if (!keys.isEmpty()) {
         twinKeys.computeIfAbsent(mutant.id(), id -> new HashSet<>()).addAll(keys);
       }
+    }
+
+    /// Which of `workedOn` are the method's inputs, as they're named there: none for a for-each
+    /// loop's test, which compares what javac made.
+    private List<String> inputsOf(List<String> workedOn, int at) {
+      if (ArrayForEach.arraySlot(code, at).isPresent()) {
+        return List.of();
+      }
+      var inputs =
+          KotlinGenerated.isKotlin(model)
+              ? KotlinNames.operands(operands.inputs())
+              : operands.inputs();
+      return inputs.stream().filter(workedOn::contains).toList();
     }
 
     /// What the instruction works on, as the source names it.
@@ -779,7 +796,9 @@ final class Mutations {
               found.label(),
               skipped,
               List.of(),
-              workedOn);
+              workedOn,
+              Optional.empty(),
+              workedOnInputs);
       return skipped.isPresent() ? mutant : judged(mutant, instruction, at);
     }
 
@@ -1474,7 +1493,9 @@ final class Mutations {
             ? Optional.empty()
             : mutant.skipped(),
         group.stream().skip(1).map(Mutant::ordinal).toList(),
-        mutant.operands());
+        mutant.operands(),
+        Optional.empty(),
+        mutant.inputs());
   }
 
   /// `IF_ICMPLT`, or for a call `INVOKEVIRTUAL com/example/Audit.record(Ljava/lang/String;)V`.

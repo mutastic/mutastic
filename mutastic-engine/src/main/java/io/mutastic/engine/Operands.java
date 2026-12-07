@@ -125,12 +125,24 @@ final class Operands {
   /// The class the code is in, as `com/example/Rates`: its own statics, the source names bare.
   private final String self;
 
+  /// The slots of the method's parameters that nothing in it stores to: its inputs, as they came.
+  private final Set<Integer> inputSlots;
+
+  /// The operands read so far that are the method's inputs: a parameter in [#inputSlots], or a
+  /// field of one. The receiver, `this`, isn't one.
+  private final Set<Operand> inputOperands =
+      java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+
+  /// Which of the last instruction's operands are inputs, by their text.
+  private List<String> inputs = List.of();
+
   Operands(CodeModel code) {
     self =
         code.parent()
             .flatMap(java.lang.classfile.MethodModel::parent)
             .map(owner -> owner.thisClass().asInternalName())
             .orElse("");
+    inputSlots = inputSlots(code);
     code.findAttribute(Attributes.localVariableTable())
         .ifPresent(
             table -> {
@@ -145,6 +157,38 @@ final class Operands {
                         variable.type().equalsString("C")));
               }
             });
+  }
+
+  /// The slots of `code`'s method's parameters, but `this` and those the code stores to. None for a
+  /// method javac or kotlinc made, `lambda$run$0` or `$default`: what a lambda captures arrives as
+  /// a parameter, though the source has it as the enclosing method's local.
+  private static Set<Integer> inputSlots(CodeModel code) {
+    var method = code.parent();
+    if (method.isEmpty()
+        || method.get().flags().has(java.lang.reflect.AccessFlag.SYNTHETIC)
+        || method.get().methodName().stringValue().contains("$")) {
+      return Set.of();
+    }
+    var slots = new java.util.HashSet<Integer>();
+    int slot = method.get().flags().has(java.lang.reflect.AccessFlag.STATIC) ? 0 : 1;
+    for (var type : method.get().methodTypeSymbol().parameterList()) {
+      slots.add(slot);
+      slot += type.descriptorString().equals("J") || type.descriptorString().equals("D") ? 2 : 1;
+    }
+    for (var element : code.elementList()) {
+      switch (element) {
+        case StoreInstruction store -> slots.remove(store.slot());
+        case java.lang.classfile.instruction.IncrementInstruction step -> slots.remove(step.slot());
+        default -> {}
+      }
+    }
+    return Set.copyOf(slots);
+  }
+
+  /// Which of the operands [#of] last gave are the method's inputs (decision 78): a parameter the
+  /// method doesn't store to, or a field reached from one; never the receiver's fields.
+  List<String> inputs() {
+    return inputs;
   }
 
   /// A jump lands here.
@@ -184,10 +228,12 @@ final class Operands {
     }
     int wanted = operandCount(instruction, afterCompare);
     var found = lastOperands(before, wanted);
+    inputs = List.of();
     if (found.size() < wanted) {
       return List.of();
     }
     var operands = found.size() == 2 ? alike(found.get(0), found.get(1)) : found;
+    inputs = operands.stream().filter(inputOperands::contains).map(Operand::text).toList();
     var names = new ArrayList<String>(operands.stream().map(Operand::text).toList());
     if (wanted == 1 && !found.getFirst().predicate()) {
       names.add(isNullCheck(instruction) ? "null" : "0");
@@ -293,8 +339,13 @@ final class Operands {
     // `this$0` is the outer instance javac gives an inner class: the source names its fields bare.
     boolean own = owner.text().equals("this") || OUTER.matcher(owner.text()).matches();
     var type = field.typeSymbol().descriptorString();
-    return Operand.of(
-        own ? name : owner.text() + "." + name, owner.start(), type.equals("Z"), type.equals("C"));
+    var read =
+        Operand.of(
+            own ? name : owner.text() + "." + name,
+            owner.start(),
+            type.equals("Z"),
+            type.equals("C"));
+    return !own && inputOperands.contains(owner) ? input(read) : read;
   }
 
   /// `b + 1`, `(a + b) * 2`: an operation on two values the operands can name, bracketed where
@@ -326,13 +377,16 @@ final class Operands {
 
   private @Nullable Operand unboxed(List<Instruction> before, int end, InvokeInstruction call) {
     var boxed = endingAt(before, end - 1);
-    return boxed == null
-        ? null
-        : Operand.of(
+    if (boxed == null) {
+      return null;
+    }
+    var unboxed =
+        Operand.of(
             boxed.text(),
             boxed.start(),
             call.name().equalsString("booleanValue"),
             call.name().equalsString("charValue"));
+    return inputOperands.contains(boxed) ? input(unboxed) : unboxed;
   }
 
   /// `Integer.intValue()` and the like: a call javac adds, not one the source makes.
@@ -420,11 +474,21 @@ final class Operands {
   /// different scopes, so the name depends on the position.
   private Operand local(LoadInstruction load, int start) {
     int at = positions.getOrDefault(load, -1);
-    return locals.stream()
-        .filter(local -> local.slot() == load.slot() && local.from() <= at && at < local.to())
-        .findFirst()
-        .map(local -> Operand.of(local.name(), start, local.predicate(), local.character()))
-        .orElse(new Operand("local" + load.slot(), start, false));
+    var read =
+        locals.stream()
+            .filter(local -> local.slot() == load.slot() && local.from() <= at && at < local.to())
+            .findFirst()
+            .map(local -> Operand.of(local.name(), start, local.predicate(), local.character()))
+            .orElse(new Operand("local" + load.slot(), start, false));
+    return inputSlots.contains(load.slot()) && !read.text().startsWith("local")
+        ? input(read)
+        : read;
+  }
+
+  /// `operand`, known as one of the method's inputs.
+  private Operand input(Operand operand) {
+    inputOperands.add(operand);
+    return operand;
   }
 
   /// A constant as the source writes it: `"{}"`, `100`, and a class as `KyberParameterSpec.class`,

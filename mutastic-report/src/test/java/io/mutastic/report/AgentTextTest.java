@@ -811,7 +811,9 @@ class AgentTextTest {
         "IF_ICMPLE",
         Optional.empty(),
         List.of(),
-        List.of("total", "100"));
+        List.of("total", "100"),
+        Optional.empty(),
+        List.of("total"));
   }
 
   static Mutant removal(int ordinal, String replacement) {

@@ -15,7 +15,7 @@
              + return totals.stream().filter(total -> total > 100).count();
    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
    = note: covered by OrdersTest#countsLargeOrders (its 1 covering test still passes)
-   = help: test a lambda in large() with total = 100 and assert the result
+   = help: add a test of a lambda in large() where total equals 100, and assert the result
 
    done when  mutastic verify m374858c7 samples/operators passes
    reproduce  mutastic run --only=m374858c7 samples/operators

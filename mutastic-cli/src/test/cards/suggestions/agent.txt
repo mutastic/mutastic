@@ -12,7 +12,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    covered by: DeliveryTest#bigOrdersGoFree; all still pass with the change
    evidence: inputs seen: total = 50, with freeFrom = 20 (Delivery's field, from new Delivery(20))
    evidence: none has total == freeFrom
-   fix: test `isFree()` with `total = freeFrom` and assert the result
+   fix: add a test of `isFree()` where `total` equals `freeFrom`, and assert the result
    test to add in DeliveryTest:
      @Test
      void isFreeAtFreeFrom() {

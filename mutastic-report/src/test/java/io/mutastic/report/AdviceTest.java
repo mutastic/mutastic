@@ -136,7 +136,9 @@ class AdviceTest {
             "IF_ICMPLE",
             Optional.empty(),
             List.of(),
-            List.of("c", "'a'"));
+            List.of("c", "'a'"),
+            Optional.empty(),
+            List.of("c"));
     var seen = new java.util.LinkedHashMap<String, List<Long>>();
     seen.put("c", List.of(65L, 122L));
     seen.put("count", List.of(3L));
@@ -148,6 +150,10 @@ class AdviceTest {
             "every test calls `kind()` away from the boundary",
             "inputs seen: 'A', 'z' (none is 'a')");
     assertThat(advice.fix()).isEqualTo("test `kind()` with `c = 'a'` and assert the result");
+    var notAnInput = with(BuiltIn.BOUNDARY, "IF_ICMPLT", "IF_ICMPLE", "c", "'a'");
+    assertThat(Advice.of(notAnInput, seen, false).fix())
+        .as("a side that isn't an input is named by the comparison (decision 78)")
+        .endsWith("where `c` equals `'a'`, and assert the result");
     var removed = with(BuiltIn.REMOVE_CONDITIONAL, "IF_ICMPLT", "never jump", "c", "'a'");
     assertThat(Advice.of(removed, Map.of("total", List.of(47L)), false).notes())
         .as("an int stays a number")

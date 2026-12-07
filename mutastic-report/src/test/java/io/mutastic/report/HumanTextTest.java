@@ -824,7 +824,9 @@ class HumanTextTest {
         "IF_ICMPLE",
         Optional.empty(),
         List.of(),
-        List.of("total", "100"));
+        List.of("total", "100"),
+        Optional.empty(),
+        List.of("total"));
   }
 
   private static MutantResult missed(Mutant mutant, Map<String, List<Long>> inputs) {

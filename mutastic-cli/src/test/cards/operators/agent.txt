@@ -10,7 +10,7 @@ tasks: first make a task list with one item per mutant, grouped by file; then ta
    + return totals.stream().filter(total -> total > 100).count();
    operator: mutastic/boundary
    covered by: OrdersTest#countsLargeOrders; all still pass with the change
-   fix: test a lambda in `large()` with `total = 100` and assert the result
+   fix: add a test of a lambda in `large()` where `total` equals `100`, and assert the result
    done when: mutastic verify m374858c7 samples/operators passes
    reproduce: mutastic run --only=m374858c7 samples/operators
    or propose: mutastic ignore m374858c7 --propose --as=<equivalent|unreachable|…> --reason="Differs only when <case>. That can't happen because <why>." samples/operators
