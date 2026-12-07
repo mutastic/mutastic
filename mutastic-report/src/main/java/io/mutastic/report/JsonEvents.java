@@ -209,18 +209,36 @@ public final class JsonEvents {
     fields.put("location", location(mutant));
     fields.put("mutation", mutation(mutant));
     mutant.skipped().ifPresent(reason -> putSkipReason(fields, reason));
+    AgentText.coveredOnlyByFailing(result).ifPresent(reason -> fields.put("statusReason", reason));
     mutant.sameAs().ifPresent(partner -> fields.put("sameAs", partner));
-    fields.put("coveredBy", result.coveredBy());
+    putCoverage(fields, result);
     putCatch(fields, result);
     if (!result.inputs().isEmpty()) {
       fields.put("inputs", result.inputs());
     }
     putSuggestion(fields, result);
     putTimes(fields, result);
+    putHelp(fields, result);
+    return fields;
+  }
+
+  /// The tests that reach it, and those that alone did before they were left out (decision 80).
+  private static void putCoverage(Map<String, Object> fields, MutantResult result) {
+    fields.put("coveredBy", result.coveredBy());
+    if (!result.coveredOnlyBy().isEmpty()) {
+      fields.put("coveredOnlyBy", result.coveredOnlyBy());
+    }
+  }
+
+  /// The commands and card of a mutant that needs work: a missed one, or the card of one covered
+  /// only by tests that fail without the mutant.
+  private void putHelp(Map<String, Object> fields, MutantResult result) {
     if (result.status() == Status.MISSED) {
       putMissedHelp(fields, result);
+    } else if (AgentText.coveredOnlyByFailing(result).isPresent()) {
+      // Its card alone: a missed mutant's commands, verify and ignore, aren't its fix.
+      fields.put("rendered", text.coveredOnlyByEntry(0, result));
     }
-    return fields;
   }
 
   /// How many tests ran and how long it took, and, for a timed-out mutant, the limit its tests were

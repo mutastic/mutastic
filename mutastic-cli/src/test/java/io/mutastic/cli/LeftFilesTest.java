@@ -2,6 +2,7 @@ package io.mutastic.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,4 +33,60 @@ class LeftFilesTest {
                     .doesNotContain("fails-alone"));
     assertThat(run.exit()).isZero();
   }
+
+  /// The mutants only that test reached run again without it and come back not covered, but no test
+  /// is missing: each names the test, says why, and has a card that sends the reader to it
+  /// (decision 80). `Outbox.send`'s `forget(message)` removed is one it caught.
+  @Test
+  void aMutantOnlyThatTestReachedNamesIt() throws Exception {
+    var project = Samples.copy(SAMPLE, work.resolve("left-files"));
+    var run = Samples.mutastic("run", project.toString(), "--threshold=0", "--format=jsonl");
+    var revised =
+        run.out().lines().filter(line -> line.contains("\"id\":\"" + FORGET + "\"")).toList();
+
+    assertThat(revised).as(run.err()).hasSize(2);
+    assertThat(revised.getLast())
+        .contains("\"reason\":\"mutant-revised\"", "\"status\":\"NoCoverage\"")
+        .contains("\"statusReason\":\"covered only by a test that fails without the mutant\"")
+        .contains("\"coveredOnlyBy\":[\"" + TEST + "\"]")
+        .contains(
+            "\"rendered\":\"not covered %s: covered only by a test that fails without the mutant"
+                .formatted(FORGET))
+        .contains(
+            "   covered by: OutboxTest#aSentMessageIsNotLeftUnsent; it fails even without the"
+                + " mutant, so nothing could catch the change");
+    assertThat(Files.readString(project.resolve("build/mutastic/mutation.json")))
+        .contains("\"statusReason\":\"covered only by a test that fails without the mutant\"")
+        .doesNotContain("no test reaches this line");
+
+    var agent =
+        Samples.mutastic(
+            "run", Samples.copy(SAMPLE, work.resolve("agent")).toString(), "--format=agent");
+    assertThat(agent.out())
+        .containsPattern(
+            "\\n\\d+\\. not covered "
+                + FORGET
+                + ": covered only by a test that fails without the mutant\\n")
+        .contains(
+            "   fix: make OutboxTest#aSentMessageIsNotLeftUnsent pass on its own, with no mutant in,"
+                + " or propose leaving it out under `exclude-tests:` in mutastic.yaml with its"
+                + " reason, for the person to decide; then run the mutant again\n")
+        .doesNotContain("or only a test that fails", "or propose: mutastic ignore " + FORGET);
+
+    var human = Samples.mutastic("run", Samples.copy(SAMPLE, work.resolve("human")).toString());
+    assertThat(human.out())
+        .contains(
+            " Not covered (only tests that fail without the mutant reach these)\n",
+            "covered only by a test that fails without the mutant · " + FORGET,
+            "= note: OutboxTest#aSentMessageIsNotLeftUnsent fails even without the mutant, so"
+                + " nothing could catch the change",
+            "= help: make OutboxTest#aSentMessageIsNotLeftUnsent pass on its own, with no mutant"
+                + " in, or leave it out under exclude-tests: in mutastic.yaml with its reason; then"
+                + " run the mutant again");
+  }
+
+  private static final String TEST = "com.example.outbox.OutboxTest#aSentMessageIsNotLeftUnsent";
+
+  /// `forget(message)` in `Outbox.send`, removed: the test catches it.
+  private static final String FORGET = "mf7315252";
 }

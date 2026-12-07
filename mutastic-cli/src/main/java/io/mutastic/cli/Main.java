@@ -2414,7 +2414,7 @@ public final class Main {
       case MISSED -> "is still missed";
       case NOT_REACHED -> "isn't reached: " + AgentText.NOT_REACHED;
       case NOT_COVERED ->
-          AgentText.onlyLikelyFlaky(report, result)
+          AgentText.onlyLeftOut(report, result)
               .map(only -> "isn't covered: " + only)
               .orElse("isn't reached by any test");
       case SKIPPED ->

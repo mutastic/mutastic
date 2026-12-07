@@ -343,6 +343,13 @@ those files in place it failed with or without a mutant, so the mutants it reach
 without it. To have them count, let the test start from a clean state: reset the file in its
 set-up, not only after it.
 
+A mutant only such a test reached is then not covered, though no test is missing, so rather than
+list it among the lines no test reaches, the run gives it a card under ` Not covered (only tests
+that fail without the mutant reach these)`: `OutboxTest#sends fails even without the mutant, so
+nothing could catch the change`, and what to do. In mutation.json and the events its reason is
+`covered only by a test that fails without the mutant`, and the events name the test in
+`coveredOnlyBy`. Once the test passes on its own, it decides the mutant again.
+
 Fix the test rather than what it checks: loosening the assertion makes its catches count again
 without making them true. If a test can't be made to run on its own yet, leave it out, with its
 reason, under [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml`, or

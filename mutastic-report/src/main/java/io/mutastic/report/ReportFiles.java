@@ -396,8 +396,7 @@ public final class ReportFiles {
     entry.put("description", advice.change());
     entry.put("location", location(change, sources.place(mutant)));
     entry.put("status", schemaStatus(result));
-    var reason =
-        AgentText.onlyLikelyFlaky(report, result).orElseGet(() -> statusReason(result, advice));
+    var reason = statusReason(report, result, advice);
     if (!reason.isEmpty()) {
       entry.put("statusReason", reason);
     }
@@ -490,6 +489,15 @@ public final class ReportFiles {
     return result.status() == Status.NOT_REACHED
         ? Status.SKIPPED.schemaName()
         : result.status().schemaName();
+  }
+
+  /// Why the mutant has its status, or empty when there's nothing to say: for one not covered only
+  /// because tests left out of the run reached it, which those were, or that they fail with no
+  /// mutant in (decision 80).
+  private static String statusReason(Report report, MutantResult result, Advice advice) {
+    return AgentText.coveredOnlyByFailing(result)
+        .or(() -> AgentText.onlyLeftOut(report, result))
+        .orElseGet(() -> statusReason(result, advice));
   }
 
   /// Why the mutant has its status, or empty when there's nothing to say.
