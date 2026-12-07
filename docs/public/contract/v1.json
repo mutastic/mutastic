@@ -3218,6 +3218,18 @@
       "items": [
         "capture:test-first-refactor-after"
       ]
+    },
+    {
+      "id": "N106",
+      "editions": {
+        "java": {
+          "kind": "engine",
+          "does": "keeps one baseline at a build's root for all its modules, taking each in once: `modules:` lists them, and each entry of a module but the build's own directory says its `module:`"
+        }
+      },
+      "surface": "files",
+      "summary": "A baseline of a build of modules",
+      "reason": "A Java build's modules share its root, where `gate`, `next` and `--fail-on-new` read the baseline; each package of a Cargo workspace, or a Swift package, keeps its own, in its directory, as their commands run one package at a time."
     }
   ]
 }
