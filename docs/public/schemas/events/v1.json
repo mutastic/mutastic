@@ -557,7 +557,7 @@
         "reasons": {
           "type": "array",
           "items": { "enum": ["changed-since-last-run", "catch-not-repeated", "fails-alone"] },
-          "description": "`changed-since-last-run`: with the same code and mutastic, a mutant it caught changed result. `catch-not-repeated`: its catch didn't repeat when confirmed, under `--confirm-catches` or while it's watched. `fails-alone`: run again after the mutants on its own with no mutant in, it failed; where the mutated runs left files in the working directory, in a clean copy of it too (decision 79)."
+          "description": "`changed-since-last-run`: with the same code and mutastic, a mutant it caught changed result. `catch-not-repeated`: its catch didn't repeat when confirmed, under `--confirm-catches` or while it's watched. `fails-alone`: run again after the mutants on its own with no mutant in, it failed; where earlier runs left files in the working directory, in a clean copy of it too (decision 79)."
         },
         "rerun": {
           "type": "array",
@@ -590,7 +590,7 @@
     },
     "leftFiles": {
       "type": "object",
-      "description": "A test that caught mutants, failed on its own after them with no mutant in, and passed in a clean copy of the working directory (decision 79): what the mutated runs left there made it fail. None of its catches count, as for `fails-alone`, but it doesn't stop the run passing.",
+      "description": "A test that caught mutants, failed on its own after them with no mutant in, and passed in a clean copy of the working directory (decision 79): what earlier runs left there made it fail. None of its catches count, as for `fails-alone`, but it doesn't stop the run passing.",
       "required": ["test", "files", "failure", "rerun"],
       "properties": {
         "test": { "$ref": "#/$defs/test" },
@@ -789,7 +789,7 @@
         "leftFiles": {
           "type": "array",
           "items": { "$ref": "#/$defs/leftFiles" },
-          "description": "Tests that failed on their own after the mutants only for the files the mutated runs left in the working directory: each passed in a clean copy of it (decision 79). Their catches don't count, but they don't stop the run passing. Only when there are any."
+          "description": "Tests that failed on their own after the mutants only for the files earlier runs left in the working directory: each passed in a clean copy of it (decision 79). Their catches don't count, but they don't stop the run passing. Only when there are any."
         },
         "unrelatedCatches": {
           "type": "array",
