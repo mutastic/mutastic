@@ -230,13 +230,14 @@ public final class JsonEvents {
     }
   }
 
-  /// The commands and card of a mutant that needs work: a missed one, or one covered only by tests
-  /// that fail with no mutant in.
+  /// The commands and card of a mutant that needs work: a missed one, or the card of one covered
+  /// only by tests that fail without the mutant.
   private void putHelp(Map<String, Object> fields, MutantResult result) {
     if (result.status() == Status.MISSED) {
       putMissedHelp(fields, result);
     } else if (AgentText.coveredOnlyByFailing(result).isPresent()) {
-      putCoveredOnlyByHelp(fields, result);
+      // Its card alone: a missed mutant's commands, verify and ignore, aren't its fix.
+      fields.put("rendered", text.coveredOnlyByEntry(0, result));
     }
   }
 
@@ -381,15 +382,6 @@ public final class JsonEvents {
       }
     }
     fields.put("rendered", text.entry(0, result));
-  }
-
-  /// The commands to see a mutant covered only by tests that fail with no mutant in decided, once
-  /// they pass, and its card (decision 80).
-  private void putCoveredOnlyByHelp(Map<String, Object> fields, MutantResult result) {
-    for (MutantCommand command : List.of(MutantCommand.DONE_WHEN, MutantCommand.REPRODUCE)) {
-      fields.put(command.key(), command.text(result.mutant().id(), sources.invocation()));
-    }
-    fields.put("rendered", text.coveredOnlyByEntry(result));
   }
 
   public void runFinished(Report report) {

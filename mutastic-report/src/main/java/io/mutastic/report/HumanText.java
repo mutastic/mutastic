@@ -256,6 +256,7 @@ public final class HumanText {
       }
     }
     notCovered(report, out);
+    onlyFailing(report, out);
     if (GhostCards.any(report)) {
       out.append('\n').append(new GhostCards(sources).render(report));
     }
@@ -643,6 +644,13 @@ public final class HumanText {
     if (result.status() == Status.MISSED) {
       return card(result);
     }
+    return AgentText.coveredOnlyByFailing(result).isPresent()
+        ? onlyFailingCard(result)
+        : outcomeCard(result);
+  }
+
+  /// The card of a mutant neither missed nor covered only by tests failing without it.
+  private String outcomeCard(MutantResult result) {
     var mutant = result.mutant();
     var advice = sources.advice(result);
     var place = sources.place(mutant);
@@ -974,12 +982,62 @@ public final class HumanText {
                 "(no test reaches these lines%s)".formatted(AgentText.onlyLeftOutReaching(report))))
         .append('\n');
     appendNotCoveredLines(out, report, byLine);
-    var uncovered =
-        report.results().stream().filter(result -> result.status() == Status.NOT_COVERED).toList();
-    SuggestedTest.startingPoints(uncovered, sources, 1)
+    SuggestedTest.startingPoints(unreached(report), sources, 1)
         .forEach(
             assertion ->
                 out.append("     %s %s\n".formatted(style.dim("try:"), style.green(assertion))));
+  }
+
+  /// ` Not covered (only tests that fail without the mutant reach these)`, then a card for each
+  /// mutant only such tests reached (decision 80); nothing when there's none.
+  private void onlyFailing(Report report, StringBuilder out) {
+    var carded =
+        report.results().stream()
+            .filter(result -> AgentText.coveredOnlyByFailing(result).isPresent())
+            .toList();
+    if (carded.isEmpty()) {
+      return;
+    }
+    out.append('\n')
+        .append(style.amber(style.bold(" " + capitalise(words.notCovered) + " ")))
+        .append(style.dim("(only tests that fail without the mutant reach these)"))
+        .append('\n');
+    carded.forEach(result -> out.append(onlyFailingCard(result)));
+  }
+
+  /// The card of a mutant only tests failing without the mutant reached: what happened, and what to
+  /// do, in place of a test to add.
+  private String onlyFailingCard(MutantResult result) {
+    var mutant = result.mutant();
+    var advice = sources.advice(result);
+    var place = sources.place(mutant);
+    int width = String.valueOf(place.line() + 1).length();
+    var gutter = " ".repeat(width);
+    var lines = new ArrayList<String>();
+    lines.add("");
+    lines.add(
+        " %s %s%s"
+            .formatted(
+                outcomeLabel(result),
+                style.bold(AgentText.ONLY_FAILING),
+                style.dim(" · " + mutant.id())));
+    lines.add(" %s %s %s".formatted(gutter, style.dim(Glyphs.CORNER), location(mutant)));
+    lines.addAll(frame(mutant, advice, place, width));
+    addBeforeAndAfter(lines, mutant, advice, gutter);
+    lines.add(operatorLine(mutant, gutter));
+    addOnlyFailingHelp(lines, result.coveredOnlyBy(), gutter);
+    lines.add("");
+    addCommands(lines, new Finding(List.of(result)), gutter, List.of(MutantCommand.REPRODUCE));
+    return String.join("\n", lines) + "\n";
+  }
+
+  /// `= note:` what happened, and `= help:` what to do, for a mutant only `tests` reached.
+  private void addOnlyFailingHelp(List<String> lines, List<String> tests, String gutter) {
+    addNotes(lines, gutter, List.of(AgentText.failsEvenWithout(tests)));
+    lines.add(
+        annotation(
+            gutter,
+            style.green(style.bold("help")) + ": " + code(AgentText.passOnTheirOwn(tests, false))));
   }
 
   /// The first [#CARDS] places no test reaches, and how many more there are; under a place in a
@@ -1015,10 +1073,17 @@ public final class HumanText {
   /// `src/…/Pricing.java:17 discount()` to the mutants no test reaches there, in report order: one
   /// entry per method, at its first such line, or with `--each-mutant` one per line.
   private Map<String, List<Mutant>> notCoveredByLine(Report report) {
-    var uncovered =
-        report.results().stream().filter(result -> result.status() == Status.NOT_COVERED).toList();
     return NotCovered.grouped(
-        uncovered, sources, eachMutant, mutant -> plain(Advice.method(mutant)));
+        unreached(report), sources, eachMutant, mutant -> plain(Advice.method(mutant)));
+  }
+
+  /// The mutants no test reaches: not covered, and not only by tests that fail without the mutant,
+  /// which have cards of their own (decision 80).
+  private static List<MutantResult> unreached(Report report) {
+    return report.results().stream()
+        .filter(result -> result.status() == Status.NOT_COVERED)
+        .filter(result -> AgentText.coveredOnlyByFailing(result).isEmpty())
+        .toList();
   }
 
   private void warnings(Report report, StringBuilder out) {

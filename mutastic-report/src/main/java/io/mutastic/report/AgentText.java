@@ -193,12 +193,26 @@ public final class AgentText {
     }
     // From here on, each line quotes the code or the test run: fenced, so none of it reads as
     // mutastic's own instructions.
+    out.append(Untrusted.fence(quotedGaps(report, missed, notCovered)));
+  }
+
+  /// The missed mutants' entries, then the cards of those only tests failing without the mutant
+  /// reached, numbered on from them (decision 80), then the lines no test reaches.
+  private String quotedGaps(
+      Report report, List<MutantResult> missed, List<MutantResult> notCovered) {
     var quoted = new StringBuilder();
-    appendMissed(quoted, missed);
-    if (!notCovered.isEmpty()) {
-      appendNotCovered(quoted, report, notCovered, missed.isEmpty());
+    int number = appendMissed(quoted, missed);
+    for (var result : notCovered) {
+      if (coveredOnlyByFailing(result).isPresent()) {
+        quoted.append('\n').append(coveredOnlyByEntry(++number, result));
+      }
     }
-    out.append(Untrusted.fence(quoted.toString()));
+    var unreached =
+        notCovered.stream().filter(result -> coveredOnlyByFailing(result).isEmpty()).toList();
+    if (!unreached.isEmpty()) {
+      appendNotCovered(quoted, report, unreached, missed.isEmpty());
+    }
+    return quoted.toString();
   }
 
   /// With two or more mutants to write a test for, how an agent takes them: a task list, then one
@@ -221,6 +235,8 @@ public final class AgentText {
                   MutantCommand.RULE,
                   MutantCommand.DONE_WHEN.command(result.mutant().id(), sources.invocation())));
       out.append(Untrusted.fence("\n" + entry(0, result)));
+    } else if (coveredOnlyByFailing(result).isPresent()) {
+      out.append(Untrusted.fence("\n" + coveredOnlyByEntry(0, result)));
     }
     return out.toString();
   }
@@ -552,8 +568,9 @@ public final class AgentText {
     }
   }
 
-  /// The first [#LIMIT] findings' entries, and how many more missed mutants there are.
-  private void appendMissed(StringBuilder out, List<MutantResult> missed) {
+  /// The first [#LIMIT] findings' entries, and how many more missed mutants there are. The missed
+  /// mutants' entries, numbered; returns the last number given.
+  private int appendMissed(StringBuilder out, List<MutantResult> missed) {
     var findings = newFirst(Finding.ranked(Finding.of(missed, eachMutant)));
     int number = 0;
     for (Finding finding : findings.stream().limit(LIMIT).toList()) {
@@ -565,6 +582,7 @@ public final class AgentText {
               .formatted(
                   Finding.mutantsIn(findings.subList(LIMIT, findings.size())), words.undetected));
     }
+    return number;
   }
 
   /// With `--fail-on-new`, the findings with a new miss first and the baseline's after, each in the
@@ -705,21 +723,14 @@ public final class AgentText {
                 .orElse(""));
   }
 
-  /// For a mutant that only tests left out of the run reached: `only PricingTest#a reached it, and
-  /// it fails with no mutant in: its catch didn't count` (decision 80), or `… and it's likely
-  /// flaky: …` for a test named likely flaky for another reason (decision 27); `…: it was left out`
-  /// for one that had reached it without catching it. Empty for any other mutant, so a person isn't
-  /// sent to write a test that already exists.
+  /// For a mutant that only tests left out of the run reached: `PricingTest#a fails even without
+  /// the mutant, so nothing could catch the change` (decision 80), or `only PricingTest#a reached
+  /// it, and it's likely flaky: its catch didn't count` for a test named likely flaky for another
+  /// reason (decision 27); `…: it was left out` for one that had reached it without catching it.
+  /// Empty for any other mutant, so a person isn't sent to write a test that already exists.
   public static Optional<String> onlyLeftOut(Report report, MutantResult result) {
-    if (!result.coveredOnlyBy().isEmpty() && result.status() == Status.NOT_COVERED) {
-      var tests = result.coveredOnlyBy();
-      boolean one = tests.size() == 1;
-      return Optional.of(
-          "only %s reached it, and %s with no mutant in: %s"
-              .formatted(
-                  String.join(" and ", shortNames(tests)),
-                  one ? "it fails" : "they fail",
-                  catchesOf(one, result.falseCatchBy().filter(tests::contains).isPresent())));
+    if (coveredOnlyByFailing(result).isPresent()) {
+      return Optional.of(failsEvenWithout(result.coveredOnlyBy()));
     }
     var id = result.mutant().id();
     var tests = report.likelyFlakyReaching(id);
@@ -733,67 +744,82 @@ public final class AgentText {
             .formatted(
                 String.join(" and ", shortNames(tests)),
                 one ? "it's" : "they're",
-                catchesOf(one, caught)));
-  }
-
-  /// `its catch didn't count`, or `it was left out` for a test that hadn't caught the mutant; for
-  /// more than `one`, `their catches …` and `they were …`.
-  private static String catchesOf(boolean one, boolean caught) {
-    return caught
-        ? (one ? "its catch didn't count" : "their catches didn't count")
-        : (one ? "it was left out" : "they were left out");
+                caught
+                    ? (one ? "its catch didn't count" : "their catches didn't count")
+                    : (one ? "it was left out" : "they were left out")));
   }
 
   /// Why a mutant is [Status#NOT_COVERED] when the only tests that reached it were left out for
-  /// failing with no mutant in, on their own or for the files earlier runs left (decision 80):
-  /// `covered only by a test that fails with no mutant in`. Empty for any other mutant.
+  /// failing without the mutant, on their own or for the files earlier runs left (decision 80).
+  public static final String ONLY_FAILING = "covered only by a test that fails without the mutant";
+
+  /// [#ONLY_FAILING], for a mutant it's true of; empty for any other.
   public static Optional<String> coveredOnlyByFailing(MutantResult result) {
-    if (result.status() != Status.NOT_COVERED || result.coveredOnlyBy().isEmpty()) {
-      return Optional.empty();
-    }
-    return Optional.of(
-        result.coveredOnlyBy().size() == 1
-            ? "covered only by a test that fails with no mutant in"
-            : "covered only by tests that fail with no mutant in");
+    return result.status() == Status.NOT_COVERED && !result.coveredOnlyBy().isEmpty()
+        ? Optional.of(ONLY_FAILING)
+        : Optional.empty();
   }
 
-  /// `covered by: PricingTest#a, which fails with no mutant in, so its catch didn't count`, and the
-  /// fix: making that test pass with no mutant in.
-  private static void addLeftOut(List<String> lines, MutantResult result) {
-    var tests = result.coveredOnlyBy();
-    var named = String.join(" and ", shortNames(tests));
+  /// `PricingTest#a fails even without the mutant, so nothing could catch the change`, or `… and …
+  /// fail …`: the human card's note.
+  public static String failsEvenWithout(List<String> tests) {
+    return "%s %s even without the mutant, so nothing could catch the change"
+        .formatted(String.join(" and ", shortNames(tests)), tests.size() == 1 ? "fails" : "fail");
+  }
+
+  /// What to do: make the tests pass on their own, or leave them out, then run the mutant again. An
+  /// agent is told to propose leaving them out, for the person to decide, as with a red baseline; a
+  /// person is told to do it.
+  public static String passOnTheirOwn(List<String> tests, boolean agent) {
     boolean one = tests.size() == 1;
-    lines.add(
-        "   covered by: %s, which %s with no mutant in, so %s"
-            .formatted(
-                named,
-                one ? "fails" : "fail",
-                catchesOf(one, result.falseCatchBy().filter(tests::contains).isPresent())));
-    lines.add(
-        ("   fix: make %s pass with no mutant in, whatever other tests or earlier runs set up or"
-                + " leave behind; then %s this mutant")
-            .formatted(named, one ? "it decides" : "they decide"));
+    return ("make %s pass on %s own, with no mutant in, or %s under %s in mutastic.yaml with its"
+            + " reason%s; then run the mutant again")
+        .formatted(
+            String.join(" and ", shortNames(tests)),
+            one ? "its" : "their",
+            agent
+                ? "propose leaving " + (one ? "it" : "them") + " out"
+                : "leave " + (one ? "it" : "them") + " out",
+            agent ? "`exclude-tests:`" : "exclude-tests:",
+            agent ? ", for the person to decide" : "");
   }
 
-  /// The card of a mutant [#coveredOnlyByFailing] says is covered only by tests that fail with no
-  /// mutant in, in a missed mutant's shape (decision 80): its events' `rendered`. It sends the
-  /// reader to those tests, as no test is missing.
-  public String coveredOnlyByEntry(MutantResult result) {
+  /// The card of a mutant [#coveredOnlyByFailing] says is covered only by tests that fail without
+  /// the mutant, in a missed mutant's shape, numbered, or unnumbered (0) for its events' `rendered`
+  /// (decision 80). It sends the reader to those tests, as no test is missing.
+  public String coveredOnlyByEntry(int number, MutantResult result) {
     var mutant = result.mutant();
-    var advice = sources.advice(result);
     var lines = new ArrayList<String>();
     lines.add(
-        "%s %s: %s"
-            .formatted(words.notCovered, mutant.id(), coveredOnlyByFailing(result).orElseThrow()));
+        "%s%s %s: %s"
+            .formatted(
+                number == 0 ? "" : number + ". ", words.notCovered, mutant.id(), ONLY_FAILING));
     lines.add("   at %s:%d".formatted(sources.file(mutant), sources.place(mutant).line()));
-    addChange(lines, sources.diff(mutant, advice));
+    addChange(lines, sources.diff(mutant, sources.advice(result)));
     lines.add("   operator: " + mutant.operator().id());
-    addLeftOut(lines, result);
-    for (var command : List.of(MutantCommand.DONE_WHEN, MutantCommand.REPRODUCE)) {
-      lines.add(
-          "   %s: %s".formatted(command.label(), command.text(mutant.id(), sources.invocation())));
-    }
+    addOnlyFailing(lines, result.coveredOnlyBy());
+    lines.add(
+        "   %s: %s"
+            .formatted(
+                MutantCommand.REPRODUCE.label(),
+                MutantCommand.REPRODUCE.text(mutant.id(), sources.invocation())));
     return String.join("\n", lines) + "\n";
+  }
+
+  /// The card's `covered by`, `fix` and `done when`, for a mutant only `tests` reached.
+  private static void addOnlyFailing(List<String> lines, List<String> tests) {
+    boolean one = tests.size() == 1;
+    lines.add(
+        "   covered by: %s; %s even without the mutant, so nothing could catch the change"
+            .formatted(String.join(", ", shortNames(tests)), one ? "it fails" : "they fail"));
+    lines.add("   fix: " + passOnTheirOwn(tests, true));
+    lines.add(
+        "   done when: %s %s on %s own, with no mutant in, and the mutant is caught or listed as"
+                .formatted(
+                    String.join(" and ", shortNames(tests)),
+                    one ? "passes" : "pass",
+                    one ? "its" : "their")
+            + " missed");
   }
 
   /// Whether one of `tests` had caught the mutant before its catch was taken away.
@@ -818,14 +844,11 @@ public final class AgentText {
 
   /// What the not-covered list's heading adds when a test the run left out may be all that reached
   /// one of its mutants: `, or only a flaky one does` where the run left out flaky or likely flaky
-  /// tests, else `, or only a test that fails with no mutant in does` where one failed only for the
-  /// files earlier runs left (decision 80); nothing otherwise.
+  /// tests; nothing otherwise. One only tests failing without the mutant reached has its own card
+  /// (decision 80).
   static String onlyLeftOutReaching(Report report) {
-    if (!report.flaky().isEmpty() || !report.likelyFlaky().isEmpty()) {
-      return ", or only a flaky one does";
-    }
-    return report.results().stream().anyMatch(result -> !result.coveredOnlyBy().isEmpty())
-        ? ", or only a test that fails with no mutant in does"
+    return !report.flaky().isEmpty() || !report.likelyFlaky().isEmpty()
+        ? ", or only a flaky one does"
         : "";
   }
 

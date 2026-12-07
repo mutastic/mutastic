@@ -54,8 +54,13 @@ class FalseCatchesTest {
             "covered by: FeesTest#aFeeIsNeverNegative; all still pass with the change"
                 + " (FeesTest#chargesTheConfiguredPercent failed against it, but fails on its own"
                 + " with no mutant in too: that catch doesn't count)",
-            "no test reaches these lines, or only a flaky one does");
-    assertThat(run.out()).doesNotContain("flaky: LedgerTest");
+            // Ledger's three mutants only its left-files tests reached have cards of their own,
+            // so no line is said to be one no test reaches (decision 80).
+            ": covered only by a test that fails without the mutant\n"
+                + "   at src/main/java/com/example/ledger/Ledger.java:",
+            "   covered by: LedgerTest#aNewLedgerIsEmpty; it fails even without the mutant, so"
+                + " nothing could catch the change");
+    assertThat(run.out()).doesNotContain("flaky: LedgerTest", "no test reaches these lines");
   }
 
   /// What the cards claim, checked against the run itself: the test did catch the mutant first, the

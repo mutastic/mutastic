@@ -235,24 +235,24 @@ class JsonEventsTest {
     var id = boundary(0).id();
     assertThat(lines().get(0))
         .contains("\"status\":\"NoCoverage\"")
-        .contains("\"statusReason\":\"covered only by a test that fails with no mutant in\"")
+        .contains("\"statusReason\":\"covered only by a test that fails without the mutant\"")
         .contains(
             "\"coveredBy\":[],\"coveredOnlyBy\":[\"com.example.PricingTest#a\"],"
                 + "\"falseCatchBy\":\"com.example.PricingTest#a\"")
-        .contains("\"doneWhen\":\"mutastic verify " + id + " passes\"")
-        .contains("\"reproduce\":\"mutastic run --only=" + id + "\"")
         .contains(
-            ("\"rendered\":\"not covered %1$s: covered only by a test that fails with no mutant"
-                    + " in\\n   at src/main/java/com/example/Pricing.java:5\\n")
+            ("\"rendered\":\"not covered %1$s: covered only by a test that fails without the"
+                    + " mutant\\n   at src/main/java/com/example/Pricing.java:5\\n")
                 .formatted(id))
         .contains(
-            "   covered by: PricingTest#a, which fails with no mutant in, so its catch didn't"
-                + " count\\n   fix: make PricingTest#a pass with no mutant in, whatever other tests or"
-                + " earlier runs set up or leave behind; then it decides this mutant\\n"
-                + "   done when: mutastic verify "
+            "   covered by: PricingTest#a; it fails even without the mutant, so nothing could catch"
+                + " the change\\n   fix: make PricingTest#a pass on its own, with no mutant in, or"
+                + " propose leaving it out under `exclude-tests:` in mutastic.yaml with its reason,"
+                + " for the person to decide; then run the mutant again\\n   done when:"
+                + " PricingTest#a passes on its own, with no mutant in, and the mutant is caught or"
+                + " listed as missed\\n   reproduce: mutastic run --only="
                 + id
-                + " passes\\n")
-        .doesNotContain("\"ignore\"", "\"propose\"");
+                + "\\n\"")
+        .doesNotContain("\"doneWhen\"", "\"reproduce\"", "\"ignore\"", "\"propose\"");
     assertThat(lines().get(1)).doesNotContain("statusReason", "coveredOnlyBy", "rendered");
   }
 
