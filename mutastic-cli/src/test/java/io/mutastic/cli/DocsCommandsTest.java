@@ -14,9 +14,9 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /// Every command the docs show is one the CLI takes: each `mutastic …`, `mvn …mutastic:…` and
 /// `./gradlew …mutastic…` line in the docs' code blocks parses, the build plugins' forms read as
-/// the plugins pass them, and so does each `mutastic …` a CI job runs, from a GitHub Actions step
-/// or a GitLab job's script. The website's copy once showed options that didn't exist; this keeps
-/// the docs from doing the same.
+/// the plugins pass them, and so does each `mutastic …` a CI job runs, from a GitHub Actions step,
+/// a GitLab job's script or a Jenkinsfile's `sh` step. The website's copy once showed options that
+/// didn't exist; this keeps the docs from doing the same.
 class DocsCommandsTest {
   private static final Path DOCS = Path.of(System.getProperty("mutastic.docs"));
 
@@ -26,6 +26,10 @@ class DocsCommandsTest {
   /// The code blocks a workflow is in: a GitHub Actions job's steps and a GitLab job's scripts run
   /// commands too.
   private static final List<String> YAML = List.of("yaml", "yml");
+
+  /// The code blocks a Jenkinsfile is in: its `sh` steps' scripts run commands, a line each, or
+  /// wrapped after a `\`.
+  private static final List<String> JENKINSFILE = List.of("groovy");
 
   /// The keys a CI job's command follows on the same line: a GitHub Actions step's `run:`, a GitLab
   /// job's `script:`. A command on a line of its own, a list item or in a `run: |` block, has none.
@@ -154,13 +158,15 @@ class DocsCommandsTest {
         boolean inCode = false;
         boolean inShell = false;
         boolean inYaml = false;
+        boolean inJenkinsfile = false;
         for (int index = 0; index < lines.size(); index++) {
           var line = lines.get(index).strip();
           if (line.startsWith("```")) {
             inCode = !inCode;
             inShell = inCode && SHELLS.contains(line.substring(3).strip());
             inYaml = inCode && YAML.contains(language(line));
-          } else if (inShell && isCommand(line)) {
+            inJenkinsfile = inCode && JENKINSFILE.contains(language(line));
+          } else if ((inShell || inJenkinsfile) && isCommand(line)) {
             var where = DOCS.relativize(file) + ":" + (index + 1);
             // A command wrapped to fit the page goes on after a `\`, as a shell reads it.
             var command = new StringBuilder(line);
@@ -168,7 +174,10 @@ class DocsCommandsTest {
               command.setLength(command.length() - 1);
               command.append(lines.get(++index).strip());
             }
-            shown.add(new Shown(where, command.toString()));
+            // A Jenkinsfile's variable, `$SHARE`, is a value once the step runs.
+            var run = command.toString();
+            shown.add(
+                new Shown(where, inJenkinsfile ? EXPRESSION.matcher(run).replaceAll("1") : run));
           } else if (inYaml && isCommand(stepCommand(line))) {
             shown.add(new Shown(DOCS.relativize(file) + ":" + (index + 1), stepCommand(line)));
           }
