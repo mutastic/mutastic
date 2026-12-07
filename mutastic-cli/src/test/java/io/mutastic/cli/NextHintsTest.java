@@ -75,6 +75,29 @@ class NextHintsTest {
                 + " worth a test first)");
   }
 
+  /// `next` walks the misses of the operators it's given: without the run's, it would offer misses
+  /// the run never had, and leave out the ones only its operators make (mutastic#440).
+  @Test
+  void theQueueKeepsTheRunsOperatorsAsTyped() {
+    var directory = project(temp);
+    var report = report(missed(4), missed(5));
+
+    assertThat(said(hints(directory, "run --operators=stronger,-stream", report, QUICK)))
+        .containsExactly(
+            "mutastic next --operators=stronger,-stream .   (the 2 missed mutants one at a time,"
+                + " the one most worth a test first)");
+    assertThat(
+            said(
+                hints(
+                    directory,
+                    "run --operators=stronger --since=main --operators=-stream",
+                    report,
+                    QUICK)))
+        .containsExactly(
+            "mutastic next --since=main --operators=stronger,-stream .   (the 2 missed mutants one"
+                + " at a time, the one most worth a test first)");
+  }
+
   @Test
   void theClassicVocabularySaysSurvived() {
     var asked =
@@ -108,6 +131,24 @@ class NextHintsTest {
         .containsExactly(
             "mutastic run --since=origin/main .   (only the 1 mutant on this branch's changes, of"
                 + " the 4 this run checked in 2m00s)");
+  }
+
+  /// The cheaper scope checks the same operators' mutants, as its count of them says.
+  @Test
+  void theScopeKeepsTheRunsOperators() throws Exception {
+    var directory = branch(temp, 6);
+
+    var hints =
+        hints(
+            directory,
+            "run --operators=stronger",
+            report(caught(3), caught(4), caught(5), caught(6)),
+            SLOW);
+
+    assertThat(said(hints))
+        .containsExactly(
+            "mutastic run --since=origin/main --operators=stronger .   (only the 1 mutant on this"
+                + " branch's changes, of the 4 this run checked in 2m00s)");
   }
 
   @Test
@@ -209,18 +250,29 @@ class NextHintsTest {
     var directory = branch(temp, 6);
     var mutants = List.of(mutant(3), mutant(4), mutant(5), mutant(6));
 
-    var counted = NextHints.Scope.of(directory).orElseThrow().counted(mutants, sources(directory));
+    var scope = NextHints.Scope.of(directory).orElseThrow();
 
-    assertThat(counted.orElseThrow().note(Duration.ofSeconds(150)))
+    assertThat(scope.counted(mutants, asked(directory, "run")).orElseThrow().note(SLOW))
         .isEqualTo(
-            "about 2m30s for 4 mutants; mutastic run --since=origin/main . would check 1 of them"
+            "about 2m00s for 4 mutants; mutastic run --since=origin/main . would check 1 of them"
                 + " (this branch's changes)");
+    assertThat(
+            scope
+                .counted(mutants, asked(directory, "run --operators=stronger"))
+                .orElseThrow()
+                .note(Duration.ofSeconds(150)))
+        .isEqualTo(
+            "about 2m30s for 4 mutants; mutastic run --since=origin/main --operators=stronger ."
+                + " would check 1 of them (this branch's changes)");
   }
 
   private List<Hint> hints(Path directory, String commandLine, Report report, Duration took) {
-    var asked =
-        new NextHints.Asked(command(commandLine), directory, sources(directory), Vocabulary.PLAIN);
-    return NextHints.after(asked, report, took);
+    return NextHints.after(asked(directory, commandLine), report, took);
+  }
+
+  private static NextHints.Asked asked(Path directory, String commandLine) {
+    return new NextHints.Asked(
+        command(commandLine), directory, sources(directory), Vocabulary.PLAIN);
   }
 
   /// Each hint as the summary says it, after ` hint: `.

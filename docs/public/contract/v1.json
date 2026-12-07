@@ -3264,12 +3264,6 @@
     {
       "id": "N109",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "leaves the run's `--operators` out of the `next` hint and the cheaper scope's `run --since` hint and note",
-          "issue": "https://github.com/mutastic/mutastic/issues/440",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "leaves the run's `--operators` out of the `next` hint and the cheaper scope's `run --since` hint and note",
