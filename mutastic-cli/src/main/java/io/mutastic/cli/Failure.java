@@ -142,11 +142,64 @@ record Failure(int exit, String code, String said) {
     if (setup.code().equals("no-directory")) {
       return withHint("no-directory", missingDirectory(message, args), setup, env);
     }
+    if (MODULE_CODES.contains(setup.code())) {
+      return withHint(setup.code(), asTyped(message, args), setup, env);
+    }
     return withHint(
         setup.code().equals("setup") ? OTHER : setup.code(),
         message + elsewhere(setup, message, args),
         setup,
         env);
+  }
+
+  /// A build's root, a module with no Java code or one the build hasn't got: said with the commands
+  /// that test its modules.
+  private static final java.util.Set<String> MODULE_CODES =
+      java.util.Set.of("module-without-java", "module-missing");
+
+  /// A command a build tool's message offers, ` mutastic run app :core`: what follows `run` is the
+  /// directory and module.
+  private static final Pattern OFFERED = Pattern.compile("(?m)^  mutastic run(?<target>( .*)?)$");
+
+  /// The message with each command it offers as the person's own again, on that module, with the
+  /// options they gave: `mutastic baseline app :core --workers=2`, not `mutastic run app :core`.
+  private static String asTyped(String message, List<String> args) {
+    if (Main.Subcommand.at(args).isEmpty()) {
+      return message;
+    }
+    var command = String.join(" ", command(args).stream().map(Correction::quoted).toList());
+    var options = options(args);
+    return OFFERED
+        .matcher(message)
+        .replaceAll(
+            found ->
+                Matcher.quoteReplacement(
+                    "  mutastic " + command + found.group("target") + options));
+  }
+
+  /// The rest of the command line, each word after a space, but for the directory and module it
+  /// names: its options, as given, and `--` with what follows it.
+  private static String options(List<String> args) {
+    Main.Command parsed;
+    try {
+      parsed = Main.Command.parse(args.toArray(String[]::new));
+    } catch (RuntimeException unparsed) {
+      return "";
+    }
+    var rest = new ArrayList<>(args.subList(command(args).size(), args.size()));
+    int end = rest.contains("--") ? rest.indexOf("--") : rest.size();
+    var named = rest.subList(0, end);
+    named.stream()
+        .filter(arg -> !arg.startsWith("-") && arg.equals(parsed.module()))
+        .findFirst()
+        .ifPresent(named::remove);
+    named.stream()
+        .filter(arg -> !arg.startsWith("-") && arg.equals(parsed.directory().toString()))
+        .findFirst()
+        .ifPresent(named::remove);
+    var options = new StringBuilder();
+    rest.forEach(arg -> options.append(' ').append(Correction.quoted(arg)));
+    return options.toString();
   }
 
   /// A mistake in the command line: the command corrected, when it's a close name; else the message

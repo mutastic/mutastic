@@ -39,6 +39,11 @@ import java.util.regex.Pattern;
 /// `operators:` is the set the run that took it chose, as `--operators` or `mutastic.yaml` chose
 /// it: a mutant only another set makes isn't in a baseline taken without it, so `--prune` under
 /// another set would take it for gone. A baseline from before it was written has none.
+///
+/// A build of modules keeps one baseline, at its root, that takes in each module once: `modules:`
+/// lists those taken, `[':app', ':core']`, and each of their entries says its `module:`, so pruning
+/// one module never drops another's. A baseline with no `modules:` was taken of the build's own
+/// directory, `:`, or before modules were written; its entries count as `:`'s.
 final class Baseline {
   static final Path FILE = Path.of(".mutastic", "baseline.yaml");
 
@@ -55,6 +60,14 @@ final class Baseline {
 
   private static final Pattern OPERATORS =
       Pattern.compile("^operators: (?<operators>\\S.*?)\\s*+$");
+
+  private static final Pattern MODULES = Pattern.compile("^modules: \\[(?<modules>.*)]\\s*+$");
+
+  private static final Pattern MODULE =
+      Pattern.compile("^ {4}module: '(?<module>(?:[^']|'')*+)'\\s*+$");
+
+  /// The build's own directory, as a command that names no module has it.
+  static final String ROOT = ":";
 
   /// One mutant, with where it is and what it changes, for the reader.
   record Entry(String id, String at, String change) {}
@@ -101,6 +114,61 @@ final class Baseline {
     return Files.isRegularFile(directory.resolve(FILE));
   }
 
+  /// The modules the baseline was taken of, in the order they were: `:` alone for one with no
+  /// `modules:`, and none when there's no baseline.
+  static List<String> modules(Path directory) {
+    var file = directory.resolve(FILE);
+    if (!Files.isRegularFile(file)) {
+      return List.of();
+    }
+    return read(file)
+        .lines()
+        .map(MODULES::matcher)
+        .filter(Matcher::matches)
+        .findFirst()
+        .map(found -> listed(found.group("modules")))
+        .orElse(List.of(ROOT));
+  }
+
+  /// `':app', ':core'` as the modules it names.
+  private static List<String> listed(String modules) {
+    return java.util.Arrays.stream(modules.split(","))
+        .map(String::strip)
+        .filter(module -> module.length() >= 2 && module.startsWith("'") && module.endsWith("'"))
+        .map(module -> module.substring(1, module.length() - 1).replace("''", "'"))
+        .toList();
+  }
+
+  /// The ids of `module`'s entries: those that say it, and for `:` those that say none.
+  static Set<String> idsOf(Path directory, String module) {
+    var file = directory.resolve(FILE);
+    var ids = new LinkedHashSet<String>();
+    if (!Files.isRegularFile(file)) {
+      return ids;
+    }
+    String id = "";
+    String of = ROOT;
+    for (var line : read(file).lines().toList()) {
+      var entry = ID.matcher(line);
+      var named = MODULE.matcher(line);
+      if (entry.matches()) {
+        addOf(ids, id, of, module);
+        id = entry.group("id");
+        of = ROOT;
+      } else if (named.matches()) {
+        of = named.group("module").replace("''", "'");
+      }
+    }
+    addOf(ids, id, of, module);
+    return ids;
+  }
+
+  private static void addOf(Set<String> ids, String id, String of, String module) {
+    if (!id.isEmpty() && of.equals(module)) {
+      ids.add(id);
+    }
+  }
+
   /// A mutant no test catches, missed or reached by none: what a baseline holds, and what `run
   /// --fail-on-new` counts as a new miss when the baseline doesn't hold it.
   static boolean uncaught(MutantResult result) {
@@ -127,15 +195,41 @@ final class Baseline {
 
   /// Writes the entries, taken under `operators`, replacing the file.
   static void write(Path directory, String operators, List<Entry> entries) {
+    write(directory, operators, ROOT, entries);
+  }
+
+  /// Writes `module`'s entries, taken under `operators`: the file, when there's none; else added
+  /// after those of the modules it holds, which stay as they are. A module but `:` is listed under
+  /// `modules:`, and each of its entries says it.
+  static void write(Path directory, String operators, String module, List<Entry> entries) {
+    var file = directory.resolve(FILE);
+    var held = Files.isRegularFile(file) ? heldEntries(read(file)) : List.<String>of();
+    var modules = new ArrayList<>(modules(directory));
+    modules.add(module);
     var lines = new ArrayList<>(HEADER);
     lines.add("operators: " + operators);
+    if (!modules.equals(List.of(ROOT))) {
+      lines.add(
+          "modules: [" + String.join(", ", modules.stream().map(Baseline::quoted).toList()) + "]");
+    }
     lines.add(LIST);
+    lines.addAll(held);
     for (var entry : entries) {
       lines.add("  - id: " + entry.id());
       lines.add("    at: " + quoted(entry.at()));
       lines.add("    change: " + quoted(entry.change()));
+      if (!module.equals(ROOT)) {
+        lines.add("    module: " + quoted(module));
+      }
     }
-    writeLines(directory.resolve(FILE), lines);
+    writeLines(file, lines);
+  }
+
+  /// The lines of a baseline's entries, as they are: everything after `baseline:`.
+  private static List<String> heldEntries(String text) {
+    var lines = text.lines().toList();
+    int list = lines.indexOf(LIST);
+    return list < 0 ? List.of() : lines.subList(list + 1, lines.size());
   }
 
   /// Drops the entries whose ids are in `caught`, each whole, and keeps the rest as they were: how

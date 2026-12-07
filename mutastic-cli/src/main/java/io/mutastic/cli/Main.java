@@ -276,15 +276,14 @@ public final class Main {
   /// `--remove` of one neither ignored nor proposed. Said on stderr, as stdout holds only results.
   private static Optional<String> nothingToDo(Command command, Path directory) {
     boolean prune = command.ignore().map(Ignoring::prune).orElse(false);
-    if (command.subcommand() == Subcommand.BASELINE && prune != Baseline.exists(directory)) {
+    if (command.subcommand() == Subcommand.BASELINE && prune && !Baseline.exists(directory)) {
       return Optional.of(
-          (prune
-                  ? "mutastic: there's no baseline to prune: `mutastic baseline` writes one"
-                  : ("mutastic: there's a baseline already, in %s. `mutastic baseline --prune`"
-                          + " drops its mutants the tests catch now; it's never rewritten to take"
-                          + " in new misses, which would hide them")
-                      .formatted(Baseline.FILE))
-              + "\n");
+          "mutastic: there's no baseline to prune: `mutastic baseline` writes one\n");
+    }
+    if (command.subcommand() == Subcommand.BASELINE
+        && !prune
+        && Baseline.modules(directory).contains(command.module())) {
+      return Optional.of(baselineAlready(command.module()));
     }
     if (command.subcommand() != Subcommand.IGNORE || prune) {
       return Optional.empty();
@@ -295,6 +294,20 @@ public final class Main {
             new SourceView(directory, List.of()).withInvocation(invocation(command, directory)),
             shown(directory.resolve(Ignores.FILE)));
     return IgnoreCommand.nothingToDo(command.ignore().get(), command.only().getFirst(), where);
+  }
+
+  /// `baseline` of a module the baseline holds already: it's never taken again, as taking in new
+  /// misses would hide them.
+  private static String baselineAlready(String module) {
+    var which =
+        module.equals(Baseline.ROOT)
+            ? "there's a baseline already, in %s.".formatted(Baseline.FILE)
+            : "the baseline in %s has %s's mutants already.".formatted(Baseline.FILE, module);
+    var prune =
+        module.equals(Baseline.ROOT) ? "mutastic baseline --prune" : "mutastic baseline %s --prune";
+    return ("mutastic: %s `%s` drops its mutants the tests catch now; it's never rewritten to"
+            + " take in new misses, which would hide them\n")
+        .formatted(which, prune.formatted(module));
   }
 
   /// `gate check` with no task open: a hooked agent may stop, and says nothing; a person is told
@@ -750,17 +763,49 @@ public final class Main {
   /// `baseline`: every mutant no test catches, written for the project to commit; or with
   /// `--prune`, the baseline's mutants the tests catch now dropped. Never rewritten whole once
   /// there, as taking in new misses would hide them.
-  private static int baseline(Command command, Prepared prepared, Passes passes, PrintStream out) {
+  private static int baseline(Command command, Prepared prepared, Passes passes, Output output) {
     var directory = prepared.directory();
     boolean prune = command.ignore().map(Ignoring::prune).orElse(false);
     var operators = String.join(",", chosenOperators(command, prepared));
     if (prune) {
       underTheBaselinesOperators(directory, operators);
+    } else if (Baseline.exists(directory)) {
+      alikeWithTheBaselinesModules(directory, operators, command.module());
     }
     var report = passes.run(command, prepared, passes.progress()).report();
     passes.progress().finished();
-    out.print((prune ? pruned(directory, report) : baselined(prepared, operators, report)) + "\n");
+    if (!prune && heldAlready(directory, report)) {
+      output.err().print(baselineAlready(command.module()));
+      return FAILED;
+    }
+    output
+        .out()
+        .print(
+            (prune
+                    ? pruned(directory, command.module(), report)
+                    : baselined(prepared, operators, command.module(), report))
+                + "\n");
     return PASSED;
+  }
+
+  /// A module is added to a baseline only under the operators its other modules were taken under:
+  /// pruned under those, a mutant only this run's operators make would look gone.
+  private static void alikeWithTheBaselinesModules(
+      Path directory, String operators, String module) {
+    var taken = Baseline.operators(directory);
+    if (taken.isPresent() && !taken.get().equals(operators)) {
+      throw new ConfigException(
+          ("the baseline was taken under operators: %s, and this run chooses %s: take %s's"
+                  + " under %s too, so the baseline's modules are taken alike")
+              .formatted(taken.get(), operators, module, taken.get()));
+    }
+  }
+
+  /// Whether the baseline holds a mutant of the run's already: one of its modules taken before they
+  /// were listed, under another name.
+  private static boolean heldAlready(Path directory, Report report) {
+    var held = Baseline.ids(directory);
+    return report.results().stream().anyMatch(result -> held.contains(result.mutant().id()));
   }
 
   /// A baseline is pruned only under the operators it was taken under: a mutant only those make
@@ -788,8 +833,8 @@ public final class Main {
     return configured.operators().isEmpty() ? List.of("defaults") : configured.operators();
   }
 
-  private static String pruned(Path directory, Report report) {
-    int dropped = Baseline.prune(directory, caughtNow(report, Baseline.ids(directory)));
+  private static String pruned(Path directory, String module, Report report) {
+    int dropped = Baseline.prune(directory, caughtNow(report, prunable(directory, module, report)));
     return "mutastic: %s, and %s dropped from %s"
         .formatted(caughtNow(dropped), dropped == 1 ? "is" : "are", Baseline.FILE);
   }
@@ -799,13 +844,34 @@ public final class Main {
     return "%d of the baseline's mutants %s caught now".formatted(count, count == 1 ? "is" : "are");
   }
 
-  private static String baselined(Prepared prepared, String operators, Report report) {
+  private static String baselined(
+      Prepared prepared, String operators, String module, Report report) {
+    boolean adding = Baseline.exists(prepared.directory());
     var entries = Baseline.entries(report.results(), prepared.sources());
-    Baseline.write(prepared.directory(), operators, entries);
+    Baseline.write(prepared.directory(), operators, module, entries);
     int size = entries.size();
-    return ("mutastic: %d %s no test catches %s in %s: commit it. A miss that isn't in it is new:"
-            + " the gate holds only new misses, and next offers them first")
-        .formatted(size, size == 1 ? "mutant" : "mutants", size == 1 ? "is" : "are", Baseline.FILE);
+    var mutants = size == 1 ? "mutant" : "mutants";
+    var verb = size == 1 ? "is" : "are";
+    var said =
+        adding
+            ? "%d %s of %s no test catches %s added to %s"
+                .formatted(size, mutants, module, verb, Baseline.FILE)
+            : "%d %s no test catches %s in %s".formatted(size, mutants, verb, Baseline.FILE);
+    return ("mutastic: %s: commit it. A miss that isn't in it is new: the gate holds only new"
+            + " misses, and next offers them first")
+        .formatted(said);
+  }
+
+  /// The baseline's mutants a run of `module` can tell are caught or gone: the run's own, and those
+  /// the baseline says are `module`'s. Another module's are none of its business.
+  private static java.util.Set<String> prunable(Path directory, String module, Report report) {
+    var held = Baseline.ids(directory);
+    var prunable = new java.util.HashSet<>(Baseline.idsOf(directory, module));
+    report.results().stream()
+        .map(result -> result.mutant().id())
+        .filter(held::contains)
+        .forEach(prunable::add);
+    return prunable;
   }
 
   /// The baseline's mutants a run doesn't find uncaught: caught now, ignored, or gone with their
@@ -820,7 +886,7 @@ public final class Main {
   /// After a full run, how many of the baseline's mutants it found caught: they can be pruned.
   private static void baselineNote(
       Command command, Prepared prepared, Report report, Output output) {
-    var baseline = Baseline.ids(prepared.directory());
+    var baseline = prunable(prepared.directory(), command.module(), report);
     var taken = Baseline.operators(prepared.directory());
     if (baseline.isEmpty()
         // Under other operators, a mutant only the baseline's make would look caught: not counted.
@@ -912,7 +978,7 @@ public final class Main {
   private static int single(Command command, Prepared prepared, Passes passes, Output output) {
     return switch (command.subcommand()) {
       case NEXT -> next(command, prepared, passes, output);
-      case BASELINE -> baseline(command, prepared, passes, output.out());
+      case BASELINE -> baseline(command, prepared, passes, output);
       default -> oneMutant(command, prepared, passes, output);
     };
   }
