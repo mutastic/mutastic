@@ -3005,26 +3005,6 @@
       "decision": 36
     },
     {
-      "id": "C9",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "names the operator on the card and links it to the Rust edition's own operator pages, under /rust/operators/",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/224",
-          "target": "1.5.1"
-        }
-      },
-      "surface": "human output",
-      "summary": "A card's `= operator` line and the agent entry's `operator:` (decision 38)",
-      "reason": "Both editions write the line now; the Rust edition links it to its own operator pages, so the captures differ at that link until mutastic-rs #224 settles which link stays.",
-      "decision": 38,
-      "items": [
-        "capture:quickstart-run",
-        "capture:test-first-refactor-run-100",
-        "capture:test-first-refactor-run-250"
-      ]
-    },
-    {
       "id": "N97",
       "editions": {
         "java": {
@@ -3061,12 +3041,6 @@
     {
       "id": "N104",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
-          "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1"
-        },
         "swift": {
           "kind": "pending",
           "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
@@ -3101,12 +3075,6 @@
     {
       "id": "N105",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
-          "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1"
-        },
         "swift": {
           "kind": "pending",
           "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
@@ -3171,23 +3139,6 @@
       "reason": "A Swift error carries no stack: Swift Testing records a thrown error at the test's line that caught it, and XCTest prints only its value, so neither says whether the code under test threw it or the test did. A panic's location (Rust) and an exception's stack (Java) do."
     },
     {
-      "id": "S8",
-      "editions": {
-        "swift": {
-          "kind": "engine"
-        }
-      },
-      "surface": "human output",
-      "summary": "A card's `= operator` line links to the operator in the edition's own docs: `docs.mutastic.io/swift/operators/…`",
-      "reason": "Each edition's operators page shows its own language's code, and the Swift edition's docs are a section of their own, as the Java edition's are (`/java/…`). The capture comparison masks no edition's name in a link, so the line differs from Java's by the section's name alone.",
-      "items": [
-        "capture:quickstart-run",
-        "capture:test-first-run",
-        "capture:test-first-refactor-run-100",
-        "capture:test-first-refactor-run-250"
-      ]
-    },
-    {
       "id": "S9",
       "editions": {
         "swift": {
@@ -3206,7 +3157,11 @@
         "capture:test-first-refactor-verify-250",
         "capture:test-first-red",
         "capture:test-first-refactor-red-100",
-        "capture:test-first-refactor-red-250"
+        "capture:test-first-refactor-red-250",
+        "capture:quickstart-run",
+        "capture:test-first-run",
+        "capture:test-first-refactor-run-100",
+        "capture:test-first-refactor-run-250"
       ]
     },
     {

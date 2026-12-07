@@ -182,6 +182,14 @@ test("each edition's work directory is masked, one that starts with a dot too, a
   assert.equal(mask('in my-build/mutastic and x.build/mutasticky', m), 'in my-build/mutastic and x.build/mutasticky');
 });
 
+test("a docs link is masked to its edition's section, as each edition links its own", () => {
+  const m = masks(shipped);
+  const line = (edition) => `= operator  mutastic/boundary · https://docs.mutastic.io/${edition}/operators/conditions/#boundary`;
+  assert.equal(mask(line('rust'), m), mask(line('java'), m));
+  assert.equal(mask(line('swift'), m), mask(line('java'), m));
+  assert.notEqual(mask(line('guides'), m), mask(line('java'), m));
+});
+
 test('a missing capture is registered only by a pending entry with a target, naming that edition', () => {
   const contract = withZig();
   const docs = mkdtempSync(join(tmpdir(), 'zig-docs-'));
