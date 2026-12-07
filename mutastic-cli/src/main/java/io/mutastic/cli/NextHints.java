@@ -60,7 +60,7 @@ final class NextHints {
               .map(MutantResult::mutant)
               .toList();
       Scope.of(asked.directory())
-          .flatMap(scope -> scope.counted(mutants, asked.sources()))
+          .flatMap(scope -> scope.counted(mutants, asked))
           .map(counted -> counted.hint(took))
           .ifPresent(hints::add);
     }
@@ -85,17 +85,28 @@ final class NextHints {
         && command.fromShards().isEmpty();
   }
 
-  /// `mutastic next .`, with the run's `--since` as typed: the misses one at a time.
+  /// `mutastic next .`, with the run's `--since` and `--operators` as typed: the misses one at a
+  /// time, under the operators that made them.
   private static Hint next(Asked asked, long missed) {
     var words = new ArrayList<>(List.of("next"));
     asked
         .command()
         .since()
         .ifPresent(since -> words.add(since.isEmpty() ? "--since" : "--since=" + since));
+    words.addAll(operators(asked.command()));
     return new Hint(
         words,
         "the %d %s mutants one at a time, the one most worth a test first"
             .formatted(missed, asked.words().undetected()));
+  }
+
+  /// `--operators=stronger,-stream`, the run's words joined as given, or nothing for a run without
+  /// it: a command the run offers runs the operators it ran, as `mutastic.yaml`'s `operators:`
+  /// applies to that command too (mutastic#440).
+  static List<String> operators(Main.Command command) {
+    return command.operators().isEmpty()
+        ? List.of()
+        : List.of("--operators=" + String.join(",", command.operators()));
   }
 
   /// `mutastic explain m855c8e3c .`: why no test catches the one miss, and how a fix is proved.
@@ -140,8 +151,10 @@ final class NextHints {
     }
 
     /// How many of `mutants`, skipped ones aside, it would check: none to say when that's none, or
-    /// more than half, as then the cheaper scope saves little.
-    Optional<Counted> counted(List<Mutant> mutants, SourceView sources) {
+    /// more than half, as then the cheaper scope saves little. Its command runs the operators
+    /// `asked` ran.
+    Optional<Counted> counted(List<Mutant> mutants, Asked asked) {
+      var sources = asked.sources();
       var run = mutants.stream().filter(mutant -> mutant.skipped().isEmpty()).toList();
       long within =
           run.stream()
@@ -153,7 +166,7 @@ final class NextHints {
                           .isPresent())
               .count();
       return within >= 1 && within * 2 <= run.size()
-          ? Optional.of(new Counted(this, within, run.size(), sources))
+          ? Optional.of(new Counted(this, within, run.size(), sources, operators(asked.command())))
           : Optional.empty();
     }
   }
@@ -162,11 +175,14 @@ final class NextHints {
   ///
   /// @param within the mutants on its lines
   /// @param of the run's mutants, skipped ones aside
-  record Counted(Scope scope, long within, long of, SourceView sources) {
-    /// `mutastic run --since=origin/main .`.
+  /// @param operators the run's `--operators`, as typed, or none
+  record Counted(Scope scope, long within, long of, SourceView sources, List<String> operators) {
+    /// `mutastic run --since=origin/main .`, with the run's `--operators`.
     Hint hint(Duration took) {
+      var words = new ArrayList<>(List.of("run", "--since=" + scope.ref()));
+      words.addAll(operators);
       return new Hint(
-          List.of("run", "--since=" + scope.ref()),
+          words,
           "only the %d %s on %s, of the %d this run checked in %s"
               .formatted(
                   within,
@@ -229,7 +245,7 @@ final class NextHints {
         return;
       }
       Scope.of(asked.directory())
-          .flatMap(scope -> scope.counted(mutants, asked.sources()))
+          .flatMap(scope -> scope.counted(mutants, asked))
           .ifPresent(counted -> progress.note(NOTE + counted.note(each)));
     }
   }
