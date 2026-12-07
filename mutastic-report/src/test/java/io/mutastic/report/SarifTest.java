@@ -57,11 +57,9 @@ class SarifTest {
     assertThat(missed.get("partialFingerprints"))
         .isEqualTo(Map.of(Sarif.FINGERPRINT, boundary().id()));
     assertThat(missed).doesNotContainKey("fixes");
+    // Plain text only: Warnings NG shows a `markdown` raw, and GitHub doesn't read it.
     assertThat(missed.get("message"))
-        .isEqualTo(
-            Map.of(
-                "text", "no test checks the boundary of >= in discount()",
-                "markdown", "no test checks the boundary of `>=` in `discount()`"));
+        .isEqualTo(Map.of("text", "no test checks the boundary of >= in discount()"));
     var physical = physical(missed);
     // `>=` at columns 15 and 16 of `    if (total >= 100) {`: 1-based, the end one past it.
     assertThat(physical.get("region"))
@@ -89,6 +87,28 @@ class SarifTest {
         .containsExactly(
             "https://docs.mutastic.io/java/operators/conditions/#boundary",
             "https://docs.mutastic.io/java/operators/returns/#return-value");
+    var boundary = rules.getFirst();
+    assertThat(boundary.get("shortDescription"))
+        .isEqualTo(
+            Map.of(
+                "text",
+                "< becomes <= and the other way round: the off-by-one at the edge of a"
+                    + " range, which tests that only check values far from the edge never notice."));
+    assertThat(boundary.get("fullDescription"))
+        .isEqualTo(
+            Map.of(
+                "text", BuiltIn.BOUNDARY.explanation().replace("`", ""),
+                "markdown", BuiltIn.BOUNDARY.explanation()));
+    // Help adds to the description: where the docs show the test that catches it.
+    assertThat(boundary.get("help"))
+        .isEqualTo(
+            Map.of(
+                "text",
+                "How to write the test that catches it:"
+                    + " https://docs.mutastic.io/java/operators/conditions/#boundary",
+                "markdown",
+                "[How to write the test that catches it]"
+                    + "(https://docs.mutastic.io/java/operators/conditions/#boundary)"));
     for (var result : results(document)) {
       assertThat(rules.get((int) result.get("ruleIndex")).get("id"))
           .isEqualTo(result.get("ruleId"));
