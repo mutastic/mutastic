@@ -44,7 +44,8 @@ tasks.jar {
     }
 }
 
-tasks.test {
+// Both tiers (AGENTS.md's "Test tiers").
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     // Fixtures are test classes the worker's own tests run through a launcher, not tests.
     useJUnitPlatform { excludeTags("fixture") }
     // On 17, the oldest JDK a project under test can use: what the worker promises.

@@ -20,6 +20,7 @@ docs-stamp
 fmt
 ids
 install
+integration
 justfile-check
 lint
 lock

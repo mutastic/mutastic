@@ -20,7 +20,8 @@ just setup        # once per clone: the commit message hook, and the docs site's
 just check        # compile, Error Prone and NullAway, format, Checkstyle, tests, ArchUnit,
                   # and the branch-coverage floor (65%, target 85%)
 just fmt          # format the code
-just test -p mutastic-cli --tests '*CommandTest'  # one module's tests, or one class's
+just test -p mutastic-cli --tests '*CommandTest'  # one module's unit tests, or one class's
+just integration  # the integration tests: workers, builds, the samples end to end
 just coverage     # build/reports/jacoco/coverageReport/html, over every module's tests
 just lock         # after changing a version: rewrites gradle.lockfile
 just docs-output  # after changing an option, a command or what one prints: the docs'
@@ -33,6 +34,31 @@ just run          # builds the mutastic command, then runs it on samples/pricing
 
 The engine runs on JDK 25 (the ClassFile API); the worker is built for 17, the oldest JDK a
 project under test can use. Gradle downloads both.
+
+### Test tiers
+
+A test that starts a process or waits on the clock costs the same on every run, and a mutation
+run pays it again for each mutant the test reaches. So the tests are in two tiers, by what they
+do, not by what they're for.
+
+A **unit** test, in a module's `src/test/java`:
+
+- starts no child process: no test worker, Gradle or Maven build, `java` or `git`;
+- opens no network connection;
+- never sleeps or waits on the wall clock: no `Thread.sleep`, timed park or timed `wait`, and no
+  fixture run through a launcher that does;
+- reads checked-in test resources and fixtures, and writes only under a temporary folder or the
+  build directory, caches included. So the engine's fixture tests are unit tests.
+
+Every other test is an **integration** test, in the module's `src/integrationTest/java`: the
+CLI's end-to-end tests on the samples, most of all. What a test calls counts as its own: one that
+calls a helper that starts a process is an integration test. `UnitTierTest` (`config/tiers`), in
+every module's unit suite, holds each to that. It follows the calls each unit test class can make,
+through mutastic's own code, and fails naming the test and the path to the first process,
+connection or wait it reaches. A class whose tests are mostly unit can be split in two, the tests
+unchanged. `just test` runs the unit tier, `just integration` the integration tier, and `just
+check` and CI run both; coverage counts both. The api's nightly mutation run takes both tiers
+(`--suite=allTests`), as it took all its tests before the split.
 
 ## Code conventions
 

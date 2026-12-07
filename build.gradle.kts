@@ -21,6 +21,33 @@ repositories {
     mavenCentral() // for the formatter, which the root runs over the samples
 }
 
+// Two tiers of tests (AGENTS.md's "Test tiers"). `test` is the unit tier: no child process, no
+// network, no waiting on the wall clock, which UnitTierTest (config/tiers) holds every module's
+// unit suite to. `integrationTest` is the rest, in a module's src/integrationTest/java: workers,
+// Gradle and Maven builds, git, the end-to-end runs on the samples. It sees the unit tier's
+// classes, so a fixture is written once. `check` runs both.
+val tiers = file("config/tiers/java")
+
+fun Project.integrationTier() {
+    val suite =
+        the<TestingExtension>().suites.register<JvmTestSuite>("integrationTest") {
+            dependencies { implementation(project()) }
+            targets.all {
+                testTask.configure {
+                    useJUnitPlatform()
+                    shouldRunAfter(tasks.named("test"))
+                }
+            }
+        }
+    val unit = the<SourceSetContainer>()["test"]
+    val integration = the<SourceSetContainer>()["integrationTest"]
+    dependencies.add(integration.implementationConfigurationName, unit.output)
+    configurations[integration.implementationConfigurationName].extendsFrom(configurations[unit.implementationConfigurationName])
+    configurations[integration.runtimeOnlyConfigurationName].extendsFrom(configurations[unit.runtimeOnlyConfigurationName])
+    configurations[integration.compileOnlyConfigurationName].extendsFrom(configurations[unit.compileOnlyConfigurationName])
+    tasks.named("check") { dependsOn(suite.map { it.targets.map { target -> target.testTask } }) }
+}
+
 subprojects {
     group = "io.mutastic"
     // A release passes its version (`-PreleaseVersion=0.1.0`); every other build is a snapshot.
@@ -86,6 +113,14 @@ subprojects {
             // Annotations only: the worker runs inside the project's JVM, which needn't have them.
             "compileOnly"("org.jspecify:jspecify:1.0.1")
             "testCompileOnly"("org.jspecify:jspecify:1.0.1")
+        }
+        // UnitTierTest, which holds each module's unit suite to the unit tier's rule.
+        if (file("src/test/java").isDirectory) {
+            the<SourceSetContainer>()["test"].java.srcDir(tiers)
+            dependencies { "testImplementation"(rootProject.libs.archunit) }
+        }
+        if (file("src/integrationTest/java").isDirectory) {
+            integrationTier()
         }
     }
     tasks.withType<JavaCompile>().configureEach {
@@ -259,10 +294,10 @@ tasks.check {
 }
 
 // The samples are their own builds, but their code is quoted in the README and the tests: it's
-// held to the same layout.
+// held to the same layout. So is config/tiers, which every module's unit suite compiles.
 spotless {
     java {
-        target("samples/*/src/**/*.java")
+        target("samples/*/src/**/*.java", "config/tiers/**/*.java")
         googleJavaFormat("1.36.1")
         removeUnusedImports()
         trimTrailingWhitespace()
@@ -314,11 +349,14 @@ jacoco {
 // Maven, Gradle) is measured there too.
 fun JacocoReportBase.overModules() {
     subprojects.filter { it.plugins.hasPlugin("java") }.forEach { module ->
-        dependsOn(module.tasks.named("test"))
+        // Both tiers' tests, where a module has two.
+        val tiers = module.tasks.matching { it.name in setOf("test", "integrationTest") }
+        dependsOn(tiers)
         val main = module.extensions.getByType<SourceSetContainer>()["main"]
         sourceDirectories.from(main.allJava.srcDirs)
         classDirectories.from(main.output.classesDirs)
         executionData.from(module.layout.buildDirectory.file("jacoco/test.exec"))
+        executionData.from(module.layout.buildDirectory.file("jacoco/integrationTest.exec"))
     }
     // What the CLI's end-to-end tests ran outside their own JVM: the worker, Maven and Gradle.
     executionData.from(
