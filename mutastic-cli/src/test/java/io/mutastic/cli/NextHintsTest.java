@@ -98,6 +98,27 @@ class NextHintsTest {
                 + " at a time, the one most worth a test first)");
   }
 
+  /// A shell's one word with spaces in it, `--operators='stronger, -stream'`, reads as the run took
+  /// it, with no spaces to quote; an agent's command has `--format=agent` after it.
+  @Test
+  void theOperatorsAreWrittenWithoutTheirSpaces() {
+    var directory = project(temp);
+    var report = report(missed(4), missed(5));
+    var asked =
+        new NextHints.Asked(
+            Main.Command.parse(new String[] {"run", "--operators=stronger, -stream"}),
+            directory,
+            sources(directory),
+            Vocabulary.PLAIN);
+
+    var hints = NextHints.after(asked, report, QUICK);
+
+    assertThat(hints.getFirst().command(TYPED))
+        .isEqualTo("mutastic next --operators=stronger,-stream .");
+    assertThat(hints.getFirst().forAgent(TYPED))
+        .isEqualTo("mutastic next --operators=stronger,-stream --format=agent .");
+  }
+
   @Test
   void theClassicVocabularySaysSurvived() {
     var asked =
