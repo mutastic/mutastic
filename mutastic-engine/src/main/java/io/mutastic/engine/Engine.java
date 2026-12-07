@@ -937,7 +937,8 @@ public final class Engine {
       List<Ghost> ghosts,
       Duration checking,
       List<TestWorker> workers,
-      List<LikelyFlaky> likelyFlaky) {
+      List<LikelyFlaky> likelyFlaky,
+      List<io.mutastic.api.LeftFiles> leftFiles) {
     /// The run's report, the whole of it having taken `took`.
     Report report(Project project, Plan plan, Options options, Duration took) {
       return new Report(
@@ -959,7 +960,8 @@ public final class Engine {
           likelyFlaky,
           List.of(),
           pass.unmatched(),
-          plan.mutantRun().orderChecks().named(plan.mutants().stream().map(Mutant::id).toList()));
+          plan.mutantRun().orderChecks().named(plan.mutants().stream().map(Mutant::id).toList()),
+          leftFiles);
     }
   }
 
@@ -981,13 +983,12 @@ public final class Engine {
     var pass = withWrites(covered, written);
     sampleIfFlaky(plan.mutantRun(), pass);
     listener.coverageFinished(pass);
-    var sideBySide = written.isEmpty() ? workers : workers.subList(0, 1);
-    var results = new SideBySide(plan.mutants(), plan.mutantRun(), sideBySide, listener).runAll();
+    var results = mutantsRun(plan, workers, written, listener);
     long checkingStart = System.nanoTime();
     var ghosts = ghostsRun(plan, workers.getFirst(), listener);
     workers.forEach(TestWorker::close);
     listener.checking(FalseCatchGuard.STEP, 0, 0);
-    var guarded = guard(plan, workers.getFirst()).check(results, listener);
+    var guarded = guard(plan, workers.getFirst(), files).check(results, listener);
     var named = likelyFlakyGuard(plan, workers.getFirst()).check(guarded, listener);
     return new Ran(
         pass,
@@ -996,7 +997,8 @@ public final class Engine {
         ghosts,
         Duration.ofNanos(System.nanoTime() - checkingStart),
         workers,
-        named.likelyFlaky());
+        named.likelyFlaky(),
+        guarded.leftFiles());
   }
 
   /// Runs each selection's checks with no mutant in up to [OrderChecks#CLEAN_RUNS] times when the
@@ -1015,6 +1017,14 @@ public final class Engine {
     return java.util.stream.Stream.of(log.toAbsolutePath(), project.workingDirectory().resolve(log))
         .map(at -> java.util.Objects.requireNonNullElse(at.getParent(), at))
         .toList();
+  }
+
+  /// Each mutant's result, run side by side on `workers`, or on the first alone when the coverage
+  /// pass's tests wrote files in the working directory (decision 37).
+  private static List<MutantResult> mutantsRun(
+      Plan plan, List<TestWorker> workers, List<String> written, Listener listener) {
+    var sideBySide = written.isEmpty() ? workers : workers.subList(0, 1);
+    return new SideBySide(plan.mutants(), plan.mutantRun(), sideBySide, listener).runAll();
   }
 
   /// The pass, with a note naming the files its tests wrote in the working directory, if they wrote
@@ -1053,13 +1063,36 @@ public final class Engine {
   }
 
   /// What checks each catch on the unmutated code, once the mutants have run, in a worker like
-  /// `first` but new; a mutant whose catch was false runs again there.
-  private FalseCatchGuard guard(Plan plan, TestWorker first) {
+  /// `first` but new; a mutant whose catch was false runs again there. A test that fails there runs
+  /// again in a clean copy of the working directory `files` lists (decision 79).
+  private FalseCatchGuard guard(Plan plan, TestWorker first, WorkingFiles files) {
     var mutantRun = plan.mutantRun();
     return new FalseCatchGuard(
         mutantRun.coverage(),
         () -> first.another(named(log, "unmutated")),
-        (mutant, worker) -> mutantRun.run(mutant, worker).result());
+        (mutant, worker) -> mutantRun.run(mutant, worker).result(),
+        () -> cleanCopy(first, files));
+  }
+
+  /// A clean copy of the working directory, in mutastic's work directory, with a worker like
+  /// `first` started in it (decision 79): none when no file there changed since `files` listed it.
+  private Optional<FalseCatchGuard.CleanCopy> cleanCopy(TestWorker first, WorkingFiles files) {
+    WorkerTemp directory;
+    try {
+      var work =
+          java.util.Objects.requireNonNullElse(log.toAbsolutePath().getParent(), Path.of("."));
+      Files.createDirectories(work);
+      directory = new WorkerTemp(Files.createTempDirectory(work, "clean-copy-"));
+    } catch (IOException e) {
+      return Optional.empty();
+    }
+    var leftOut = files.copyCleanTo(directory.directory());
+    if (leftOut.isEmpty()) {
+      directory.delete();
+      return Optional.empty();
+    }
+    var worker = first.anotherIn(named(log, "clean-copy"), directory.directory());
+    return Optional.of(new FalseCatchGuard.CleanCopy(worker, leftOut.get(), directory));
   }
 
   /// What leaves out each test the run names likely flaky, once the mutants have run, and runs what

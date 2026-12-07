@@ -230,6 +230,19 @@ public final class ShareEvents {
         .toList();
   }
 
+  /// The tests it found failing on their own only for the files earlier runs left (decision 79).
+  public List<io.mutastic.api.LeftFiles> leftFiles() {
+    return maps(end(), "leftFiles").stream()
+        .map(
+            fields ->
+                new io.mutastic.api.LeftFiles(
+                    text(fields, "test").orElse(""),
+                    strings(fields, "files"),
+                    text(fields, "failure").orElse(""),
+                    strings(fields, "rerun")))
+        .toList();
+  }
+
   /// What it found of why each flaky test is flaky.
   public List<FlakyTest> flakyEvidence() {
     return maps(end(), "flakyEvidence").stream()

@@ -53,6 +53,7 @@ final class LikelyFlakyGuard {
     var current = new ArrayList<>(guarded.results());
     var named = namedFirst(guarded, current);
     var handled = new LinkedHashSet<>(guarded.failingAlone().keySet());
+    guarded.leftFiles().forEach(left -> handled.add(left.test()));
     try (var worker = new LazyWorker(newWorker)) {
       for (var toDrop = unhandled(current, named, handled);
           !toDrop.isEmpty();

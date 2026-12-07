@@ -2413,6 +2413,40 @@
           "members": []
         },
         {
+          "name": "LeftFiles",
+          "slug": "leftfiles",
+          "kind": "record",
+          "signature": "@Internal record LeftFiles(\n    String test,\n    List<String> files,\n    String failure,\n    List<String> rerun)",
+          "summary": "A test that caught mutants, failed on its own after them with no mutant in, and passed in a clean copy of the working directory (decision 79): what earlier runs left there made it fail.",
+          "doc": "A test that caught mutants, failed on its own after them with no mutant in, and passed in a\nclean copy of the working directory (decision 79): what earlier runs left there made it fail. It\ndoesn't stop the run passing, but none of its catches count, as it may have failed for those\nfiles with a mutant in too: each mutant it reached ran again without it.",
+          "params": [
+            {
+              "name": "files",
+              "doc": "the files the run's tests made, changed or deleted in the working directory, which the clean copy left out: by path from it, with `/`, sorted, at most [`MOST_FILES`](#most_files)"
+            },
+            {
+              "name": "failure",
+              "doc": "what it failed with in the working directory, the exception by class name; empty when the worker didn't say"
+            },
+            {
+              "name": "rerun",
+              "doc": "the mutants it reached that ran again without it, by id"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "MOST_FILES",
+              "anchor": "most_files",
+              "signature": "static final int MOST_FILES",
+              "doc": "The most files named.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "LikelyFlaky",
           "slug": "likelyflaky",
           "kind": "record",
@@ -3793,7 +3827,7 @@
           "name": "Report",
           "slug": "report",
           "kind": "record",
-          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent)",
+          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent,\n    List<LeftFiles> leftFiles)",
           "summary": "A finished run: every mutant's result, in the order they were found.",
           "doc": "A finished run: every mutant's result, in the order they were found.",
           "params": [
@@ -3856,6 +3890,10 @@
             {
               "name": "orderDependent",
               "doc": "the tests that failed with no mutant in among a mutant's tests, in their order, so the mutant was judged on the full suite (decision 39)"
+            },
+            {
+              "name": "leftFiles",
+              "doc": "the tests that failed on their own after the mutants only for the files earlier runs left in the working directory, as a clean copy of it showed (decision 79)"
             }
           ],
           "members": [
@@ -3863,6 +3901,16 @@
               "kind": "constructor",
               "name": "Report",
               "anchor": "report",
+              "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched, List<OrderDependent> orderDependent)",
+              "doc": "A run that found no test failing only for the files earlier runs left.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "constructor",
+              "name": "Report",
+              "anchor": "report-2",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched)",
               "doc": "A run that named no test order-dependent.",
               "params": [],
@@ -3872,7 +3920,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-2",
+              "anchor": "report-3",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched)",
               "doc": "A run where every test it was told to leave out named one of its tests.",
               "params": [],
@@ -3882,7 +3930,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-3",
+              "anchor": "report-4",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking)",
               "doc": "A run that named no test likely flaky and watched none.",
               "params": [],
@@ -3892,7 +3940,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-4",
+              "anchor": "report-5",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts)",
               "doc": "A run whose checking after the mutants wasn't timed: one put together from shares, say.",
               "params": [],
@@ -3902,7 +3950,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-5",
+              "anchor": "report-6",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence)",
               "doc": "A run without ghosts.",
               "params": [],
@@ -3912,7 +3960,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-6",
+              "anchor": "report-7",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores)",
               "doc": "A run with nothing known of why its flaky tests are flaky.",
               "params": [],
@@ -3922,7 +3970,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-7",
+              "anchor": "report-8",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took)",
               "doc": "A run without an audit.",
               "params": [],
@@ -3965,6 +4013,16 @@
               "anchor": "withorderdependent",
               "signature": "Report withOrderDependent(List<OrderDependent> named)",
               "doc": "The same run, naming these tests order-dependent.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "withLeftFiles",
+              "anchor": "withleftfiles",
+              "signature": "Report withLeftFiles(List<LeftFiles> named)",
+              "doc": "The same run, naming these tests as failing only for the files earlier runs left.",
               "params": [],
               "returns": "",
               "throws": []

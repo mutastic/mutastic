@@ -530,6 +530,9 @@ public final class JsonEvents {
     if (!report.orderDependent().isEmpty()) {
       fields.put("orderDependent", orderDependent(report));
     }
+    if (!report.leftFiles().isEmpty()) {
+      fields.put("leftFiles", leftFiles(report));
+    }
     fields.put("unrelatedCatches", unrelatedCatches(report));
   }
 
@@ -542,6 +545,22 @@ public final class JsonEvents {
               fields.put("test", named.test());
               fields.put("after", named.after());
               fields.put("mutants", named.mutants());
+              return (Map<String, Object>) fields;
+            })
+        .toList();
+  }
+
+  /// The tests that failed on their own after the mutants only for the files earlier runs left, as
+  /// `run-finished` and mutation.json give them (decision 79).
+  static List<Map<String, Object>> leftFiles(Report report) {
+    return report.leftFiles().stream()
+        .map(
+            named -> {
+              var fields = new java.util.LinkedHashMap<String, Object>();
+              fields.put("test", named.test());
+              fields.put("files", named.files());
+              fields.put("failure", named.failure());
+              fields.put("rerun", named.rerun());
               return (Map<String, Object>) fields;
             })
         .toList();

@@ -1,5 +1,6 @@
 package io.mutastic.engine;
 
+import io.mutastic.api.LeftFiles;
 import io.mutastic.api.Listener;
 import io.mutastic.api.Mutant;
 import io.mutastic.api.MutantResult;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,6 +32,12 @@ import java.util.regex.Pattern;
 /// A test that fails only in a worker that has run other mutants (a static a mutant left changed)
 /// passes here, in a worker that hasn't; what [ClassesToWarm] does keeps the commonest of those, a
 /// static initialiser run with a mutant in, from happening.
+///
+/// A test that fails only for what earlier runs left in the working directory (a file, a database's
+/// row in one) runs once more in a clean copy of it, without those files (decision 79). Passing
+/// there, it isn't one that fails on its own and doesn't stop the run passing, but its catches
+/// still don't count: once the files made it fail, it failed with a mutant in as without one, and
+/// those catches stood only for this guard to judge.
 final class FalseCatchGuard {
   /// `[engine:junit-jupiter]/[class:com.example.ATest]/[nested-class:Inner]`: a class that failed
   /// as a whole, reported by its unique id.
@@ -51,28 +59,53 @@ final class FalseCatchGuard {
     MutantResult run(Mutant mutant, TestWorker worker);
   }
 
+  /// A new worker started in a clean copy of the working directory, and the files the copy left
+  /// out; closing it stops the worker and deletes the copy.
+  record CleanCopy(TestWorker worker, List<String> leftOut, WorkerTemp directory)
+      implements AutoCloseable {
+    @Override
+    public void close() {
+      worker.close();
+      directory.delete();
+    }
+  }
+
   /// The results, with each mutant a test that fails alone reached run again without it; each such
-  /// test, by the exception it failed with on its own; and the mutants run again, by test.
+  /// test, by the exception it failed with on its own; the mutants run again, by test; and each
+  /// test that failed only for the files earlier runs left, with them.
   record Guarded(
       List<MutantResult> results,
       Map<String, String> failingAlone,
-      Map<String, List<String>> rerun) {}
+      Map<String, List<String>> rerun,
+      List<LeftFiles> leftFiles) {}
 
   private final Coverage coverage;
   private final Supplier<TestWorker> newWorker;
   private final Rerun rerun;
+  private final Supplier<Optional<CleanCopy>> cleanCopies;
 
   /// `newWorker` makes the worker the tests run again on, used only once one has to; `rerun` runs a
-  /// mutant whose catch was false again, on it.
-  FalseCatchGuard(Coverage coverage, Supplier<TestWorker> newWorker, Rerun rerun) {
+  /// mutant whose catch was false again, on it; `cleanCopies` makes a clean copy of the working
+  /// directory with a worker in it, none when nothing there changed since the run began.
+  FalseCatchGuard(
+      Coverage coverage,
+      Supplier<TestWorker> newWorker,
+      Rerun rerun,
+      Supplier<Optional<CleanCopy>> cleanCopies) {
     this.coverage = coverage;
     this.newWorker = newWorker;
     this.rerun = rerun;
+    this.cleanCopies = cleanCopies;
+  }
+
+  /// A guard that makes no clean copy: every test that fails on its own after the mutants does.
+  FalseCatchGuard(Coverage coverage, Supplier<TestWorker> newWorker, Rerun rerun) {
+    this(coverage, newWorker, rerun, Optional::empty);
   }
 
   Guarded check(List<MutantResult> results, Listener listener) {
     var current = new ArrayList<>(results);
-    var found = new LinkedHashMap<String, String>();
+    var found = new Batch();
     var checked = new HashSet<String>();
     var rerunBy = new LinkedHashMap<String, List<String>>();
     try (var worker = new LazyWorker(newWorker)) {
@@ -80,18 +113,62 @@ final class FalseCatchGuard {
           !toCheck.isEmpty();
           toCheck = unchecked(current, checked)) {
         checked.addAll(toCheck);
-        var failing = failingUnmutated(toCheck, worker.get(), listener);
-        if (failing.isEmpty()) {
+        var batch = failingUnmutated(toCheck, worker.get(), listener);
+        if (batch.isEmpty()) {
           break;
         }
-        found.putAll(failing);
+        found.add(batch);
         rerunBy.putAll(
             new WithoutTests(
                     coverage, mutant -> rerun.run(mutant, worker.get()), listener, AGAIN_STEP)
-                .runAgain(failing.keySet(), current, MutantResult::withFalseCatchBy));
+                .runAgain(batch.tests(), current, MutantResult::withFalseCatchBy));
       }
     }
-    return new Guarded(current, found, rerunBy);
+    return new Guarded(current, found.failing(), rerunBy, leftFiles(found.left(), rerunBy));
+  }
+
+  /// Each test that failed only for the files earlier runs left, with them and the mutants run
+  /// again without it.
+  private static List<LeftFiles> leftFiles(
+      Map<String, Left> left, Map<String, List<String>> rerunBy) {
+    return left.entrySet().stream()
+        .map(
+            each ->
+                new LeftFiles(
+                    each.getKey(),
+                    each.getValue().files(),
+                    each.getValue().failure(),
+                    rerunBy.getOrDefault(each.getKey(), List.of())))
+        .toList();
+  }
+
+  /// What a test that passed in a clean copy failed with in the working directory, and the files
+  /// the copy left out.
+  private record Left(List<String> files, String failure) {}
+
+  /// Tests found failing on the unmutated code, each with the exception it failed with, and those
+  /// among them that passed in a clean copy of the working directory (decision 79), in the order
+  /// they were checked.
+  private record Batch(Map<String, String> failing, Map<String, Left> left) {
+    Batch() {
+      this(new LinkedHashMap<>(), new LinkedHashMap<>());
+    }
+
+    boolean isEmpty() {
+      return failing.isEmpty() && left.isEmpty();
+    }
+
+    void add(Batch other) {
+      failing.putAll(other.failing);
+      left.putAll(other.left);
+    }
+
+    /// Every test in it, to run the mutants they reached again without.
+    Set<String> tests() {
+      var tests = new LinkedHashSet<>(failing.keySet());
+      tests.addAll(left.keySet());
+      return tests;
+    }
   }
 
   /// The tests that caught a mutant and haven't been checked, fastest first, as a mutant's run
@@ -108,34 +185,68 @@ final class FalseCatchGuard {
         .toList();
   }
 
-  /// Each of `tests` that fails on the unmutated code, with the exception it failed with.
-  private Map<String, String> failingUnmutated(
-      List<String> tests, TestWorker worker, Listener listener) {
-    var failing = new LinkedHashMap<String, String>();
+  /// Each of `tests` that fails on the unmutated code, with the exception it failed with, and those
+  /// that pass in a clean copy of the working directory (decision 79).
+  private Batch failingUnmutated(List<String> tests, TestWorker worker, Listener listener) {
+    var batch = new Batch();
     for (int index = 0; index < tests.size(); index++) {
       listener.checking(STEP, index, tests.size());
       var test = tests.get(index);
-      var runnable = runnable(test);
-      if (runnable.isEmpty()) {
-        continue; // nothing can run it again: no evidence either way
-      }
-      var timeout =
-          Engine.timeoutFor(
-              test.contains("#") ? coverage.timeOf(test) : coverage.timeOfEveryTest());
-      var run = worker.unmutated(runnable.get(), timeout);
-      // In the worker's loader a static another test set is still set, so a failure there is
-      // checked again in a loader of its own (decision 39), and only a second failure counts. The
-      // fresh run can't stand alone: there Spring's cached context holds the old loader's beans,
-      // and every test that injects one fails.
-      if (failed(run)) {
-        run = worker.unmutatedFresh(runnable.get(), timeout);
-      }
-      if (failed(run)) {
-        failing.put(test, run.failure().orElse("an unknown exception"));
-      }
+      // Without a runnable, nothing can run it again: no evidence either way.
+      runnable(test).ifPresent(runnable -> judge(test, runnable, worker, batch));
     }
     listener.checking(STEP, tests.size(), tests.size());
-    return failing;
+    return batch;
+  }
+
+  /// Runs `test`, selected as `runnable`, on the unmutated code, and puts it in `batch` if it fails
+  /// there: as failing, or as left when it passes in a clean copy.
+  private void judge(String test, String runnable, TestWorker worker, Batch batch) {
+    var timeout =
+        Engine.timeoutFor(test.contains("#") ? coverage.timeOf(test) : coverage.timeOfEveryTest());
+    var run = worker.unmutated(runnable, timeout);
+    // In the worker's loader a static another test set is still set, so a failure there is
+    // checked again in a loader of its own (decision 39), and only a second failure counts. The
+    // fresh run can't stand alone: there Spring's cached context holds the old loader's beans,
+    // and every test that injects one fails.
+    if (failed(run)) {
+      run = worker.unmutatedFresh(runnable, timeout);
+    }
+    if (!failed(run)) {
+      return;
+    }
+    var failure = run.failure();
+    var cleanly = passesInACleanCopy(runnable, timeout);
+    if (cleanly.isPresent()) {
+      batch
+          .left()
+          .put(test, new Left(cleanly.get(), failure.map(FalseCatchGuard::outermost).orElse("")));
+    } else {
+      batch.failing().put(test, failure.orElse("an unknown exception"));
+    }
+  }
+
+  /// The files a clean copy of the working directory left out, when `test` passes there, run as the
+  /// guard runs it: in the worker's loader, then in one of its own if that fails. Empty when it
+  /// fails there too, runs out of time, or there's no clean copy to make.
+  private Optional<List<String>> passesInACleanCopy(String test, java.time.Duration timeout) {
+    var made = cleanCopies.get();
+    if (made.isEmpty()) {
+      return Optional.empty();
+    }
+    try (var copy = made.get()) {
+      var run = copy.worker().unmutated(test, timeout);
+      if (run.status() != Status.MISSED) {
+        run = copy.worker().unmutatedFresh(test, timeout);
+      }
+      return run.status() == Status.MISSED ? Optional.of(copy.leftOut()) : Optional.empty();
+    }
+  }
+
+  /// The exception a failure chain, `a.B>c.D`, starts with.
+  private static String outermost(String chain) {
+    int cause = chain.indexOf('>');
+    return cause < 0 ? chain : chain.substring(0, cause);
   }
 
   /// Whether a run on the unmutated code is evidence that the test fails there: a failure. Running

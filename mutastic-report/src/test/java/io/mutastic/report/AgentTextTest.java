@@ -77,6 +77,31 @@ class AgentTextTest {
     assertThat(line.apply(List.of(), 1)).startsWith("B#b fails " + rest);
   }
 
+  /// A test that failed only for the files earlier runs left names up to two of them, then how many
+  /// more, and counts the mutants run again without it (decision 79).
+  @Test
+  void aLeftFilesLineNamesUpToTwoFiles() {
+    java.util.function.BiFunction<List<String>, Integer, String> line =
+        (files, rerun) ->
+            AgentText.leftFilesLine(
+                new io.mutastic.api.LeftFiles(
+                    "demo.OutboxTest#sends",
+                    files,
+                    "org.opentest4j.AssertionFailedError",
+                    java.util.Collections.nCopies(rerun, "m1")));
+    assertThat(line.apply(List.of("outbox.txt"), 1))
+        .isEqualTo(
+            "OutboxTest#sends failed on its own after the mutants (with AssertionFailedError) and"
+                + " passed in a clean copy of the working directory, without outbox.txt: what"
+                + " earlier runs left there made it fail; its catches don't count, as it may have"
+                + " failed for them with a mutant in too, and the 1 mutant it reached ran again"
+                + " without it");
+    assertThat(line.apply(List.of("b.db", "a.db"), 2))
+        .contains("without a.db and b.db:")
+        .endsWith("the 2 mutants it reached ran again without it");
+    assertThat(line.apply(List.of("a", "b", "c", "d"), 3)).contains("without a, b and 2 more:");
+  }
+
   @Test
   void theVerdictComesFirstWithEveryCount() {
     var output =

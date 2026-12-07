@@ -259,6 +259,9 @@ public final class ReportFiles {
     if (!report.orderDependent().isEmpty()) {
       facts.put("orderDependent", JsonEvents.orderDependent(report));
     }
+    if (!report.leftFiles().isEmpty()) {
+      facts.put("leftFiles", JsonEvents.leftFiles(report));
+    }
     run.ifPresent(
         known ->
             facts.put("startedAt", known.startedAt().truncatedTo(ChronoUnit.SECONDS).toString()));

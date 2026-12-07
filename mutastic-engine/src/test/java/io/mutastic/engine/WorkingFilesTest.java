@@ -56,6 +56,38 @@ class WorkingFilesTest {
                 : List.of("execution_log.db"));
   }
 
+  /// A clean copy has every file the listing reads but those changed since (decision 79): the run's
+  /// leftovers aren't in it, the project's files are, and mutastic's own work directory isn't.
+  @Test
+  void aCleanCopyLeavesOutWhatChanged() throws Exception {
+    var work = Files.createDirectories(directory.resolve("build/mutastic"));
+    Files.writeString(Files.createDirectories(directory.resolve("src")).resolve("A.java"), "a");
+    Files.writeString(directory.resolve("journal.db"), "clean");
+    var files = WorkingFiles.of(directory, List.of(work));
+
+    Files.writeString(directory.resolve("journal.db"), "a mutated run's row");
+    Files.writeString(directory.resolve("outbox.txt"), "left behind");
+    Files.writeString(work.resolve("worker.log"), "the run's own");
+    var copy = Files.createDirectories(work.resolve("clean-copy"));
+
+    assertThat(files.copyCleanTo(copy)).contains(List.of("journal.db", "outbox.txt"));
+    assertThat(copy.resolve("src/A.java")).hasContent("a");
+    assertThat(copy.resolve("journal.db")).doesNotExist();
+    assertThat(copy.resolve("outbox.txt")).doesNotExist();
+    assertThat(copy.resolve("build/mutastic")).doesNotExist();
+  }
+
+  /// With nothing changed, there's nothing a clean copy would leave out, and none is made.
+  @Test
+  void noCleanCopyWhenNothingChanged() throws Exception {
+    Files.writeString(directory.resolve("kept.txt"), "kept");
+    var files = WorkingFiles.of(directory, List.of(directory.resolve("build/mutastic")));
+    var copy = Files.createDirectories(directory.resolve("build/mutastic/clean-copy"));
+
+    assertThat(files.copyCleanTo(copy)).isEmpty();
+    assertThat(copy.resolve("kept.txt")).doesNotExist();
+  }
+
   /// A file rewritten with the same size is seen by when it was changed.
   @Test
   void aFileRewrittenAtTheSameSizeIsWritten() throws Exception {
