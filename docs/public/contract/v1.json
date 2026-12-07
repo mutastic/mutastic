@@ -3256,9 +3256,10 @@
         },
         "rust": {
           "kind": "pending",
-          "does": "has no `coveredOnlyBy` in its events, and names the tests on a card from the run's likely-flaky tests, so a merge of shares may not name them",
-          "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.6.0"
+          "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`",
+          "issue": "https://github.com/mutastic/mutastic-rs/pull/315",
+          "target": "1.5.1",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
