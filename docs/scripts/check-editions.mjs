@@ -39,7 +39,7 @@ import {
   topicRows,
 } from '../src/edition-table.mjs';
 import { captureProblems } from './compare-captures.mjs';
-import { load } from './contract.mjs';
+import { implementedProblems, load } from './contract.mjs';
 import { pinnedVersion } from './edition-source.mjs';
 import { readManifest, staleSources } from './shared-sources.mjs';
 
@@ -150,7 +150,12 @@ export async function editionProblems(
   // Each edition's captured output, paired by scenario and masked, against the reference's and the
   // contract's record.
   for (const [id, docs] of Object.entries(loaded)) {
-    if (docs.dir !== undefined && Object.hasOwn(contract.editions, id)) problems.push(...captureProblems(docs.dir, id, contract));
+    if (docs.dir === undefined || !Object.hasOwn(contract.editions, id)) continue;
+    // The pinned docs are a release's: a pending entry the edition has since implemented on its main
+    // still holds for them until the pin reaches its target, and is taken out then.
+    const pinnedAt = pinned(id);
+    problems.push(...captureProblems(docs.dir, id, contract, undefined, { pinnedAt }));
+    if (pinnedAt !== undefined) problems.push(...implementedProblems(contract, id, pinnedAt));
   }
   return problems;
 }

@@ -35,9 +35,38 @@ export function editions(contract) {
   return Object.keys(contract.editions ?? {});
 }
 
-/** The differences that name `edition`: the slots, which every edition fills, and its deviations. */
-export function differencesOf(contract, edition) {
-  return contract.differences.filter((d) => d.each === true || Object.hasOwn(d.editions ?? {}, edition));
+/**
+ * The differences that name `edition`: the slots, which every edition fills, and its deviations.
+ * A pending one the edition has `implemented` holds only for docs pinned at a release before its
+ * target (`pinnedAt`): the edition's own checks, on its main, hold it to the change.
+ */
+export function differencesOf(contract, edition, { pinnedAt = undefined } = {}) {
+  return contract.differences.filter((d) => {
+    if (d.each === true) return true;
+    const deviation = d.editions?.[edition];
+    return deviation !== undefined && holds(deviation, pinnedAt);
+  });
+}
+
+/** Whether `deviation` holds for an edition's main (`pinnedAt` undefined) or its docs pinned there. */
+export function holds(deviation, pinnedAt = undefined) {
+  if (deviation.implemented !== true) return true;
+  return pinnedAt !== undefined && compareVersions(pinnedAt, deviation.target) < 0;
+}
+
+/**
+ * What an edition's docs pinned at `version` leave to tidy, each as a sentence: a pending entry it
+ * has implemented, once the pin reaches the entry's target, as the release that moves the pin does.
+ */
+export function implementedProblems(contract, edition, version) {
+  const found = [];
+  for (const d of contract.differences) {
+    const deviation = d.editions?.[edition];
+    if (deviation?.implemented === true && compareVersions(version, deviation.target) >= 0) {
+      found.push(`${d.id} is implemented for ${edition}, and its docs are pinned at ${version}, from its target ${deviation.target} on: take ${edition} out of ${d.id}'s editions, or the entry out, in public/contract/v1.json`);
+    }
+  }
+  return found;
 }
 
 /** What's wrong with the contract that its schema can't say, each as a sentence. */
@@ -60,6 +89,9 @@ export function problems(contract) {
       if (!names.includes(name)) found.push(`${d.id} names '${name}', which has no binding in editions`);
       if (deviation.kind === 'pending' && !(deviation.issue && deviation.target)) {
         found.push(`${d.id} is pending for ${name} without ${deviation.issue ? 'a target' : 'an issue'}: give it both`);
+      }
+      if (deviation.implemented !== undefined && deviation.kind !== 'pending') {
+        found.push(`${d.id} says ${name} implemented it, which only a pending entry can: take implemented out`);
       }
     }
   }
