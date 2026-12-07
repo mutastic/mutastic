@@ -123,5 +123,5 @@ applied by google-java-format through Spotless: that is the spec, not taste.
   entry exactly as `CHANGELOG.md` will show it ([changes/README.md](changes/README.md)); never edit
   `CHANGELOG.md` outside a `chore(release)` commit. A change that adds mutants to the default set
   moves scores, so it needs a `changes/scoring-changes/` entry, and waits for a minor release. One
-  that only drops mutants that could never run, so a score can only rise, is a
-  `changes/score-corrections/` entry, and a patch may have it.
+  that only drops mutants that could never run or that no test reached, so a score can only
+  rise, is a `changes/score-corrections/` entry, and a patch may have it.
