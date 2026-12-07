@@ -2693,7 +2693,7 @@
           "name": "Mutant",
           "slug": "mutant",
           "kind": "record",
-          "signature": "record Mutant(\n    String className,\n    String methodName,\n    String descriptor,\n    int ordinal,\n    int line,\n    Operator operator,\n    String original,\n    String replacement,\n    Optional<String> skipped,\n    List<Integer> copies,\n    List<String> operands,\n    Optional<String> inlinedFrom)",
+          "signature": "record Mutant(\n    String className,\n    String methodName,\n    String descriptor,\n    int ordinal,\n    int line,\n    Operator operator,\n    String original,\n    String replacement,\n    Optional<String> skipped,\n    List<Integer> copies,\n    List<String> operands,\n    Optional<String> inlinedFrom,\n    List<String> inputs)",
           "summary": "One mutation of one instruction: which method, which mutation site in it (counted in bytecode order), and what the instruction becomes.",
           "doc": "One mutation of one instruction: which method, which mutation site in it (counted in bytecode\norder), and what the instruction becomes. A skipped mutant never runs: the change can't be told\napart from the original, or it's code no test is meant to pin.",
           "params": [
@@ -2728,6 +2728,10 @@
             {
               "name": "inlinedFrom",
               "doc": "the source file `line` is in, under a source root (`probe/Helpers.kt`), when the instruction is a copy of code from another file than the class's: what kotlinc's inline functions leave; not part of the fingerprint"
+            },
+            {
+              "name": "inputs",
+              "doc": "which of the operands are the method's inputs, as the source names them: a parameter, or a field reached from one, that the method neither assigns nor shadows (decision 78); a card's fix names an input only when it's one. Not part of the fingerprint"
             }
           ],
           "members": [
@@ -2735,6 +2739,16 @@
               "kind": "constructor",
               "name": "Mutant",
               "anchor": "mutant",
+              "signature": "Mutant(String className, String methodName, String descriptor, int ordinal, int line, Operator operator, String original, String replacement, Optional<String> skipped, List<Integer> copies, List<String> operands, Optional<String> inlinedFrom)",
+              "doc": "A mutant none of whose operands is known to be an input.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "constructor",
+              "name": "Mutant",
+              "anchor": "mutant-2",
               "signature": "Mutant(String className, String methodName, String descriptor, int ordinal, int line, Operator operator, String original, String replacement, Optional<String> skipped, List<Integer> copies, List<String> operands)",
               "doc": "A mutant in its class's own file.",
               "params": [],
@@ -2744,7 +2758,7 @@
             {
               "kind": "constructor",
               "name": "Mutant",
-              "anchor": "mutant-2",
+              "anchor": "mutant-3",
               "signature": "Mutant(String className, String methodName, String descriptor, int ordinal, int line, Operator operator, String original, String replacement, Optional<String> skipped, List<Integer> copies)",
               "doc": "A mutant whose operands aren't known.",
               "params": [],
@@ -2754,7 +2768,7 @@
             {
               "kind": "constructor",
               "name": "Mutant",
-              "anchor": "mutant-3",
+              "anchor": "mutant-4",
               "signature": "Mutant(String className, String methodName, String descriptor, int ordinal, int line, Operator operator, String original, String replacement, Optional<String> skipped)",
               "doc": "A mutant of one site.",
               "params": [],
