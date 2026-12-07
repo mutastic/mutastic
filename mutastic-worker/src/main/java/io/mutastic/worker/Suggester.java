@@ -53,6 +53,9 @@ final class Suggester {
 
   private static final Found NONE = new Found(Optional.empty(), "", "", false);
 
+  /// No suggestion, and a call on the mutant that didn't return.
+  private static final Found STUCK = new Found(Optional.empty(), "", "", true);
+
   private static final Set<Class<?>> WRITABLE_BOXES =
       Set.of(
           Integer.class,
@@ -75,16 +78,62 @@ final class Suggester {
     if (call.isEmpty()) {
       return NONE;
     }
-    var today = today(call.get(), candidates);
+    return choose(
+        call.get()::on,
+        new Swap() {
+          @Override
+          public void in() throws Exception {
+            production.swapIn(Map.of(target.className(), mutantBytes));
+          }
+
+          @Override
+          public void back() throws Exception {
+            production.swapBack(Set.of(target.className()));
+          }
+        },
+        candidates);
+  }
+
+  /// One call to the method on some inputs: its answer, or empty if it didn't return in time.
+  interface Probe {
+    Optional<String> on(List<Long> inputs);
+  }
+
+  /// Puts the mutant in place of the method's class, and the class back.
+  interface Swap {
+    void in() throws Exception;
+
+    void back() throws Exception;
+  }
+
+  /// The input to suggest, found by calling `call` as the code is today, then with the mutant in.
+  /// The input chosen is called again on both, [#AGAIN] times a millisecond apart, and kept only
+  /// when both answer the same each time: the candidates after the first were called only twice in
+  /// a row, which read the same clock tick, so an answer that moves with the clock could pass for a
+  /// fixed one there, and the card would suggest an assertion that fails with no mutant in.
+  static Found choose(Probe call, Swap swap, List<List<Long>> candidates) throws Exception {
+    var today = today(call, candidates);
     if (today.isEmpty()) {
       return NONE;
     }
-    production.swapIn(Map.of(target.className(), mutantBytes));
+    Found found;
+    swap.in();
     try {
-      return firstDifference(call.get(), candidates, today.get());
+      found = firstDifference(call, candidates, today.get());
+      if (found.inputs().isPresent()
+          && !found.stuck()
+          && varies(call, found.inputs().get(), Optional.of(found.mutated()), AGAIN)) {
+        return NONE;
+      }
     } finally {
-      production.swapBack(Set.of(target.className()));
+      swap.back();
     }
+    if (found.inputs().isPresent()
+        && varies(call, found.inputs().get(), Optional.of(found.today()), AGAIN)) {
+      // No suggestion; but a mutant whose call didn't return still has its thread running.
+      return found.stuck() ? STUCK : NONE;
+    }
+    return found;
   }
 
   /// The call to make, or empty if the method or its receiver's constructor can't be written as
@@ -123,7 +172,7 @@ final class Suggester {
 
   /// What the method returns today for each candidate tried within the budget, null where it didn't
   /// return in time; empty if it answered one call two ways.
-  private static Optional<List<String>> today(Call call, List<List<Long>> candidates) {
+  private static Optional<List<String>> today(Probe call, List<List<Long>> candidates) {
     long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(BUDGET_MILLIS);
     var today = new ArrayList<String>();
     int again = AGAIN;
@@ -144,12 +193,12 @@ final class Suggester {
     return Optional.of(today);
   }
 
-  /// How often the first candidate is called again, a millisecond apart: two calls in a row read
-  /// the same clock tick, and a clock's answer would pass for a fixed one.
+  /// How often the first candidate, and the one chosen, are called again, a millisecond apart: two
+  /// calls in a row read the same clock tick, and a clock's answer would pass for a fixed one.
   private static final int AGAIN = 6;
 
   /// Whether `times` more calls, a millisecond apart when more than one, answer other than `first`.
-  private static boolean varies(Call call, List<Long> inputs, Optional<String> first, int times) {
+  private static boolean varies(Probe call, List<Long> inputs, Optional<String> first, int times) {
     for (int i = 0; i < times; i++) {
       if (times > 1) {
         pause();
@@ -170,7 +219,8 @@ final class Suggester {
   }
 
   /// The first candidate where the mutant, now swapped in, answers differently from `today`.
-  private static Found firstDifference(Call call, List<List<Long>> candidates, List<String> today) {
+  private static Found firstDifference(
+      Probe call, List<List<Long>> candidates, List<String> today) {
     for (int index = 0; index < today.size(); index++) {
       if (today.get(index) == null) {
         continue; // the original didn't return in time: no expected value to write
