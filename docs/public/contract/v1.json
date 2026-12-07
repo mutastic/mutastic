@@ -3045,7 +3045,8 @@
           "kind": "pending",
           "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
           "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1"
+          "target": "1.5.1",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
@@ -3088,7 +3089,8 @@
           "kind": "pending",
           "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
           "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1"
+          "target": "1.5.1",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
