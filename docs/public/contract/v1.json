@@ -3234,21 +3234,6 @@
       "surface": "files",
       "summary": "A baseline of a build of modules",
       "reason": "A Java build's modules share its root, where `gate`, `next` and `--fail-on-new` read the baseline; each package of a Cargo workspace, or a Swift package, keeps its own, in its directory, as their commands run one package at a time."
-    },
-    {
-      "id": "C10",
-      "editions": {
-        "swift": {
-          "kind": "pending",
-          "does": "names no input in a boundary card's fix: every fix says the comparison, a parameter's too, until it gives the core its functions' inputs",
-          "issue": "https://github.com/mutastic/mutastic-swift/issues/164",
-          "target": "1.5.1"
-        }
-      },
-      "surface": "human output",
-      "summary": "A boundary card's fix names an input only where the comparison's side is one (decision 78)",
-      "reason": "The core learns a function's inputs from `Reporting::inputs`, which the Swift edition doesn't fill in yet, so its fixes take the comparison's words throughout.",
-      "decision": 78
     }
   ]
 }
