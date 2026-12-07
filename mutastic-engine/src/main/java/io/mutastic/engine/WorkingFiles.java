@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -39,6 +40,12 @@ final class WorkingFiles {
   /// macOS; Windows has no such path, and leaves nothing out.
   private static final List<String> OWN_STREAMS = List.of("/dev/stdout", "/dev/stderr");
 
+  /// An output known only by its inode. On macOS `/dev/stdout` reads as the file it's open on with
+  /// that file's inode but the device of `/dev` itself, so its key matches no file's
+  /// (mutastic#439); the inode alone still tells the file among the working directory's, short of
+  /// another device mounted inside it.
+  record Inode(long number) {}
+
   /// When a file was last changed, and its size: either differs once it's rewritten.
   private record Stamp(long size, java.nio.file.attribute.FileTime modified) {}
 
@@ -46,8 +53,12 @@ final class WorkingFiles {
   private final List<Path> own;
 
   /// The files the run's own output goes to, by their [BasicFileAttributes#fileKey()]: a device and
-  /// an inode, whatever path names them.
+  /// an inode, whatever path names them; or by their [Inode] alone, where the stream's path doesn't
+  /// give the file's device.
   private final Set<Object> outputs;
+
+  /// Whether an output is known only by its inode: then each file's inode is read to compare.
+  private final boolean byInode;
 
   private final Optional<Map<String, Stamp>> before;
 
@@ -55,6 +66,7 @@ final class WorkingFiles {
     this.directory = directory;
     this.own = own.stream().flatMap(each -> within(directory, each).stream()).toList();
     this.outputs = outputs;
+    this.byInode = outputs.stream().anyMatch(Inode.class::isInstance);
     this.before = listed();
   }
 
@@ -91,16 +103,32 @@ final class WorkingFiles {
     var keys = new HashSet<Object>();
     for (var stream : OWN_STREAMS) {
       try {
-        var attributes = Files.readAttributes(Path.of(stream), BasicFileAttributes.class);
+        var path = Path.of(stream);
+        var attributes = Files.readAttributes(path, BasicFileAttributes.class);
         var key = attributes.fileKey();
         if (attributes.isRegularFile() && key != null) {
-          keys.add(key);
+          keys.add(keyOf(path, key));
         }
       } catch (IOException | InvalidPathException | UnsupportedOperationException e) {
         // No such path here, as on Windows: nothing to leave out.
       }
     }
     return Set.copyOf(keys);
+  }
+
+  /// How `stream`, whose key is `key`, is known among the files: by `key`, unless it says the
+  /// device of the directory it's in, `/dev`, rather than the file's, as on macOS, and then by its
+  /// [Inode].
+  private static Object keyOf(Path stream, Object key) throws IOException {
+    var parent = stream.getParent();
+    if (parent == null || !device(stream).equals(device(parent))) {
+      return key;
+    }
+    return new Inode(((Number) Files.getAttribute(stream, "unix:ino")).longValue());
+  }
+
+  private static Object device(Path path) throws IOException {
+    return Files.getAttribute(path, "unix:dev");
   }
 
   /// Each file the tests made, changed or deleted since, by its path from the directory, in order.
@@ -172,10 +200,22 @@ final class WorkingFiles {
             || (name != null && LEFT_OUT.contains(name.toString())));
   }
 
-  /// Whether `attributes` are those of a file the run's own output goes to.
-  private boolean isOutput(BasicFileAttributes attributes) {
+  /// Whether `file`, with `attributes`, is a file the run's own output goes to.
+  private boolean isOutput(Path file, BasicFileAttributes attributes) {
     var key = attributes.fileKey();
-    return key != null && outputs.contains(key);
+    if (key == null) {
+      return false;
+    }
+    return outputs.contains(key) || (byInode && outputs.contains(new Inode(inode(file))));
+  }
+
+  /// `file`'s inode, or -1 where the system can't say.
+  private static long inode(Path file) {
+    try {
+      return ((Number) Files.getAttribute(file, "unix:ino", LinkOption.NOFOLLOW_LINKS)).longValue();
+    } catch (IOException | UnsupportedOperationException | IllegalArgumentException e) {
+      return -1;
+    }
   }
 
   /// `file`'s path from the directory, with `/` between names.
@@ -198,7 +238,7 @@ final class WorkingFiles {
 
     @Override
     public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-      if (isOutput(attributes)) {
+      if (isOutput(file, attributes)) {
         return FileVisitResult.CONTINUE;
       }
       files.put(relative(file), new Stamp(attributes.size(), attributes.lastModifiedTime()));
@@ -237,7 +277,7 @@ final class WorkingFiles {
     @Override
     public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
       var relative = relative(file);
-      if (isOutput(attributes) || changed.contains(relative)) {
+      if (isOutput(file, attributes) || changed.contains(relative)) {
         return FileVisitResult.CONTINUE;
       }
       try {
