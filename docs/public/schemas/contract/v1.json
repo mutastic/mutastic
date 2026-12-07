@@ -263,11 +263,13 @@
         "does": { "type": "string", "description": "What this edition does instead, when the summary doesn't say." },
         "until": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "dated: the edition's release the difference ends at." },
         "issue": { "type": "string", "format": "uri", "description": "pending: the card or issue that tracks it." },
-        "target": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "pending: the edition's release it is planned for. No edition releases with a pending entry that has no issue or target, or whose target is an earlier release (docs/scripts/contract.mjs release)." }
+        "target": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "pending: the edition's release it is planned for. No edition releases with a pending entry that has no issue or target, or whose target is an earlier release (docs/scripts/contract.mjs release)." },
+        "implemented": { "const": true, "description": "pending: the edition has made the change on its main, before the release it targets. Its own checks hold it to the change, as if the entry didn't name it; the docs build, which reads the edition's docs pinned at a release, still counts the entry while that release is before the target, and fails once the pin reaches it, for the edition to be taken out (docs/scripts/contract.mjs implementedProblems)." }
       },
       "allOf": [
         { "if": { "properties": { "kind": { "const": "dated" } } }, "then": { "required": ["until"] } },
-        { "if": { "properties": { "kind": { "const": "pending" } } }, "then": { "required": ["issue", "target"] } }
+        { "if": { "properties": { "kind": { "const": "pending" } } }, "then": { "required": ["issue", "target"] } },
+        { "if": { "required": ["implemented"] }, "then": { "properties": { "kind": { "const": "pending" } } } }
       ]
     },
     "binding": {

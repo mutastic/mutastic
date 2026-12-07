@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { captureProblems, mask, masks, readMapping } from './compare-captures.mjs';
-import { differencesOf, editions, load, newest, problems, prune, releaseProblems } from './contract.mjs';
+import { differencesOf, editions, implementedProblems, load, newest, problems, prune, releaseProblems } from './contract.mjs';
 
 const shipped = load();
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -172,6 +172,42 @@ test("a new edition's capture is masked by its binding and compared with the ref
   assert.match(captureProblems(docs, 'zig', contract, scenarios)[0], /the zig capture errors-unknown-option differs from java's/);
   contract.differences.push({ id: 'Z9', editions: { zig: { kind: 'engine' } }, surface: 'errors', summary: 'x', reason: 'x', items: ['capture:errors-unknown-option'] });
   assert.deepEqual(captureProblems(docs, 'zig', contract, scenarios), []);
+});
+
+test("a pending entry an edition has implemented holds for its docs pinned before the target, not for its main", () => {
+  const contract = withZig();
+  const scenarios = { samePath: [], scenarios: { 'errors-unknown-option': readMapping().scenarios['errors-unknown-option'] } };
+  const docs = mkdtempSync(join(tmpdir(), 'zig-docs-'));
+  mkdirSync(join(docs, 'output'), { recursive: true });
+  const capture = (text) => writeFileSync(join(docs, 'output', 'errors-unknown-option.txt'), text);
+  const java = readFileSync(new URL('../src/data/output/errors-unknown-option.ansi', import.meta.url), 'utf8');
+  const implemented = { kind: 'pending', issue: 'https://github.com/mutastic/mutastic/issues/1', target: '1.6.0', implemented: true };
+  contract.differences.push({ id: 'Z9', editions: { zig: implemented }, surface: 'errors', summary: 'x', reason: 'x', items: ['capture:errors-unknown-option'] });
+  assert.deepEqual(problems(contract), []);
+  const check = (pinnedAt) => captureProblems(docs, 'zig', contract, scenarios, { pinnedAt });
+
+  // Zig's 1.5.0 release, which the docs pin, still says it the old way: the entry covers it.
+  capture('mutastic: unknown option --verbose\n');
+  assert.deepEqual(check('1.5.0'), []);
+  // Zig's main says it as the contract does now, and is held to it: the entry doesn't cover it.
+  assert.match(check(undefined)[0], /the zig capture errors-unknown-option differs from java's/);
+  capture(java.replaceAll('samples/pricing', 'fixtures/pricing'));
+  assert.deepEqual(check(undefined), []);
+  // As for any pending entry, a pinned release that already matches says so.
+  assert.match(check('1.5.0')[0], /Z9 now matches for zig's capture errors-unknown-option/);
+  assert.deepEqual(differencesOf(contract, 'zig').map((d) => d.id).includes('Z9'), false);
+  assert.deepEqual(differencesOf(contract, 'zig', { pinnedAt: '1.5.0' }).map((d) => d.id).includes('Z9'), true);
+
+  // Once the pin reaches the target, at the release that moves it, the entry is to come out.
+  assert.deepEqual(implementedProblems(contract, 'zig', '1.5.0'), []);
+  assert.deepEqual(implementedProblems(contract, 'zig', '1.6.0'), [
+    "Z9 is implemented for zig, and its docs are pinned at 1.6.0, from its target 1.6.0 on: take zig out of Z9's editions, or the entry out, in public/contract/v1.json",
+  ]);
+  assert.deepEqual(check('1.6.0'), []);
+
+  // Only a pending entry can be implemented.
+  contract.differences.at(-1).editions.zig = { kind: 'engine', implemented: true };
+  assert.deepEqual(problems(contract), ["Z9 says zig implemented it, which only a pending entry can: take implemented out"]);
 });
 
 test("each edition's work directory is masked, one that starts with a dot too, and none inside another", () => {

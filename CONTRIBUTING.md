@@ -159,6 +159,13 @@ only what it claims. **No edition releases with a pending entry it hasn't regist
 no issue or target, or whose target has gone by, fails its release-check
 (`node docs/scripts/contract.mjs release <edition> <X.Y.Z>`), as does a dated one at its `until`.
 
+An edition that makes a pending change on its main before the release it targets marks its
+deviation `"implemented": true`, rather than leaving the entry. Its own checks, on its main, then
+hold it to the change as if the entry didn't name it. The docs build reads the edition's docs
+pinned at a release, which don't have the change yet, so it still counts the entry while the pin is
+before the target; once the pin reaches the target it fails, saying to take the edition out of the
+entry. Only a pending entry can say `implemented`.
+
 **Adding an option to every edition:**
 
 1. Add it to the contract: to `options`, and to each command's `options` in the order help lists

@@ -15,7 +15,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { differencesOf, load } from './contract.mjs';
+import { differencesOf, holds, load } from './contract.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const mapping = fileURLToPath(new URL('../public/contract/captures.json', import.meta.url));
@@ -159,10 +159,13 @@ export function compareCaptures(dir, edition = 'rust', contract = load(), scenar
   return { compared: same.length + differ.filter((d) => !d.missing).length, same, differ };
 }
 
-/** The scenarios the differences naming `edition` register, each with the difference's id. */
-export function registered(contract, edition) {
+/**
+ * The scenarios the differences naming `edition` register, each with the difference's id: for its
+ * docs pinned at `pinnedAt`, or its main when that's undefined (contract.mjs `differencesOf`).
+ */
+export function registered(contract, edition, pinnedAt = undefined) {
   const by = new Map();
-  for (const d of differencesOf(contract, edition)) {
+  for (const d of differencesOf(contract, edition, { pinnedAt })) {
     for (const item of d.items ?? []) if (item.startsWith('capture:')) by.set(item.slice('capture:'.length), d.id);
   }
   return by;
@@ -173,21 +176,25 @@ export function registered(contract, edition) {
  * as pending, with the release it's planned for. Only those: an engine or dated difference, or one
  * that doesn't name the edition, leaves a missing capture failing.
  */
-export function awaited(contract, edition) {
+export function awaited(contract, edition, pinnedAt = undefined) {
   const by = new Map();
   for (const d of contract.differences) {
     const deviation = d.editions?.[edition];
-    if (deviation?.kind !== 'pending' || !deviation.target) continue;
+    if (deviation?.kind !== 'pending' || !deviation.target || !holds(deviation, pinnedAt)) continue;
     for (const item of d.items ?? []) if (item.startsWith('capture:')) by.set(item.slice('capture:'.length), d.id);
   }
   return by;
 }
 
-/** What fails for `edition`: a pair that differs unregistered, a registered one that matches, one with no capture. */
-export function captureProblems(dir, edition = 'rust', contract = load(), scenarios = readMapping()) {
+/**
+ * What fails for `edition`: a pair that differs unregistered, a registered one that matches, one
+ * with no capture. `pinnedAt` is the release the docs in `dir` are pinned at, when they are: a
+ * pending entry the edition has implemented on its main still holds for a release before its target.
+ */
+export function captureProblems(dir, edition = 'rust', contract = load(), scenarios = readMapping(), { pinnedAt = undefined } = {}) {
   const { differ, same } = compareCaptures(dir, edition, contract, scenarios);
-  const known = registered(contract, edition);
-  const waiting = awaited(contract, edition);
+  const known = registered(contract, edition, pinnedAt);
+  const waiting = awaited(contract, edition, pinnedAt);
   const problems = [];
   for (const d of differ) {
     // The reference's capture missing always fails; the edition's only when no pending entry waits for it.

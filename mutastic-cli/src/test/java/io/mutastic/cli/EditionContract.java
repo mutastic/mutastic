@@ -75,13 +75,19 @@ final class EditionContract {
 
   /// The differences this edition has: every slot (`each`), which each edition fills its own way,
   /// and each deviation that names it. A deviation that doesn't name it is one it follows the
-  /// shared text of.
+  /// shared text of, and so is a pending one it has `implemented`: that one holds only for its docs
+  /// pinned at an earlier release.
   private List<JsonNode> mine() {
     return StreamSupport.stream(contract.get("differences").values().spliterator(), false)
         .filter(
             difference ->
                 difference.path("each").asBoolean(false)
-                    || difference.path("editions").has(EDITION))
+                    || (difference.path("editions").has(EDITION)
+                        && !difference
+                            .path("editions")
+                            .path(EDITION)
+                            .path("implemented")
+                            .asBoolean(false)))
         .toList();
   }
 
