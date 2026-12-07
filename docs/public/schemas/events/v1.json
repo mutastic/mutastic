@@ -557,7 +557,7 @@
         "reasons": {
           "type": "array",
           "items": { "enum": ["changed-since-last-run", "catch-not-repeated", "fails-alone"] },
-          "description": "`changed-since-last-run`: with the same code and mutastic, a mutant it caught changed result. `catch-not-repeated`: its catch didn't repeat when confirmed, under `--confirm-catches` or while it's watched. `fails-alone`: run again after the mutants on its own with no mutant in, it failed."
+          "description": "`changed-since-last-run`: with the same code and mutastic, a mutant it caught changed result. `catch-not-repeated`: its catch didn't repeat when confirmed, under `--confirm-catches` or while it's watched. `fails-alone`: run again after the mutants on its own with no mutant in, it failed; where the mutated runs left files in the working directory, in a clean copy of it too (decision 79)."
         },
         "rerun": {
           "type": "array",
@@ -586,6 +586,16 @@
         "test": { "$ref": "#/$defs/test" },
         "after": { "type": "array", "items": { "$ref": "#/$defs/test" }, "description": "The tests listed before it where it first failed that way; when it was listed first, the others there." },
         "mutants": { "type": "array", "items": { "$ref": "#/$defs/mutantId" }, "description": "The mutants judged on the full suite because it failed without them, in the order found." }
+      }
+    },
+    "leftFiles": {
+      "type": "object",
+      "description": "A test that caught mutants, failed on its own after them with no mutant in, and passed in a clean copy of the working directory (decision 79): what the mutated runs left there made it fail, so its catches count.",
+      "required": ["test", "files", "failure"],
+      "properties": {
+        "test": { "$ref": "#/$defs/test" },
+        "files": { "type": "array", "items": { "type": "string" }, "description": "The files the run's tests made, changed or deleted in the working directory, which the clean copy left out: by path from it, with `/`, sorted, at most 10." },
+        "failure": { "type": "string", "description": "What it failed with in the working directory: in the Java edition the exception, by class name; in Rust's what `caughtWith` says, `panic`. Empty when the worker didn't say." }
       }
     },
     "unrelatedCatch": {
@@ -774,6 +784,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/orderDependent" },
           "description": "Tests that fail with no mutant in when only a mutant's tests run, in their order, but pass in the full suite (decision 39). Only when there are any."
+        },
+        "leftFiles": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/leftFiles" },
+          "description": "Tests that failed on their own after the mutants only for the files the mutated runs left in the working directory: each passed in a clean copy of it (decision 79). Only when there are any."
         },
         "unrelatedCatches": {
           "type": "array",
