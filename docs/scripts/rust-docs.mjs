@@ -49,7 +49,7 @@ const LAYOUT = [
   // A page for each command from commands.json comes first, then Environment and exit codes: see
   // reference() in scripts/edition-docs.mjs.
   ['Reference', [['reference/errors', 'Errors'], ['reference/reports', 'Report files'], ['reference/events', 'Events'], ['reference/configuration', 'Configuration'], ['/reference/arid', 'Arid rules'], ['reference/compatibility', 'Compatibility']]],
-  ['Guides', [['scoping', 'Changed lines, members and shares'], ['test-first', 'Working test-first'], ['test-first-refactor', 'Working test-first: the refactor'], ['test-first-agent', 'Working test-first: with an agent'], ['/guides/ci', 'Running in CI']]],
+  ['Guides', [['scoping', 'Changed lines, members and shares'], ['test-first', 'Working test-first'], ['test-first-refactor', 'Working test-first: the refactor'], ['test-first-agent', 'Working test-first: with an agent'], ['/guides/ci', 'Running in CI'], ['faster-runs', 'Faster runs']]],
   ['Help', [['troubleshooting', 'Troubleshooting'], ['differences-from-java', 'Differences from Java']]],
 ];
 
