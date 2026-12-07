@@ -282,6 +282,22 @@ build gives: `expected: <PricingTest.Order[...]> but was: <PricingTest__m7.Order
 difference it failed on, so mutastic leaves it as it is. A message that names only the copy names
 it as your build does.
 
+A test that starts another JVM on one of its own classes fails too, before any mutant, so the run
+stops on a red baseline. It hands the child the class's name as `getName()` gives it, `java -cp …
+ServerTest__m7`, and that copy is only in mutastic's worker: the child says `Could not find or load
+main class ServerTest__m7`, and the test fails with no mutant in. The same goes for a test that
+writes a test class's name anywhere another process reads it. Until mutastic keeps such a class's
+own name ([mutastic#411](https://github.com/mutastic/mutastic/issues/411)), leave that test out
+with [`exclude-tests:`](/guides/configuration/#leaving-a-test-out), saying why:
+
+```yaml
+exclude-tests:
+  - test: ServerTest#startsInItsOwnJvm
+    reason: starts a JVM on a test class, which mutastic renames (mutastic#411)
+```
+
+The run then checks its mutants with the rest of the tests.
+
 ### Mockito can't mock on a newer JDK
 
 Mockito makes its mocks with Byte Buddy, and each Byte Buddy knows the JDKs of its day. On a newer
