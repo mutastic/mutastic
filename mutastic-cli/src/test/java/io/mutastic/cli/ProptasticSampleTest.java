@@ -91,10 +91,11 @@ class ProptasticSampleTest {
     assertThat(run.exit()).isZero();
   }
 
-  /// Where the build turns proptastic's shrinking off, a run keeps it off: a mutant's run draws and
-  /// reports as the build's own tests do, the first list that failed, stacked when it's wide.
+  /// Where the build turns proptastic's shrinking off, a run turns it on again (decision 31): a
+  /// test that checks what a failure shrank to, as TeensTest's youngest teen does, would otherwise
+  /// fail whatever the code does, and each caught input is as small as shrinking makes it.
   @Test
-  void theBuildsOwnShrinkingIsKept() throws IOException {
+  void theBuildsShrinkingOffIsTurnedOn() throws IOException {
     var project = sample(null);
     var build = project.resolve("build.gradle.kts");
     Files.writeString(
@@ -102,7 +103,11 @@ class ProptasticSampleTest {
         Files.readString(build)
             .replace(
                 "    useJUnitPlatform()",
-                "    useJUnitPlatform()\n    systemProperty(\"proptastic.shrink\", \"false\")"));
+                """
+                    useJUnitPlatform()
+                    environment("PROPTASTIC_SHRINK", "false")
+                    systemProperty("proptastic.shrink", "false")\
+                """));
 
     var run =
         mutastic(
@@ -110,16 +115,98 @@ class ProptasticSampleTest {
             project.toString(),
             "--format=jsonl",
             "--report=none",
-            "--only=%s,%s".formatted(AT_THE_END, FROM_18),
-            // It checks a shrunk input, so with shrinking off it fails whatever the code does.
-            "--exclude-tests=" + YOUNGEST_TEEN);
+            "--only=%s,%s,%s".formatted(AT_THE_END, FROM_18, FROM_14));
 
-    var wide = finished(run.out()).get(AT_THE_END).get("caughtInput").asString();
-    assertThat(wide).as("the first list that failed, stacked").startsWith("a = [");
-    assertThat(wide.split(",")).as(wide).hasSizeGreaterThan(5);
-    assertThat(finished(run.out()).get(FROM_18).get("caughtInput").asString())
-        .as("the first age that failed")
-        .isNotEqualTo("a = 18");
+    var mutants = finished(run.out());
+    assertThat(mutants.get(AT_THE_END).get("caughtInput").asString()).isEqualTo("a = [0]");
+    assertThat(mutants.get(FROM_18).get("caughtInput").asString()).isEqualTo("a = 18");
+    assertThat(mutants.get(FROM_14).get("caughtBy").asString()).isEqualTo(YOUNGEST_TEEN);
+    assertThat(ended(run.out()).get("flaky").toString()).isEqualTo("[]");
+  }
+
+  /// A property that catches its mutant only at its 505th try: the person's 5,000 tries, by
+  /// variable or by system property, would catch it, but a run makes the 100 the test asks for, so
+  /// the score doesn't hang on what the person set for their own runs (mutastic#455).
+  @Test
+  void thePersonsTriesDontReachARun() throws IOException {
+    var plain = withALateCatch(sample(null), work.resolve("plain"));
+    var theirs = withALateCatch(sample(null), work.resolve("theirs"));
+    var build = theirs.resolve("build.gradle.kts");
+    Files.writeString(
+        build,
+        Files.readString(build)
+            .replace(
+                "    useJUnitPlatform()",
+                """
+                    useJUnitPlatform()
+                    environment("PROPTASTIC_TRIES", "5000")
+                    systemProperty("proptastic.tries", "5000")\
+                """));
+
+    var asIs = late(mutastic("run", plain.toString(), "--format=jsonl", "--report=none").out());
+    var withTheirs =
+        late(mutastic("run", theirs.toString(), "--format=jsonl", "--report=none").out());
+
+    assertThat(asIs.values()).isNotEmpty().containsOnly("Survived");
+    assertThat(withTheirs).isEqualTo(asIs);
+  }
+
+  /// `project`, moved to `to`, with `Late.next(n)`, `n + 1`, and a property that calls it on every
+  /// try, so it's covered, but checks it only from its 505th try on.
+  private static Path withALateCatch(Path project, Path to) throws IOException {
+    Files.move(project, to);
+    var main = to.resolve("src/main/java/com/example/proptastic/Late.java");
+    Files.writeString(
+        main,
+        """
+        package com.example.proptastic;
+
+        final class Late {
+          private Late() {}
+
+          static int next(int n) {
+            return n + 1;
+          }
+        }
+        """);
+    Files.writeString(
+        to.resolve("src/test/java/com/example/proptastic/LateTest.java"),
+        """
+        package com.example.proptastic;
+
+        import static io.proptastic.Proptastic.forAll;
+        import static io.proptastic.Proptastic.integers;
+        import static org.junit.jupiter.api.Assertions.assertEquals;
+
+        import org.junit.jupiter.api.Test;
+
+        class LateTest {
+          private static int tried;
+
+          @Test
+          void theFiveHundredAndFifthTryChecks() {
+            tried = 0;
+            forAll(integers().atLeast(0).atMost(9))
+                .check(
+                    n -> {
+                      int next = Late.next(n);
+                      if (++tried >= 505) {
+                        assertEquals(n + 1, next);
+                      }
+                    });
+          }
+        }
+        """);
+    return to;
+  }
+
+  /// The status of each of `Late`'s mutants, by id.
+  private static Map<String, String> late(String events) {
+    var late = new TreeMap<String, String>();
+    finished(events).values().stream()
+        .filter(mutant -> mutant.get("location").get("file").asString().endsWith("Late.java"))
+        .forEach(mutant -> late.put(mutant.get("id").asString(), mutant.get("status").asString()));
+    return late;
   }
 
   /// What the person's test task sets for proptastic, by variable or by system property, gives way

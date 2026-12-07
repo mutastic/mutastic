@@ -149,7 +149,13 @@ class PropertyLibrariesTest {
             entry("PROPTASTIC_REPLAY", "false"),
             entry("PROPTASTIC_EVENTS", "false"),
             entry("PROPTASTIC_CORPUS", "off"),
-            entry("PROPTASTIC_COLOR", "never"));
+            entry("PROPTASTIC_COLOR", "never"),
+            entry("PROPTASTIC_PROFILE", "local"),
+            entry("PROPTASTIC_TRIES", ""),
+            entry("PROPTASTIC_REDRAWS", "0"),
+            entry("PROPTASTIC_SHRINK", "true"),
+            entry("PROPTASTIC_BUDGET", ""),
+            entry("PROPTASTIC_CERTAINTY", ""));
     assertThat(jvmArgs(PropertyLibraries.of(List.of(proptastic), List.of()).orElseThrow()))
         .startsWith("-Dproptastic.seed=0x0");
   }
@@ -159,13 +165,24 @@ class PropertyLibrariesTest {
   @Test
   void proptasticsPropertiesTheBuildSetsAreTurnedOffAfterIt() throws IOException {
     var proptastic = List.of(jar("p.jar", "io/proptastic/Proptastic.class"));
-    var theirs = List.of("-Dproptastic.events=true", "-Dproptastic.color=always");
+    var theirs =
+        List.of(
+            "-Dproptastic.events=true",
+            "-Dproptastic.color=always",
+            "-Dproptastic.profile=nightly",
+            "-Dproptastic.tries=20000",
+            "-Dproptastic.shrink=false");
 
     var found = PropertyLibraries.of(proptastic, theirs).orElseThrow();
 
     assertThat(PropertyLibraries.jvmArgs(found, theirs))
         .containsExactly(
-            "-Dproptastic.seed=0x0", "-Dproptastic.events=false", "-Dproptastic.color=never");
+            "-Dproptastic.seed=0x0",
+            "-Dproptastic.events=false",
+            "-Dproptastic.color=never",
+            "-Dproptastic.profile=local",
+            "-Dproptastic.tries=",
+            "-Dproptastic.shrink=true");
   }
 
   /// Without proptastic the environment is left as the build has it.
