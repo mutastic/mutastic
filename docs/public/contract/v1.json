@@ -1644,7 +1644,7 @@
         },
         {
           "name": "done-when",
-          "pattern": "^   done when: mutastic verify <id> <dir> passes$"
+          "pattern": "^   done when: (mutastic verify <id> <dir> passes|.+ pass(es)? on (its|their) own, with no mutant in, and the mutant is caught or listed as missed)$"
         },
         {
           "name": "reproduce",
@@ -1652,7 +1652,8 @@
         },
         {
           "name": "or-propose",
-          "pattern": "^   or propose: mutastic ignore <id> --propose --as=<equivalent\\|unreachable\\|…> --reason=\\\"Differs only when <case>\\. That can't happen because <why>\\.\\\" <dir>$"
+          "pattern": "^   or propose: mutastic ignore <id> --propose --as=<equivalent\\|unreachable\\|…> --reason=\\\"Differs only when <case>\\. That can't happen because <why>\\.\\\" <dir>$",
+          "repeat": "?"
         }
       ],
       "tail": [
@@ -1703,7 +1704,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "a1364a545cdaab52b44271067c1aae20b1a03fec53355ce9bf04282b13345500"
+      "sha256": "8fa6d0db2a5cb28f91877fc9aaf85afb7e1ee49a265532c8dacaea888463ce5d"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2243,7 +2244,7 @@
     },
     {
       "id": 80,
-      "rule": "A mutant not covered only because the tests that reached it fail with no mutant in says so, and has a card (7 Dec 2026, Brian, from the mutastic board's false-catch guard card, item (3): on the 5090's run of proptastic, such a mutant's `mutant-revised` was `NoCoverage` with no reason and no `rendered`, and the text formats said no test reaches its line, or named it likely flaky). When decision 27's guard leaves out a test that failed on its own with no mutant in (`fails-alone`), or decision 79's guard one that failed for what earlier runs left (`left files`), each mutant it reached runs again without it, and one no other test reaches comes back `NoCoverage`. It stays `NoCoverage`, as no test whose catches count reaches it, and stays out of `coveredScore`; but a test does reach its line, and once that test passes with no mutant in, it decides the mutant. So its result names those tests. `mutant-revised` has `coveredOnlyBy`, the tests so left out that reached it, by name, sorted; `statusReason` `covered only by a test that fails with no mutant in` (`covered only by tests that fail with no mutant in` for more than one), which mutation.json's `statusReason` says too; and `rendered`, its card in the agent format's shape, with `doneWhen` and `reproduce` beside it as a missed mutant has them: `not covered <id>: <the status reason>`, `   at <file>:<line>`, the change as a missed mutant's card shows it, `   operator: <operator>`, `   covered by: <test>, which fails with no mutant in, so its catch didn't count` (`…, so it was left out` when it hadn't caught the mutant; `<a> and <b>, which fail with no mutant in, so their catches didn't count`), `   fix: make <test> pass with no mutant in, whatever other tests or earlier runs set up or leave behind; then it decides this mutant` (`… make <a> and <b> pass …; then they decide …`), `   done when: mutastic verify <id> <dir> passes` and `   reproduce: mutastic run --only=<id> <dir>`, tests by their short names as cards give them. The human and agent formats say, under its place in the not-covered list, `only <test> reached it, and it fails with no mutant in: its catch didn't count` (`…: it was left out`; `only <a> and <b> reached it, and they fail with no mutant in: their catches didn't count`), where decision 27's likely-flaky wording was; `verify` says the same after the id, and `explain`'s card is headed with the status reason. A share's events carry `coveredOnlyBy`, so a merge of shares says the same. A mutant that a test left out as likely flaky for another of decision 27's reasons also reached is said as before."
+      "rule": "A mutant not covered only because the tests that reached it fail without the mutant says so, and has a card (7 Dec 2026, Brian, from the mutastic board's false-catch guard card, item (3): on the 5090's run of proptastic, such a mutant's `mutant-revised` was `NoCoverage` with no reason and no `rendered`, and the text formats said no test reaches its line, or named it likely flaky). When decision 27's guard leaves out a test that failed on its own with no mutant in (`fails-alone`), or decision 79's guard one that failed for what earlier runs left (`left files`), each mutant it reached runs again without it, and one no other test reaches comes back `NoCoverage`. It stays `NoCoverage`, as no test whose catches count reaches it, and stays out of `coveredScore`; but a test does reach its line, and `no test reaches this line` would send the reader to write one, where what's wrong is the test that fails. So its `statusReason` is `covered only by a test that fails without the mutant`, one string however many tests, which mutation.json's `statusReason` says too; `mutant-revised` has `coveredOnlyBy`, those tests by name, sorted; and `rendered` is its card in the agent entry's shape: `not covered <id>: covered only by a test that fails without the mutant`, `   at <file>:<line>`, the change as a missed mutant's entry shows it, `   operator: <operator>`, `   covered by: <test>; it fails even without the mutant, so nothing could catch the change` (`<a>, <b>; they fail …`), `   fix: make <test> pass on its own, with no mutant in, or propose leaving it out under `exclude-tests:` in mutastic.yaml with its reason, for the person to decide; then run the mutant again` (`make <a> and <b> pass on their own, …, or propose leaving them out …`), `   done when: <test> passes on its own, with no mutant in, and the mutant is caught or listed as missed` (`<a> and <b> pass on their own, …`) and `   reproduce: mutastic run --only=<id> <dir>`, tests by their short names as cards give them. It has no `or propose:` line, and no `doneWhen`, `reproduce`, `ignore` or `propose` fields, a missed mutant's commands: ignoring the mutant isn't the fix, as the test would fail without it all the same, and `mutastic verify` passing isn't the end, as a sound test may still miss it. Leaving a test out is the person's call, as with a red baseline: the agent format tells the agent to propose it, never to do it. The agent format numbers each such card after the missed mutants' entries, in the fence. The human formats give each a card under a heading of their own after the lines no test reaches, ` Not covered (only tests that fail without the mutant reach these)` (`No coverage` in the classic vocabulary): `○ NOT COVERED` and the status reason, then ` · <id>`, the mutant's place, its change and operator, `= note: <test> fails even without the mutant, so nothing could catch the change` (`<a> and <b> fail …`), `= help: make <test> pass on its own, with no mutant in, or leave it out under exclude-tests: in mutastic.yaml with its reason; then run the mutant again` (`… leave them out …`) and its `reproduce` command, as each edition draws its cards; `explain` shows the same card. Such a mutant leaves the list of lines no test reaches in every format, whose heading says `or only a flaky one does` only for decision 27's other tests. A run of it by id (`--only`, `verify`) says, after the id, `isn't covered: ` and the note. A share's events carry `coveredOnlyBy`, so a merge of shares names the tests too. A mutant that a test left out as likely flaky for another of decision 27's reasons also reached is said as before."
     }
   ],
   "differences": [
@@ -3255,7 +3256,7 @@
         },
         "rust": {
           "kind": "pending",
-          "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`; its events schema has no `coveredOnlyBy`",
+          "does": "has no `coveredOnlyBy` in its events, and names the tests on a card from the run's likely-flaky tests, so a merge of shares may not name them",
           "issue": "https://github.com/mutastic/mutastic/issues/437",
           "target": "1.6.0"
         },
@@ -3267,7 +3268,7 @@
         }
       },
       "surface": "events",
-      "summary": "A mutant not covered only because the tests that reached it fail with no mutant in names them, with its own status reason and a card (decision 80)",
+      "summary": "A mutant not covered only because the tests that reached it fail without the mutant names them, with its own status reason and a card (decision 80)",
       "reason": "Each edition's false-catch guard marks the mutants it leaves without a covering test, and its formats say it.",
       "decision": 80
     }
