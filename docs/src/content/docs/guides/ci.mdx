@@ -340,7 +340,7 @@ name the run gives it:
 mutants-changed-lines:
   image: eclipse-temurin:25.0.5_8-jdk-noble
   before_script:
-    - apt-get update -qq && apt-get install -y -qq curl
+    - apt-get update -qq && apt-get install -y -qq curl git
     - curl -fsSL https://mutastic.io/install.sh | sh
     - export PATH="$HOME/.local/bin:$PATH"
   rules:
@@ -679,7 +679,7 @@ as the default branch is, has caches of its own, which a merge request's jobs do
 mutants-whole-module:
   image: eclipse-temurin:25.0.5_8-jdk-noble
   before_script:
-    - apt-get update -qq && apt-get install -y -qq curl
+    - apt-get update -qq && apt-get install -y -qq curl git
     - curl -fsSL https://mutastic.io/install.sh | sh
     - export PATH="$HOME/.local/bin:$PATH"
   rules:
@@ -929,7 +929,7 @@ work directory's `shares/`:
 mutants:
   image: eclipse-temurin:25.0.5_8-jdk-noble
   before_script:
-    - apt-get update -qq && apt-get install -y -qq curl
+    - apt-get update -qq && apt-get install -y -qq curl git
     - curl -fsSL https://mutastic.io/install.sh | sh
     - export PATH="$HOME/.local/bin:$PATH"
   parallel: 4
@@ -943,7 +943,7 @@ mutants:
 mutation-score:
   image: eclipse-temurin:25.0.5_8-jdk-noble
   before_script:
-    - apt-get update -qq && apt-get install -y -qq curl
+    - apt-get update -qq && apt-get install -y -qq curl git
     - curl -fsSL https://mutastic.io/install.sh | sh
     - export PATH="$HOME/.local/bin:$PATH"
   needs:
