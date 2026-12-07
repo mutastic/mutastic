@@ -277,12 +277,12 @@ workflow runs the ids and Central again on the tag. What it can't judge is left 
 - **Scores.** Read the *Scoring changes* and *Score corrections* that
   `scripts/changelog.sh preview` prints, the entries waiting in `changes/`. A patch release
   (`X.Y.Z+1`) may have score corrections, which only drop mutants that could never run, such as
-  code the build never compiles counted by mistake: read each, and hold the patch back if one
-  could lower a score, add a mutant or fail a run that passed. It has no scoring changes:
-  anything else that moves a score (an operator into or out of the default set, a filter that
-  skips more or less, a change to timeouts, mutants newly found) waits for a minor release. A
-  minor release's notes say which scores move, and how. `release-check` fails a patch with a
-  scoring change, and a release with no entries at all.
+  code the build never compiles counted by mistake, or that no test reached: read each, and
+  hold the patch back if one could lower a score, add a mutant or fail a run that passed. It
+  has no scoring changes: anything else that moves a score (an operator into or out of the
+  default set, a filter that skips more or less, a change to timeouts, mutants newly found)
+  waits for a minor release. A minor release's notes say which scores move, and how.
+  `release-check` fails a patch with a scoring change, and a release with no entries at all.
 - **Ids.** When `release-check` says `./gradlew :mutastic-cli:exportIds` changed
   `src/test/ids/ids.tsv`, it's an operator new since the last release: read the diff and commit
   it, so its ids are held from this release on.
