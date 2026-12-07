@@ -11,7 +11,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// Where git can't say where a change starts, for `--since` or the gate: the message tells git
 /// missing apart from a directory outside a repository and a repository with no commit, says what
-/// to do about each, and ends in the command that runs without git.
+/// to do about each, and ends in the command that runs without git. And which branch is the
+/// remote's default, for the hint that offers `--since`.
 class GitTest {
   private static final Path SAMPLE = Path.of(System.getProperty("mutastic.samples"), "pricing");
 
@@ -69,6 +70,44 @@ class GitTest {
         .endsWith(
             "Or to test all the code without --since:\n  mutastic run %s --threshold=70\n"
                 .formatted(project));
+  }
+
+  /// Where `origin/HEAD` points to a branch, that branch is the default, whatever its name.
+  @Test
+  void theDefaultBranchIsWhereOriginHeadPoints() throws Exception {
+    aRepositoryWithACommit();
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("update-ref", "refs/remotes/origin/trunk", "HEAD");
+    git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk");
+
+    assertThat(new Git(work).remoteDefault()).hasValue("origin/trunk");
+  }
+
+  /// An `origin/HEAD` that is a plain commit names no branch: the default is `origin/main`, not
+  /// `origin`, which is what `git rev-parse --abbrev-ref origin/HEAD` says of it.
+  @Test
+  void anOriginHeadThatIsACommitFallsBackToOriginMain() throws Exception {
+    aRepositoryWithACommit();
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("update-ref", "--no-deref", "refs/remotes/origin/HEAD", "HEAD");
+
+    assertThat(new Git(work).remoteDefault()).hasValue("origin/main");
+  }
+
+  private void aRepositoryWithACommit() throws Exception {
+    git("init", "-q");
+    git(
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "start");
   }
 
   private void git(String... args) throws Exception {
