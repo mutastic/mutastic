@@ -141,13 +141,23 @@ def fence_shape(lines):
     return "ok"
 
 
+def without_hints(lines):
+    """The head without the hints it ends with: at most two `hint: `<command>` (<why>)` lines,
+    after the fence when there is one (contract decision 74)."""
+    hints = 0
+    while hints < 2 and len(lines) > 1 and re.match(r"hint: `[^`]+` \(.+\)$", lines[-1]):
+        lines = lines[:-1]
+        hints += 1
+    return lines
+
+
 def agent_shape(path, status, finished):
     """What's wrong with the agent run's head, or "ok". The verdict first; then the head's lines,
     reports: among them; then, with a mutant missed or not covered, rules:, decline:, maybe
-    tasks:, and one fence with matching tokens around the rest."""
+    tasks:, and one fence with matching tokens around the rest; last, any hints."""
     if status in STOPPED:
         return "stopped at the time limit"
-    lines = read(path).rstrip("\n").split("\n")
+    lines = without_hints(read(path).rstrip("\n").split("\n"))
     if not re.match(r"mutastic: (PASS|FAIL)\b", lines[0]):
         return "line 1 isn't the verdict: " + lines[0][:80]
     rules = next((at for at, line in enumerate(lines) if line.startswith("rules: ")), len(lines))
