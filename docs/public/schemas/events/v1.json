@@ -275,7 +275,7 @@
         },
         "statusReason": {
           "type": "string",
-          "description": "Why it has its status, kind first: for a skipped mutant, why it was skipped, `arid: trivial getter of name`; in the Rust edition also why a mutant is a runtime error, `crash: SIGSEGV inside unsafe code, which may be undefined behaviour`. Not for another status."
+          "description": "Why it has its status, kind first: for a skipped mutant, why it was skipped, `arid: trivial getter of name`; in the Rust edition also why a mutant is a runtime error, `crash: SIGSEGV inside unsafe code, which may be undefined behaviour`; for a `NoCoverage` mutant with `coveredOnlyBy`, `covered only by a test that fails with no mutant in` (`covered only by tests that fail with no mutant in`, decision 80). Not for another status."
         },
         "skipKind": {
           "enum": ["generated", "equivalent", "unviable", "arid", "user", "twin"],
@@ -294,6 +294,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/test" },
           "description": "The tests that reach the mutant's line: its own test class's first (PricingTest's, for Pricing), then the rest, each by name, whatever order they ran in. Empty when none does, or when it was skipped."
+        },
+        "coveredOnlyBy": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/test" },
+          "description": "For a `NoCoverage` mutant, the tests that alone reached it and were left out for failing with no mutant in, on their own (decision 27's `fails-alone`) or for what earlier runs left in the working directory (decision 79's `left files`), by name, sorted: no test whose catches count reaches it, but these do, and once they pass with no mutant in they decide it (decision 80). Only then."
         },
         "caughtBy": {
           "$ref": "#/$defs/test",
@@ -437,11 +442,11 @@
         },
         "doneWhen": {
           "type": "string",
-          "description": "The command that proves a fix: `mutastic verify m855c8e3c samples/pricing passes`. Only for a missed mutant."
+          "description": "The command that proves a fix: `mutastic verify m855c8e3c samples/pricing passes`. Only for a missed mutant, and a `NoCoverage` one with `coveredOnlyBy`."
         },
         "reproduce": {
           "type": "string",
-          "description": "The command that runs it again on its own. Only for a missed mutant."
+          "description": "The command that runs it again on its own. Only for a missed mutant, and a `NoCoverage` one with `coveredOnlyBy`."
         },
         "ignore": {
           "type": "string",
@@ -453,7 +458,7 @@
         },
         "rendered": {
           "type": "string",
-          "description": "The mutant's entry as `--format=agent` writes it. Only for a missed mutant. Its words are for reading, and change between releases."
+          "description": "The mutant's entry as `--format=agent` writes it. Only for a missed mutant, and a `NoCoverage` one with `coveredOnlyBy`, whose card has the same shape (decision 80). Its words are for reading, and change between releases."
         },
         "ids": {
           "type": "array",
