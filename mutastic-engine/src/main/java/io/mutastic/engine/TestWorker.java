@@ -127,6 +127,29 @@ final class TestWorker implements AutoCloseable {
     return new TestWorker(project, workerJar, log, toWarm, resources).leavingOut(methodsLeftOut);
   }
 
+  /// A worker like [#another], started in `directory` in place of the project's working directory:
+  /// a clean copy of it (decision 79).
+  TestWorker anotherIn(Path log, Path directory) {
+    var moved =
+        new Project(
+            project.name(),
+            project.java(),
+            project.jvmArgs(),
+            directory,
+            project.classes(),
+            project.resources(),
+            project.testClasses(),
+            project.testResources(),
+            project.sources(),
+            project.testSources(),
+            project.dependencies(),
+            project.alongside(),
+            project.outputs(),
+            project.tests(),
+            project.environment());
+    return new TestWorker(moved, workerJar, log, toWarm, resources).leavingOut(methodsLeftOut);
+  }
+
   /// The tests' result with every class in `instrumented` swapped for its instrumented copy.
   ///
   /// @param failures each failing test's exception and its causes, `a.B>c.D`

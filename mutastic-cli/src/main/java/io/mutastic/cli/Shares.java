@@ -294,7 +294,30 @@ final class Shares {
             found.stale(),
             events.stream().flatMap(share -> share.flakyEvidence().stream()).distinct().toList())
         .withLikelyFlaky(likelyFlaky(events))
-        .withOrderDependent(orderDependent(events));
+        .withOrderDependent(orderDependent(events))
+        .withLeftFiles(leftFiles(events));
+  }
+
+  /// The tests any share found failing only for the files earlier runs left, once each: the files
+  /// and failure the first share to name it found, and every share's mutants run again without it.
+  private static List<io.mutastic.api.LeftFiles> leftFiles(List<ShareEvents> events) {
+    var byTest = new java.util.TreeMap<String, io.mutastic.api.LeftFiles>();
+    events.stream()
+        .flatMap(share -> share.leftFiles().stream())
+        .forEach(
+            named ->
+                byTest.merge(
+                    named.test(),
+                    named,
+                    (one, other) ->
+                        new io.mutastic.api.LeftFiles(
+                            one.test(),
+                            one.files(),
+                            one.failure(),
+                            Stream.concat(one.rerun().stream(), other.rerun().stream())
+                                .distinct()
+                                .toList())));
+    return List.copyOf(byTest.values());
   }
 
   /// The tests any share named flaky, once each, in the order the shares name them.

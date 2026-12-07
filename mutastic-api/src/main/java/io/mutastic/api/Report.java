@@ -34,6 +34,8 @@ import org.jspecify.annotations.Nullable;
 ///   left nothing out
 /// @param orderDependent the tests that failed with no mutant in among a mutant's tests, in their
 ///   order, so the mutant was judged on the full suite (decision 39)
+/// @param leftFiles the tests that failed on their own after the mutants only for the files earlier
+///   runs left in the working directory, as a clean copy of it showed (decision 79)
 @Internal
 public record Report(
     String project,
@@ -54,9 +56,11 @@ public record Report(
     List<LikelyFlaky> likelyFlaky,
     List<WatchedTest> watched,
     List<UnmatchedExclusion> unmatched,
-    List<OrderDependent> orderDependent) {
+    List<OrderDependent> orderDependent,
+    List<LeftFiles> leftFiles) {
 
   public Report {
+    leftFiles = List.copyOf(leftFiles);
     orderDependent = List.copyOf(orderDependent);
     unmatched = List.copyOf(unmatched);
     likelyFlaky = List.copyOf(likelyFlaky);
@@ -67,6 +71,50 @@ public record Report(
     results = List.copyOf(results);
     flaky = List.copyOf(flaky);
     audited = List.copyOf(audited);
+  }
+
+  /// A run that found no test failing only for the files earlier runs left.
+  public Report(
+      String project,
+      int jdk,
+      List<MutantResult> results,
+      int tests,
+      List<String> flaky,
+      Duration coverage,
+      int workers,
+      int started,
+      Duration took,
+      List<MutantResult> audited,
+      Optional<ChangedLines> scope,
+      List<Ignore> staleIgnores,
+      List<FlakyTest> flakyEvidence,
+      Optional<List<Ghost>> ghosts,
+      Duration checking,
+      List<LikelyFlaky> likelyFlaky,
+      List<WatchedTest> watched,
+      List<UnmatchedExclusion> unmatched,
+      List<OrderDependent> orderDependent) {
+    this(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        orderDependent,
+        List.of());
   }
 
   /// A run that named no test order-dependent.
@@ -336,7 +384,8 @@ public record Report(
         likelyFlaky,
         watched,
         unmatched,
-        orderDependent);
+        orderDependent,
+        leftFiles);
   }
 
   /// The same run, naming these tests likely flaky.
@@ -360,7 +409,8 @@ public record Report(
         named,
         watched,
         unmatched,
-        orderDependent);
+        orderDependent,
+        leftFiles);
   }
 
   /// The same run, naming these tests order-dependent.
@@ -384,6 +434,32 @@ public record Report(
         likelyFlaky,
         watched,
         unmatched,
+        named,
+        leftFiles);
+  }
+
+  /// The same run, naming these tests as failing only for the files earlier runs left.
+  public Report withLeftFiles(List<LeftFiles> named) {
+    return new Report(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        orderDependent,
         named);
   }
 
@@ -408,7 +484,8 @@ public record Report(
         likelyFlaky,
         watching,
         unmatched,
-        orderDependent);
+        orderDependent,
+        leftFiles);
   }
 
   /// The tests named likely flaky that reached the mutant `id` and were left out of its run again.
@@ -447,7 +524,8 @@ public record Report(
         both(likelyFlaky, other.likelyFlaky()),
         both(watched, other.watched()),
         unmatchedByBoth(other),
-        both(orderDependent, other.orderDependent()));
+        both(orderDependent, other.orderDependent()),
+        both(leftFiles, other.leftFiles()));
   }
 
   /// Each of this run's results combined with `other`'s for the same mutant.

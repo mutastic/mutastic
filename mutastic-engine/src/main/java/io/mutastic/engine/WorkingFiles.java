@@ -122,6 +122,23 @@ final class WorkingFiles {
     return written.stream().sorted().toList();
   }
 
+  /// A clean copy of the directory, made in `into` (decision 79): every file but those the tests
+  /// made, changed or deleted since it was listed, mutastic's work directory, the directories never
+  /// listed and the run's own output. The files it left out, by path from the directory, in order;
+  /// empty, with nothing copied, when none changed or the directory had too many files to list.
+  Optional<List<String>> copyCleanTo(Path into) {
+    var changed = written();
+    if (changed.isEmpty()) {
+      return Optional.empty();
+    }
+    try {
+      Files.walkFileTree(directory, new Copying(into, Set.copyOf(changed)));
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    return Optional.of(changed);
+  }
+
   /// `tests write execution_log.db in the working directory, so mutants ran one at a time`, naming
   /// up to two files and how many more.
   static String note(List<String> written) {
@@ -147,6 +164,25 @@ final class WorkingFiles {
     return files.size() > MOST ? Optional.empty() : Optional.of(files);
   }
 
+  /// Whether `dir` is one the listing leaves out: mutastic's work directory, or one never listed.
+  private boolean leftOut(Path dir) {
+    var name = dir.getFileName();
+    return !dir.equals(directory)
+        && (own.contains(directory.relativize(dir))
+            || (name != null && LEFT_OUT.contains(name.toString())));
+  }
+
+  /// Whether `attributes` are those of a file the run's own output goes to.
+  private boolean isOutput(BasicFileAttributes attributes) {
+    var key = attributes.fileKey();
+    return key != null && outputs.contains(key);
+  }
+
+  /// `file`'s path from the directory, with `/` between names.
+  private String relative(Path file) {
+    return directory.relativize(file).toString().replace('\\', '/');
+  }
+
   /// The walk [#listed] makes, which stops once it has more than [#MOST] files.
   private final class Listing extends SimpleFileVisitor<Path> {
     private final Map<String, Stamp> files;
@@ -157,28 +193,67 @@ final class WorkingFiles {
 
     @Override
     public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes) {
-      var name = dir.getFileName();
-      boolean leftOut =
-          !dir.equals(directory)
-              && (own.contains(directory.relativize(dir))
-                  || (name != null && LEFT_OUT.contains(name.toString())));
-      return leftOut ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+      return leftOut(dir) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
     }
 
     @Override
     public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-      var key = attributes.fileKey();
-      if (key != null && outputs.contains(key)) {
+      if (isOutput(attributes)) {
         return FileVisitResult.CONTINUE;
       }
-      var relative = directory.relativize(file).toString().replace('\\', '/');
-      files.put(relative, new Stamp(attributes.size(), attributes.lastModifiedTime()));
+      files.put(relative(file), new Stamp(attributes.size(), attributes.lastModifiedTime()));
       return files.size() > MOST ? FileVisitResult.TERMINATE : FileVisitResult.CONTINUE;
     }
 
     @Override
     public FileVisitResult visitFileFailed(Path file, IOException e) {
       // A file deleted while the walk ran, or one it can't read: nothing to compare.
+      return FileVisitResult.CONTINUE;
+    }
+  }
+
+  /// The walk [#copyCleanTo] makes: each directory the listing reads and each file in it but those
+  /// `changed`, copied into `into` as it is, a link as a link. A file that can't be copied is left
+  /// out too: a test that needs it fails there, and so still fails on its own.
+  private final class Copying extends SimpleFileVisitor<Path> {
+    private final Path into;
+    private final Set<String> changed;
+
+    Copying(Path into, Set<String> changed) {
+      this.into = into;
+      this.changed = changed;
+    }
+
+    @Override
+    public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attributes)
+        throws IOException {
+      if (leftOut(dir) || dir.equals(into)) {
+        return FileVisitResult.SKIP_SUBTREE;
+      }
+      Files.createDirectories(into.resolve(directory.relativize(dir).toString()));
+      return FileVisitResult.CONTINUE;
+    }
+
+    @Override
+    public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+      var relative = relative(file);
+      if (isOutput(attributes) || changed.contains(relative)) {
+        return FileVisitResult.CONTINUE;
+      }
+      try {
+        Files.copy(
+            file,
+            into.resolve(relative),
+            java.nio.file.StandardCopyOption.COPY_ATTRIBUTES,
+            java.nio.file.LinkOption.NOFOLLOW_LINKS);
+      } catch (IOException e) {
+        // left out, as the comment above says
+      }
+      return FileVisitResult.CONTINUE;
+    }
+
+    @Override
+    public FileVisitResult visitFileFailed(Path file, IOException e) {
       return FileVisitResult.CONTINUE;
     }
   }

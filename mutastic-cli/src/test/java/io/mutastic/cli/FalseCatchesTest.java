@@ -13,7 +13,9 @@ import org.junit.jupiter.api.io.TempDir;
 /// `LedgerTest`'s first two tests share a file in the build directory, which the second leaves an
 /// entry in, so once the suite has run they both fail. Each passes when the whole suite runs, as it
 /// does before any mutant, and fails against every mutant it reaches. Taken at face value, each of
-/// those failures would count as a catch.
+/// those failures would count as a catch. `LedgerTest`'s pass in a clean copy of the working
+/// directory, without the file, so they're named as left files rather than flaky (decision 79):
+/// their catches still don't count, but they don't fail the run; `FeesTest` does.
 class FalseCatchesTest {
   private static final Path SAMPLE =
       Path.of(System.getProperty("mutastic.samples"), "false-catches");
@@ -42,15 +44,18 @@ class FalseCatchesTest {
                 + " own, with no mutant in (run again after the mutants, it failed with"
                 + " AssertionFailedError): it counts on something another test or the run sets up"
                 + " or leaves behind.",
-            "flaky: LedgerTest#aNewLedgerIsEmpty passes among the others but fails on its own",
-            "flaky: LedgerTest#recordingAddsToTheTotal passes among the others but fails on its"
-                + " own",
+            "left files: LedgerTest#aNewLedgerIsEmpty failed on its own after the mutants (with"
+                + " AssertionFailedError) and passed in a clean copy of the working directory,"
+                + " without build/ledger.txt: what earlier runs left there made it fail; its"
+                + " catches don't count",
+            "left files: LedgerTest#recordingAddsToTheTotal failed on its own after the mutants",
             "don't leave it out yourself: tell the person, or propose leaving it out under"
                 + " `exclude-tests:` in mutastic.yaml with its reason, for them to decide",
             "covered by: FeesTest#aFeeIsNeverNegative; all still pass with the change"
                 + " (FeesTest#chargesTheConfiguredPercent failed against it, but fails on its own"
                 + " with no mutant in too: that catch doesn't count)",
             "no test reaches these lines, or only a flaky one does");
+    assertThat(run.out()).doesNotContain("flaky: LedgerTest");
   }
 
   /// What the cards claim, checked against the run itself: the test did catch the mutant first, the

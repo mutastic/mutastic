@@ -432,6 +432,9 @@ public final class AgentText {
     for (var named : report.orderDependent()) {
       out.append("order-dependent: %s\n".formatted(orderDependentLine(named)));
     }
+    for (var named : report.leftFiles()) {
+      out.append("left files: %s\n".formatted(leftFilesLine(named)));
+    }
     for (var watched : report.watched()) {
       out.append("watched: %s\n".formatted(watchedLine(watched)));
     }
@@ -482,6 +485,35 @@ public final class AgentText {
             mutants == 1
                 ? "1 mutant it failed against that way was"
                 : mutants + " mutants it failed against that way were");
+  }
+
+  /// `OutboxTest#sends failed on its own after the mutants (with AssertionFailedError) and passed
+  /// in a clean copy of the working directory, without outbox.txt: what earlier runs left there
+  /// made it fail; its catches don't count, as it may have failed for them with a mutant in too,
+  /// and the 2 mutants it reached ran again without it` (decision 79). Up to two files are named,
+  /// then how many more.
+  static String leftFilesLine(io.mutastic.api.LeftFiles named) {
+    var files = named.files().stream().map(Untrusted::value).toList();
+    int rerun = named.rerun().size();
+    return ("%s failed on its own after the mutants%s and passed in a clean copy of the working"
+            + " directory, without %s: what earlier runs left there made it fail; its catches"
+            + " don't count, as it may have failed for them with a mutant in too, and %s")
+        .formatted(
+            shortName(named.test()),
+            named.failure().isEmpty()
+                ? ""
+                : " (with %s)"
+                    .formatted(
+                        Untrusted.value(
+                            named.failure().substring(named.failure().lastIndexOf('.') + 1))),
+            files.isEmpty()
+                ? "what they left"
+                : files.size() > 2
+                    ? joined(files.subList(0, 2), files.size() - 2)
+                    : joined(files, 0),
+            rerun == 1
+                ? "the 1 mutant it reached ran again without it"
+                : "the %d mutants it reached ran again without it".formatted(rerun));
   }
 
   /// `a`, `a and b`, `a, b and c`, or `a, b, c and 2 more`.

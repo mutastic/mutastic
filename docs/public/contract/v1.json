@@ -3216,12 +3216,6 @@
     {
       "id": "N107",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left in the working directory, and fails the run for it",
-          "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.5.1"
-        },
         "rust": {
           "kind": "pending",
           "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
@@ -3237,7 +3231,7 @@
       },
       "surface": "events",
       "summary": "A test that fails on its own after the mutants runs again in a clean copy of the working directory, and one that passes there is named `left files` and doesn't fail the run (decision 79)",
-      "reason": "Each edition adds the clean copy to its own false-catch guard: Java in its working directory, Rust and Swift in the package copy their tests run in.",
+      "reason": "Each edition adds the clean copy to its own false-catch guard: Rust and Swift in the package copy their tests run in.",
       "decision": 79
     }
   ]

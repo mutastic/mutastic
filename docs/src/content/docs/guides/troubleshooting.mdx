@@ -332,6 +332,17 @@ itself:
   earlier test, or an earlier run of itself, left something there. Clean up after the test that
   writes it, or give each test a place of its own (JUnit's `@TempDir`).
 
+A run can leave something behind itself. Where your tests keep a file in the working directory,
+an embedded database's or one of their own, a mutant can leave it as no test run would: a row
+never finished, a message never taken out. A test that starts from that file then fails, mutant or
+not, though it passes from a clean start. So before the run holds it against you, a test that
+fails there runs once more in a clean copy of the working directory, without the files the run's
+tests made or changed. If it passes, the run names it ` ! left files: OutboxTest#sends … without
+outbox.txt …` instead of flaky, and doesn't exit 3 for it. Its catches still don't count: with
+those files in place it failed with or without a mutant, so the mutants it reached ran again
+without it. To have them count, let the test start from a clean state: reset the file in its
+set-up, not only after it.
+
 Fix the test rather than what it checks: loosening the assertion makes its catches count again
 without making them true. If a test can't be made to run on its own yet, leave it out, with its
 reason, under [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml`, or

@@ -1067,6 +1067,9 @@ public final class HumanText {
           " %s %s"
               .formatted(style.amber("! order-dependent:"), AgentText.orderDependentLine(named)));
     }
+    for (var named : report.leftFiles()) {
+      lines.add(" %s %s".formatted(style.amber("! left files:"), AgentText.leftFilesLine(named)));
+    }
     report.watched().forEach(watched -> lines.add(watchedWarning(watched)));
     return lines;
   }

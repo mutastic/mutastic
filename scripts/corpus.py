@@ -24,6 +24,7 @@ HEAD = (
     "likely flaky: ",
     "flaky: ",
     "order-dependent: ",
+    "left files: ",
     "note: ",
     "stale ignores: ",
 )
