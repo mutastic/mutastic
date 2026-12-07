@@ -1703,7 +1703,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "b2ad320029ca534b0e70082523a343ce4630f19c140f50eec7a91497cfee58b7"
+      "sha256": "acf3f1ce53d294e53e594c1c775beb26e8a5983f013d50dc2e09cdd85cc342d5"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2236,6 +2236,10 @@
     {
       "id": 78,
       "rule": "A boundary card's fix names an input only where the comparison's side is one (6 Dec 2026, Brian; mutastic#399, from the 1.5.1 soak, where fixes said `test dominantColor() with `bestSaturation = 0`` of a local). The fix is `test f() with `x = v` and assert the result` only when `x` is one of `f`'s inputs and `v` a constant. `x` is an input when it's a parameter of `f`, or a field reached from one by `.` alone (`order.total`; Rust's `pair.0`), and `f` neither assigns nor shadows that parameter; a receiver's field (`this.limit`, `self.limit`, or Java's and Swift's bare `limit`) isn't one, as a test sets it through how it makes the receiver or what it calls first. `v` is a constant when it's a number or character, or a name whose last part is in capitals (`FREE_FROM`, `Pricing.FREE_FROM`, `u32::MAX`). Otherwise the fix names no input and says the comparison: `add a test of f() where `x` equals `v`, and assert the result` (`add a test of `dominantColor()` where `c.saturation` equals `bestSaturation`, and assert the result`). The headline stays `no test checks f() at `x == v``, and the agent format's `fix:`, `explain` and the reports say the same fix."
+    },
+    {
+      "id": 79,
+      "rule": "A test that fails on its own after the mutants is run once more in a clean copy of the working directory before it counts against the run (7 Dec 2026, from the mutastic board's false-catch guard card and the Corpus's persistasaurus, which exited 3 on 6 Dec: a mutated run left a flow unfinished in the SQLite file its tests keep in the working directory, the guard's new worker resumed it as the project's class loaded, and the test that met it failed, though it passes on its own in the project's build; mutastic#437). When decision 27's guard finds a test that caught mutants failing on its own with no mutant in (`fails-alone`; Java: in both class loaders, as decision 39 runs it), and files in the working directory were made, changed or deleted since decision 37 listed it before the coverage pass, the test runs on its own once more, with no mutant in and in the same way, in a new worker started in a clean copy: a new directory holding a copy of the working directory without those files, without the edition's own work directory and without what decision 37 doesn't list (version control's and the build tools' own directories). If it fails there too, it fails on its own, as before. If it passes, it failed only for what earlier runs left behind (the mutated runs', or the suite's own, as a test that keeps state in a file there and never clears it does), so it isn't a test that fails on its own and doesn't stop the run passing; but none of its catches count, as for `fails-alone`: each mutant it reached runs again without it, where the other covering tests decide, its revised result with `falseCatchBy` naming it. A working directory decision 37 doesn't list (more than its most files) has no clean copy, and such a test fails on its own as before. The copy is deleted once the test has run. Every format names it. `run-finished` lists each in `leftFiles`, `{test, files, failure, rerun}`, only when there are any: `files` the files left out, by path from the working directory with `/`, sorted, at most 10; `failure` what it failed with in the working directory; `rerun` the mutants it reached that ran again without it. It isn't listed in `likelyFlaky`, `flaky` or `flakyEvidence`. The human formats add a line after the order-dependent lines, ` ! left files: <test> failed on its own after the mutants (with <failure>) and passed in a clean copy of the working directory, without <files>: what earlier runs left there made it fail; its catches don't count, as it may have failed for them with a mutant in too, and the <n> mutants it reached ran again without it` (`the 1 mutant it reached ran`), `<files>` naming up to two files and how many more as decision 37's note does, and ` (with <failure>)` left out when there's none. The agent format has the same line without `! `, among its head lines where the order-dependent lines are. Why the run passes: the test doesn't fail whatever the mutant does, given the state a test run starts from, so what failed is the run's doing, not the test's. Why its catches still don't count: once the files made it fail, it failed with a mutant in as without one, and decision 39 keeps such a catch only for this guard to judge; a clean copy shows the test passes from a clean start, not that each catch was the mutant's."
     }
   ],
   "differences": [
@@ -3208,6 +3212,33 @@
       "surface": "files",
       "summary": "A baseline of a build of modules",
       "reason": "A Java build's modules share its root, where `gate`, `next` and `--fail-on-new` read the baseline; each package of a Cargo workspace, or a Swift package, keeps its own, in its directory, as their commands run one package at a time."
+    },
+    {
+      "id": "N107",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left in the working directory, and fails the run for it",
+          "issue": "https://github.com/mutastic/mutastic/issues/437",
+          "target": "1.5.1"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
+          "issue": "https://github.com/mutastic/mutastic/issues/437",
+          "target": "1.6.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
+          "issue": "https://github.com/mutastic/mutastic/issues/437",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "events",
+      "summary": "A test that fails on its own after the mutants runs again in a clean copy of the working directory, and one that passes there is named `left files` and doesn't fail the run (decision 79)",
+      "reason": "Each edition adds the clean copy to its own false-catch guard: Java in its working directory, Rust and Swift in the package copy their tests run in.",
+      "decision": 79
     }
   ]
 }
