@@ -341,8 +341,9 @@ public final class SourceView {
   }
 
   /// Whether the mutant's jump tests the condition as written: the statement has the written form
-  /// of the jump's condition and not its opposite. When it has both or neither, javac's usual
-  /// inverted jump. A jump on a boolean goes by its opcode.
+  /// of the jump's test (`a > 0`, from its operands) and not its opposite (`a <= 0`); failing that,
+  /// the written operator and not the opposite one anywhere. When it has both or neither, javac's
+  /// usual inverted jump. A jump on a boolean goes by its opcode.
   boolean asWritten(Mutant given) {
     var operator = given.operator();
     if (!Advice.onJump(operator)) {
@@ -362,9 +363,29 @@ public final class SourceView {
     if (inverted.isEmpty() || written.isEmpty()) {
       return false;
     }
+    return inStatement(mutant, written.get(), inverted.get());
+  }
+
+  /// Whether the statement has the jump's test as written, `written`, rather than its opposite.
+  private boolean inStatement(Mutant mutant, String written, String inverted) {
     var statement = String.join("\n", statement(mutant));
-    return statement.contains(" " + written.get() + " ")
-        && !statement.contains(" " + inverted.get() + " ");
+    var operands = mutant.operands();
+    if (operands.size() == 2) {
+      // The other test can have the opposite operator, `a > 0 || b <= 2`: the whole test says.
+      boolean asTest = hasTest(statement, operands, written);
+      if (asTest != hasTest(statement, operands, inverted)) {
+        return asTest;
+      }
+    }
+    return statement.contains(" " + written + " ") && !statement.contains(" " + inverted + " ");
+  }
+
+  /// Whether the statement has `a > 0`, the operands either side of the operator, as whole words.
+  private static boolean hasTest(String statement, List<String> operands, String operator) {
+    var test = "%s %s %s".formatted(operands.get(0), operator, operands.get(1));
+    return Pattern.compile("(?<![\\w$.])" + Pattern.quote(test) + "(?![\\w$(])")
+        .matcher(statement)
+        .find();
   }
 
   /// The lines of the statement javac gives the mutant's line to: from that line to the one that

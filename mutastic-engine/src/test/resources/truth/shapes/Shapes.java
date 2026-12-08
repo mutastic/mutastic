@@ -910,6 +910,36 @@ public final class Shapes {
     return steps + b;
   }
 
+  /// The first test of an `||`, jumping into the body as written, beside a test with the opposite
+  /// operator: each test is read by itself, not by what operators the statement has (#470).
+  static int mixedOr(int a, int b) {
+    if (a > 0 || b <= 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int mixedAnd(int a, int b) {
+    if (a >= 0 && b < 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int mixedEqualLess(int a, int b) {
+    if (a != b || a == 3) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int mixedLessFirst(int a, int b) {
+    if (a < 0 || b >= 3) {
+      return 1;
+    }
+    return 2;
+  }
+
   /// No array, but the store six instructions before the loop's top, where javac copies a for-each
   /// loop's array, is to the index the loop tests: not a for-each loop, and checked as one without
   /// failing (1.3.0 stopped the run with `duplicate element`).

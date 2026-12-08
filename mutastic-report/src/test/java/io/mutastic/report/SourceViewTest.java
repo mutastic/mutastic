@@ -183,6 +183,29 @@ class SourceViewTest {
         .isEqualTo("`++seen % 10 != 0` is always false");
   }
 
+  /// The first test of an `||` jumps into the body as written, though the other test has the
+  /// opposite operator: its own test, `kept > 0`, is in the statement and `kept <= 0` isn't (#470).
+  @Test
+  void eachTestIsReadByItselfNotByTheStatementsOperators() throws Exception {
+    sampler("if (kept > 0 || seen <= 2) {");
+    var never =
+        new Mutant(
+            "com/example/Sampler",
+            "offer",
+            "()Z",
+            0,
+            8,
+            BuiltIn.REMOVE_CONDITIONAL,
+            "IFGT",
+            "never jump",
+            Optional.empty(),
+            List.of(),
+            List.of("kept", "0"));
+
+    assertThat(sources.advice(never).change()).isEqualTo("`kept > 0` is always false");
+    assertThat(mutatedLine(never)).hasValue("if (false || seen <= 2) {");
+  }
+
   /// `seen++;` on a line of its own leaves the jump its operands, read as before.
   @Test
   void aCountAddedToBeforeItsTestKeepsItsOperands() throws Exception {
