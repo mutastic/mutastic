@@ -6,6 +6,16 @@ final class Other {
 
   private Other() {}
 
+  /// A count a condition adds one to as it reads it, `++counter.seen`: javac keeps the new value
+  /// with `dup_x1` as it stores it, so the jump on it has no operands.
+  static final class Counter {
+    int seen;
+
+    Counter(int seen) {
+      this.seen = seen;
+    }
+  }
+
   /// A list whose size is -1 for a negative count: nothing stops a `List` of the project's own.
   static final class Sized extends java.util.AbstractList<Integer> {
     private final int size;

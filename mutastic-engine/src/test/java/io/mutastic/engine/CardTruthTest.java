@@ -136,7 +136,10 @@ class CardTruthTest {
             .toList();
     for (var mutant : mutants) {
       var advice = sources.advice(mutant);
-      claim(text, withValues, mutant, advice)
+      // The card's operands: a jump with none of its own has those of the test the card reads it
+      // as.
+      var written = sources.written(mutant);
+      claim(text, withValues, written, advice)
           .ifPresentOrElse(
               source -> claims.add(claimOf(mutant, advice, source, "its words")),
               () -> {
@@ -145,7 +148,7 @@ class CardTruthTest {
                   failures.add(describe(mutant, advice) + "\n  its condition isn't in the source");
                 }
               });
-      headline(withValues, mutant, advice)
+      headline(withValues, written, advice)
           .ifPresent(source -> claims.add(claimOf(mutant, advice, source, "its headline")));
       var shown = sources.diff(mutant, advice);
       if (shown.shown()) {
@@ -193,6 +196,20 @@ class CardTruthTest {
         .extracting(Claim::what)
         .contains("its changed lines, `if (b < 0 || a >= EDGE) {`");
     assertThat(failures).as("cards that say something their mutant doesn't do").isEmpty();
+    // A count added to as it's read leaves its jump no operands: the card still names its test,
+    // and says which way it now goes, in an `||` or an `&&`, first or last, `==` or `!=` (#468).
+    assertThat(claims)
+        .filteredOn(claim -> claim.mutant().operator() == BuiltIn.REMOVE_CONDITIONAL)
+        .extracting(claim -> claim.mutant().methodName())
+        .contains(
+            "countedFirstOr",
+            "countedBeforeOr",
+            "countedLastOr",
+            "countedEqualFirstOr",
+            "countedAnd",
+            "countedEqualLastAnd",
+            "countedBesideNull",
+            "countedLoop");
     // A char compared, or passed where a character goes, is claimed as the character it is.
     assertThat(claims.stream().map(claim -> claim.advice().headline()))
         .anySatisfy(headline -> assertThat(headline).contains("`c == 'b'`"))
@@ -909,7 +926,10 @@ class CardTruthTest {
     if (mutant.operator() == BuiltIn.REMOVE_CONDITIONAL) {
       return Optional.empty();
     }
-    var where = match(WHERE, advice.headline());
+    // Written in twice, a side that adds to a count as it's read would add to it twice: what the
+    // mutant changes is checked by its words and changed lines instead.
+    var where =
+        match(WHERE, advice.headline()).filter(found -> !found.group("where").contains("++"));
     return where.flatMap(
         found ->
             boundary(mutant, advice)
