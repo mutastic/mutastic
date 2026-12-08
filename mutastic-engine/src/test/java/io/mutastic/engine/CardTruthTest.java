@@ -196,6 +196,12 @@ class CardTruthTest {
         .extracting(Claim::what)
         .contains("its changed lines, `if (b < 0 || a >= EDGE) {`");
     assertThat(failures).as("cards that say something their mutant doesn't do").isEmpty();
+    // The first test of an `||` whose statement has the opposite operator in another test, and
+    // the same in an `&&` (#470).
+    assertThat(claims)
+        .filteredOn(claim -> claim.mutant().operator() == BuiltIn.REMOVE_CONDITIONAL)
+        .extracting(claim -> claim.mutant().methodName())
+        .contains("mixedOr", "mixedAnd", "mixedEqualLess", "mixedLessFirst");
     // A count added to as it's read leaves its jump no operands: the card still names its test,
     // and says which way it now goes, in an `||` or an `&&`, first or last, `==` or `!=` (#468).
     assertThat(claims)
