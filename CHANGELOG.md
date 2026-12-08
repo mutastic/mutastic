@@ -10,6 +10,364 @@ edition's changes are in [its own changelog](https://github.com/mutastic/mutasti
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.5.1 (8 Dec 2026)
+
+### Card changes
+
+- **A boundary card's fix names only what a test can pass in.** "Test `score()` with `best = 3`"
+  asked for a value of a local, or of a parameter the method changes before comparing, which no
+  test can choose. The fix names a value only for a parameter, or a field reached from one, that
+  the method leaves as it came, set to a constant; otherwise it reads "add a test of `score()`
+  where `best` equals `3`, and assert the result".
+- **A suggested test holds with no mutant in.** The suggester called each input after the first only
+  twice in a row, inside one clock tick, so a method whose answer moves with the clock, such as a
+  price plus the time's nanoseconds, could answer the same both times. The card then suggested an
+  assertion that failed on the code as it is. The input chosen is now called six more times, a
+  millisecond apart, on the code and on the mutant, and the card suggests it only when both answer
+  the same each time.
+
+### Score corrections
+
+- **A mutant its tests pass without running is not reached, out of the score.** Something kept for
+  the whole test JVM, such as a security provider's registration, can hold a class from before the
+  mutant was in, so its tests pass without ever meeting it. mutastic now puts a probe in the mutated
+  code, and such a mutant is `NotReached` (decision 71): left out of the score, counted in the
+  summary, and shown with what to do, not counted as missed. A score with such mutants rises.
+
+### Additions
+
+- **`mutastic baseline --from-shards=DIR`.** A baseline is taken, or with `--prune` pruned, from a run
+  split into shares, from the results they kept, running no mutant, so a project whose run is longer
+  than a CI job can take one in CI (decision 73).
+- **A coding agent's harness gets the agent format.** With no `--format` or `MUTASTIC_FORMAT`,
+  the format is `agent` when a variable an agent's harness sets is there (`CLAUDECODE`,
+  `CLAUDE_CODE`, `AI_AGENT`, `GEMINI_CLI`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `OPENCODE`,
+  `CURSOR_AGENT`, `COPILOT_AGENT`, `COPILOT_CLI`, `AUGMENT_AGENT` or `JUNIE_DATA`), as with
+  `MUTASTIC_AGENT=1`; `MUTASTIC_AGENT=0` says no agent runs it (decision 75).
+- **`mutastic init --agents`.** It prints notes on using mutastic for a coding agent's
+  always-loaded instructions, from the version you run, and `--write` adds them to the project's
+  `AGENTS.md`, or `--write=CLAUDE.md` to Claude Code's, replacing an older version's where there is
+  one ([init](https://docs.mutastic.io/reference/init/), decision 76).
+- **A run hints at what to run next, with real values, only where it applies.** The fixed `Next:`
+  line of commands to fill in is gone. Instead, a `hint:` line offers `mutastic explain <id> <dir>`
+  after a run with one miss, `mutastic next <dir>` with two or more, and after a run of every
+  mutant that took two minutes or more, `mutastic run --since=<ref> <dir>` with how many of the
+  run's mutants your branch's or your uncommitted changes hold; a progress note names it before a
+  long run too. The agent format ends with the same `hint:` lines, and `run-finished` has them as
+  `hints`. `MUTASTIC_HINTS=0` turns them off (decision 74).
+- **Help starts with what to run.** `mutastic` with no arguments shows a start-here screen, the
+  few commands to begin with and what each is for, not the whole reference, and `--help` opens with
+  the same `Start here:` section. `--since`'s help says it's the fast way while you work, and
+  `run --help` shows `mutastic run --since=HEAD` (decision 77).
+- **A Privacy page.** The docs say what they record about a reader, linked under every page: no
+  cookies, Umami's page counts without the IP address, and how to turn them off. A browser that
+  sends Do Not Track isn't counted ([Privacy](https://docs.mutastic.io/privacy/)).
+- **Running in CI shows Jenkins too.** Each of its examples has a Jenkins tab beside GitHub Actions
+  and GitLab CI, for the Java, Rust and Swift editions: a declarative `Jenkinsfile` for a
+  Multibranch Pipeline in a pinned Docker image, which runs a pull request's changed lines and the
+  whole run on other branches, keeps the run record and the build in the workspace, splits a run
+  into shares with `matrix` and `stash`, archives the reports and reads `mutation.sarif` with the
+  Warnings NG plugin ([Running in CI](https://docs.mutastic.io/guides/ci/)).
+
+### Changes
+
+- **proptastic's settings reach the test JVM by its `PROPTASTIC_*` variables.** Every test JVM a
+  run starts has `PROPTASTIC_REPLAY=false`, `PROPTASTIC_EVENTS=false`, `PROPTASTIC_CORPUS=off` and
+  `PROPTASTIC_COLOR=never` in its environment, over the test task's own, the names proptastic now
+  gives every setting in every language, and the ones the Rust edition already used. The
+  `-Dproptastic.*` forms are given only where your build sets one, as proptastic reads a system
+  property first. A run still writes none of your files.
+- **`--fail-on-new` keeps a `--threshold` given with it.** With both, the run passes only when no
+  miss is new and the score reaches the threshold, and a failure names which didn't hold, so a
+  score floor no longer needs a second run (decision 72). `--fail-on-new` alone sets the threshold
+  aside as before; a build plugin's threshold counts as given.
+
+### Fixes
+
+- **A proptastic property that fails after 1,000 tries or more names its caught input again.**
+  proptastic now groups a count's thousands, `failed after 1,234 tries (seed 0x…)`, and mutastic
+  read only a plain count there, so such a failure named no caught input. A grouped count is read,
+  with a comma, a dot, an apostrophe or a no-break space between its groups as the test JVM's
+  locale writes it.
+- **A mutant of a class the JDK makes from a project's own security provider is caught.** A test
+  that registers a provider with `Security.addProvider` and asks for its algorithm by name, as
+  `KEM.getInstance("Kyber", "BCPQC.KEM")` does, while keeping something in a static, had its catches
+  run again in a fresh class loader. The provider list is the JVM's, and `addProvider` ignores a
+  name already there, so that run got the provider the earlier runs had registered, never the
+  mutant, and every catch looked stale: the mutants were reported missed. A run in a fresh loader
+  now starts without the project's providers, and puts them back after.
+- **A run goes on where the file system can't lock files.** On a file system that doesn't support
+  locking, a network mount say, a run stopped with an I/O error taking its work directory's lock.
+  It now holds no lock and goes on, as decision 41 says and the Rust edition does; any other error
+  taking the lock still stops it.
+- **A test worker Windows couldn't start is started once more, and the run says what happened.**
+  Every "test worker didn't start" in CI since 26 Nov was a worker JVM Windows ended with status
+  -1073741502 (0xC0000142) as many processes started at once, not one still starting after 30
+  seconds. mutastic now names it, and starts the worker once more, a second later, before it says
+  the tests can't run.
+- **A timed-out mutant's `mutant-finished` says the limit its tests were stopped at.** `limitMs` is
+  the group's limit, a test's own (at least the 10-second floor), or what was left under the
+  ceiling, so beside `durationMs` it tells a mutant stopped at its limit from one whose run went on
+  far past it. The Rust edition already wrote it.
+- **`mutastic.yaml` reads a folded value.** `reason: >-` with the reason on the lines under it, as
+  YAML folds them, stopped with "a test to leave out is `- test: <name>`, then `reason: …`", so a
+  long reason had to sit on one line past the width. A folded value (`>` or `>-`) now reads as one
+  line, in both editions; a literal `|` is refused, saying to fold it.
+- **A project's classes have their code source in the test worker.** The worker defined them with
+  none, so `X.class.getProtectionDomain().getCodeSource()` was null where the build's test JVM gives
+  the classes directory or jar. Code that finds its own files from it, as Spring Boot's
+  `ApplicationHome` and many libraries do, failed only under mutastic: 47 of proptastic's own tests
+  did. Each class now has the code source of the root its class file is in.
+- **What a Gradle test task depends on is built first.** mutastic built a module's test classes,
+  not the rest of what its `test` task depends on, so tests that read a file a task of the build
+  makes (proptastic's TLC jar, fetched by its `fetchTlaTools`) failed in mutastic's coverage pass
+  on a fresh checkout, and nowhere else. That task's other dependencies now run too, but never
+  another test task. Maven's `test-compile` phase already ran them.
+- **A class named like a test's copy is itself.** A test class in its code's package runs as a
+  renamed copy, `PricingTest__m7`, and mutastic knew one by that look, so a project's own class
+  named `Legacy__m2` was reported, and looked up, as `Legacy`. A copy is now known only by the names
+  the worker made. Troubleshooting says what a test that checks its own class's name sees.
+- **A test that checks what proptastic shrank a failure to judges the code again.** mutastic
+  turned proptastic's shrinking off for every mutant's run and for its check of the unmutated code,
+  so a test that catches a property's failure and checks the smallest counterexample, as
+  proptastic's own tests do, failed whatever the code did: the false-catch guard set it aside, and
+  every mutant it would have caught lost that catch. proptastic now shrinks as your build has it in
+  every run, and a card names the input it shrank to in a full run too.
+- **The progress line moves while mutants run again after a false catch.** Once a test that
+  caught mutants turned out to fail on its own, every mutant it reached ran again with no count
+  shown: the line kept the last count of the tests' check, `checking 33/34`, for as long as that
+  took, hours on a large project. Running them again is now a step of its own, counted mutant by
+  mutant, as it is for a test named likely flaky; and the tests' check ends on its total.
+- **A test that checks what QuickTheories or Kotest shrank a failure to judges the code again.**
+  mutastic turned their shrinking off for every mutant's run and for its check of the unmutated
+  code, so a test that catches a property's failure and checks the smallest failing input failed
+  whatever the code did: the false-catch guard set it aside, and every mutant it would have caught
+  lost that catch. Every framework now shrinks as your build has it in every run, as proptastic
+  already did, and a card names the input it shrank to in a full run too, not the first that
+  failed. A caught mutant's tests take as long as your shrinking does.
+- **A test beside its code finds its own classes' home.** A test class in a package its code
+  also uses runs as a renamed copy, and that copy, and every class nested in it, had a code source
+  with no location, where the build's test JVM gives the test classes' directory: a test that
+  builds a class path from it, as commons-lang's memory test does, failed before any mutant and
+  stopped the run. They now have the test classes' directory, as the project's own classes do.
+- **A name that's no class isn't found, as the JDK says.** Asked for a class by a name of
+  thousands of dotted parts, the worker overflowed its stack, and by a name with a character no
+  path may have, it threw `InvalidPathException` from a library directory, where the JDK's loaders
+  throw `ClassNotFoundException`: a test that expects that, as commons-lang's fuzz tests do, failed
+  before any mutant and stopped the run.
+- **A run whose output goes to a file in the project runs its mutants side by side.** `mutastic
+  run > out.jsonl` grew that file all through the coverage pass, so the run said the tests wrote
+  it and ran every mutant on one worker: hours instead of minutes on a large project. The files the
+  run's own output and errors go to are now left out, on Linux and macOS, as its work directory is.
+- **A name no path can have isn't a class of the project, as the JDK says.** A name with a
+  character the file system refuses, which commons-lang's fuzz test asks its context loader for,
+  threw `InvalidPathException` from the worker's own loaders where the JDK's throw
+  `ClassNotFoundException`, so the test failed before any mutant and stopped the run.
+- **A test that failed on its copy's name says so.** A test class in its code's package runs as a
+  renamed copy, and a test that compared a class's name with the one the build gives it failed,
+  rightly, but its message named the copy as the build names it, so both sides read the same:
+  `expected: <DiffResultTest.EmptyClass> but was: <DiffResultTest.EmptyClass>`. Such a message is
+  now left as the test made it, `but was: <DiffResultTest__m1.EmptyClass>`, and
+  [troubleshooting](https://docs.mutastic.io/guides/troubleshooting/#a-test-sees-its-class-under-another-name)
+  says why and what to do.
+- **A Gradle build that couldn't start a thread ends the run, with what it said.** On a machine at
+  its limit of threads, Gradle can say `OutOfMemoryError: unable to create native thread` and then
+  wait for that thread forever, so mutastic showed `building gradle testClasses` until it was
+  killed, and the Gradle client stayed behind. A build that says so and then nothing more for 60
+  seconds is now ended, with the daemon it started, and the run fails as a build that doesn't
+  compile does, quoting that line. A Gradle client still running when mutastic exits is ended too.
+- **Code that reads a test class's name sees the build's.** A class of the tests in a package its
+  code also uses runs as a renamed copy, `Orders__m1`, and code under test that read the name of
+  one a test handed it printed the copy's: proptastic's counterexamples read `new
+  Orders__m1.Order(…)`, and its Spock support, which knows a feature by its annotation's simple
+  name, missed a stand-in annotation of the tests. Each failed before any mutant and stopped the
+  run. Where the code reads a class's name anywhere, a class a test hands it as a literal, and an
+  annotation of the tests, now run by their own names.
+- **A build of modules takes each module into one baseline.** `mutastic baseline :core` after
+  `mutastic baseline :app` stopped with "there's a baseline already", so a build of modules could
+  baseline only one. Each module is now taken into the build's baseline once, beside the others,
+  which stay as they were; the file lists its `modules:`, and each entry its `module:`, so
+  `--prune` on one module drops only that module's. A run of one module no longer counts the other
+  modules' mutants as caught, and at a build's root, the commands offered for each module are the
+  command typed, `mutastic baseline :app`, not `mutastic run :app`.
+- **The `--since` hint names the default branch where `origin/HEAD` is a commit.** A clone whose
+  `origin/HEAD` is a plain commit, not a pointer to a branch, was offered `--since=origin`; it now
+  falls back to `origin/main`, then `origin/master`, as when `origin/HEAD` is missing.
+- **A test that fails only for what earlier runs left behind no longer fails the run.** Where
+  tests keep a file in the working directory, as persistasaurus keeps its SQLite execution log, a
+  mutant can leave it as no test run would, and a test that caught mutants then failed on its own
+  after them: the run exited 3. Such a test now runs once more in a clean copy of the working
+  directory, without the files the run's tests made or changed. Passing there, it's named
+  `left files` instead of flaky and the run isn't failed for it, though its catches still don't
+  count (decision 79).
+- **The GitLab examples for Java install git.** Their image, `eclipse-temurin`, has none, so the
+  changed-lines job's `git fetch` of the target branch failed before mutastic ran. Each Java job in
+  [Running in CI](https://docs.mutastic.io/guides/ci/)'s GitLab examples now installs `git` with
+  `curl`.
+- **On macOS, the run's own output is no longer taken for the tests'.** `mutastic run > out.jsonl`
+  in a project's directory still noted "tests write out.jsonl in the working directory" and ran
+  every mutant on one worker, as macOS reads `/dev/stdout` with the file's inode but another
+  device. The run now knows its output there by the inode.
+- **The Jenkins examples count new issues against the branch a change targets.** Without a
+  reference build, Warnings NG compared each build with the job's last, so a pull request's first
+  build had all its issues new and the next none. Each `Jenkinsfile` in
+  [Running in CI](https://docs.mutastic.io/guides/ci/) now calls the Git Forensics plugin's
+  `discoverGitReferenceBuild()` before `recordIssues`.
+- **A mutant only a test that fails without the mutant reached says so.** When the false-catch
+  guard left out such a test, a mutant no other test reached came back not covered with nothing
+  more: its event had no reason and no card, and the formats said no test reaches its line, or
+  called the test likely flaky. It's still not covered, but now names the test (`coveredOnlyBy`),
+  gives the reason `covered only by a test that fails without the mutant`, in mutation.json too,
+  and has a card of its own, out of the lines no test reaches: the test fails even without the
+  mutant, so nothing could catch the change; make it pass on its own, then run the mutant again.
+- **The SARIF report reads cleanly in Jenkins and GitHub.** A rule's help no longer repeats its
+  description: it links to where the docs show how to write the test that catches the operator's
+  mutants. Its `text` fields are plain, without the backticks Warnings NG and GitHub showed as they
+  were; the full description keeps its Markdown beside them, and a result's message, which
+  Warnings NG showed raw, is plain text alone.
+- **The hints after a run keep its `--operators`.** After `mutastic run --operators=stronger`, the
+  `hint:` line offered `mutastic next .`, which walks the default operators' misses: some were
+  never in the run, and the ones only the stronger set makes were left out. `next`, and the
+  cheaper `run --since=…` a long run offers, now carry the run's `--operators` as it was typed.
+- **A run's result no longer hangs on the proptastic settings in your shell or build.**
+  `PROPTASTIC_PROFILE`, `PROPTASTIC_TRIES` and the rest reached every test process, so with
+  `PROPTASTIC_PROFILE=nightly` set the same code caught a mutant more and took longer. Every test
+  process now runs proptastic with the `local` profile, the tries each test asks for, no time budget,
+  the default certainty, shrinking on, and without the redraws that tell which values of a
+  counterexample mattered, which mutastic never reads.
+- **A condition that adds to a count as it reads it gets the card its test does.** In `if (++seen
+  % 10 != 0 || kept >= 3)`, a mutant that never jumps makes `++seen % 10 != 0` always false, but
+  the card said the whole condition was always true: written in by hand, that mutant was caught,
+  so the real one looked like a false survivor. The card now names the test and says which way it
+  goes, `++seen % 10 != 0` is always false, in an `||` or an `&&`, first or last, with `==` or
+  `!=`. Where the test can't be told apart from another in the statement, the card says one check
+  in the condition now always goes the same way, and no more.
+- **The first test of an `||` is read the right way beside a test with the opposite operator.**
+  In `if (a > 0 || b <= 2)`, the card for a mutant of `a > 0` named `a <= 0`, said the wrong
+  value, and showed the change in `b <= 2`: the statement had both `>` and `<=`, so the jump was
+  taken for javac's usual inverted one. Each test is now read by itself, `a > 0` against `a <= 0`.
+
+### Internal
+
+- **The docs check reports on every pull request and in the merge queue.** It ran only when docs/
+  changed, so it couldn't be required, and 1.5.0's #370 merged with the docs build red. Now a pull
+  request that leaves the docs alone passes it at once, and the merge queue and main always build
+  them, which is where a pin moved past the shared pages' stamps shows. The queue never deploys.
+- **The contract has a `provenance` field.** Each edition's contract test checks it's there and is
+  a sha256 (`ContractTest`).
+- **A `samples/transfers` sample, its ids kept.** One method and the tests that catch every mutant
+  of it; `StableIdsTest` holds its ids in `ids.tsv`.
+- **The Corpus workflow keeps mutastic's own run records between runs.** Each entry's
+  `last-run.tsv` and `last-runs/*.tsv` are put back after its own tests and kept again after its
+  runs, cached by entry and pinned commit, so a catch that changes between runs is named likely
+  flaky and watched there, as in a user's CI (decision 27). Its dependencies are still fetched
+  fresh.
+- **A failed end-to-end test keeps mutastic's logs.** The CLI's tests run mutastic on a sample in a
+  temporary directory that JUnit deletes after the test, and with it the worker's log a failure
+  points to. A failed test's logs are now copied to `mutastic-cli/build/reports/worker-logs/`,
+  which CI uploads with the reports.
+- **The contract: a mutant its tests never reached.** Decision 71 adds the `NotReached` status, out
+  of the score, for a mutant whose covering tests all passed without running it, as when a registry
+  kept for the whole test process held the class from before the mutant was in. The events schema
+  gains the status and `run-finished`'s `notReached`, and N101 records each edition's detection as
+  pending.
+- **The docs say how to run a Gradle build's root project.** `mutastic run . :` runs it alone, and
+  in a workflow's YAML the `:` is quoted, `":"`, as a line ending in a colon is read as a key. On
+  Changed lines, other tests and suites, and in Running in CI.
+- **The contract: `--fail-on-new` keeps a `--threshold` given with it.** Decision 72: both must hold,
+  and `run-finished` then has the threshold. `--fail-on-new` alone is as before. N102 records each
+  edition as pending.
+- **The contract: `baseline --from-shards`.** Decision 73: a baseline is taken, or pruned, from a run
+  split into shares, from their results as `run --from-shards` reads them. N103 records each
+  edition as pending.
+- **The contract: Rust leaves N102 and N103.** mutastic-rs carries out decision 72 (`--fail-on-new`
+  keeps a given `--threshold`) and decision 73 (`baseline --from-shards`); Swift is pending on both.
+- **The contract: decisions 72 and 73 in every edition.** mutastic-swift takes both with
+  mutastic-rs's core, so N102 and N103, which recorded each edition as pending, are gone.
+- **The contract: say which command comes next.** Decision 74: up to two hints with real values
+  after `run` (a cheaper `--since` after a slow run of every mutant, `next`, `explain`), as text,
+  as the agent format's `hint:` lines and as `run-finished`'s `hints`, a note before a slow run,
+  and `MUTASTIC_HINTS=0`. Decision 75: a coding agent's harness picks the agent format. Decision
+  76: `mutastic init --agents`. Decision 77: a start-here screen and recipes first in `--help`.
+  N104 records each edition as pending, and N105 the events schema for Rust and Swift.
+- **The contract: proptastic shrinks as the build has it.** Decision 31 no longer turns
+  proptastic's shrinking off on a mutant's run (`PROPTASTIC_SHRINK`, `proptastic.shrink`): a test
+  that checks what a failure shrank to failed whatever the code did, so the false-catch guard set it
+  aside and its catches were lost, or in the Rust edition, whose guard shrank, it caught every
+  mutant it reached. Its caught input is the one it shrank to in every run, and decision 25 says
+  proptastic is the exception to turning shrinking off.
+- **The contract: every framework shrinks as the build has it.** Decision 25 no longer turns a
+  framework's shrinking off on a mutant's run (Java's `QT_SHRINKS` and Kotest's
+  `PropertyTesting.defaultShrinkingMode`, Rust's `PROPTEST_MAX_SHRINK_ITERS`), as decision 31
+  already said of proptastic, and records the time it costs. A caught input is as the person's
+  shrinking leaves it in every run, so a run of mutants named by id no longer runs the property
+  again for it, and the worker's `SHRINK` command is gone. The events schema's `caughtInput` says
+  so.
+- **The contract: every edition's boundary fix names only inputs.** mutastic-swift gives the core
+  its functions' inputs, so C10, which recorded Swift as pending on decision 78, is gone.
+- **The Corpus check of the agent format reads the hints after the fence.** The agent format ends
+  with its `hint:` lines, after the fence, as decision 74 says, and the check wanted the fence on
+  the last line, so every project with a miss failed it.
+- **The release preflight no longer takes a test that checks a run didn't fail for one that
+  expects a refusal.** `CodeSourceTest` checks `samples/code-source` finishes with no
+  `run-failed`, and the preflight read the words `run-failed` as an expected refusal and stopped
+  1.5.1.
+- **The contract: the default branch is where `origin/HEAD` points.** Decision 74 reads it with
+  `git symbolic-ref --quiet --short refs/remotes/origin/HEAD`, as mutastic-rs #311 does, so an
+  `origin/HEAD` that is a plain commit falls back to `origin/main` and not to `--since=origin`.
+- **The contract: each edition's docs links read alike in the captures.** The capture comparison
+  masks the edition's section in a docs.mutastic.io link, as decision 38 has each edition link its
+  own operator pages, so C9 is gone and S8's captures are S9's, which their test names' `()` still
+  set apart.
+- **The contract: an edition can say it has made a pending change on its main.** A pending
+  deviation takes `"implemented": true` once the edition's main has the change, ahead of the
+  release it targets. The edition's own checks then hold it to the change, while the docs build,
+  which reads the edition's docs pinned at a release, still counts the entry until the pin reaches
+  the target, and then fails until the edition is taken out of it.
+- **The contract: Rust's main gives hints.** mutastic-rs #311 carries out decisions 74 to 77, so
+  N104 and N105 mark rust `implemented`: Rust's own contract check holds it to them, and the docs
+  build counts the entries until Rust's pinned docs reach 1.5.1.
+- **The contract: Swift gives hints too.** mutastic-swift #169 carries out decisions 74 to 77 with
+  mutastic-rs's core, so N104 and N105 mark swift `implemented`, as they do rust. Both entries go
+  once the docs pins reach 1.5.1.
+- **The contract: a test that fails only after earlier runs left files.** Decision 79 runs a test
+  that fails on its own after the mutants once more in a clean copy of the working directory; one
+  that passes there is named `left files` and doesn't fail the run, though its catches still don't
+  count. The events schema gains `run-finished`'s `leftFiles`, and N107 records each edition as
+  pending.
+- **The contract: a mutant covered only by a test that fails without the mutant says so.** Decision
+  80 keeps such a mutant `NoCoverage`, and gives it `coveredOnlyBy`, the `statusReason` `covered
+  only by a test that fails without the mutant`, and a card: in `rendered` and the agent format's
+  entries, with a `done when:` of its own and no `or propose:`, and in the human formats under a
+  heading of its own, out of the lines no test reaches. The events schema gains `coveredOnlyBy`,
+  and N108 records each edition as pending.
+- **The contract: hints carry the run's `--operators`.** Decision 74's `next` hint, and the cheaper
+  scope's `run --since` hint and note, carry `--operators` as the run was given it, as they carry
+  `--since`, so following them walks the same operators' mutants. N109 records each edition as
+  pending.
+- **The contract: proptastic's settings are pinned in every test process.** Decision 31 adds
+  `PROPTASTIC_PROFILE=local`, `PROPTASTIC_TRIES` empty, `PROPTASTIC_REDRAWS=0`,
+  `PROPTASTIC_SHRINK=true`, `PROPTASTIC_BUDGET` empty and `PROPTASTIC_CERTAINTY` empty to the
+  variables each edition sets, after the project's own, so a run's result doesn't hang on the shell
+  it's started from. N110 records Java and Rust as pending for 1.5.1; Swift has no proptastic.
+- **The tests come in two tiers.** A unit test starts no child process, opens no network
+  connection and never waits on the wall clock; it may read checked-in fixtures and write under a
+  temp dir or the build directory. `just test` runs those, and `just integration` the rest, from
+  each module's `src/integrationTest/java`: the CLI's end-to-end tests, which CI's shards now run
+  as `integrationTest`, and a few in the api, engine, Gradle, Maven and worker modules. A test in
+  each module, `UnitTierTest`, follows each unit test's calls and fails one that can reach a
+  process, a socket or a sleep, naming the path to it. Coverage counts both tiers, and the api's
+  nightly run takes both through one `allTests` suite.
+- **ShownChangeTruthTest, KeptAridTest and AridRuleTest have a test for each fixture.** Each
+  looped over every fixture in one test method, so mutastic ran them all for every mutant any one
+  reached, and they caught last. mutastic knows a test by its method, so a parameterized row or a
+  dynamic test would still run them all: each fixture is now a method of its own, the shared
+  checks in nested classes. Every check is kept; the totals over all fixtures are now held per
+  fixture.
+- **The contract: Swift leaves N109.** mutastic-swift #182 takes mutastic-rs's core at 5902c80, so
+  its `next` hint and the cheaper scope's `run --since` hint and note carry the run's `--operators`
+  as typed.
+
 ## 1.5.0 (2 Dec 2026)
 
 ### Card changes
