@@ -12,22 +12,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /// Each arid rule's example, as the docs show it, is skipped by that rule, and every arid reason
 /// mutastic gives is one of a rule's.
 class AridRuleTest {
   private static final String FIXTURE = "arid/Examples.java";
-
-  /// The fixtures the arid skips' own tests use, with more of their reasons' shapes.
-  private static final List<String> MORE =
-      List.of(
-          "arithmetic/ConstantValues.java",
-          "exceptions/Throws.java",
-          "discards/Discards.java",
-          "text/Strings.java",
-          "threads/Settings.java",
-          "streams/Sizes.java");
 
   private static List<String> lines = List.of();
   private static List<Mutant> mutants = List.of();
@@ -64,20 +55,63 @@ class AridRuleTest {
     }
   }
 
-  @Test
-  void everyAridReasonIsARules() throws Exception {
-    var all = new java.util.ArrayList<>(mutants);
-    for (var file : MORE) {
-      all.addAll(found(file));
+  /// Every arid reason mutastic gives is a rule's, in the examples and in the fixtures the arid
+  /// skips' own tests use, with more of their reasons' shapes: a test for each, so a mutant one of
+  /// them reaches runs only its own. The examples and the strings give more reasons than there are
+  /// rules.
+  @Nested
+  class EveryAridReasonIsARules {
+    @Test
+    void inTheExamples() {
+      assertEachIsARules(mutants);
     }
 
-    assertThat(
-            all.stream()
-                .flatMap(mutant -> mutant.skipped().stream())
-                .filter(why -> why.startsWith("arid:"))
-                .distinct())
-        .hasSizeGreaterThan(AridRule.values().length)
-        .allSatisfy(why -> assertThat(AridRule.of(why)).as(why).isPresent());
+    @Test
+    void inConstantValues() throws Exception {
+      assertEachIsARules(found("arithmetic/ConstantValues.java"));
+    }
+
+    @Test
+    void inThrows() throws Exception {
+      assertEachIsARules(found("exceptions/Throws.java"));
+    }
+
+    @Test
+    void inDiscards() throws Exception {
+      assertEachIsARules(found("discards/Discards.java"));
+    }
+
+    @Test
+    void inStrings() throws Exception {
+      var strings = found("text/Strings.java");
+      assertEachIsARules(strings);
+
+      var all = new java.util.ArrayList<>(mutants);
+      all.addAll(strings);
+      assertThat(aridReasons(all)).hasSizeGreaterThan(AridRule.values().length);
+    }
+
+    @Test
+    void inThreadSettings() throws Exception {
+      assertEachIsARules(found("threads/Settings.java"));
+    }
+
+    @Test
+    void inSizes() throws Exception {
+      assertEachIsARules(found("streams/Sizes.java"));
+    }
+
+    private static void assertEachIsARules(List<Mutant> found) {
+      assertThat(aridReasons(found))
+          .allSatisfy(why -> assertThat(AridRule.of(why)).as(why).isPresent());
+    }
+
+    private static java.util.stream.Stream<String> aridReasons(List<Mutant> found) {
+      return found.stream()
+          .flatMap(mutant -> mutant.skipped().stream())
+          .filter(why -> why.startsWith("arid:"))
+          .distinct();
+    }
   }
 
   @Test

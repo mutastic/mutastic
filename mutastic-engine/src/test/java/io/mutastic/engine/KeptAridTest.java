@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /// `@DoMutate` and a `mutate:` rule bring back every mutant mutastic would skip as arid in their
@@ -20,17 +21,6 @@ class KeptAridTest {
   /// Every arid reason, each in the shape javac writes it. Every operator runs on the fixtures,
   /// those that aren't the default's too.
   private static final String SHAPES = "kept/Arid.java";
-
-  /// The fixtures the arid skips' own tests use, in more shapes.
-  private static final List<String> FIXTURES =
-      List.of(
-          SHAPES,
-          "arithmetic/ConstantValues.java",
-          "exceptions/Throws.java",
-          "discards/Discards.java",
-          "text/Strings.java",
-          "threads/Settings.java",
-          "streams/Sizes.java");
 
   @Test
   void theShapesHaveEveryAridReason() throws Exception {
@@ -62,9 +52,52 @@ class KeptAridTest {
             "arid: only sets how many run at once");
   }
 
-  @Test
-  void aMutateRuleBringsBackEveryAridSkip() throws Exception {
-    for (var file : FIXTURES) {
+  /// The shapes, and the fixtures the arid skips' own tests use, in more shapes: a test for each,
+  /// so a mutant one of them reaches runs only its own.
+  abstract static class EachFixture {
+    /// Checks that `file`'s arid skips come back.
+    abstract void bringsBack(String file) throws Exception;
+
+    @Test
+    void shapes() throws Exception {
+      bringsBack(SHAPES);
+    }
+
+    @Test
+    void constantValues() throws Exception {
+      bringsBack("arithmetic/ConstantValues.java");
+    }
+
+    @Test
+    void thrown() throws Exception {
+      bringsBack("exceptions/Throws.java");
+    }
+
+    @Test
+    void discards() throws Exception {
+      bringsBack("discards/Discards.java");
+    }
+
+    @Test
+    void strings() throws Exception {
+      bringsBack("text/Strings.java");
+    }
+
+    @Test
+    void threadSettings() throws Exception {
+      bringsBack("threads/Settings.java");
+    }
+
+    @Test
+    void sizes() throws Exception {
+      bringsBack("streams/Sizes.java");
+    }
+  }
+
+  @Nested
+  class AMutateRuleBringsBackEveryAridSkip extends EachFixture {
+    @Override
+    void bringsBack(String file) throws Exception {
       var source = read(file);
       var rule = new Rule(true, source.className(), "worth a test");
       var kept = found(source, new Policy(List.of(rule), List.of()));
@@ -73,9 +106,10 @@ class KeptAridTest {
     }
   }
 
-  @Test
-  void doMutateBringsBackEveryAridSkip() throws Exception {
-    for (var file : FIXTURES) {
+  @Nested
+  class DoMutateBringsBackEveryAridSkip extends EachFixture {
+    @Override
+    void bringsBack(String file) throws Exception {
       var source = read(file);
       var simpleName = source.className().substring(source.className().indexOf('.') + 1);
       var annotated =
