@@ -78,6 +78,28 @@ class ExplanationTest {
         .contains("missed: every covering test still passed");
   }
 
+  /// A jump on a value with no operands, in a statement with no `==` or `!=` it can be: which way
+  /// it goes isn't claimed.
+  @Test
+  void aJumpThatCantBeToldIsntSaidToGoEitherWay() {
+    var unknown =
+        new Mutant(
+            "com/example/Pricing",
+            "discount",
+            "(I)I",
+            0,
+            5,
+            BuiltIn.REMOVE_CONDITIONAL,
+            "IFEQ",
+            "never jump",
+            Optional.empty());
+
+    assertThat(explanation.jump(unknown))
+        .hasValue(
+            "which of the condition's checks this jump is can't be told from the source, so which"
+                + " way it goes isn't said");
+  }
+
   @Test
   void aChangeToAClassAsAWholeIsntCountedAmongInstructions() {
     var mutant =

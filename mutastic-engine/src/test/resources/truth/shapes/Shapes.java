@@ -839,6 +839,77 @@ public final class Shapes {
     return count;
   }
 
+  /// The first test of an `||` on a count added to as it's read (#468): the jump into the body,
+  /// `IFNE`, has no operands, and goes when the test holds.
+  static int countedFirstOr(int a, int b) {
+    var counter = new Other.Counter(a);
+    if (++counter.seen % 3 != 0 || b >= 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  /// The same count added to on a line of its own: the jump's operands are there.
+  static int countedBeforeOr(int a, int b) {
+    var counter = new Other.Counter(a);
+    counter.seen++;
+    if (counter.seen % 3 != 0 || b >= 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int countedLastOr(int a, int b) {
+    var counter = new Other.Counter(a);
+    if (b >= 2 || ++counter.seen % 3 != 0) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int countedEqualFirstOr(int a, int b) {
+    var counter = new Other.Counter(a);
+    if (++counter.seen % 3 == 0 || b < 0) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int countedAnd(int a, int b) {
+    var counter = new Other.Counter(a);
+    if (++counter.seen % 3 != 0 && b >= 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int countedEqualLastAnd(int a, int b) {
+    var counter = new Other.Counter(a);
+    if (b < 3 && ++counter.seen % 2 == 0) {
+      return 1;
+    }
+    return 2;
+  }
+
+  /// Beside a test against `null`, which is a jump of its own: the count's test is still the one.
+  static int countedBesideNull(int a, int b) {
+    var counter = new Other.Counter(a);
+    Integer boxed = b > 0 ? b : null;
+    if (++counter.seen % 3 != 0 || boxed == null) {
+      return 1;
+    }
+    return 2;
+  }
+
+  static int countedLoop(int a, int b) {
+    var counter = new Other.Counter(a);
+    int steps = 0;
+    while (++counter.seen % 4 != 0 && steps < 6) {
+      steps++;
+    }
+    return steps + b;
+  }
+
   /// No array, but the store six instructions before the loop's top, where javac copies a for-each
   /// loop's array, is to the index the loop tests: not a for-each loop, and checked as one without
   /// failing (1.3.0 stopped the run with `duplicate element`).

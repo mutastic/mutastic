@@ -145,6 +145,13 @@ public final class Explanation {
     if (!Advice.onJump(operator)) {
       return Optional.empty();
     }
+    var opcode = mutant.original();
+    if (sources.written(mutant).operands().isEmpty()
+        && (opcode.equals("IFEQ") || opcode.equals("IFNE"))) {
+      return Optional.of(
+          "which of the condition's checks this jump is can't be told from the source, so which"
+              + " way it goes isn't said");
+    }
     if (sources.asWritten(mutant)) {
       return Optional.of(
           "here the jump is taken when the condition holds, as the first test of an `||` is, so"

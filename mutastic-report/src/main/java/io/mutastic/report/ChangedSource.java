@@ -21,6 +21,9 @@ record ChangedSource(String text, int from, boolean kotlin) {
   private static final Pattern ALWAYS =
       Pattern.compile("`(?<condition>[^`]+)` is always (?<value>true|false)");
 
+  /// What changes a value as a condition's read: `++`, `--`, or an `=` that assigns.
+  private static final Pattern CHANGES_A_VALUE = Pattern.compile("\\+\\+|--|(?<![=!<>])=(?!=)");
+
   /// A value negated as it's written, `!true` or `!(false)`.
   private static final Pattern NOT_A_VALUE =
       Pattern.compile("!\\s*(?:\\(\\s*(?<bracketed>true|false)\\s*\\)|(?<bare>true|false)\\b)");
@@ -155,6 +158,9 @@ record ChangedSource(String text, int from, boolean kotlin) {
     }
     var condition = always.group("condition");
     var value = always.group("value");
+    if (CHANGES_A_VALUE.matcher(condition).find()) {
+      return Optional.empty(); // the mutant still makes the change; the value alone wouldn't
+    }
     return onceInCode(condition)
         .map(at -> replaced(at, condition.length(), value))
         .or(() -> namedConstant(condition).map(found -> replaced(found, value)));

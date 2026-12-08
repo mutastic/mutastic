@@ -193,25 +193,49 @@ public final class SourceView {
 
   private Advice advice(Mutant mutant, java.util.Map<String, List<Long>> seen) {
     if (!isKotlin(mutant)) {
-      return bytecodeAdvice(written(mutant), seen);
+      return bytecodeAdvice(mutant, seen);
     }
     var line = rawLine(mutant);
     var advice =
         mutant.operator() == BuiltIn.REMOVE_CONDITIONAL
             ? KotlinNulls.of(mutant, Inputs.of(mutant, seen), line)
-                .orElseGet(() -> bytecodeAdvice(written(mutant), seen))
-            : bytecodeAdvice(written(mutant), seen);
+                .orElseGet(() -> bytecodeAdvice(mutant, seen))
+            : bytecodeAdvice(mutant, seen);
     return advice.reworded(asKotlinWrites(mutant)).reworded(KotlinNames.on(line));
   }
 
   /// The mutant with its operands as its statement writes them: a string javac wrote in by the name
   /// the source gives it, `msg.equals(EXIT_CODE)` for `msg.equals("{}")`.
-  Mutant written(Mutant mutant) {
+  ///
+  /// A jump on a value whose operands javac's code didn't leave (`++seen % 10 != 0`, the count kept
+  /// with `dup_x1` before it's stored), the two sides of the statement's one `==` or `!=`, if it
+  /// has just one: which way the jump goes is then that test's, `IFNE` jumping when `!=` holds.
+  public Mutant written(Mutant mutant) {
     var operands = mutant.operands();
+    if (operands.isEmpty() && onValue(mutant)) {
+      return equality(mutant).map(found -> withOperands(mutant, found.sides())).orElse(mutant);
+    }
     if (operands.stream().noneMatch(operand -> operand.indexOf('"') >= 0)) {
       return mutant;
     }
-    var written = WrittenOperands.of(operands, String.join("\n", statement(mutant)));
+    return withOperands(mutant, WrittenOperands.of(operands, String.join("\n", statement(mutant))));
+  }
+
+  /// The one `==` or `!=` a jump on a value with no operands can be. Not in Kotlin, whose `!=` on
+  /// objects is a call whose result the jump tests.
+  private Optional<OneEquality> equality(Mutant mutant) {
+    return isKotlin(mutant)
+        ? Optional.empty()
+        : OneEquality.in(String.join("\n", statement(mutant)));
+  }
+
+  /// Whether the mutant is of a jump on one value, `IFEQ` or `IFNE`.
+  private static boolean onValue(Mutant mutant) {
+    return Advice.onJump(mutant.operator())
+        && (mutant.original().equals("IFEQ") || mutant.original().equals("IFNE"));
+  }
+
+  private static Mutant withOperands(Mutant mutant, List<String> written) {
     return new Mutant(
         mutant.className(),
         mutant.methodName(),
@@ -248,7 +272,10 @@ public final class SourceView {
     return mutant.line() >= 1 && mutant.line() <= all.size() ? all.get(mutant.line() - 1) : "";
   }
 
-  private Advice bytecodeAdvice(Mutant mutant, java.util.Map<String, List<Long>> seen) {
+  /// The advice from the bytecode, its operands as the statement writes them, its jump read from
+  /// the mutant as it was found.
+  private Advice bytecodeAdvice(Mutant found, java.util.Map<String, List<Long>> seen) {
+    var mutant = written(found);
     return switch (mutant.operator()) {
       case BuiltIn.LOGICAL_CONNECTOR ->
           Advice.connector(mutant, Inputs.of(mutant, seen), connective(mutant));
@@ -258,7 +285,7 @@ public final class SourceView {
           Advice.switchArm(mutant, Inputs.of(mutant, seen), charactersOn(mutant));
       case BuiltIn.REMOVE_VOID_CALL, BuiltIn.REMOVE_DISCARDED_CALL ->
           Advice.removedCall(mutant, Inputs.of(mutant, seen), String.join("\n", statement(mutant)));
-      default -> Advice.of(mutant, seen, asWritten(mutant));
+      default -> Advice.of(mutant, seen, asWritten(found));
     };
   }
 
@@ -316,11 +343,16 @@ public final class SourceView {
   /// Whether the mutant's jump tests the condition as written: the statement has the written form
   /// of the jump's condition and not its opposite. When it has both or neither, javac's usual
   /// inverted jump. A jump on a boolean goes by its opcode.
-  boolean asWritten(Mutant mutant) {
-    var operator = mutant.operator();
+  boolean asWritten(Mutant given) {
+    var operator = given.operator();
     if (!Advice.onJump(operator)) {
       return false;
     }
+    if (given.operands().isEmpty() && onValue(given)) {
+      // Which way it goes is the one test's own: `IFNE` holds for a `!=`, whatever's around it.
+      return equality(given).map(found -> found.heldBy(given.original())).orElse(false);
+    }
+    var mutant = written(given);
     var onBoolean = Advice.jumpsWhenTrue(mutant);
     if (onBoolean.isPresent()) {
       return onBoolean.get();

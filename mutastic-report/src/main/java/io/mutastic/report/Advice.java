@@ -221,6 +221,10 @@ public record Advice(
   /// and which way javac compiled it.
   private static Advice removeConditional(Mutant mutant, Inputs seen, boolean asWritten) {
     var method = method(mutant);
+    if (mutant.operands().isEmpty()
+        && (mutant.original().equals("IFEQ") || mutant.original().equals("IFNE"))) {
+      return undecided(method, seen);
+    }
     var token = jump(mutant.original(), mutant.operands(), asWritten);
     var condition = condition(mutant.operands(), token);
     boolean always = mutant.replacement().equals("always jump");
@@ -240,6 +244,21 @@ public record Advice(
             "add a test where %s is %s, and assert what %s does then"
                 .formatted(condition, other, method));
     return ThreadCalls.awaited(mutant, advice, condition, forced);
+  }
+
+  /// A jump on a value no test in the source is known to be: which way it goes, and so whether its
+  /// test is now always true or always false, can't be told. A card that said one would be right
+  /// only where javac's usual jump is the one, and wrong for the first test of an `||`.
+  private static Advice undecided(String method, Inputs seen) {
+    return new Advice(
+        Optional.empty(),
+        Optional.empty(),
+        "one check in the condition now always goes the same way",
+        "now always goes the same way",
+        "no test needs that check to go the other way in " + method,
+        inputsSeen(seen),
+        "add tests where each check in the condition is true and false, and assert what %s does then"
+            .formatted(method));
   }
 
   /// A comparison changed, by where the two comparisons give different answers: only where its two

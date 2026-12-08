@@ -150,6 +150,121 @@ class SourceViewTest {
     assertThat(mutatedLine(second)).hasValue("if (c0 < 0 || length <= 2) {");
   }
 
+  /// #468's repro: `++seen` keeps its new value with `dup_x1` before `irem`, so the jump into the
+  /// body, `IFNE`, has no operands. It goes when the first test holds, and never jumping makes that
+  /// test, not the condition, always false.
+  @Test
+  void aTestWhoseJumpHasNoOperandsIsNamedAndReadTheWayItGoes() throws Exception {
+    var never = removed(sampler("if (++seen % 10 != 0 || kept >= 3) {"), "IFNE", "never jump");
+    var always = removed(sampler("if (++seen % 10 != 0 || kept >= 3) {"), "IFNE", "always jump");
+
+    assertThat(sources.advice(never).change()).isEqualTo("`++seen % 10 != 0` is always false");
+    assertThat(sources.advice(never).headline())
+        .isEqualTo("no test needs `++seen % 10 != 0` to be true in `offer()`");
+    assertThat(sources.advice(always).change()).isEqualTo("`++seen % 10 != 0` is always true");
+    assertThat(sources.place(never)).isEqualTo(new SourceView.Place(8, 21, 23)); // the `!=`
+    // Written in, the test would lose its `++`, which the mutant still makes.
+    assertThat(mutatedLine(never)).isEmpty();
+  }
+
+  /// `IFNE` holds for a `!=` and `IFEQ` for an `==`, wherever the test is: last in an `||`, in an
+  /// `&&`, beside a test against `null`, which is a jump of its own.
+  @Test
+  void aJumpWithNoOperandsGoesTheWayItsOwnTestDoes() throws Exception {
+    assertThat(neverJumps("if (kept >= 3 || ++seen % 10 != 0) {", "IFEQ"))
+        .isEqualTo("`++seen % 10 != 0` is always true");
+    assertThat(neverJumps("if (++seen % 10 == 0 || kept >= 3) {", "IFEQ"))
+        .isEqualTo("`++seen % 10 == 0` is always false");
+    assertThat(neverJumps("if (++seen % 10 != 0 && kept < 3) {", "IFEQ"))
+        .isEqualTo("`++seen % 10 != 0` is always true");
+    assertThat(neverJumps("if (kept < 3 && ++seen % 10 == 0) {", "IFNE"))
+        .isEqualTo("`++seen % 10 == 0` is always true");
+    assertThat(neverJumps("if (++seen % 10 != 0 || name == null) {", "IFNE"))
+        .isEqualTo("`++seen % 10 != 0` is always false");
+  }
+
+  /// `seen++;` on a line of its own leaves the jump its operands, read as before.
+  @Test
+  void aCountAddedToBeforeItsTestKeepsItsOperands() throws Exception {
+    var mutant =
+        new Mutant(
+            "com/example/Sampler",
+            "offer",
+            "()Z",
+            0,
+            9,
+            BuiltIn.REMOVE_CONDITIONAL,
+            "IFNE",
+            "never jump",
+            Optional.empty(),
+            List.of(),
+            List.of("seen % 10", "0"));
+    sampler("seen++;\n    if (seen % 10 != 0 || kept >= 3) {"); // the `if` on line 9
+
+    assertThat(sources.advice(mutant).change()).isEqualTo("`seen % 10 != 0` is always false");
+    assertThat(mutatedLine(mutant)).hasValue("if (false || kept >= 3) {");
+  }
+
+  /// Where the jump could be either of two tests, or a `boolean` tested on its own, the card can't
+  /// say which way it goes, and doesn't.
+  @Test
+  void aJumpThatCouldBeMoreThanOneTestSaysNoWay() throws Exception {
+    for (var condition :
+        List.of(
+            "if (++seen % 10 != 0 || ++kept % 3 == 0) {",
+            "if (++seen % 10 != 0 || done) {", "if (++seen % 10 != 0 | kept >= 3) {")) {
+      var advice = sources.advice(removed(sampler(condition), "IFNE", "never jump"));
+
+      assertThat(advice.change())
+          .as(condition)
+          .isEqualTo("one check in the condition now always goes the same way");
+      assertThat(advice.headline())
+          .isEqualTo("no test needs that check to go the other way in `offer()`");
+      assertThat(advice.toString()).doesNotContain("always true", "always false", "to be");
+    }
+  }
+
+  private String neverJumps(String condition, String opcode) throws Exception {
+    return sources.advice(removed(sampler(condition), opcode, "never jump")).change();
+  }
+
+  /// #468's `Sampler`, the statement given on line 8.
+  private int sampler(String statement) throws Exception {
+    Files.writeString(
+        project.resolve("src/main/java/com/example/Sampler.java"),
+        """
+        package com.example;
+
+        final class Sampler {
+          private int seen;
+          private int kept;
+
+          boolean offer() {
+            %s
+              return false;
+            }
+            kept++;
+            return true;
+          }
+        }
+        """
+            .formatted(statement));
+    return 8;
+  }
+
+  private static Mutant removed(int line, String opcode, String replacement) {
+    return new Mutant(
+        "com/example/Sampler",
+        "offer",
+        "()Z",
+        0,
+        line,
+        BuiltIn.REMOVE_CONDITIONAL,
+        opcode,
+        replacement,
+        Optional.empty());
+  }
+
   private static Mutant boundary(String method, int line, String original, String replacement) {
     return new Mutant(
         "com/example/Board",
