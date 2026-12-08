@@ -6,7 +6,7 @@
 <module name="Checker">
   <!-- Sizes are for production code: a test's fixture is often a text block, read as one thing. -->
   <module name="SuppressionSingleFilter">
-    <property name="files" value="[/\\]src[/\\]test[/\\]"/>
+    <property name="files" value="[/\\]src[/\\](test|integrationTest)[/\\]"/>
     <property name="checks" value="MethodLength|ParameterNumber|CyclomaticComplexity"/>
   </module>
   <module name="TreeWalker">

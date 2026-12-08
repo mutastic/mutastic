@@ -204,7 +204,7 @@ awk -v list="$tmp/samples" '
   !/static final/ { for (c in constant) if ($0 ~ ("(^|[^A-Za-z0-9_])" c "([^A-Za-z0-9_]|$)")) used[constant[c]] = 1 }
   /isEqualTo\(Main\.USAGE\)/ || (/run-failed/ && !/doesNotContain/) { refused = 1 }
   END { flush() }
-' $(git ls-files 'mutastic-cli/src/test/java/*.java') /dev/null | sort -u -k1,1 > "$tmp/refused"
+' $(git ls-files 'mutastic-cli/src/test/java/*.java' 'mutastic-cli/src/integrationTest/java/*.java') /dev/null | sort -u -k1,1 > "$tmp/refused"
 while read -r sample test; do
   grep -qxF "$sample" "$tmp/new" || continue
   grep -qxF "$sample" "$tmp/listed" && continue

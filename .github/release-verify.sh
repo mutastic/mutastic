@@ -69,10 +69,13 @@ next_patch() {
   printf '%s.%s.%s' "$major" "$minor" $((patch + 1))
 }
 
-# The line PricingSampleTest expects first from `--format=agent`, at this checkout.
+# The line PricingSampleTest expects first from `--format=agent`, at this checkout: in the
+# integration tier's sources from 1.5.1, the tests' before.
 expected_line() {
-  grep -o '"mutastic: [A-Z]* · score [^"]*"' \
-    mutastic-cli/src/test/java/io/mutastic/cli/PricingSampleTest.java | head -n 1 | tr -d '"'
+  grep -ho '"mutastic: [A-Z]* · score [^"]*"' \
+    mutastic-cli/src/integrationTest/java/io/mutastic/cli/PricingSampleTest.java \
+    mutastic-cli/src/test/java/io/mutastic/cli/PricingSampleTest.java 2>/dev/null |
+    head -n 1 | tr -d '"'
 }
 
 # A fresh copy of a sample.

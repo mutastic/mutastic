@@ -135,7 +135,10 @@ tasks.withType<Test>().configureEach {
     environment("GRADLE_OPTS", "-Dorg.gradle.daemon.idletimeout=20000")
 }
 
-tasks.test {
+// Both tiers (AGENTS.md's "Test tiers") are given the same: the unit tier's tests read the docs,
+// the cards and the kept ids too. Only the end-to-end tests, in integrationTest, run mutastic on
+// the samples, and they're given what that needs below.
+tasks.withType<Test>().matching { it.name in setOf("test", "integrationTest") }.configureEach {
     useJUnitPlatform()
     // A failure's message in the log, not only in the report: CardsTest's is a diff of the card,
     // and a Windows job's reports have not always been uploaded.
@@ -222,6 +225,10 @@ tasks.test {
             .asFile.absolutePath,
     )
     systemProperty("mutastic.version", project.version.toString())
+}
+
+// The end-to-end tests, which run mutastic on the samples.
+tasks.named<Test>("integrationTest") {
     // mutastic's own code that these tests run outside their JVM is measured too: the worker, in
     // a JVM of its own; the Maven extension and plugin, inside Maven; the Gradle plugin, inside
     // the samples' Gradle daemons. Each writes to its own file in jacoco/outside, which the
@@ -314,7 +321,7 @@ val secondsOnCi =
     )
 providers.gradleProperty("mutastic.shard").orNull?.let { shard ->
     val (index, count) = shard.split("/").map(String::toInt)
-    val root = file("src/test/java")
+    val root = file("src/integrationTest/java")
     val classes =
         fileTree(root) { include("**/*Test.java") }
             .files
@@ -334,7 +341,7 @@ providers.gradleProperty("mutastic.shard").orNull?.let { shard ->
             mine += name
         }
     }
-    tasks.test {
+    tasks.named<Test>("integrationTest") {
         filter { mine.forEach { includeTestsMatching(it) } }
     }
 }
@@ -383,11 +390,11 @@ tasks.check {
 // the docs build needs no Java; DocsOutputTest fails while the copy and the code disagree.
 tasks.register<Test>("exportDocsOutput") {
     description = "Writes the output the docs show to docs/src/data/output."
-    testClassesDirs =
-        sourceSets.test
-            .get()
-            .output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    // Either tier's classes: the integration tier's classpath has the unit tier's.
+    testClassesDirs = sourceSets.test
+        .get()
+        .output.classesDirs + sourceSets["integrationTest"].output.classesDirs
+    classpath = sourceSets["integrationTest"].runtimeClasspath
     useJUnitPlatform()
     filter {
         includeTestsMatching("io.mutastic.cli.DocsOutputTest")
@@ -412,11 +419,11 @@ tasks.register<Test>("exportDocsOutput") {
 // Writes the samples' cards again, after a change to what they say: read the diff before committing.
 tasks.register<Test>("exportCards") {
     description = "Writes every card on the samples to src/test/cards."
-    testClassesDirs =
-        sourceSets.test
-            .get()
-            .output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    // Either tier's classes: the integration tier's classpath has the unit tier's.
+    testClassesDirs = sourceSets.test
+        .get()
+        .output.classesDirs + sourceSets["integrationTest"].output.classesDirs
+    classpath = sourceSets["integrationTest"].runtimeClasspath
     useJUnitPlatform()
     filter { includeTestsMatching("io.mutastic.cli.CardsTest") }
     systemProperty("mutastic.samples", rootDir.resolve("samples").absolutePath)
@@ -430,11 +437,11 @@ tasks.register<Test>("exportCards") {
 // before committing, since a moved id breaks the ignores and baselines that name it.
 tasks.register<Test>("exportIds") {
     description = "Writes the kept ids (src/test/ids/ids.tsv), and how released rules files and mutastic.yaml read."
-    testClassesDirs =
-        sourceSets.test
-            .get()
-            .output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    // Either tier's classes: the integration tier's classpath has the unit tier's.
+    testClassesDirs = sourceSets.test
+        .get()
+        .output.classesDirs + sourceSets["integrationTest"].output.classesDirs
+    classpath = sourceSets["integrationTest"].runtimeClasspath
     useJUnitPlatform()
     filter {
         includeTestsMatching("io.mutastic.cli.StableIdsTest")

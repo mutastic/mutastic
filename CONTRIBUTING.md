@@ -38,7 +38,8 @@ Useful along the way:
 
 ```sh
 just fmt                                         # format the code
-just test -p mutastic-cli --tests '*CommandTest' # one module's tests, or one class's
+just test -p mutastic-cli --tests '*CommandTest' # one module's unit tests, or one class's
+just integration                                 # the integration tests, end-to-end ones included
 just run                                         # the mutastic command, built from here, on samples/pricing
 just run explain m855c8e3c                       # a command, then its arguments; the sample is added
 just start-here                                  # what the repository is and where things are
@@ -75,7 +76,14 @@ unless another is named.
   - Every command it offers exists: `MutantCommandTest` checks each parses.
   - A mutant's id never changes: it's the mutant's class, method, site and change.
   - A catch it can't trust (a flaky test, a port clash) counts as not caught.
-- **Tests:** a change in behaviour comes with a test that fails without it.
+- **Tests:** a change in behaviour comes with a test that fails without it. A unit test, in
+  `src/test/java`, starts no child process, opens no network connection and never sleeps or waits
+  on the wall clock; it may read checked-in test resources and fixtures, and may write only under
+  a temporary folder or the build directory, caches included. Any other test is an integration
+  test, in `src/integrationTest/java`, and a test that calls a helper that starts a process is
+  one. `UnitTierTest` fails the build on a unit test that can reach any of those, naming the path:
+  AGENTS.md's "Test tiers" has the rest. `just test` runs the unit tier, `just integration` the
+  integration tier.
 - **Docs:** user-facing changes update the docs in `docs/` (see [docs/README.md](docs/README.md)).
   After changing an option, a command or what one prints, run `just docs-output`: it writes the
   docs' reference, which the build fails without, and the output the docs show.

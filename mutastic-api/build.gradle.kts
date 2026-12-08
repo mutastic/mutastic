@@ -23,6 +23,33 @@ tasks.test {
     useJUnitPlatform()
 }
 
+// Both tiers as one suite (AGENTS.md's "Test tiers"), which the nightly run of mutastic on this
+// module runs against each mutant (--suite=allTests, nightly.yml): a mutant still meets every test
+// of the module's, as before the tiers. The same files as the two suites but UnitTierTest, which
+// holds only the unit tier; nothing else runs it, and Checkstyle has checked them there.
+val allTests: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+    java.srcDirs("src/test/java", "src/integrationTest/java")
+    resources.srcDirs("src/test/resources", "src/integrationTest/resources")
+}
+configurations[allTests.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[allTests.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+configurations[allTests.compileOnlyConfigurationName].extendsFrom(configurations.testCompileOnly.get())
+tasks.named("checkstyleAllTests") { enabled = false }
+tasks.named<JavaCompile>(allTests.compileJavaTaskName) {
+    (options as ExtensionAware).extensions.configure<net.ltgt.gradle.errorprone.ErrorProneOptions> {
+        isCompilingTestOnlyCode = true
+    }
+}
+tasks.register<Test>("allTests") {
+    description = "Runs both tiers of tests as one suite, as mutastic's nightly run does against a mutant."
+    group = "verification"
+    testClassesDirs = allTests.output.classesDirs
+    classpath = allTests.runtimeClasspath
+    useJUnitPlatform()
+}
+
 // The docs' reference of the API, from its own doc comments: a doclet, in a source set of its own
 // that ships nowhere, writes docs/src/data/api.json, which docs.mutastic.io renders. Committed, so
 // the docs build needs no Java; check fails while the copy and the comments disagree. The
