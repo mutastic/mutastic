@@ -12,7 +12,9 @@ import boundary from '../../../data/output/operators/conditions/boundary.ansi?ra
 
 Each missed mutant shows the whole numbers its covering tests passed to its method (`inputs seen:
 total = 20, 80`), so what they never tried is plain. For many, mutastic also writes the test that
-would catch it, found by running your code:
+would catch it, found by running your code. That test asserts what your code does today, which
+isn't always what it should do: mutastic finds what needs a test, and what the code is for decides
+the value. Check it before you keep it.
 
 <EditionTabs>
 <div slot="java">
@@ -40,10 +42,14 @@ either side of each, come first, then the values the tests passed, then a few sm
 value the test asserts is what the call gives today, and the comment says what it gave with the
 mutant. Neither is guessed: both come from running the code.
 
+So code that's wrong gets a test that says it's right. A discount meant to be 10% that takes
+`total / 5` gets a test that `discount(100)` is 20, and the card says so under it: `check today's
+value is the one you intend: the test pins what the code does now`. When today's value is wrong,
+the test is still the one to write, with the value it should be: it fails, and it's the code that
+needs fixing.
+
 A method that answers the same call two ways, because it reads the clock, a random number or state
-another call changed, gets no suggestion. The test pins what the code does today: check that's
-what it should do before you keep it. When today's value is wrong, the test is still the one to
-write, with the value it should be.
+another call changed, gets no suggestion.
 
 The calls run outside your tests, with a time limit: in the Java edition in the test worker, and in
 the Rust edition in a test mutastic builds beside the function in its copy of your crate, in a
