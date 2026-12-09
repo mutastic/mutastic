@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -100,8 +101,11 @@ public final class Worker {
   /// The test `RUN` or `FRESH` is running, if one is: what a test that ends the JVM was running.
   private volatile @Nullable String running;
 
-  private String lastFailure = "unknown";
-  private String lastOrigin = "unknown";
+  /// The exception and origin of the first failure of the last `RUN`'s test: with its case and
+  /// input, every field of the catch describes that one failure.
+  private String firstException = "unknown";
+
+  private String firstOrigin = "unknown";
   private boolean lastPortClash;
 
   /// The case the first failure of the last `RUN`'s test was, if it was one: see [FailedCase].
@@ -590,7 +594,8 @@ public final class Worker {
     } catch (RuntimeException e) {
       // Finding the tests failed: TestNG makes the test classes as it finds them, so a mutant
       // that breaks a test class's constructor breaks it here, before any test can fail.
-      remember(e);
+      remember(Optional.of(e));
+      lastPortClash = portClash(e);
       return failedResult(ran, test);
     }
     // A selector that matches nothing runs nothing and fails nothing: that's not a pass.
@@ -630,9 +635,9 @@ public final class Worker {
         + "\t"
         + test
         + "\t"
-        + lastFailure
+        + firstException
         + "\t"
-        + lastOrigin
+        + firstOrigin
         + "\t"
         + (lastPortClash ? "port-clash" : "-")
         + "\t"
@@ -725,9 +730,10 @@ public final class Worker {
     }
   }
 
-  /// Adds each failure's id to `failing` and keeps the last one's exception, origin and port clash
-  /// for the `RESULT` line, with the case of the first. A test of many cases is named with the
-  /// first that failed, and its message: the lowest row that shows the mutant.
+  /// Adds each failure's id to `failing` and keeps the first one's exception, origin, case and
+  /// input for the `RESULT` line, so every field of a catch describes one failure, and the last
+  /// one's port clash. A test of many cases is named with the first that failed, and its message:
+  /// the lowest row that shows the mutant.
   private TestExecutionListener recordingFailures(List<String> failing) {
     return new TestExecutionListener() {
       @Override
@@ -754,10 +760,7 @@ public final class Worker {
       firstFailure(failedCase, result);
     }
     failing.add(id(test));
-    lastFailure = "unknown";
-    lastOrigin = "unknown";
-    lastPortClash = false;
-    result.getThrowable().ifPresent(this::remember);
+    lastPortClash = result.getThrowable().filter(Worker::portClash).isPresent();
     failedCases.putIfAbsent(id(test), failedCase);
     result.getThrowable().ifPresent(thrown -> failures.put(id(test), causes(thrown)));
     result.getThrowable().ifPresent(thrown -> messages.putIfAbsent(id(test), message(thrown)));
@@ -773,18 +776,19 @@ public final class Worker {
     result.getThrowable().ifPresent(thrown -> thrown.printStackTrace(System.err));
   }
 
-  /// The case and the input the first failure of a test names, for its `RESULT` line.
+  /// What the `RESULT` line says of the first failure of a test: its exception, origin, case and
+  /// input, all of that one failure.
   private void firstFailure(String failedCase, TestExecutionResult result) {
+    remember(result.getThrowable());
     firstCase = failedCase;
     firstInput =
         result.getThrowable().map(thrown -> CaughtInput.of(thrown)).orElse(CaughtInput.NONE);
   }
 
-  /// What the `RESULT` line says of a failure: its exception, origin and port clash.
-  private void remember(Throwable thrown) {
-    lastFailure = thrown.getClass().getName();
-    lastOrigin = origin(thrown);
-    lastPortClash = portClash(thrown);
+  /// What the `RESULT` line says of a failure's exception: its class, and where it came from.
+  private void remember(Optional<Throwable> thrown) {
+    firstException = thrown.map(failure -> failure.getClass().getName()).orElse("unknown");
+    firstOrigin = thrown.map(this::origin).orElse("unknown");
   }
 
   /// What a failure says, on one line: the first line of its message, else its class's name. A
