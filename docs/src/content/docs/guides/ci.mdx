@@ -31,10 +31,13 @@ project, in Maven's, `maven:3.10.2-eclipse-temurin-25-noble`, with `target/mutas
 </div>
 <div slot="rust">
 
-The examples are for a Cargo package, its files under `target/mutastic/`, with the `mutastic`
-command installed by its installer, as [Install](/rust/install/) shows. GitLab's Rust image has the
-`curl` the installer needs. Jenkins runs the image as its own user, who has no home directory
-there, so its stages give the installer one with `-e HOME=/tmp`.
+The examples are for a Cargo package, its files under `target/mutastic/`. On GitHub,
+[`taiki-e/install-action`](https://github.com/taiki-e/install-action) installs the `cargo-mutastic`
+crate with cargo-binstall, as `cargo binstall cargo-mutastic` does: a release's build, so nothing
+compiles. GitLab and Jenkins use the installer, which needs only the Rust image's `curl`. Jenkins
+runs the image as its own user, who has no home directory there, so its stages give the installer
+one with `-e HOME=/tmp`. Elsewhere, `cargo install cargo-mutastic --locked` builds it, as
+[Install](/rust/install/) shows.
 
 </div>
 <div slot="swift">
@@ -290,9 +293,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: |
-          curl -fsSL https://mutastic.io/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # v2.90.14
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814
+        with:
+          tool: cargo-mutastic
       - run: mutastic run --since=origin/${{ github.base_ref }} --threshold=80
 ```
 
@@ -695,9 +699,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: |
-          curl -fsSL https://mutastic.io/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # v2.90.14
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814
+        with:
+          tool: cargo-mutastic
       # v6.1.0
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -1119,9 +1124,10 @@ jobs:
         share: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: |
-          curl -fsSL https://mutastic.io/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # v2.90.14
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814
+        with:
+          tool: cargo-mutastic
       - run: mutastic run --shard=${{ matrix.share }}/4 --threshold=0
       # v7.0.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -1135,9 +1141,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: |
-          curl -fsSL https://mutastic.io/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # v2.90.14
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814
+        with:
+          tool: cargo-mutastic
       # v8.0.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
