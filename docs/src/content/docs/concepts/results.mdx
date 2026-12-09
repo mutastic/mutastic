@@ -22,14 +22,16 @@ export const upTo = (output, line) => {
 
 A **mutant** is your code with one small change in it, `>=` becoming `>` say. mutastic runs the
 tests that reach the change. If one fails, the tests noticed: the mutant is **caught**. If they all
-pass, nothing checks what that code does: the mutant is **missed**, and that's a gap in the tests.
+pass, they can't tell the change from your code: the mutant is **missed**. That's a check the
+tests are missing, or a change no input could show, or one that shows only where your code never
+goes: [Equivalent mutants](/concepts/equivalence/#not-the-same-as-doesnt-matter) tells them apart.
 
 ## What happens to a mutant
 
 | Result | Symbol | Means |
 |---|---|---|
 | Caught | ✓ | A test failed with the mutant in. |
-| Missed | ✗ | Every test that reaches it still passes: a gap in the tests. |
+| Missed | ✗ | Every test that reaches it still passes: a check the tests are missing, or a change none could see. |
 | Timed out | ⏱ | The tests stopped finishing in time, usually a loop that no longer ends, or ran for the most one mutant's tests may ([`timeout-ceiling:`](/guides/configuration/#how-long-a-mutants-tests-may-run)). Counts as caught. |
 | Not covered | ○ | No test reaches it. |
 | Skipped | | Never run, for the reason given with it. Left out of the score. |

@@ -21,7 +21,8 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 <CardGrid>
   <Card title="Your tests, checked">
     Coverage says a line ran. mutastic changes that line, `>=` to `>` say, and runs the tests that
-    reach it. If they all still pass, nothing checks what the line does.
+    reach it. If they all still pass, they can't tell the change from your code: a check they're
+    missing, or a change no test could see.
     [Coverage and mutants](/concepts/coverage-and-mutants/) shows the difference.
   </Card>
   <Card title="The test to write">
