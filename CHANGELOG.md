@@ -10,6 +10,16 @@ edition's changes are in [its own changelog](https://github.com/mutastic/mutasti
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.5.2 (8 Dec 2026)
+
+### Fixes
+
+- **The Swift docs install the Swift edition as released.** docs.mutastic.io's Swift pages, pinned
+  at 1.5.0's docs, said the Swift edition wasn't released yet, and had its readers build it from
+  source and run it by its path. They now show mutastic-swift's 1.5.1 docs, fixed: install with
+  `curl -fsSL https://mutastic.io/install.sh | sh`, and `mutastic` fetches the Swift edition the
+  first time it runs in a SwiftPM package or an Xcode project.
+
 ## 1.5.1 (8 Dec 2026)
 
 ### Card changes
