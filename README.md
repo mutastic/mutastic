@@ -8,11 +8,11 @@
 [![Maven Central](https://img.shields.io/maven-central/v/io.mutastic/mutastic-cli?label=Maven%20Central)](https://central.sonatype.com/namespace/io.mutastic)
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 
-mutastic is a mutation-testing tool for Java and Rust, and this is its Java edition, for Java and
-Kotlin; the Rust edition is [mutastic-rs](https://github.com/mutastic/mutastic-rs). It makes small
-changes to your compiled code, such as `>=` to `>`, and runs your tests against each one. A change no test notices is a **missed mutant**:
-a place your tests run but don't check. For each one, mutastic shows the inputs your tests used,
-suggests the test that would catch it, and gives the command that proves the fix.
+mutastic is a mutation-testing tool, and this is its Java edition, for Java and Kotlin. It makes
+small changes to your compiled code, such as `>=` to `>`, and runs your tests against each one. A
+change no test notices is a **missed mutant**: a place your tests run but don't check. For each one,
+mutastic shows the inputs your tests used, suggests the test that would catch it, and gives the
+command that proves the fix.
 
 **[Website](https://mutastic.io/)** ·
 [Documentation](https://docs.mutastic.io/) ·
@@ -71,9 +71,9 @@ mutastic verify m855c8e3c samples/pricing
 curl -fsSL https://mutastic.io/install.sh | sh
 ```
 
-That installs the `mutastic` command for Java, Kotlin and Rust projects alike. Then `mutastic run`
-in a Gradle or Maven project: the first time, it fetches this Java edition, which runs on a JDK 25
-it finds for itself, while your build keeps its own. A Rust project needs no JDK. Or from the build:
+That installs the `mutastic` command, the same one for every edition. Then `mutastic run` in a
+Gradle or Maven project: the first time, it fetches this Java edition, which runs on a JDK 25 it
+finds for itself, while your build keeps its own. Or from the build:
 
 - **Gradle:** apply the plugin `id("io.mutastic")`, then `./gradlew mutasticRun`.
 - **Maven:** add `io.mutastic:mutastic-maven-plugin` to the build, then `mvn mutastic:run`.
@@ -81,6 +81,9 @@ it finds for itself, while your build keeps its own. A Rust project needs no JDK
 The [Install](https://docs.mutastic.io/getting-started/install/) page has the setup for the current
 release. The project mutastic tests can be on JDK 17 or later; code compiled on a JDK newer than
 25 needs mutastic on that JDK too, which the Gradle plugin picks for itself.
+
+mutastic has editions for other languages, built to one contract: the
+[documentation](https://docs.mutastic.io/) covers each.
 
 ## Status
 
