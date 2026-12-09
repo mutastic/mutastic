@@ -44,6 +44,12 @@ does.
 
 ## What stays yours
 
+What the code should do is yours, or the spec's. A card's test asserts what the code does today,
+found by running it, and the card tells the agent to check that's the value it intends. An agent
+that writes the value without checking makes the tests agree with the code, wrong or right:
+mutastic finds what needs a test, not what the answer is. Give the agent the spec, and read the
+values in the tests it adds.
+
 An agent decides how to test a line. Whether a case can happen in practice is a different
 question, and it's yours. When the agent thinks a mutant's case can't happen (a balance the ledger
 caps, a log line no caller reads), it doesn't contrive a test, and it doesn't ignore the mutant: it
