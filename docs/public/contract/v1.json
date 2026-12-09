@@ -1704,7 +1704,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "8fa6d0db2a5cb28f91877fc9aaf85afb7e1ee49a265532c8dacaea888463ce5d"
+      "sha256": "ed35c6f1b14eea4adaa283f289b3f09709d0c8cbbd2fc69e7e67a6b842b3cc71"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2249,6 +2249,10 @@
     {
       "id": 81,
       "rule": "Every field of a catch describes one failure of the one test that caught the mutant (9 Dec 2026, from the mutastic board's first card: the Rust edition's `mutant-finished` named one test with `caughtBy`, `caughtInput` and `failureOrigin`, and gave another test's overflow as `caughtWith`, as it read the first language panic anywhere in the run's output; the Java edition gave a parameterized test's first failing case with `caughtCase` and `caughtInput`, and its last failing case's exception and origin). The catching test is chosen as before (the first that failed, or with catches confirmed, the first whose failure repeats); `caughtWith`, `failureOrigin`, `caughtInput` and `caughtCase` are then all of that test's failure, and of its first failure when it fails more than once in the run (a table's first failing case). Nothing is read from another test's failure, though it failed in the same run, and `caughtByAll` only names the others. `verify`, `explain`, the cards, the agent format and the reports say how it was caught from the same failure."
+    },
+    {
+      "id": 82,
+      "rule": "Code an edition finds but can't mutate is said, never left out without a word (9 Dec 2026, Brian, for the Rust edition's 1.5.3, from the mutastic board's card \"Rust: what the engine can't reach, said out loud\": the Rust edition made no mutant in a `const fn`'s body or a const's value, as it builds every mutant at once behind a switch the tests turn at run time, and a crate with much const code scored as if it had none). Where the engine can't make the mutants some code would otherwise have, it counts them and names the items they're in, with a plain reason: on the summary's `Left out` row, in the agent format inside the fence, as the project's text, and in run-finished's `notMutated`; `mutants` says it after its count. They're out of the score: neither caught, missed nor not covered. Rust: const code, which is worked out when the crate compiles, so a run can't switch it: a `const fn`'s body, a `const` or `static` value, a const block, a const argument (a generic's, an array type's length, a const parameter's default, an enum's discriminant) and an array's length (`[x; N]`), as ``not mutated: const (N), in `<item>` (n), … and M more; const code is worked out when the crate compiles, so a run can't switch it``, the five items with the most first, then by path, and as `notMutated.const` and `notMutated.constIn`, each item's path and count. Code a `cfg` leaves out of the build is counted as not built, const or not. Java and Swift: difference N111."
     }
   ],
   "differences": [
@@ -2844,8 +2848,8 @@
         }
       },
       "surface": "human output",
-      "summary": "Rust's `Left out` row, after Reports, names the code it doesn't mutate: unsafe, and what a `cfg` leaves out of the build",
-      "reason": "Rust doesn't mutate unsafe code unless `--unsafe` says to, nor code a `cfg` leaves out of the build: the row names both. Java has no such code. In both, the row starts with the tests `--exclude-tests` leaves out."
+      "summary": "Rust's `Left out` row, after Reports, names the code it doesn't mutate: unsafe, const code, and what a `cfg` leaves out of the build",
+      "reason": "Rust doesn't mutate unsafe code unless `--unsafe` says to, nor const code, which a run can't switch (decision 82), nor code a `cfg` leaves out of the build: the row names all three. Java has no unsafe or `cfg` code; its folded constants are N111's. In both, the row starts with the tests `--exclude-tests` leaves out."
     },
     {
       "id": "N75",
@@ -3286,6 +3290,27 @@
       "summary": "proptastic runs with the `local` profile, the test's own tries, no redraws, shrinking on and no budget or certainty of the caller's in every test process (decision 31)",
       "reason": "Each edition with a proptastic edition sets proptastic's variables for its test processes in its own engine: Java in mutastic-engine's PropertyLibraries, Rust in crates/mutastic/src/properties.rs. Done when a caller's `PROPTASTIC_TRIES=5000`, or `PROPTASTIC_PROFILE=nightly`, no longer changes a run's score: each edition's fixture has a property that catches its mutant only at try 505, missed by a run's 100 tries and caught by the caller's 5000 without the pin.",
       "decision": 31
+    },
+    {
+      "id": "N111",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "makes no mutant in a compile-time constant expression, which javac folds to its value (`static final int LIMIT = 2 + 3`, a `case` label), and doesn't say so",
+          "issue": "https://github.com/mutastic/mutastic/issues/487",
+          "target": "1.6.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "makes no mutant in a stored property's or a global's value or a default argument, and doesn't say so",
+          "issue": "https://github.com/mutastic/mutastic/issues/487",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "human output",
+      "summary": "Code the engine finds but can't mutate is counted, named with why, and kept out of the score (decision 82)",
+      "reason": "Each edition finds such code its own way: Java in the source, as the bytecode keeps only a constant's value; Swift in its site finder.",
+      "decision": 82
     }
   ]
 }
