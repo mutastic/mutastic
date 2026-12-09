@@ -159,6 +159,20 @@ stopped gates nothing. So as a hook, a check keeps within a budget, `MUTASTIC_GA
 An agent whose hook allows more or less time (opencode sets none) can set `MUTASTIC_GATE_BUDGET`
 to match.
 
+## What it can't stop
+
+The gate is for an agent that's trying to do the task well: it catches the shortcuts such an agent
+reaches for when a test won't pass, and sends it back. It isn't a lock. The hooks, `mutastic.yaml`,
+the build and the tests are all in the agent's reach, and so is the gate itself: an agent that runs
+`mutastic gate close` part way through a task, then stops, leaves no task open, and the hook's check
+lets it go without a word. Nothing that runs where the agent works can hold an agent set on getting
+past it.
+
+To hold a change to a bar the agent can't move, check it where the agent can't reach: run mutastic
+on each pull request in CI ([Running in CI](/guides/ci/#only-what-a-pull-request-changed)), with
+branch protection that needs the job to pass and a person's review to merge, so a change to the
+tests, the workflow or `mutastic.yaml` is read by someone before it counts.
+
 ## As a hook
 
 With `--hook=claude`, `open` and `check` read the hook's input on stdin and answer as Claude Code's
