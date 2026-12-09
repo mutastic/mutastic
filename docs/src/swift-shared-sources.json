@@ -24,9 +24,9 @@
     }
   },
   "guides/test-first-agent": {
-    "commit": "f83e2cf4cd0caecd3a0c2ea3edc41982cb606dad",
+    "commit": "0ae4e065cc00ad4cf0bb70981b4572510dbcd95e",
     "sources": {
-      "test-first-agent.md": "b81aca3a19397582"
+      "test-first-agent.md": "99cc914e4c78f466"
     }
   },
   "concepts/suggested-tests": {
@@ -48,15 +48,15 @@
     }
   },
   "guides/ci": {
-    "commit": "5917535db7a96a42c530b8b8c85073e381d2f307",
+    "commit": "0ae4e065cc00ad4cf0bb70981b4572510dbcd95e",
     "sources": {
-      "ci.md": "a64ecb0f8d30aaee"
+      "ci.md": "d4540f62d8cdf0ca"
     }
   },
   "concepts/output": {
-    "commit": "9f0fad38b5908f3ba49f92c2a1a635da72d0a58c",
+    "commit": "0ae4e065cc00ad4cf0bb70981b4572510dbcd95e",
     "sources": {
-      "running.md#output": "241f9d2df89350bf"
+      "running.md#output": "8ca4c6bd1a8772b9"
     }
   },
   "concepts/equivalence": {
@@ -66,11 +66,11 @@
     }
   },
   "concepts/test-first": {
-    "commit": "21b650be301c1cf0fce90ea17ddca26c2d5ea5cd",
+    "commit": "0ae4e065cc00ad4cf0bb70981b4572510dbcd95e",
     "sources": {
       "test-first.md": "f587bb07ac01dbdd",
       "getting-started.md#5-prove-it": "d1c0a00cf8a9c9cb",
-      "reference/commands.md#next": "3c87a1888b328551"
+      "reference/commands.md#next": "7b50709ceb71c73e"
     }
   },
   "concepts/coverage-and-mutants": {

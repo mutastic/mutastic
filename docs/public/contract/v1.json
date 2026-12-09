@@ -2309,7 +2309,7 @@
       },
       "surface": "command line",
       "summary": "`--edition=rust|java|swift`",
-      "reason": "Rust's binary is the native front door that routes by build file: it belongs to the front door, not an engine. `Cargo.toml` is Rust's; `pom.xml` or a Gradle build Java's; `Package.swift`, an `.xcodeproj` or an `.xcworkspace` Swift's, refused as `swift-edition` until a Swift edition is released. A directory with the build files of more than one edition, `Cargo.toml` beside `Package.swift` say, is refused as `both-editions` until `--edition` names one; a directory with none is decided by the nearest above it that has one.",
+      "reason": "Rust's binary is the native front door that routes by build file: it belongs to the front door, not an engine. `Cargo.toml` is Rust's; `pom.xml` or a Gradle build Java's; `Package.swift`, an `.xcodeproj` or an `.xcworkspace` Swift's, refused as `swift-edition` only when no Swift edition is installed or could be fetched. A directory with the build files of more than one edition, `Cargo.toml` beside `Package.swift` say, is refused as `both-editions` until `--edition` names one; a directory with none is decided by the nearest above it that has one.",
       "items": [
         "option:--edition",
         "takes:*:--edition"
@@ -3056,13 +3056,6 @@
           "issue": "https://github.com/mutastic/mutastic/issues/400",
           "target": "1.5.1",
           "implemented": true
-        },
-        "swift": {
-          "kind": "pending",
-          "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
-          "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1",
-          "implemented": true
         }
       },
       "surface": "command line",
@@ -3096,13 +3089,6 @@
       "id": "N105",
       "editions": {
         "rust": {
-          "kind": "pending",
-          "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
-          "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1",
-          "implemented": true
-        },
-        "swift": {
           "kind": "pending",
           "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
           "issue": "https://github.com/mutastic/mutastic/issues/400",
