@@ -404,15 +404,17 @@ table is written:
 - **A proptest property draws the same cases every run,** as mutastic seeds it, so it catches a
   mutant in every run or in none. A card's `inputs seen` shows its smallest and largest few values,
   and a caught mutant's card names the input that caught it, shrunk as you have proptest shrink
-  in every run, ``with `xs = [0]` ``, as `mutant-finished`'s `caughtInput` does. quickcheck, arbtest and bolero seed themselves, and a run
-  of a package that uses them says so.
+  in every run, ``with `xs = [0]` ``, as `mutant-finished`'s `caughtInput` does. quickcheck,
+  arbtest and bolero seed themselves, and a run of a package that uses them says so.
 - **A proptastic property draws the same inputs every run too.** mutastic finds proptastic in the
   package's `Cargo.lock`, depended on directly or through a crate that wraps it, and gives every
   test process `PROPTASTIC_SEED`, the run's seed as proptastic reads seeds, `0x0`, unless you set
   your own. proptastic's events, saved failures, corpus and colour are off, so a run writes none of
-  your files; it shrinks as your build has it, in every run, so a test that checks what a failure
-  shrank to judges the code, and the card names the counterexample from proptastic's report, its
-  stacked form too, ``with `xs = [0, 0]` ``.
+  your files. Its search is the `local` profile's, whatever your shell or CI sets, so
+  `PROPTASTIC_TRIES=5000` set for your own runs doesn't change what a run catches. It shrinks in
+  every run, so a test that checks what a failure shrank to judges the code, and the card names the
+  counterexample from proptastic's report, its stacked form too: the value alone,
+  ``with `[0, 0]` ``, as a closure's draws have no names.
 
 </EditionOnly>
 
@@ -647,8 +649,10 @@ that doesn't compile is one no test needs to catch, so it's left out of the scor
 
 Code mutastic doesn't make mutants for at all, such as test code and code inside `unsafe`, isn't in
 the count. The summary names what was left out around unsafe code (`not mutated: unsafe`, with how
-many), and code under a `cfg` this build doesn't have (``not built here: `cfg(windows)` ``, with how
-many), so you know what the score doesn't cover.
+many), const code (`not mutated: const`, with how many and in which items), and code under a `cfg`
+this build doesn't have (``not built here: `cfg(windows)` ``, with how many), so you know what the
+score doesn't cover. Const code is worked out when the crate compiles, so a run can't switch a
+mutant on there: see [Troubleshooting](/rust/troubleshooting/#const-code-has-no-mutants).
 
 </div>
 <div slot="swift">

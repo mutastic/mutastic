@@ -3056,63 +3056,6 @@
       "decision": 71
     },
     {
-      "id": "N104",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
-          "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.2",
-          "implemented": true
-        }
-      },
-      "surface": "command line",
-      "summary": "Hints with real values for what to run next, the agent format under an agent's harness, init --agents and the start-here screen (decisions 74 to 77)",
-      "reason": "Decided 5 Dec 2026 from the discoverability report; each edition carries them out in turn.",
-      "decision": 74,
-      "items": [
-        "command:init",
-        "option:--agents",
-        "option:--write",
-        "takes:init:--agents",
-        "takes:init:--write",
-        "help:top:section:Start here:",
-        "event:run-finished:hints",
-        "event:run-finished:hints[].command",
-        "event:run-finished:hints[].why",
-        "env:MUTASTIC_HINTS",
-        "help:init:exit",
-        "help:init:usage",
-        "help:init:exits",
-        "help:init:section:Options:",
-        "help:init:docs",
-        "capture:format-agent",
-        "capture:format-concise",
-        "capture:quickstart-run",
-        "capture:test-first-refactor-run-100",
-        "capture:test-first-refactor-run-250"
-      ]
-    },
-    {
-      "id": "N105",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
-          "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.2",
-          "implemented": true
-        }
-      },
-      "surface": "events",
-      "summary": "The events schema with run-finished's optional hints (decision 74)",
-      "reason": "Java's copy is the schema itself; Rust and Swift take the new copy with their hints (N104), and N104 can't hold it, as Java's copy already matches.",
-      "decision": 74,
-      "items": [
-        "schema:events"
-      ]
-    },
-    {
       "id": "S1",
       "editions": {
         "swift": {
@@ -3236,13 +3179,6 @@
     {
       "id": "N108",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`",
-          "issue": "https://github.com/mutastic/mutastic-rs/pull/315",
-          "target": "1.5.2",
-          "implemented": true
-        },
         "swift": {
           "kind": "pending",
           "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`; its events schema has no `coveredOnlyBy`",
@@ -3256,31 +3192,8 @@
       "decision": 80
     },
     {
-      "id": "N109",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "leaves the run's `--operators` out of the `next` hint and the cheaper scope's `run --since` hint and note",
-          "issue": "https://github.com/mutastic/mutastic-rs/pull/316",
-          "target": "1.5.2",
-          "implemented": true
-        }
-      },
-      "surface": "human output",
-      "summary": "The `next` and cheaper-scope hints carry the run's `--operators` as typed (decision 74)",
-      "reason": "Found after decision 74 was carried out in every edition: each edition adds `--operators` to its hints in turn.",
-      "decision": 74
-    },
-    {
       "id": "N110",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "leaves the caller's `PROPTASTIC_PROFILE`, `PROPTASTIC_TRIES`, `PROPTASTIC_REDRAWS`, `PROPTASTIC_SHRINK`, `PROPTASTIC_BUDGET` and `PROPTASTIC_CERTAINTY` to the tests, so a run's result hangs on the shell it's started from",
-          "issue": "https://github.com/mutastic/mutastic-rs/pull/326",
-          "target": "1.5.2",
-          "implemented": true
-        },
         "swift": {
           "kind": "engine",
           "does": "has no proptastic to pin: there's no Swift edition of proptastic, so decision 31 doesn't apply"
