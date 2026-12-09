@@ -33,7 +33,7 @@ goes: [Equivalent mutants](/concepts/equivalence/#not-the-same-as-doesnt-matter)
 | Caught | ✓ | A test failed with the mutant in. |
 | Missed | ✗ | Every test that reaches it still passes: a check the tests are missing, or a change none could see. |
 | Timed out | ⏱ | The tests stopped finishing in time, usually a loop that no longer ends, or ran for the most one mutant's tests may ([`timeout-ceiling:`](/guides/configuration/#how-long-a-mutants-tests-may-run)). Counts as caught. |
-| Not covered | ○ | No test reaches it. |
+| Not covered | ○ | No test reaches it, so it never runs. Counts as not caught: see [the score](#the-score). |
 | Skipped | | Never run, for the reason given with it. Left out of the score. |
 
 <EditionOnly edition="rust">
@@ -452,7 +452,9 @@ This is the unsafety fixture, which has one of each:
 
 ## The score
 
-The score is the share of the mutants that ran which the tests noticed:
+The score is the share of the mutants your tests could have caught that they did. A mutant no test
+reaches never runs, but it counts, as one they didn't catch: it's code they don't check. Only the
+mutants that say nothing about the tests are left out:
 
 <EditionTabs>
 <div slot="java">
@@ -478,16 +480,32 @@ score = (caught + timed out) / (every mutant − skipped) × 100
 </div>
 </EditionTabs>
 
-A mutant no test reaches counts against the score, as one no test checks does. A run passes when
-the score reaches the threshold, which `--threshold` sets (its default is in `mutastic --help`); a
-run with nothing to score says so, rather than claiming 100%.
+A run passes when the score reaches the threshold, which `--threshold` sets (its default is in
+`mutastic --help`); a run with nothing to score says so, rather than claiming 100%.
 
 When some code is out of every test's reach, the result also gives the score of the code they do
 reach (`74.1% where tests reach`, and `coveredScore` in `--format=jsonl`): how well the tests check
-what they run, apart from what they don't. The threshold is always on the whole score. The code no
-test reaches is listed once per method, with the lines its mutants are on, since one test that calls
-the method reaches them all; `--each-mutant` lists each line. Where mutastic finds one, `try:` gives
-an assertion to start it with: see [Suggested tests](/concepts/suggested-tests/#where-it-goes).
+what they run, apart from what they don't. It leaves out the mutants no test reaches:
+
+```text
+where tests reach = (caught + timed out) / (caught + timed out + missed) × 100
+```
+
+Say a run has 100 mutants to score: 60 caught, 20 missed and 20 that no test reaches. The score is
+60% (60 of 100), and where tests reach it's 75% (60 of 80). The threshold is always on the whole
+score. The code no test reaches is listed once per method, with the lines its mutants are on, since
+one test that calls the method reaches them all; `--each-mutant` lists each line. Where mutastic
+finds one, `try:` gives an assertion to start it with: see
+[Suggested tests](/concepts/suggested-tests/#where-it-goes).
+
+<EditionOnly edition="java">
+
+Not covered and not reached sound alike, but count apart. A mutant **not covered** is on a line no
+test runs: it counts against the score, and is left out of the score where tests reach. One **not
+reached** is on a line tests run, but none of them met the mutated code: it's left out of both,
+since its tests never had the chance to catch it.
+
+</EditionOnly>
 
 ## When a catch isn't the mutant's
 
