@@ -2949,7 +2949,7 @@
           "kind": "pending",
           "does": "orders a card's lines otherwise, and its refactor fixture has no arid mutant",
           "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.5.1"
+          "target": "1.6.0"
         }
       },
       "surface": "docs",
@@ -3054,7 +3054,7 @@
           "kind": "pending",
           "does": "prints run's fixed Next: line, not hint: lines, takes the agent format only when asked, has no init --agents, and prints the whole reference with no arguments",
           "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1",
+          "target": "1.5.2",
           "implemented": true
         }
       },
@@ -3092,7 +3092,7 @@
           "kind": "pending",
           "does": "keeps the events schema from before run-finished's hints, so its copy's SHA-256 is the older one",
           "issue": "https://github.com/mutastic/mutastic/issues/400",
-          "target": "1.5.1",
+          "target": "1.5.2",
           "implemented": true
         }
       },
@@ -3232,7 +3232,7 @@
           "kind": "pending",
           "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`",
           "issue": "https://github.com/mutastic/mutastic-rs/pull/315",
-          "target": "1.5.1",
+          "target": "1.5.2",
           "implemented": true
         },
         "swift": {
@@ -3254,7 +3254,7 @@
           "kind": "pending",
           "does": "leaves the run's `--operators` out of the `next` hint and the cheaper scope's `run --since` hint and note",
           "issue": "https://github.com/mutastic/mutastic-rs/pull/316",
-          "target": "1.5.1",
+          "target": "1.5.2",
           "implemented": true
         }
       },
@@ -3270,7 +3270,7 @@
           "kind": "pending",
           "does": "leaves the caller's `PROPTASTIC_PROFILE`, `PROPTASTIC_TRIES`, `PROPTASTIC_REDRAWS`, `PROPTASTIC_SHRINK`, `PROPTASTIC_BUDGET` and `PROPTASTIC_CERTAINTY` to the tests, so a run's result hangs on the shell it's started from",
           "issue": "https://github.com/mutastic/mutastic-rs/pull/326",
-          "target": "1.5.1",
+          "target": "1.5.2",
           "implemented": true
         },
         "swift": {
