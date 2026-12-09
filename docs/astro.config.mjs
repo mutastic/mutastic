@@ -20,6 +20,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import { checkEditions } from './scripts/check-editions.mjs';
 import { EDITIONS } from './src/edition-pages.mjs';
+import { listed } from './src/edition-table.mjs';
 
 const base = process.env.DOCS_BASE ?? '/';
 const version = process.env.DOCS_VERSION ?? '';
@@ -97,8 +98,10 @@ export default defineConfig({
       title: 'mutastic',
       // Its own 404 page is src/content/docs/404.md, in the site's words.
       disable404Route: true,
-      description:
-        "Mutation testing for Java and Rust: finds the changes your tests don't notice, and suggests the tests that would.",
+      // Names the editions this build has, so the site's description keeps up with EDITIONS.
+      description: `Mutation testing for ${listed(
+        EDITIONS.filter((edition, at) => at === 0 || sections[edition.id]).map((edition) => edition.label),
+      )}: finds the changes your tests don't notice, and suggests the tests that would.`,
       head: [
         ...(notLatest ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : []),
         // Umami, the same cookie-free analytics as mutastic.io, as its own website: counted only
