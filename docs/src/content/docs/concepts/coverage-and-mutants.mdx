@@ -42,7 +42,9 @@ edition's: on a crate, the coverage tool is `cargo llvm-cov`, and mutastic's car
   assert.
 - **Mutation testing** asks whether the tests would notice a bug. mutastic makes one small change
   to the code at a time, a mutant, and runs the tests that reach it. A mutant they catch is code
-  they check. One they miss is a gap, on a line coverage counts as tested.
+  they check. One they miss, on a line coverage counts as tested, is a change they can't tell
+  from your code: a check they're missing, or a change no test could see or needs to
+  ([not every miss is a gap](/concepts/equivalence/#not-the-same-as-doesnt-matter)).
 
 Coverage is cheap, and it tells you where tests never go. Only mutants tell you whether the tests
 check what they reach.
