@@ -55,6 +55,38 @@ class ParameterizedSampleTest {
                 + " (case [2] 2, 3, 5)");
   }
 
+  /// Every field of a catch describes one failure: the first case that failed. With `+` become `-`,
+  /// the first row fails its assertion and the second divides by zero in the test, after it; what
+  /// it failed with and where are the first row's, as its case and the test are.
+  @Test
+  void aCatchIsDescribedByTheFirstCaseThatFailed() throws Exception {
+    var project = Samples.copy(SAMPLES.resolve("parameterized"), work.resolve("parameterized"));
+    var test = project.resolve(TESTS).resolve("CalculatorTest.java");
+    Files.writeString(
+        test,
+        Files.readString(test)
+            .replace("{\"0, 0, 0\", \"2, 3, 5\"}", "{\"2, 3, 5\", \"1, 1, 2\"}")
+            .replace(
+                "assertEquals(expected, calculator.add(a, b));\n  }\n}",
+                "assertEquals(1, expected / calculator.add(a, b));\n  }\n}"));
+    assertThat(Files.readString(test)).contains("{\"2, 3, 5\", \"1, 1, 2\"}", "expected / calc");
+
+    var run = mutastic("run", project.toString(), "--format=jsonl", "--report=none");
+
+    var add =
+        run.out()
+            .lines()
+            .filter(line -> line.contains("\"text\":\"IADD -> ISUB\""))
+            .findFirst()
+            .orElseThrow();
+    assertThat(add)
+        .contains("\"caughtBy\":\"com.example.calc.CalculatorTest#addsMixed(int, int, int)\"")
+        .contains("\"index\":1,\"name\":\"[1] 2, 3, 5\"}")
+        .contains("\"caughtWith\":\"org.opentest4j.AssertionFailedError\"")
+        .contains("\"failureOrigin\":\"assertion\"")
+        .doesNotContain("ArithmeticException");
+  }
+
   /// A test that fails with no mutant in is named once, with the first of its cases that failed and
   /// what that case said: a custom display name too, whole.
   @Test
