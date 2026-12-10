@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/mutastic/mutastic-rs.git",
-  "version": "1.5.2",
-  "commit": "58d46bf62c8c41e06d55b6afd12889e680874bf0",
+  "version": "1.5.3",
+  "commit": "e4ceeb62c77098b7a4bb27e80016eeff4f6c13c9",
   "publish": true
 }
