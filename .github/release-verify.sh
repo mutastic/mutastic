@@ -169,7 +169,10 @@ verify_cli() {
   [ -n "$listed" ] || failed "SHA256SUMS doesn't list mutastic-$version.zip"
   [ "$listed" = "$actual" ] || failed "mutastic-$version.zip is $actual, but SHA256SUMS says $listed"
   note "- ✓ mutastic-$version.zip matches SHA256SUMS ($actual)"
-  (cd "$download" && unzip -q "mutastic-$version.zip") || failed "mutastic-$version.zip didn't unpack"
+  # Git Bash on the Windows runners has no unzip; Windows's own tar reads zips.
+  local unpack=(unzip -q)
+  command -v unzip > /dev/null || unpack=("${SYSTEMROOT:-}/System32/tar.exe" -xf)
+  (cd "$download" && "${unpack[@]}" "mutastic-$version.zip") || failed "mutastic-$version.zip didn't unpack"
   local command=$download/mutastic-$version/bin/mutastic
   [[ "$os" == Windows ]] && command=$command.bat
   local said
