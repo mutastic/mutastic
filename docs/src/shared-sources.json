@@ -34,9 +34,9 @@
     }
   },
   "concepts/output": {
-    "commit": "58d46bf62c8c41e06d55b6afd12889e680874bf0",
+    "commit": "e4ceeb62c77098b7a4bb27e80016eeff4f6c13c9",
     "sources": {
-      "concepts/output.md": "95fb2bfd2bef43a8"
+      "concepts/output.md": "3765faf504303b01"
     }
   },
   "concepts/how-a-run-works": {

@@ -10,6 +10,74 @@ edition's changes are in [its own changelog](https://github.com/mutastic/mutasti
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
+## 1.5.3 (9 Dec 2026)
+
+### Additions
+
+- **The events schema has `run-finished`'s `notMutated.const` and `notMutated.constIn`.** The Rust
+  edition makes no mutants in const code, which is worked out when a crate compiles, so a run can't
+  switch it; it now counts them, by the item they're in, and says so in the summary. Every edition
+  is to say what code it finds but can't mutate (the editions' contract, decision 82); Java's
+  folded constants and Swift's property values are still to come
+  ([#487](https://github.com/mutastic/mutastic/issues/487)).
+
+### Changes
+
+- **Running in CI installs the Rust edition with Cargo.** The guide's Rust examples for GitHub
+  Actions install it with `taiki-e/install-action`, `tool: cargo-mutastic`, which takes a
+  release's build with cargo-binstall now the Rust edition is on crates.io as `cargo-mutastic`.
+  GitLab's keep the installer. See
+  [Running in CI](https://docs.mutastic.io/guides/ci/).
+
+### Fixes
+
+- **The docs no longer call every missed mutant a gap in the tests.** The home page,
+  [Coverage and mutants](https://docs.mutastic.io/concepts/coverage-and-mutants/) and
+  [Results and the score](https://docs.mutastic.io/concepts/results/) said a mutant the tests miss
+  is code nothing checks. It's a change the tests can't tell from your code: a missing check, or a
+  change no input could show, or one that shows only where the code never goes. Each page now
+  links to where
+  [Equivalent mutants](https://docs.mutastic.io/concepts/equivalence/#not-the-same-as-doesnt-matter)
+  tells them apart.
+- **[The gate](https://docs.mutastic.io/agents/gate/#what-it-cant-stop) says what it can't
+  stop.** It holds an agent that's trying to do the task well, but everything it reads is in the
+  agent's reach, the gate included: `mutastic gate close` part way through a task leaves none
+  open, and the hook's check then lets the agent stop. The page now says so, and that a bar the
+  agent can't move belongs in CI, behind branch protection and a person's review.
+- **The docs' home page names the Swift edition.** Its tagline and description said mutation
+  testing for Java and Rust, though the Swift edition shipped in 1.5.0 and has its own section.
+  They now name all three, and the site's description, which search results show, is made from the
+  editions the build has, so the next edition joins it with nothing to edit.
+- **[Results and the score](https://docs.mutastic.io/concepts/results/#the-score) says what the
+  score counts.** It called the score the share of the mutants that ran, but a mutant no test
+  reaches never runs and still counts as not caught. The page now says so first, gives the formula
+  for the score where tests reach beside the score's, works one run through both, and, for Java,
+  says how not covered and not reached count apart.
+- **A catch is described by one failure.** When several cases of a parameterized test failed, a
+  `mutant-finished` event named the first failing case with `caughtCase` and `caughtInput`, but
+  gave the last one's exception and origin as `caughtWith` and `failureOrigin`: an assertion's
+  catch could read as an `ArithmeticException` in the test. Every field now comes from the first
+  failure, the case it names.
+- **The docs say up front that a suggested test pins what the code does today.** The value it
+  asserts comes from running the code, so code that's wrong gets a test that says it's right. The
+  home page, [Suggested tests](https://docs.mutastic.io/concepts/suggested-tests/) and
+  [Coding agents](https://docs.mutastic.io/agents/) now say so where they first offer the test:
+  mutastic finds what needs a test, and what the code should do decides its value.
+- **The Rust docs match the Rust edition you install.** They still described 1.5.0: now they show
+  how to install `cargo-mutastic` with Cargo, the hints a run ends with, why const code has no
+  mutants, and how mutastic behaves with sccache and cargo-llvm-cov. See
+  [Install](https://docs.mutastic.io/rust/install/) and
+  [Troubleshooting](https://docs.mutastic.io/rust/troubleshooting/).
+
+### Internal
+
+- **The contract's Rust entries planned for 1.5.1 are planned for later.** The five Rust carries
+  out (N104, N105, N108, N109, N110) wait for 1.5.2, while the docs show Rust's 1.5.0 pages; C5,
+  not started, waits for 1.6.0.
+- **Rust comes off five of the contract's entries.** The docs' pin now has the release that
+  implements N104, N105, N108, N109 and N110. N104, N105 and N109 had no other edition left, so
+  they're gone.
+
 ## 1.5.2 (8 Dec 2026)
 
 ### Fixes
