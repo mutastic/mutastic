@@ -272,12 +272,8 @@ final class Suggester {
 
   private static boolean wholeNumbers(Class<?>[] types) {
     return Arrays.stream(types)
-        .allMatch(
-            type ->
-                type == int.class
-                    || type == long.class
-                    || type == Integer.class
-                    || type == Long.class);
+        .allMatch(type ->
+            type == int.class || type == long.class || type == Integer.class || type == Long.class);
   }
 
   /// One call: the method on a fresh receiver (or none, if static), with its arguments.

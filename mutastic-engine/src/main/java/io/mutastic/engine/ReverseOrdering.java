@@ -93,11 +93,10 @@ final class ReverseOrdering implements Mutator {
       return List.of();
     }
     return change(call)
-        .map(
-            label ->
-                label.equals(SWAP)
-                    ? new Change(label, onlyTestedForZero(site.code(), site.index()))
-                    : Change.of(label))
+        .map(label ->
+            label.equals(SWAP)
+                ? new Change(label, onlyTestedForZero(site.code(), site.index()))
+                : Change.of(label))
         .stream()
         .toList();
   }

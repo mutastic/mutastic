@@ -246,13 +246,12 @@ public final class PropertyLibraries {
       args.add("-D" + WRITE_FAILED + "=false");
     }
     if (frameworks.contains(Framework.PROPTASTIC.said)) {
-      PROPTASTIC_OFF.forEach(
-          (variable, off) -> {
-            var key = propertyOf(variable);
-            if (property(theirs, key).isPresent()) {
-              args.add("-D" + key + "=" + off);
-            }
-          });
+      PROPTASTIC_OFF.forEach((variable, off) -> {
+        var key = propertyOf(variable);
+        if (property(theirs, key).isPresent()) {
+          args.add("-D" + key + "=" + off);
+        }
+      });
     }
     return List.copyOf(args);
   }

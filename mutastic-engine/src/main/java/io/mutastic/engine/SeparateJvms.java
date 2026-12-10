@@ -52,12 +52,11 @@ final class SeparateJvms {
   /// process or names a test class that does, in order.
   static List<Run> in(List<Path> testRoots, Map<String, ClassModel> models) {
     var mains = new TreeSet<String>();
-    models.forEach(
-        (name, model) -> {
-          if (hasMain(model)) {
-            mains.add(name);
-          }
-        });
+    models.forEach((name, model) -> {
+      if (hasMain(model)) {
+        mains.add(name);
+      }
+    });
     if (mains.isEmpty()) {
       return List.of();
     }
@@ -92,11 +91,10 @@ final class SeparateJvms {
 
   private static boolean hasMain(ClassModel model) {
     return model.methods().stream()
-        .anyMatch(
-            method ->
-                method.methodName().equalsString("main")
-                    && method.methodType().equalsString("([Ljava/lang/String;)V")
-                    && method.flags().has(AccessFlag.STATIC));
+        .anyMatch(method ->
+            method.methodName().equalsString("main")
+                && method.methodType().equalsString("([Ljava/lang/String;)V")
+                && method.flags().has(AccessFlag.STATIC));
   }
 
   private static boolean startsAProcess(ClassModel test) {

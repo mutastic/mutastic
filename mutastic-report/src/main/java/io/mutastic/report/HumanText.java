@@ -285,12 +285,11 @@ public final class HumanText {
   private String linkIdsIn(String text, Path pages, java.util.Set<String> ids) {
     return ID_WORD
         .matcher(text)
-        .replaceAll(
-            found ->
-                java.util.regex.Matcher.quoteReplacement(
-                    ids.contains(found.group())
-                        ? style.link(pages.resolve(found.group() + ".html"), found.group())
-                        : found.group()));
+        .replaceAll(found ->
+            java.util.regex.Matcher.quoteReplacement(
+                ids.contains(found.group())
+                    ? style.link(pages.resolve(found.group() + ".html"), found.group())
+                    : found.group()));
   }
 
   /// A link's opening or closing sequence, `ESC ] 8 ; ; address ESC \`.
@@ -432,14 +431,11 @@ public final class HumanText {
   /// `discount() :17` to how many mutants no test reaches there, in the order found.
   private Map<String, Long> uncoveredByLine(List<MutantResult> uncovered) {
     var byLine = new LinkedHashMap<String, Long>();
-    uncovered.forEach(
-        result ->
-            byLine.merge(
-                plain(Advice.method(result.mutant()))
-                    + " :"
-                    + sources.place(result.mutant()).line(),
-                1L,
-                Long::sum));
+    uncovered.forEach(result ->
+        byLine.merge(
+            plain(Advice.method(result.mutant())) + " :" + sources.place(result.mutant()).line(),
+            1L,
+            Long::sum));
     return byLine;
   }
 
@@ -484,18 +480,16 @@ public final class HumanText {
                     LinkedHashMap::new,
                     Collectors.groupingBy(
                         HumanText::methodKey, LinkedHashMap::new, Collectors.toList())));
-    byFile.forEach(
-        (file, byMethod) -> {
-          var path = sources.path(byMethod.values().iterator().next().getFirst().mutant());
-          out.append("\n ")
-              .append(style.bold(path.map(found -> style.link(found, file)).orElse(file)))
-              .append('\n');
-          byMethod.values().stream()
-              .sorted(
-                  Comparator.comparingInt((List<MutantResult> inMethod) -> inMethod.size())
-                      .reversed())
-              .forEach(inMethod -> appendMethodMisses(out, inMethod));
-        });
+    byFile.forEach((file, byMethod) -> {
+      var path = sources.path(byMethod.values().iterator().next().getFirst().mutant());
+      out.append("\n ")
+          .append(style.bold(path.map(found -> style.link(found, file)).orElse(file)))
+          .append('\n');
+      byMethod.values().stream()
+          .sorted(
+              Comparator.comparingInt((List<MutantResult> inMethod) -> inMethod.size()).reversed())
+          .forEach(inMethod -> appendMethodMisses(out, inMethod));
+    });
     return out.toString();
   }
 
@@ -522,11 +516,8 @@ public final class HumanText {
   /// first (where to start), then in source order.
   static List<MutantResult> grouped(List<MutantResult> missed) {
     var byFile = new LinkedHashMap<String, List<MutantResult>>();
-    missed.forEach(
-        result ->
-            byFile
-                .computeIfAbsent(outerClass(result.mutant()), file -> new ArrayList<>())
-                .add(result));
+    missed.forEach(result ->
+        byFile.computeIfAbsent(outerClass(result.mutant()), file -> new ArrayList<>()).add(result));
     var ordered = new ArrayList<MutantResult>();
     for (var inFile : byFile.values()) {
       var perMethod =
@@ -828,9 +819,8 @@ public final class HumanText {
         "%s (%s)".formatted(AgentText.testsRun(result, " "), stillPass(result))
             + result
                 .unconfirmed()
-                .map(
-                    test ->
-                        "; %s failed once, then passed: flaky".formatted(AgentText.shortName(test)))
+                .map(test ->
+                    "; %s failed once, then passed: flaky".formatted(AgentText.shortName(test)))
                 .orElse(""));
     result.falseCatchBy().ifPresent(test -> notes.add(AgentText.falseCatch(test)));
     result.flakyCatchBy().ifPresent(test -> notes.add(AgentText.flakyCatch(test)));
@@ -983,9 +973,8 @@ public final class HumanText {
         .append('\n');
     appendNotCoveredLines(out, report, byLine);
     SuggestedTest.startingPoints(unreached(report), sources, 1)
-        .forEach(
-            assertion ->
-                out.append("     %s %s\n".formatted(style.dim("try:"), style.green(assertion))));
+        .forEach(assertion ->
+            out.append("     %s %s\n".formatted(style.dim("try:"), style.green(assertion))));
   }
 
   /// ` Not covered (only tests that fail without the mutant reach these)`, then a card for each
@@ -1046,14 +1035,13 @@ public final class HumanText {
       StringBuilder out, Report report, Map<String, List<Mutant>> byLine) {
     byLine.entrySet().stream()
         .limit(CARDS)
-        .forEach(
-            entry -> {
-              out.append(notCoveredLine(entry.getKey(), entry.getValue().size()));
-              AgentText.onlyLeftOut(report, entry.getValue())
-                  .ifPresent(only -> out.append("     %s\n".formatted(style.dim(only))));
-              OnlyFromMain.advice(entry.getValue(), sources)
-                  .ifPresent(advice -> out.append("     %s\n".formatted(code(advice))));
-            });
+        .forEach(entry -> {
+          out.append(notCoveredLine(entry.getKey(), entry.getValue().size()));
+          AgentText.onlyLeftOut(report, entry.getValue())
+              .ifPresent(only -> out.append("     %s\n".formatted(style.dim(only))));
+          OnlyFromMain.advice(entry.getValue(), sources)
+              .ifPresent(advice -> out.append("     %s\n".formatted(code(advice))));
+        });
     if (byLine.size() > CARDS) {
       out.append(
           style.dim(
@@ -1099,10 +1087,9 @@ public final class HumanText {
       lines.add(" %s %s".formatted(style.amber("!"), NoneReached.text(report)));
     }
     RepeatedIgnores.in(report)
-        .forEach(
-            repeated ->
-                lines.add(
-                    " %s %s".formatted(style.blue("note:"), code(RepeatedIgnores.text(repeated)))));
+        .forEach(repeated ->
+            lines.add(
+                " %s %s".formatted(style.blue("note:"), code(RepeatedIgnores.text(repeated)))));
     if (!lines.isEmpty()) {
       out.append('\n');
       lines.forEach(line -> out.append(line).append('\n'));
@@ -1253,12 +1240,11 @@ public final class HumanText {
     fates.put(words.notCovered, report.count(Status.NOT_COVERED));
     fates.put("not reached", report.count(Status.NOT_REACHED));
     fates.put("skipped", report.count(Status.SKIPPED));
-    fates.forEach(
-        (fate, count) -> {
-          if (count > 0) {
-            counts.add(count + " " + fate);
-          }
-        });
+    fates.forEach((fate, count) -> {
+      if (count > 0) {
+        counts.add(count + " " + fate);
+      }
+    });
     return String.join(", ", counts);
   }
 
@@ -1293,11 +1279,10 @@ public final class HumanText {
   /// left out may be a broken one hidden, and one given for this run marked so.
   private String leftOutRow(List<LeftOut> leftOut) {
     return leftOut.stream()
-        .map(
-            test ->
-                test.reason()
-                    .map(reason -> Untrusted.value(test.test()) + ": " + Untrusted.value(reason))
-                    .orElse(Untrusted.value(test.test()) + style.dim(" (--exclude-tests)")))
+        .map(test ->
+            test.reason()
+                .map(reason -> Untrusted.value(test.test()) + ": " + Untrusted.value(reason))
+                .orElse(Untrusted.value(test.test()) + style.dim(" (--exclude-tests)")))
         .collect(Collectors.joining("\n"));
   }
 
@@ -1325,15 +1310,14 @@ public final class HumanText {
   private void putWhenThere(Map<String, String> rows, Report report) {
     report
         .scope()
-        .ifPresent(
-            scope ->
-                rows.put(
-                    "Changed",
-                    "%s in %s since %s"
-                        .formatted(
-                            count(scope.lineCount(), "line"),
-                            count(scope.files(), "file"),
-                            scope.since())));
+        .ifPresent(scope ->
+            rows.put(
+                "Changed",
+                "%s in %s since %s"
+                    .formatted(
+                        count(scope.lineCount(), "line"),
+                        count(scope.files(), "file"),
+                        scope.since())));
     putRunsAnyway(rows, report);
     var worst = worstMethods(report);
     if (!worst.isEmpty()) {
@@ -1373,13 +1357,12 @@ public final class HumanText {
     out.append('\n');
     // A value's later lines sit under its first, in the values' column.
     var under = "\n" + " ".repeat(width + 3);
-    rows.forEach(
-        (label, value) ->
-            out.append(
-                " %s  %s\n"
-                    .formatted(
-                        style.dim(" ".repeat(width - label.length()) + label),
-                        value.replace("\n", under))));
+    rows.forEach((label, value) ->
+        out.append(
+            " %s  %s\n"
+                .formatted(
+                    style.dim(" ".repeat(width - label.length()) + label),
+                    value.replace("\n", under))));
   }
 
   private String classesRow(Report report) {
@@ -1434,9 +1417,8 @@ public final class HumanText {
     long runs = report.results().stream().mapToLong(MutantResult::testsRun).sum();
     long ran =
         report.results().stream()
-            .filter(
-                result ->
-                    result.status() != Status.SKIPPED && result.status() != Status.NOT_COVERED)
+            .filter(result ->
+                result.status() != Status.SKIPPED && result.status() != Status.NOT_COVERED)
             .count();
     return runs + style.dim(" (%d without coverage selection)".formatted(ran * report.tests()));
   }
@@ -1689,9 +1671,8 @@ public final class HumanText {
                     Collectors.mapping(MutantResult::status, Collectors.toSet())));
     long withMisses =
         byFile.values().stream()
-            .filter(
-                statuses ->
-                    statuses.contains(Status.MISSED) || statuses.contains(Status.NOT_COVERED))
+            .filter(statuses ->
+                statuses.contains(Status.MISSED) || statuses.contains(Status.NOT_COVERED))
             .count();
     return new long[] {byFile.size() - withMisses, withMisses};
   }
@@ -1702,9 +1683,8 @@ public final class HumanText {
     var byKind = new TreeMap<String, Long>();
     report.results().stream()
         .filter(result -> result.status() == Status.SKIPPED)
-        .forEach(
-            result ->
-                byKind.merge(kind(result.mutant().skipped().orElse("other: ?")), 1L, Long::sum));
+        .forEach(result ->
+            byKind.merge(kind(result.mutant().skipped().orElse("other: ?")), 1L, Long::sum));
     return "%d skipped (%s)"
         .formatted(
             report.count(Status.SKIPPED),
@@ -1738,19 +1718,18 @@ public final class HumanText {
     var now = report.score();
     return comparison
         .filter(found -> now.isPresent() && found.previousScore().isPresent())
-        .map(
-            found -> {
-              double change =
-                  Math.round((now.getAsDouble() - found.previousScore().getAsDouble()) * 10) / 10.0;
-              var sameness = style.dim(" (" + found.sameness() + ")");
-              if (change == 0) {
-                return style.dim("  = vs last run") + sameness;
-              }
-              var text =
-                  "%s %.1f vs last run"
-                      .formatted(change > 0 ? Glyphs.UP : Glyphs.DOWN, Math.abs(change));
-              return "  " + (change > 0 ? style.green(text) : style.red(text)) + sameness;
-            })
+        .map(found -> {
+          double change =
+              Math.round((now.getAsDouble() - found.previousScore().getAsDouble()) * 10) / 10.0;
+          var sameness = style.dim(" (" + found.sameness() + ")");
+          if (change == 0) {
+            return style.dim("  = vs last run") + sameness;
+          }
+          var text =
+              "%s %.1f vs last run"
+                  .formatted(change > 0 ? Glyphs.UP : Glyphs.DOWN, Math.abs(change));
+          return "  " + (change > 0 ? style.green(text) : style.red(text)) + sameness;
+        })
         .orElse("");
   }
 

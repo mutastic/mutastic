@@ -166,10 +166,8 @@ final class OutputCalls {
 
   private static boolean declares(ClassModel model, String name, String descriptor) {
     return model.methods().stream()
-        .anyMatch(
-            method ->
-                method.methodName().equalsString(name)
-                    && method.methodType().equalsString(descriptor));
+        .anyMatch(method ->
+            method.methodName().equalsString(name) && method.methodType().equalsString(descriptor));
   }
 
   /// Why the mutant at `code[at]` is output, if it is: a call that only writes it, or a log-level
@@ -202,10 +200,9 @@ final class OutputCalls {
     var owner = call.owner().asInternalName();
     var simple = owner.substring(owner.lastIndexOf('/') + 1);
     return projects(call)
-        .map(
-            rule ->
-                "arid: only %s %s#%s (%s)"
-                    .formatted(verb, simple, call.name().stringValue(), rule.reason()));
+        .map(rule ->
+            "arid: only %s %s#%s (%s)"
+                .formatted(verb, simple, call.name().stringValue(), rule.reason()));
   }
 
   /// The project's `output:` rule that names the method called, if one does.
@@ -324,19 +321,17 @@ final class OutputCalls {
     return model.methods().stream()
         .filter(each -> each.methodName().equals(call.name()))
         .filter(each -> each.methodType().equals(call.type()))
-        .filter(
-            each ->
-                call.opcode() == Opcode.INVOKESTATIC
-                    || model.flags().has(AccessFlag.FINAL)
-                    || each.flags().has(AccessFlag.FINAL)
-                    || each.flags().has(AccessFlag.PRIVATE))
+        .filter(each ->
+            call.opcode() == Opcode.INVOKESTATIC
+                || model.flags().has(AccessFlag.FINAL)
+                || each.flags().has(AccessFlag.FINAL)
+                || each.flags().has(AccessFlag.PRIVATE))
         .flatMap(each -> each.code().stream())
-        .map(
-            code ->
-                code.elementList().stream()
-                    .filter(Instruction.class::isInstance)
-                    .map(Instruction.class::cast)
-                    .toList())
+        .map(code ->
+            code.elementList().stream()
+                .filter(Instruction.class::isInstance)
+                .map(Instruction.class::cast)
+                .toList())
         .findFirst();
   }
 

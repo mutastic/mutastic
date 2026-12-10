@@ -103,11 +103,10 @@ final class GeneratedRoots {
             model.thisClass().asInternalName(),
             name ->
                 SourcePaths.of(model, generated)
-                    .flatMap(
-                        file ->
-                            generated.stream()
-                                .filter(root -> file.toAbsolutePath().normalize().startsWith(root))
-                                .findFirst()))
+                    .flatMap(file ->
+                        generated.stream()
+                            .filter(root -> file.toAbsolutePath().normalize().startsWith(root))
+                            .findFirst()))
         .map(shown::get);
   }
 }

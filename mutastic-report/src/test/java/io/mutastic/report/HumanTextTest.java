@@ -60,26 +60,26 @@ class HumanTextTest {
         .isEqualTo(
             """
 
-         [✗ MISSED] no test checks discount() at total == 100
-           ┌─ src/main/java/com/example/Pricing.java:5
-           │
-         4 │   public int discount(int total) {
-         5 │     if (total >= 100) {
-           │               ^^ >= changed to >
-         6 │       return total / 10;
-           │
-           = mutant  - if (total >= 100) {
-                     + if (total > 100) {
-           = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
-           = note: every test calls discount() away from the boundary
-                   inputs seen: 50, 250 (none is 100)
-                   covered by PricingTest#bigOrders (its 1 covering test still passes)
-           = help: test discount() with total = 100 and assert the result
+             [✗ MISSED] no test checks discount() at total == 100
+               ┌─ src/main/java/com/example/Pricing.java:5
+               │
+             4 │   public int discount(int total) {
+             5 │     if (total >= 100) {
+               │               ^^ >= changed to >
+             6 │       return total / 10;
+               │
+               = mutant  - if (total >= 100) {
+                         + if (total > 100) {
+               = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
+               = note: every test calls discount() away from the boundary
+                       inputs seen: 50, 250 (none is 100)
+                       covered by PricingTest#bigOrders (its 1 covering test still passes)
+               = help: test discount() with total = 100 and assert the result
 
-           done when  mutastic verify %1$s passes
-           reproduce  mutastic run --only=%1$s
-           or ignore  mutastic ignore %1$s --reason="<why>"
-        """
+               done when  mutastic verify %1$s passes
+               reproduce  mutastic run --only=%1$s
+               or ignore  mutastic ignore %1$s --reason="<why>"
+            """
                 .formatted(boundary().id()));
   }
 
@@ -445,9 +445,9 @@ class HumanTextTest {
     assertThat(line)
         .isEqualTo(
             """
-         ❯ [pricing] src/main/java/com/example/Pricing.java (1 mutant | 1 missed) 5ms
-           × discount() :5 >= becomes >
-        """);
+             ❯ [pricing] src/main/java/com/example/Pricing.java (1 mutant | 1 missed) 5ms
+               × discount() :5 >= becomes >
+            """);
   }
 
   @Test

@@ -93,18 +93,17 @@ class EndlessStreamTruthTest {
   @Test
   void whatElseEndsTheStreamOrCantBeSeenKeepsItsMutant() {
     assertThat(limits())
-        .filteredOn(
-            mutant ->
-                List.of(
-                        "limitedBefore",
-                        "endedBefore",
-                        "endedAfter",
-                        "foundAfter",
-                        "twoValues",
-                        "joined",
-                        "aLimitWithABranch",
-                        "aParameter")
-                    .contains(mutant.methodName()))
+        .filteredOn(mutant ->
+            List.of(
+                    "limitedBefore",
+                    "endedBefore",
+                    "endedAfter",
+                    "foundAfter",
+                    "twoValues",
+                    "joined",
+                    "aLimitWithABranch",
+                    "aParameter")
+                .contains(mutant.methodName()))
         .hasSize(9)
         .allSatisfy(mutant -> assertThat(mutant.skipped()).as(mutant.methodName()).isEmpty());
   }

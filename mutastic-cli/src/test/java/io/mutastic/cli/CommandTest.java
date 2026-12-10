@@ -184,14 +184,13 @@ class CommandTest {
             "a proposal that a mutant is unreachable needs a reason a person can check")
         .hasMessageEndingWith(
             "--reason=\"Differs only when <case>. That can't happen because <why>.\"");
-    assertThatThrownBy(
-            () ->
-                parse(
-                    "ignore",
-                    "m855c8e3c",
-                    "--propose",
-                    "--as=telemetry",
-                    "--reason=Differs only when <case>. That can't happen because <why>."))
+    assertThatThrownBy(() ->
+            parse(
+                "ignore",
+                "m855c8e3c",
+                "--propose",
+                "--as=telemetry",
+                "--reason=Differs only when <case>. That can't happen because <why>."))
         .hasMessageStartingWith("the reason still has the template's <case> or <why>");
     assertThat(
             parse("ignore", "m855c8e3c", "--propose", "--as=telemetry", "--reason=logs").ignore())

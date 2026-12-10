@@ -49,11 +49,10 @@ final class RedTests {
     void add(String source) {
       CLASS.matcher(source).results().forEach(found -> classes.add(found.group("name")));
       tests(source)
-          .forEach(
-              (name, body) -> {
-                names.add(name);
-                bodies.add(body);
-              });
+          .forEach((name, body) -> {
+            names.add(name);
+            bodies.add(body);
+          });
     }
 
     /// Whether `test`, as JUnit names it, is still here: by its name, or by its body as it was.

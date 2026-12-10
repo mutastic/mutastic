@@ -85,9 +85,8 @@ public final class Coroutines {
       ClassModel model, MethodModel method, List<CodeElement> code) {
     boolean reads =
         code.stream()
-            .anyMatch(
-                element ->
-                    element instanceof Instruction instruction && readsSuspended(instruction));
+            .anyMatch(element ->
+                element instanceof Instruction instruction && readsSuspended(instruction));
     if (!reads || !isSuspendFunction(model, method)) {
       return Set.of();
     }
@@ -111,10 +110,9 @@ public final class Coroutines {
   private static boolean hasDebugMetadata(ClassModel model) {
     return model
         .findAttribute(Attributes.runtimeVisibleAnnotations())
-        .filter(
-            annotations ->
-                annotations.annotations().stream()
-                    .anyMatch(annotation -> annotation.className().equalsString(DEBUG_METADATA)))
+        .filter(annotations ->
+            annotations.annotations().stream()
+                .anyMatch(annotation -> annotation.className().equalsString(DEBUG_METADATA)))
         .isPresent();
   }
 

@@ -173,13 +173,12 @@ final class OrderChecks {
     synchronized (named) {
       named.entrySet().stream()
           .sorted(Map.Entry.comparingByKey())
-          .forEach(
-              entry ->
-                  all.add(
-                      new OrderDependent(
-                          entry.getKey(),
-                          entry.getValue().after(),
-                          order.stream().filter(entry.getValue().mutants()::contains).toList())));
+          .forEach(entry ->
+              all.add(
+                  new OrderDependent(
+                      entry.getKey(),
+                      entry.getValue().after(),
+                      order.stream().filter(entry.getValue().mutants()::contains).toList())));
     }
     return List.copyOf(all);
   }

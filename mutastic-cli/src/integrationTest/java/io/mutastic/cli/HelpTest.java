@@ -135,7 +135,8 @@ class HelpTest {
             mutastic dev: finds the changes your tests don't notice.
 
             Start here:
-              mutastic run                        Every mutant""")
+              mutastic run                        Every mutant\
+            """)
         .contains("--format=agent\n\nUsage:\n");
   }
 

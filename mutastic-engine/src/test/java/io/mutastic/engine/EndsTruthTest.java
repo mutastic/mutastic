@@ -60,9 +60,7 @@ class EndsTruthTest {
 
   private static boolean hasMethod(Class<?> type, String name, Class<?>[] parameters) {
     return Arrays.stream(type.getMethods())
-        .anyMatch(
-            method ->
-                method.getName().equals(name)
-                    && Arrays.equals(method.getParameterTypes(), parameters));
+        .anyMatch(method ->
+            method.getName().equals(name) && Arrays.equals(method.getParameterTypes(), parameters));
   }
 }

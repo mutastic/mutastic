@@ -132,9 +132,8 @@ class ReturnTruthTest {
       var said = loader.loadClass(variants.get(at).className());
       var name = mutant.methodName();
       differs(name, said, mutated)
-          .ifPresent(
-              input ->
-                  failures.add(describe(mutant, advice) + "\n  its changed line: but at " + input));
+          .ifPresent(input ->
+              failures.add(describe(mutant, advice) + "\n  its changed line: but at " + input));
       if (outcomes(name, code).equals(outcomes(name, mutated))) {
         failures.add(describe(mutant, advice) + "\n  changes nothing, so it's equivalent");
       }

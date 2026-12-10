@@ -86,15 +86,14 @@ class AridSelectorTest {
     assertThat(plain.values())
         .as(what)
         .anyMatch(why -> AridRule.of(why).filter(rules::contains).isPresent());
-    plain.forEach(
-        (key, why) -> {
-          var rule = AridRule.of(why);
-          if (rule.filter(rules::contains).isPresent()) {
-            assertThat(kept.get(key)).as("%s %s", what, key).doesNotStartWith("arid:");
-          } else {
-            assertThat(kept.get(key)).as("%s %s", what, key).isEqualTo(why);
-          }
-        });
+    plain.forEach((key, why) -> {
+      var rule = AridRule.of(why);
+      if (rule.filter(rules::contains).isPresent()) {
+        assertThat(kept.get(key)).as("%s %s", what, key).doesNotStartWith("arid:");
+      } else {
+        assertThat(kept.get(key)).as("%s %s", what, key).isEqualTo(why);
+      }
+    });
   }
 
   private static Javac.Source read(String file) throws IOException {

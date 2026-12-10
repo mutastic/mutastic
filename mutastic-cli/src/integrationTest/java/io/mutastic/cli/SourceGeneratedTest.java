@@ -41,10 +41,8 @@ class SourceGeneratedTest {
     assertThat(mutants)
         .filteredOn(line -> line.contains("com.example.pricing.Quote\""))
         .isNotEmpty()
-        .allMatch(
-            line ->
-                line.contains(
-                    "\"statusReason\":\"generated: @Generated on `Quote` in the source\""));
+        .allMatch(line ->
+            line.contains("\"statusReason\":\"generated: @Generated on `Quote` in the source\""));
     assertThat(mutants)
         .filteredOn(line -> line.contains("com.example.pricing.Pricing\""))
         .isNotEmpty()

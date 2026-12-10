@@ -234,11 +234,10 @@ class MutantCommandTest {
   /// reason's case and why.
   private static List<String> filled(List<String> words) {
     return words.stream()
-        .map(
-            word ->
-                word.replace("<equivalent|unreachable|…>", "equivalent")
-                    .replace("<case>", "count is negative")
-                    .replace("<why>", "count is a size"))
+        .map(word ->
+            word.replace("<equivalent|unreachable|…>", "equivalent")
+                .replace("<case>", "count is negative")
+                .replace("<why>", "count is a size"))
         .toList();
   }
 

@@ -37,7 +37,8 @@ class GitTest {
             """
             --since asks git what changed, and the git repository %1$s is in has no commit yet. \
             To make the first:
-              cd %1$s && git add -A && git commit -m start"""
+              cd %1$s && git add -A && git commit -m start\
+            """
                 .formatted(work));
   }
 

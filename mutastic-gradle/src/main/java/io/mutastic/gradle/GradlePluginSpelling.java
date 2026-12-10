@@ -37,11 +37,10 @@ final class GradlePluginSpelling {
             : setting
                 .flag()
                 .map(String::valueOf)
-                .orElseGet(
-                    () ->
-                        setting.value().matches("-?\\d+")
-                            ? setting.value()
-                            : "\"" + setting.value() + "\"");
+                .orElseGet(() ->
+                    setting.value().matches("-?\\d+")
+                        ? setting.value()
+                        : "\"" + setting.value() + "\"");
     return "mutastic {\n    %s = %s\n}".formatted(setting.name(), value);
   }
 }

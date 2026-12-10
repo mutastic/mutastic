@@ -32,15 +32,14 @@ class IdenticalLinesTest {
     var agent = Samples.mutastic("run", project.toString(), "--format=agent", "--report=none");
     var full = run(project, "--format=full", "--color=never");
 
-    MINUS.forEach(
-        (line, id) -> {
-          assertThat(jsonl.out()).containsPattern(event(id, line));
-          assertThat(agent.out())
-              .contains("missed %s: tests pass even when".formatted(id))
-              .containsPattern(id + ":.*\n\\s+at " + Pattern.quote(STEPS + ":" + line) + "\n");
-          assertThat(full.out())
-              .containsPattern(" · " + id + "\n\\s+┌─ " + Pattern.quote(STEPS + ":" + line) + "\n");
-        });
+    MINUS.forEach((line, id) -> {
+      assertThat(jsonl.out()).containsPattern(event(id, line));
+      assertThat(agent.out())
+          .contains("missed %s: tests pass even when".formatted(id))
+          .containsPattern(id + ":.*\n\\s+at " + Pattern.quote(STEPS + ":" + line) + "\n");
+      assertThat(full.out())
+          .containsPattern(" · " + id + "\n\\s+┌─ " + Pattern.quote(STEPS + ":" + line) + "\n");
+    });
     assertThat(agent.out().split("\n\\d+\\. missed ", -1)).hasSize(5);
     assertThat(full.out().split("\\[✗ MISSED]", -1)).hasSize(5);
   }

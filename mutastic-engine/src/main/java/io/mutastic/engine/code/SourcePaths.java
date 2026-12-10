@@ -18,12 +18,11 @@ public final class SourcePaths {
   public static Optional<Path> of(Mutant mutant, Optional<ClassModel> model, List<Path> roots) {
     return mutant
         .inlinedFrom()
-        .map(
-            file ->
-                roots.stream()
-                    .map(root -> root.resolve(file).toAbsolutePath().normalize())
-                    .filter(Files::isRegularFile)
-                    .findFirst())
+        .map(file ->
+            roots.stream()
+                .map(root -> root.resolve(file).toAbsolutePath().normalize())
+                .filter(Files::isRegularFile)
+                .findFirst())
         .orElseGet(() -> model.flatMap(found -> of(found, roots)));
   }
 
@@ -34,11 +33,10 @@ public final class SourcePaths {
     return model
         .findAttribute(Attributes.sourceFile())
         .map(attribute -> attribute.sourceFile().stringValue())
-        .flatMap(
-            file ->
-                roots.stream()
-                    .map(root -> root.resolve(directory).resolve(file).toAbsolutePath().normalize())
-                    .filter(Files::isRegularFile)
-                    .findFirst());
+        .flatMap(file ->
+            roots.stream()
+                .map(root -> root.resolve(directory).resolve(file).toAbsolutePath().normalize())
+                .filter(Files::isRegularFile)
+                .findFirst());
   }
 }

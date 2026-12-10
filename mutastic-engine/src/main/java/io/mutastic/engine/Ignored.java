@@ -43,13 +43,11 @@ final class Ignored {
     ignores.forEach(ignore -> byId.put(ignore.id(), ignore));
     this.models = models;
     this.sources = project.sources();
-    every.forEach(
-        mutant ->
-            mutant
-                .sameAs()
-                .ifPresent(
-                    partner ->
-                        twins.computeIfAbsent(partner, ignored -> new ArrayList<>()).add(mutant)));
+    every.forEach(mutant ->
+        mutant
+            .sameAs()
+            .ifPresent(partner ->
+                twins.computeIfAbsent(partner, ignored -> new ArrayList<>()).add(mutant)));
   }
 
   /// The mutants of a run that sees only part of the project, the ignored ones skipped.

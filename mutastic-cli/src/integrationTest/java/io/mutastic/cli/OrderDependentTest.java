@@ -58,15 +58,14 @@ class OrderDependentTest {
     var finished =
         events.stream().filter(line -> line.contains("\"reason\":\"run-finished\"")).findFirst();
     assertThat(finished)
-        .hasValueSatisfying(
-            line ->
-                assertThat(line)
-                    .contains(
-                        "\"orderDependent\":[{\"test\":\""
-                            + C
-                            + "\",\"after\":[\"demo.ABootstrapTest#bootstrapSetsLoggingUp\"],")
-                    .contains("\"flaky\":[]")
-                    .contains("\"likelyFlaky\":[]"));
+        .hasValueSatisfying(line ->
+            assertThat(line)
+                .contains(
+                    "\"orderDependent\":[{\"test\":\""
+                        + C
+                        + "\",\"after\":[\"demo.ABootstrapTest#bootstrapSetsLoggingUp\"],")
+                .contains("\"flaky\":[]")
+                .contains("\"likelyFlaky\":[]"));
     assertThat(Files.readString(project.resolve("build/mutastic/mutation.json")))
         .contains("\"orderDependent\":[{\"test\":\"" + C + "\"");
   }

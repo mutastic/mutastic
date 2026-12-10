@@ -56,10 +56,9 @@ public record FlakyTest(
   /// the network, a database, a channel or a file, or a timeout waiting on one.
   public boolean failedOutside() {
     return failure.stream()
-        .anyMatch(
-            name ->
-                OUTSIDE.stream().anyMatch(name::startsWith)
-                    || name.equals("java.util.concurrent.TimeoutException"));
+        .anyMatch(name ->
+            OUTSIDE.stream().anyMatch(name::startsWith)
+                || name.equals("java.util.concurrent.TimeoutException"));
   }
 
   /// The exception it failed with, by its simple name, if the worker said.
@@ -70,10 +69,9 @@ public record FlakyTest(
   /// The innermost cause from outside the code, by simple name: `HttpTimeoutException`.
   public java.util.Optional<String> outsideCause() {
     return failure.reversed().stream()
-        .filter(
-            name ->
-                OUTSIDE.stream().anyMatch(name::startsWith)
-                    || name.equals("java.util.concurrent.TimeoutException"))
+        .filter(name ->
+            OUTSIDE.stream().anyMatch(name::startsWith)
+                || name.equals("java.util.concurrent.TimeoutException"))
         .findFirst()
         .map(name -> name.substring(name.lastIndexOf('.') + 1));
   }

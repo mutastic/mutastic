@@ -64,7 +64,8 @@ class ProptasticSampleTest {
         .isEqualTo(
             JSON.readTree(
                 """
-                {"frameworks": ["proptastic"], "seed": "0", "seeded": ["proptastic"]}"""));
+                {"frameworks": ["proptastic"], "seed": "0", "seeded": ["proptastic"]}\
+                """));
     assertThat(first.err()).doesNotContain("note: property tests");
     assertThat(finished(first.out()).get(AT_THE_END).get("caughtInput").asString())
         .isEqualTo("a = [0]");
@@ -324,13 +325,12 @@ class ProptasticSampleTest {
   /// Each mutant's status and the input that caught it.
   private static List<String> said(Map<String, JsonNode> mutants) {
     return mutants.values().stream()
-        .map(
-            mutant ->
-                mutant.get("id").asString()
-                    + " "
-                    + mutant.get("status").asString()
-                    + " "
-                    + mutant.path("caughtInput").asString("-"))
+        .map(mutant ->
+            mutant.get("id").asString()
+                + " "
+                + mutant.get("status").asString()
+                + " "
+                + mutant.path("caughtInput").asString("-"))
         .toList();
   }
 

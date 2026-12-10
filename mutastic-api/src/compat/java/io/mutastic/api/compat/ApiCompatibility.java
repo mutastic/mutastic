@@ -102,17 +102,15 @@ public final class ApiCompatibility {
     type.superclass().ifPresent(superclass -> texts.add("L" + superclass.asInternalName() + ";"));
     type.interfaces().forEach(each -> texts.add("L" + each.asInternalName() + ";"));
     type.findAttribute(Attributes.permittedSubclasses())
-        .ifPresent(
-            permitted ->
-                permitted
-                    .permittedSubclasses()
-                    .forEach(each -> texts.add("L" + each.asInternalName() + ";")));
+        .ifPresent(permitted ->
+            permitted
+                .permittedSubclasses()
+                .forEach(each -> texts.add("L" + each.asInternalName() + ";")));
     type.findAttribute(Attributes.innerClasses())
-        .ifPresent(
-            inner ->
-                inner.classes().stream()
-                    .filter(each -> each.flags().contains(AccessFlag.PUBLIC))
-                    .forEach(each -> texts.add("L" + each.innerClass().asInternalName() + ";")));
+        .ifPresent(inner ->
+            inner.classes().stream()
+                .filter(each -> each.flags().contains(AccessFlag.PUBLIC))
+                .forEach(each -> texts.add("L" + each.innerClass().asInternalName() + ";")));
     publicMethods(type).forEach(method -> texts.add(signatureOf(method)));
     publicFields(type).forEach(field -> texts.add(signatureOf(field)));
     var names = new LinkedHashSet<String>();
@@ -193,12 +191,11 @@ public final class ApiCompatibility {
     var bodies = new TreeMap<String, Boolean>();
     collectAbstract(type, models, bodies, new LinkedHashSet<>());
     var methods = new LinkedHashSet<String>();
-    bodies.forEach(
-        (method, isAbstract) -> {
-          if (isAbstract) {
-            methods.add(method);
-          }
-        });
+    bodies.forEach((method, isAbstract) -> {
+      if (isAbstract) {
+        methods.add(method);
+      }
+    });
     return methods;
   }
 

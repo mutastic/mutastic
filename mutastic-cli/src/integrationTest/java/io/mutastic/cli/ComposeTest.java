@@ -53,10 +53,8 @@ class ComposeTest {
   @Test
   void whatThePersonWroteInAComposableKeepsItsMutants() {
     assertThat(mutants)
-        .anyMatch(
-            mutant ->
-                mutant.contains("\"method\":\"Summary(")
-                    && !mutant.contains("\"status\":\"Ignored\""));
+        .anyMatch(mutant ->
+            mutant.contains("\"method\":\"Summary(") && !mutant.contains("\"status\":\"Ignored\""));
   }
 
   /// A card names what the source names: `Text`, not kotlinc's `Text--4IGK_g`; a lambda the

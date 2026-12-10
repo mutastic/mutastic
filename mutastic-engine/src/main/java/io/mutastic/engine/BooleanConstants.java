@@ -38,13 +38,12 @@ final class BooleanConstants {
     var label =
         constant.opcode() == Opcode.ICONST_1 ? "constant true to false" : "constant false to true";
     return takenAsBoolean(code, at, stores)
-        .map(
-            store ->
-                new io.mutastic.api.Mutator.Change(
-                    label,
-                    store >= 0 && !stores.valueIsRead(store)
-                        ? Optional.of("equivalent: nothing reads the value it's given")
-                        : Optional.empty()));
+        .map(store ->
+            new io.mutastic.api.Mutator.Change(
+                label,
+                store >= 0 && !stores.valueIsRead(store)
+                    ? Optional.of("equivalent: nothing reads the value it's given")
+                    : Optional.empty()));
   }
 
   /// Where the constant at `code[at]` is taken as a `boolean`, if it is: the store's place for a

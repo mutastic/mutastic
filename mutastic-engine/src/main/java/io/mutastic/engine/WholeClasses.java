@@ -121,10 +121,9 @@ final class WholeClasses {
 
   private static Optional<Integer> firstCodeLine(ClassModel model, ClassMutator.Member member) {
     return model.methods().stream()
-        .filter(
-            method ->
-                method.methodName().equalsString(member.name())
-                    && method.methodType().equalsString(member.descriptor()))
+        .filter(method ->
+            method.methodName().equalsString(member.name())
+                && method.methodType().equalsString(member.descriptor()))
         .flatMap(method -> method.code().stream())
         .flatMap(code -> code.elementStream())
         .filter(LineNumber.class::isInstance)

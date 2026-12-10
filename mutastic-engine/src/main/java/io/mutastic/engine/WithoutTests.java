@@ -51,11 +51,10 @@ record WithoutTests(
       var result = results.get(at);
       result.coveredBy().stream()
           .filter(leftOut::contains)
-          .forEach(
-              test ->
-                  rerunBy
-                      .computeIfAbsent(test, ignored -> new ArrayList<>())
-                      .add(result.mutant().id()));
+          .forEach(test ->
+              rerunBy
+                  .computeIfAbsent(test, ignored -> new ArrayList<>())
+                  .add(result.mutant().id()));
       results.set(at, again(result, leftOut, marked, uncovered));
     }
     listener.checking(step, reachedAt.size(), reachedAt.size());

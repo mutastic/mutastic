@@ -151,12 +151,11 @@ class KeptAridTest {
     assertThat(kept.keySet()).as(file).isEqualTo(plain.keySet());
     assertThat(plain.values()).as(file).anyMatch(why -> why.startsWith("arid:"));
     assertThat(kept.values()).as(file).noneMatch(why -> why.startsWith("arid:"));
-    plain.forEach(
-        (key, why) -> {
-          if (!why.startsWith("arid:")) {
-            assertThat(kept.get(key)).as("%s %s", file, key).isEqualTo(why);
-          }
-        });
+    plain.forEach((key, why) -> {
+      if (!why.startsWith("arid:")) {
+        assertThat(kept.get(key)).as("%s %s", file, key).isEqualTo(why);
+      }
+    });
   }
 
   private static List<String> reasonsIn(Map<String, String> found, String method) {

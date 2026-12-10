@@ -286,15 +286,14 @@ final class NamedValues {
         .filter(field -> field.fieldName().equalsString(name))
         .filter(
             field -> field.flags().has(AccessFlag.STATIC) && field.flags().has(AccessFlag.FINAL))
-        .filter(
-            field ->
-                field
-                    .findAttribute(java.lang.classfile.Attributes.constantValue())
-                    .map(ConstantValueAttribute::constant)
-                    .map(constant -> constant.constantValue())
-                    .filter(Number.class::isInstance)
-                    .map(number -> ((Number) number).longValue() == value)
-                    .orElse(false))
+        .filter(field ->
+            field
+                .findAttribute(java.lang.classfile.Attributes.constantValue())
+                .map(ConstantValueAttribute::constant)
+                .map(constant -> constant.constantValue())
+                .filter(Number.class::isInstance)
+                .map(number -> ((Number) number).longValue() == value)
+                .orElse(false))
         .findFirst()
         .map(field -> new Constant(owner, field));
   }

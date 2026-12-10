@@ -70,15 +70,15 @@ class OperatorSetTest {
 
   private static String rule(String id, String tier) {
     return """
-        - id: %s
-          explanation: A call is removed.
-          tier: %s
-          owners: java.lang.String
-          methods: trim
-          rewrite: remove
-          headline: no test checks what `.{name}()` does in {method}
-          help: assert the trimmed text
-        """
+    - id: %s
+      explanation: A call is removed.
+      tier: %s
+      owners: java.lang.String
+      methods: trim
+      rewrite: remove
+      headline: no test checks what `.{name}()` does in {method}
+      help: assert the trimmed text
+    """
         .formatted(id, tier);
   }
 }

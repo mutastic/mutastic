@@ -38,9 +38,8 @@ public final class Modules {
   public static String missing(String module, List<String> modules, String typed) {
     var headline = "the build has no module %s.\n".formatted(module);
     return closest(module, named(modules))
-        .map(
-            close ->
-                "There's one called %s. To test it:\n%s".formatted(close, command(typed, close)))
+        .map(close ->
+            "There's one called %s. To test it:\n%s".formatted(close, command(typed, close)))
         .map(headline::concat)
         .orElseGet(() -> headline + offered(modules, typed));
   }

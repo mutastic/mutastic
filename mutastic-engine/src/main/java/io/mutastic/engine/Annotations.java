@@ -60,14 +60,10 @@ final class Annotations {
     var simple = binary.substring(Math.max(binary.lastIndexOf('/'), binary.lastIndexOf('$')) + 1);
     var reason =
         annotation.elements().stream()
-            .filter(
-                element ->
-                    element.name().equalsString("value") || element.name().equalsString("reason"))
-            .map(
-                element ->
-                    element.value() instanceof AnnotationValue.OfString text
-                        ? text.stringValue()
-                        : "")
+            .filter(element ->
+                element.name().equalsString("value") || element.name().equalsString("reason"))
+            .map(element ->
+                element.value() instanceof AnnotationValue.OfString text ? text.stringValue() : "")
             .filter(text -> !text.isBlank())
             .findFirst();
     var arid =

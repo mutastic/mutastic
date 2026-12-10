@@ -30,14 +30,13 @@ final class InlinedCode {
     var lines = SourceMap.of(model);
     var first = firstLine(method, lines);
     return found.stream()
-        .map(
-            mutant ->
-                mutant.line() < 0
-                    ? first.map(line -> mutant.at(line, mutant.inlinedFrom())).orElse(mutant)
-                    : lines
-                        .copied(mutant.line())
-                        .map(place -> at(place, mutant, model, module))
-                        .orElse(mutant))
+        .map(mutant ->
+            mutant.line() < 0
+                ? first.map(line -> mutant.at(line, mutant.inlinedFrom())).orElse(mutant)
+                : lines
+                    .copied(mutant.line())
+                    .map(place -> at(place, mutant, model, module))
+                    .orElse(mutant))
         .toList();
   }
 

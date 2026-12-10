@@ -38,11 +38,10 @@ final class ParameterNames {
   private static List<String> declared(MethodModel method, int count) {
     return method
         .findAttribute(Attributes.methodParameters())
-        .map(
-            attribute ->
-                attribute.parameters().stream()
-                    .map(parameter -> parameter.name().map(name -> name.stringValue()).orElse(""))
-                    .toList())
+        .map(attribute ->
+            attribute.parameters().stream()
+                .map(parameter -> parameter.name().map(name -> name.stringValue()).orElse(""))
+                .toList())
         .filter(names -> names.size() == count)
         .orElse(List.of());
   }
@@ -53,12 +52,10 @@ final class ParameterNames {
     method
         .code()
         .flatMap(code -> code.findAttribute(Attributes.localVariableTable()))
-        .ifPresent(
-            table ->
-                table.localVariables().stream()
-                    .filter(variable -> variable.startPc() == 0)
-                    .forEach(
-                        variable -> names.put(variable.slot(), variable.name().stringValue())));
+        .ifPresent(table ->
+            table.localVariables().stream()
+                .filter(variable -> variable.startPc() == 0)
+                .forEach(variable -> names.put(variable.slot(), variable.name().stringValue())));
     return names;
   }
 

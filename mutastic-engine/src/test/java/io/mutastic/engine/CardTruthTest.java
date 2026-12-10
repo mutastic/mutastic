@@ -176,15 +176,14 @@ class CardTruthTest {
         whatMutantsDo.put(claim.mutant(), did);
       }
       firstDifference(said, did)
-          .ifPresent(
-              input ->
-                  failures.add(
-                      describe(claim.mutant(), claim.advice())
-                          + "\n  "
-                          + claim.what()
-                          + ": but at "
-                          + input
-                          + " the mutant does otherwise"));
+          .ifPresent(input ->
+              failures.add(
+                  describe(claim.mutant(), claim.advice())
+                      + "\n  "
+                      + claim.what()
+                      + ": but at "
+                      + input
+                      + " the mutant does otherwise"));
     }
 
     assertThat(claims).as("the claims checked").hasSizeGreaterThan(60);
@@ -325,12 +324,11 @@ class CardTruthTest {
     assertThat(compared)
         .anySatisfy(fix -> assertThat(fix).startsWith("onALong: add a test of `onALong()` where"))
         .anySatisfy(fix -> assertThat(fix).startsWith("claimReassigned: add a test of"))
-        .anySatisfy(
-            fix ->
-                assertThat(fix)
-                    .isEqualTo(
-                        "plainIf: add a test of `plainIf()` where `a` equals `b`, and assert the"
-                            + " result"));
+        .anySatisfy(fix ->
+            assertThat(fix)
+                .isEqualTo(
+                    "plainIf: add a test of `plainIf()` where `a` equals `b`, and assert the"
+                        + " result"));
   }
 
   /// Whether `method`'s source assigns `name`: `name = …`, `name += …`, `name++` or `--name`.
@@ -772,12 +770,11 @@ class CardTruthTest {
                       .map(claim -> new Javac.Source("shapes." + claim.variant(), claim.source()))
                       .toList(),
                   alongside));
-      original.forEach(
-          (name, bytes) -> {
-            if (name.startsWith("shapes.Other")) {
-              classes.put(name, bytes);
-            }
-          });
+      original.forEach((name, bytes) -> {
+        if (name.startsWith("shapes.Other")) {
+          classes.put(name, bytes);
+        }
+      });
       var loader = Javac.loader(classes);
       for (var claim : unseen.values()) {
         var outcomes =
@@ -883,12 +880,11 @@ class CardTruthTest {
         switch ((BuiltIn) mutant.operator()) {
           case REMOVE_CONDITIONAL ->
               match(ALWAYS, advice.change())
-                  .map(
-                      found ->
-                          new String[] {
-                            found.group("condition"),
-                            "Boolean." + found.group("value").toUpperCase(java.util.Locale.ROOT)
-                          });
+                  .map(found ->
+                      new String[] {
+                        found.group("condition"),
+                        "Boolean." + found.group("value").toUpperCase(java.util.Locale.ROOT)
+                      });
           case BOUNDARY, COMPARISON, OTHER_COMPARISON ->
               match(REVERSED, advice.headline())
                   .map(found -> new String[] {found.group("condition"), "!(%s)"})
@@ -936,16 +932,14 @@ class CardTruthTest {
     // mutant changes is checked by its words and changed lines instead.
     var where =
         match(WHERE, advice.headline()).filter(found -> !found.group("where").contains("++"));
-    return where.flatMap(
-        found ->
-            boundary(mutant, advice)
-                .flatMap(
-                    edit ->
-                        replaceIn(
-                            withValues,
-                            mutant,
-                            edit[0],
-                            "((%s) ? (%s) : (%%s))".formatted(found.group("where"), edit[1]))));
+    return where.flatMap(found ->
+        boundary(mutant, advice)
+            .flatMap(edit ->
+                replaceIn(
+                    withValues,
+                    mutant,
+                    edit[0],
+                    "((%s) ? (%s) : (%%s))".formatted(found.group("where"), edit[1]))));
   }
 
   /// `a > 0 && b < 2` to `a > 0 || b < 2`, from the sides the headline names; or the connector
@@ -957,15 +951,14 @@ class CardTruthTest {
     var before = advice.before().get();
     var after = advice.after().get();
     return match(SIDES, advice.headline())
-        .map(
-            found -> {
-              // The card quotes the sides as written; the claim is found with constants as values.
-              var left = withConstantsAsValues(text, found.group("left"));
-              var right = withConstantsAsValues(text, found.group("right"));
-              return new String[] {
-                "%s %s %s".formatted(left, before, right), "%s %s %s".formatted(left, after, right)
-              };
-            })
+        .map(found -> {
+          // The card quotes the sides as written; the claim is found with constants as values.
+          var left = withConstantsAsValues(text, found.group("left"));
+          var right = withConstantsAsValues(text, found.group("right"));
+          return new String[] {
+            "%s %s %s".formatted(left, before, right), "%s %s %s".formatted(left, after, right)
+          };
+        })
         .or(() -> Optional.of(new String[] {before, after}));
   }
 

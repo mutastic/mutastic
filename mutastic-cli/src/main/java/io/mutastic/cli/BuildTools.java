@@ -96,9 +96,10 @@ final class BuildTools {
     var command = new ArrayList<>(List.of("mutastic", "run"));
     command.addAll(typed(Path.of("").toAbsolutePath().normalize(), address));
     return """
-        %s isn't a build's top directory.
-        It's inside %s. To test it:
-          %s"""
+    %s isn't a build's top directory.
+    It's inside %s. To test it:
+      %s\
+    """
         .formatted(directory, where, String.join(" ", command));
   }
 
@@ -129,9 +130,10 @@ final class BuildTools {
             .toList();
     var place = directory.toString().equals(".") ? "here" : "in " + directory;
     return """
-        there's no project %s for mutastic to test.
-        It looked in %s and every directory above it, for %s.
-        Go to your project, or name its directory:"""
+    there's no project %s for mutastic to test.
+    It looked in %s and every directory above it, for %s.
+    Go to your project, or name its directory:\
+    """
         .formatted(place, directory.toAbsolutePath().normalize(), Options.listed(files, "or"));
   }
 }

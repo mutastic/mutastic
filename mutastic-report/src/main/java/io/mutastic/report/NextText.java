@@ -73,9 +73,9 @@ public final class NextText {
                     MutantCommand.PROPOSE.command("<id>", sources.invocation()),
                     String.join(", ", ids));
     return """
-        rules: %s, and never delete, disable or loosen a test; it's done when `%s` passes
-        decline: %s (%s)
-        """
+    rules: %s, and never delete, disable or loosen a test; it's done when `%s` passes
+    decline: %s (%s)
+    """
         .formatted(
             MutantCommand.RULE,
             MutantCommand.DONE_WHEN.command(head.ids(), sources.invocation()),

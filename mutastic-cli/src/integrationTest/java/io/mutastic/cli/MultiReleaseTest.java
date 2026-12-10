@@ -35,11 +35,10 @@ class MultiReleaseTest {
             .toList();
     assertThat(builtin)
         .isNotEmpty()
-        .allSatisfy(
-            line ->
-                assertThat(line)
-                    .contains("\"status\":\"Killed\"")
-                    .contains("\"file\":\"src/main/java11/com/example/repeat/Builtin.java\""));
+        .allSatisfy(line ->
+            assertThat(line)
+                .contains("\"status\":\"Killed\"")
+                .contains("\"file\":\"src/main/java11/com/example/repeat/Builtin.java\""));
     // The nested class is the versioned copy's too.
     assertThat(builtin).anyMatch(line -> line.contains("com.example.repeat.Builtin$Word"));
   }

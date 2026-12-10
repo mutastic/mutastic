@@ -88,14 +88,13 @@ final class GradleSetup {
       return GradleJdks.wrapped(tool.file());
     }
     return Wrappers.version(tool.file(), LAUNCHER)
-        .flatMap(
-            version -> {
-              try {
-                return Optional.of(GradleJdks.Version.of(version));
-              } catch (IllegalArgumentException e) {
-                return Optional.empty();
-              }
-            });
+        .flatMap(version -> {
+          try {
+            return Optional.of(GradleJdks.Version.of(version));
+          } catch (IllegalArgumentException e) {
+            return Optional.empty();
+          }
+        });
   }
 
   /// A Gradle distribution's launcher, `gradle-launcher-8.2.1.jar`, by its version's numbers.
@@ -236,17 +235,16 @@ final class GradleSetup {
   private static Optional<SetupFailed> tooOldFor(Build build, BuildTool.Request request) {
     var directory = build.directory();
     return tooOld(directory, BuildJava.environment(), path())
-        .map(
-            tooOld -> {
-              var tool = gradle(directory, path());
-              var failed =
-                  new BuildErrors.Build(
-                      "Gradle",
-                      name(directory, request.module()),
-                      log(request.workDirectory()),
-                      GradleJdks.upgrade(tooOld, tool.command(), directory));
-              return new SetupFailed("build-jdk", GradleJdks.said(tooOld, failed, tool.onPath()));
-            });
+        .map(tooOld -> {
+          var tool = gradle(directory, path());
+          var failed =
+              new BuildErrors.Build(
+                  "Gradle",
+                  name(directory, request.module()),
+                  log(request.workDirectory()),
+                  GradleJdks.upgrade(tooOld, tool.command(), directory));
+          return new SetupFailed("build-jdk", GradleJdks.said(tooOld, failed, tool.onPath()));
+        });
   }
 
   /// The build's Gradle, its wrapper's or the PATH's, when it can't run on the JDK a build with
@@ -433,12 +431,11 @@ final class GradleSetup {
     var root = Wrappers.root(directory, GradleSetup::hasSettings);
     var wrapper = Wrappers.wrapper(directory, root, Wrappers.WINDOWS ? "gradlew.bat" : "gradlew");
     return Wrappers.tool(wrapper, "gradle", path)
-        .orElseThrow(
-            () ->
-                new SetupFailed(
-                    "no-build-tool",
-                    "%s has no Gradle wrapper (gradlew), and there's no `gradle` to run instead"
-                        .formatted(directory)));
+        .orElseThrow(() ->
+            new SetupFailed(
+                "no-build-tool",
+                "%s has no Gradle wrapper (gradlew), and there's no `gradle` to run instead"
+                    .formatted(directory)));
   }
 
   /// `module`'s task by its full Gradle path: `:core:mutasticSetup` for the build in a module

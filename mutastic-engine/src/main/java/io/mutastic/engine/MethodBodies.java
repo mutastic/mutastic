@@ -31,11 +31,10 @@ final class MethodBodies {
     }
     boolean onlyAValue = instructions.size() <= 2;
     return ReturnValues.changes(model, returned, code, onlyReturn(code)).stream()
-        .map(
-            change ->
-                onlyAValue
-                    ? new Change(BODY + change.label(), change.skipped())
-                    : Change.of(BODY + change.label()))
+        .map(change ->
+            onlyAValue
+                ? new Change(BODY + change.label(), change.skipped())
+                : Change.of(BODY + change.label()))
         .toList();
   }
 

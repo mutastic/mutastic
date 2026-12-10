@@ -40,15 +40,12 @@ final class Suspects {
   private static Map<String, List<MutantResult>> catchesFromTestCodeByTest(Report report) {
     var byTest = new LinkedHashMap<String, List<MutantResult>>();
     report.results().stream()
-        .filter(
-            result ->
-                result.status() == Status.CAUGHT
-                    && result.failureOrigin().equals(Optional.of("test")))
-        .forEach(
-            result ->
-                byTest
-                    .computeIfAbsent(result.caughtBy().orElseThrow(), ignored -> new ArrayList<>())
-                    .add(result));
+        .filter(result ->
+            result.status() == Status.CAUGHT && result.failureOrigin().equals(Optional.of("test")))
+        .forEach(result ->
+            byTest
+                .computeIfAbsent(result.caughtBy().orElseThrow(), ignored -> new ArrayList<>())
+                .add(result));
     return byTest;
   }
 
@@ -77,33 +74,31 @@ final class Suspects {
   /// mutants that ran again without it.
   static List<Map<String, Object>> json(Report report) {
     return report.likelyFlaky().stream()
-        .map(
-            named -> {
-              var entry = new LinkedHashMap<String, Object>();
-              entry.put("test", named.test());
-              entry.put("mutants", named.mutants());
-              entry.put("reasons", named.reasons());
-              entry.put("rerun", named.rerun());
-              return (Map<String, Object>) entry;
-            })
+        .map(named -> {
+          var entry = new LinkedHashMap<String, Object>();
+          entry.put("test", named.test());
+          entry.put("mutants", named.mutants());
+          entry.put("reasons", named.reasons());
+          entry.put("rerun", named.rerun());
+          return (Map<String, Object>) entry;
+        })
         .toList();
   }
 
   /// One entry per test watched since an earlier run named it, as this run left it.
   static List<Map<String, Object>> watched(Report report) {
     return report.watched().stream()
-        .map(
-            watched -> {
-              var entry = new LinkedHashMap<String, Object>();
-              entry.put("test", watched.test());
-              entry.put("held", watched.held());
-              entry.put("needed", WatchedTest.NEEDED);
-              entry.put("confirmations", WatchedTest.CONFIRMATIONS);
-              if (watched.released()) {
-                entry.put("released", true);
-              }
-              return (Map<String, Object>) entry;
-            })
+        .map(watched -> {
+          var entry = new LinkedHashMap<String, Object>();
+          entry.put("test", watched.test());
+          entry.put("held", watched.held());
+          entry.put("needed", WatchedTest.NEEDED);
+          entry.put("confirmations", WatchedTest.CONFIRMATIONS);
+          if (watched.released()) {
+            entry.put("released", true);
+          }
+          return (Map<String, Object>) entry;
+        })
         .toList();
   }
 }

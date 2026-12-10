@@ -32,10 +32,9 @@ class SystemLoaderSignedTest {
     var providerClass = system.loadClass(PROVIDER);
     assertThat(providerClass.getProtectionDomain().getCodeSource().getCodeSigners())
         .singleElement()
-        .satisfies(
-            signer ->
-                assertThat(signer.getSignerCertPath().getCertificates().get(0).toString())
-                    .contains("CN=mutastic test signer"));
+        .satisfies(signer ->
+            assertThat(signer.getSignerCertPath().getCertificates().get(0).toString())
+                .contains("CN=mutastic test signer"));
 
     var provider = (java.security.Provider) providerClass.getConstructor().newInstance();
     var cipher = javax.crypto.Cipher.getInstance("Rot13", provider);

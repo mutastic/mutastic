@@ -85,16 +85,15 @@ final class CleanupCalls {
     var name = call.group("name");
     var method = Advice.method(mutant);
     return gap(call.group("owner"), name, call.group("descriptor"), !mutant.copies().isEmpty())
-        .map(
-            gap ->
-                new Advice(
-                    Optional.empty(),
-                    Optional.empty(),
-                    "the call to `%s()` is removed".formatted(name),
-                    "call removed",
-                    gap.headline().formatted(method),
-                    Advice.inputsSeen(seen),
-                    gap.fix().formatted(method)));
+        .map(gap ->
+            new Advice(
+                Optional.empty(),
+                Optional.empty(),
+                "the call to `%s()` is removed".formatted(name),
+                "call removed",
+                gap.headline().formatted(method),
+                Advice.inputsSeen(seen),
+                gap.fix().formatted(method)));
   }
 
   private static Optional<Gap> gap(

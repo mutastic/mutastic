@@ -18,12 +18,8 @@ final class Json {
       case Map<?, ?> map when map.isEmpty() -> "{}";
       case Map<?, ?> map ->
           map.entrySet().stream()
-              .map(
-                  entry ->
-                      inner
-                          + string(entry.getKey().toString())
-                          + ": "
-                          + write(entry.getValue(), inner))
+              .map(entry ->
+                  inner + string(entry.getKey().toString()) + ": " + write(entry.getValue(), inner))
               .collect(Collectors.joining(",\n", "{\n", "\n" + indent + "}"));
       case Collection<?> list when list.isEmpty() -> "[]";
       case Collection<?> list ->

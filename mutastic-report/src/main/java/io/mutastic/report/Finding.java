@@ -76,22 +76,21 @@ record Finding(List<MutantResult> mutants) {
   /// 2 for a condition or a removal, 1 for anything else: the finding's best.
   int prior() {
     return mutants.stream()
-        .mapToInt(
-            result ->
-                switch (result.mutant().operator()) {
-                  case BuiltIn.BOUNDARY,
-                      BuiltIn.COMPARISON,
-                      BuiltIn.OTHER_COMPARISON,
-                      BuiltIn.REMOVE_CONDITIONAL,
-                      BuiltIn.LOGICAL_CONNECTOR,
-                      BuiltIn.RETURN_VALUE,
-                      BuiltIn.REMOVE_VOID_CALL,
-                      BuiltIn.REMOVE_DISCARDED_CALL,
-                      BuiltIn.REMOVE_ASSIGNMENT,
-                      BuiltIn.REMOVE_FIELD_WRITE ->
-                      2;
-                  default -> 1;
-                })
+        .mapToInt(result ->
+            switch (result.mutant().operator()) {
+              case BuiltIn.BOUNDARY,
+                  BuiltIn.COMPARISON,
+                  BuiltIn.OTHER_COMPARISON,
+                  BuiltIn.REMOVE_CONDITIONAL,
+                  BuiltIn.LOGICAL_CONNECTOR,
+                  BuiltIn.RETURN_VALUE,
+                  BuiltIn.REMOVE_VOID_CALL,
+                  BuiltIn.REMOVE_DISCARDED_CALL,
+                  BuiltIn.REMOVE_ASSIGNMENT,
+                  BuiltIn.REMOVE_FIELD_WRITE ->
+                  2;
+              default -> 1;
+            })
         .max()
         .orElse(1);
   }

@@ -98,14 +98,13 @@ public final class SourceView {
   /// A test class's source, `com.example.PricingTest`, if it's in the test sources.
   public Optional<String> testSource(String testClass) {
     return testPath(testClass)
-        .map(
-            file -> {
-              try {
-                return Files.readString(file);
-              } catch (IOException e) {
-                throw new UncheckedIOException(e);
-              }
-            });
+        .map(file -> {
+          try {
+            return Files.readString(file);
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+        });
   }
 
   /// `src/main/java/com/example/Pricing.java`, relative to the project, or the class's own path if
@@ -123,27 +122,25 @@ public final class SourceView {
   /// The source file's text exactly as on disk, if it's there.
   public Optional<String> text(Mutant mutant) {
     return sourceFile(mutant)
-        .map(
-            file -> {
-              try {
-                return Files.readString(file);
-              } catch (IOException e) {
-                throw new UncheckedIOException(e);
-              }
-            });
+        .map(file -> {
+          try {
+            return Files.readString(file);
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+        });
   }
 
   /// The source file's lines as written, if it's there.
   public Optional<List<String>> lines(Mutant mutant) {
     return sourceFile(mutant)
-        .map(
-            file -> {
-              try {
-                return Files.readAllLines(file);
-              } catch (IOException e) {
-                throw new UncheckedIOException(e);
-              }
-            });
+        .map(file -> {
+          try {
+            return Files.readAllLines(file);
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+        });
   }
 
   /// The changed line's text, stripped, if the source is there.
@@ -469,13 +466,12 @@ public final class SourceView {
     return advice
         .before()
         .map(before -> " " + before + " ")
-        .or(
-            () ->
-                mutant.operator().onCalls()
-                    ? Optional.of(calledName(mutant.original()) + "(")
-                    : mutant.operator() == io.mutastic.api.BuiltIn.RETURN_VALUE
-                        ? Optional.of("return ")
-                        : Optional.empty());
+        .or(() ->
+            mutant.operator().onCalls()
+                ? Optional.of(calledName(mutant.original()) + "(")
+                : mutant.operator() == io.mutastic.api.BuiltIn.RETURN_VALUE
+                    ? Optional.of("return ")
+                    : Optional.empty());
   }
 
   /// A line that ends a statement or opens or closes a block: the statement can't run past it.

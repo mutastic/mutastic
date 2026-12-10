@@ -79,15 +79,14 @@ final class EditionContract {
   /// pinned at an earlier release.
   private List<JsonNode> mine() {
     return StreamSupport.stream(contract.get("differences").values().spliterator(), false)
-        .filter(
-            difference ->
-                difference.path("each").asBoolean(false)
-                    || (difference.path("editions").has(EDITION)
-                        && !difference
-                            .path("editions")
-                            .path(EDITION)
-                            .path("implemented")
-                            .asBoolean(false)))
+        .filter(difference ->
+            difference.path("each").asBoolean(false)
+                || (difference.path("editions").has(EDITION)
+                    && !difference
+                        .path("editions")
+                        .path(EDITION)
+                        .path("implemented")
+                        .asBoolean(false)))
         .toList();
   }
 

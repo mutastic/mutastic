@@ -91,10 +91,9 @@ public record KotlinCall(Kind kind, String name, boolean property, boolean exten
         .filter(annotation -> annotation.className().equalsString("Lkotlin/Metadata;"))
         .flatMap(annotation -> annotation.elements().stream())
         .filter(element -> element.name().equalsString("k"))
-        .anyMatch(
-            element ->
-                element.value() instanceof AnnotationValue.OfInt kind
-                    && FILE_FACADES.contains(kind.intValue()));
+        .anyMatch(element ->
+            element.value() instanceof AnnotationValue.OfInt kind
+                && FILE_FACADES.contains(kind.intValue()));
   }
 
   /// A generic method or class, whose type arguments a call of numbers wouldn't say: Java takes a
@@ -122,9 +121,8 @@ public record KotlinCall(Kind kind, String name, boolean property, boolean exten
             .flatMap(code -> code.findAttribute(Attributes.localVariableTable()))
             .stream()
             .flatMap(table -> table.localVariables().stream())
-            .anyMatch(
-                variable ->
-                    variable.slot() == 0 && variable.name().stringValue().startsWith("$this$"));
+            .anyMatch(variable ->
+                variable.slot() == 0 && variable.name().stringValue().startsWith("$this$"));
   }
 
   /// `doubled` for `getDoubled`, and `isOk` for `isOk`, as Kotlin keeps that prefix.

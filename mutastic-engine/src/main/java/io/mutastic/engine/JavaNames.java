@@ -39,11 +39,10 @@ final class JavaNames {
   /// taken as written, as nothing says otherwise.
   static boolean writtenAsDeclared(List<String> internalNames, Map<String, ClassModel> models) {
     return internalNames.stream()
-        .allMatch(
-            name -> {
-              var model = models.get(name.replace('/', '.'));
-              return model == null || declared(model).equals(Optional.of(nestedOf(name)));
-            });
+        .allMatch(name -> {
+          var model = models.get(name.replace('/', '.'));
+          return model == null || declared(model).equals(Optional.of(nestedOf(name)));
+        });
   }
 
   /// The name the source declares the class by, outer classes first (`Shipping.Parcel`), from its

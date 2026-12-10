@@ -203,7 +203,8 @@ class ProposedRewritesTest {
             static Fee fee(Fee given) {
               return given != null ? given : new Flat();
             }
-            public static class Nested {""");
+            public static class Nested {\
+            """);
     Files.writeString(work.resolve("src/fixture/Rates.java"), joining);
     var compiled = Compiled.of(Map.of("fixture/Rates.java", joining));
     propose("plus", joining.replace("value * base", "value + base"));
@@ -266,10 +267,9 @@ class ProposedRewritesTest {
 
   @Test
   void writingAProposalThatDidntCompileIsRefused() {
-    assertThatThrownBy(
-            () ->
-                rewrites.write(
-                    original.model("fixture.Rates"), ClassMutator.Member.ofClass(), "unknown"))
+    assertThatThrownBy(() ->
+            rewrites.write(
+                original.model("fixture.Rates"), ClassMutator.Member.ofClass(), "unknown"))
         .isInstanceOf(IllegalStateException.class);
   }
 

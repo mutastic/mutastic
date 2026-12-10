@@ -44,21 +44,20 @@ public final class Explanation {
     return mutant
         .skipped()
         .flatMap(io.mutastic.api.AridRule::of)
-        .map(
-            rule ->
-                new Arid(
-                    rule,
-                    rule.url(docs.base()),
-                    """
-                    rules:
-                      - mutate: %s#%s
-                        arid: [%s]
-                        reason: <why a test should check it>
-                    """
-                        .formatted(
-                            Untrusted.value(mutant.className().replace('/', '.')),
-                            Untrusted.value(keptIn(mutant, rule)),
-                            rule.id())));
+        .map(rule ->
+            new Arid(
+                rule,
+                rule.url(docs.base()),
+                """
+                rules:
+                  - mutate: %s#%s
+                    arid: [%s]
+                    reason: <why a test should check it>
+                """
+                    .formatted(
+                        Untrusted.value(mutant.className().replace('/', '.')),
+                        Untrusted.value(keptIn(mutant, rule)),
+                        rule.id())));
   }
 
   /// The method a `mutate:` rule names to bring it back: its own, or for a `toString()`'s helper or

@@ -49,22 +49,20 @@ class SuggestionsTest {
     run.out()
         .lines()
         .filter(line -> line.contains("\"status\":\"Survived\""))
-        .forEach(
-            line -> {
-              if (line.contains("\"suggestedTest\"")) {
-                suggested.put(
-                    line.replaceAll(".*\"id\":\"(m[0-9a-f]{8})\".*", "$1"),
-                    line.replaceAll(".*\"code\":\"((?:[^\"\\\\]|\\\\.)*)\".*", "$1")
-                        .replace("\\n", "\n")
-                        .replace("\\\"", "\""));
-              } else {
-                // Suggestions pass numbers, never null, so `start == null` can't get one.
-                assertThat(line)
-                    .as("only the random method and the null check go without")
-                    .containsAnyOf(
-                        "\"method\":\"jitter(I)I\"", "\"text\":\"IFNULL -> never jump\"");
-              }
-            });
+        .forEach(line -> {
+          if (line.contains("\"suggestedTest\"")) {
+            suggested.put(
+                line.replaceAll(".*\"id\":\"(m[0-9a-f]{8})\".*", "$1"),
+                line.replaceAll(".*\"code\":\"((?:[^\"\\\\]|\\\\.)*)\".*", "$1")
+                    .replace("\\n", "\n")
+                    .replace("\\\"", "\""));
+          } else {
+            // Suggestions pass numbers, never null, so `start == null` can't get one.
+            assertThat(line)
+                .as("only the random method and the null check go without")
+                .containsAnyOf("\"method\":\"jitter(I)I\"", "\"text\":\"IFNULL -> never jump\"");
+          }
+        });
 
     // Two mutants on a side of one condition share a test: one of each. A boxed parameter is
     // named as the source names it (`chosen`), a constructor's arguments by its parameters, and
@@ -74,76 +72,89 @@ class SuggestionsTest {
     assertThat(java.util.Set.copyOf(suggested.values()))
         .containsExactlyInAnyOrder(
             """
-        @Test
-        void isFreeAtFreeFrom() {
-          var delivery = new Delivery(20); // as DeliveryTest#bigOrdersGoFree builds it
-          assertThat(delivery.isFree(20)).isTrue(); // total == freeFrom · today true · with this mutant false
-        }""",
+            @Test
+            void isFreeAtFreeFrom() {
+              var delivery = new Delivery(20); // as DeliveryTest#bigOrdersGoFree builds it
+              assertThat(delivery.isFree(20)).isTrue(); // total == freeFrom · today true · with this mutant false
+            }\
+            """,
             """
-        @Test
-        void lateFeeAtTheDaysLateEdge() {
-          assertThat(Rates.lateFee(7L)).isEqualTo(0L); // today 0L · with this mutant 5L
-        }""",
+            @Test
+            void lateFeeAtTheDaysLateEdge() {
+              assertThat(Rates.lateFee(7L)).isEqualTo(0L); // today 0L · with this mutant 5L
+            }\
+            """,
             """
-        @Test
-        void openOnAtStart() {
-          var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
-          assertThat(window.openOn(1)).isTrue(); // day == start · today true · with this mutant false
-        }""",
+            @Test
+            void openOnAtStart() {
+              var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
+              assertThat(window.openOn(1)).isTrue(); // day == start · today true · with this mutant false
+            }\
+            """,
             """
-        @Test
-        void bulkJustBelowTheCountEdge() {
-          assertThat(Discounts.bulk(49)).isEqualTo(0); // today 0 · with this mutant 5
-        }""",
+            @Test
+            void bulkJustBelowTheCountEdge() {
+              assertThat(Discounts.bulk(49)).isEqualTo(0); // today 0 · with this mutant 5
+            }\
+            """,
             """
-        @Test
-        void discountJustBelowTheTotalEdge() {
-          assertThat(Discounts.discount(99)).isEqualTo(0); // today 0 · with this mutant 10
-        }""",
+            @Test
+            void discountJustBelowTheTotalEdge() {
+              assertThat(Discounts.discount(99)).isEqualTo(0); // today 0 · with this mutant 10
+            }\
+            """,
             """
-        @Test
-        void isFreeWithTotal0ForFreeFrom20() {
-          var delivery = new Delivery(20); // as DeliveryTest#bigOrdersGoFree builds it
-          assertThat(delivery.isFree(0)).isFalse(); // today false · with this mutant true
-        }""",
+            @Test
+            void isFreeWithTotal0ForFreeFrom20() {
+              var delivery = new Delivery(20); // as DeliveryTest#bigOrdersGoFree builds it
+              assertThat(delivery.isFree(0)).isFalse(); // today false · with this mutant true
+            }\
+            """,
             """
-        @Test
-        void inCreditWhenBalanceIsZero() {
-          assertThat(Rates.inCredit(0)).isFalse(); // today false · with this mutant true
-        }""",
+            @Test
+            void inCreditWhenBalanceIsZero() {
+              assertThat(Rates.inCredit(0)).isFalse(); // today false · with this mutant true
+            }\
+            """,
             """
-        @Test
-        void openOnAtEnd() {
-          var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
-          assertThat(window.openOn(10)).isFalse(); // day == end · today false · with this mutant true
-        }""",
+            @Test
+            void openOnAtEnd() {
+              var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
+              assertThat(window.openOn(10)).isFalse(); // day == end · today false · with this mutant true
+            }\
+            """,
             """
-        @Test
-        void columnsAtTheChosenEdge() {
-          assertThat(Discounts.columns(3)).isEqualTo(1); // today 1 · with this mutant 2
-        }""",
+            @Test
+            void columnsAtTheChosenEdge() {
+              assertThat(Discounts.columns(3)).isEqualTo(1); // today 1 · with this mutant 2
+            }\
+            """,
             """
-        @Test
-        void openOnWithDay0ForStart1AndEnd10() {
-          var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
-          assertThat(window.openOn(0)).isFalse(); // today false · with this mutant true
-        }""",
+            @Test
+            void openOnWithDay0ForStart1AndEnd10() {
+              var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
+              assertThat(window.openOn(0)).isFalse(); // today false · with this mutant true
+            }\
+            """,
             """
-        @Test
-        void bulkAtBulkFrom() {
-          assertThat(Discounts.bulk(50)).isEqualTo(5); // 50 is Discounts's BULK_FROM · today 5 · with this mutant 0
-        }""",
+            @Test
+            void bulkAtBulkFrom() {
+              assertThat(Discounts.bulk(50)).isEqualTo(5); // 50 is Discounts's BULK_FROM · today 5 · with this mutant 0
+            }\
+            """,
             """
-        @Test
-        void openOnWithDay10ForStart1AndEnd10() {
-          var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
-          assertThat(window.openOn(10)).isFalse(); // today false · with this mutant true
-        }""",
+            @Test
+            void openOnWithDay10ForStart1AndEnd10() {
+              var window = new Window(1, 10L); // as WindowTest#openInTheMiddle builds it
+              assertThat(window.openOn(10)).isFalse(); // today false · with this mutant true
+            }\
+            """,
             """
-        @Test
-        void discountAtFreeFrom() {
-          assertThat(Discounts.discount(Discounts.FREE_FROM)).isEqualTo(10); // FREE_FROM = 100 · today 10 · with this mutant 0
-        }""");
+            @Test
+            void discountAtFreeFrom() {
+              assertThat(Discounts.discount(Discounts.FREE_FROM)).isEqualTo(10); // FREE_FROM = 100 · today 10 · with this mutant 0
+            }\
+            """);
 
     // Each into the test class it was written for: RatesTest, or WindowTest for the record.
     for (var code : java.util.Set.copyOf(suggested.values())) {

@@ -128,9 +128,8 @@ final class Twins {
       List<CodeElement> code, int at, Operator operator, String label) {
     if (operator == BuiltIn.REMOVE_CONDITIONAL) {
       return ReturnedTest.from(code, at)
-          .map(
-              test ->
-                  test.key(label.equals(Operators.NEVER_JUMP) ? test.fallsTo() : test.jumpsTo()));
+          .map(test ->
+              test.key(label.equals(Operators.NEVER_JUMP) ? test.fallsTo() : test.jumpsTo()));
     }
     if (operator == BuiltIn.RETURN_VALUE) {
       var value = returnedValue(label);

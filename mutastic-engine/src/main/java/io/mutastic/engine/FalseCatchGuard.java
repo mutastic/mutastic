@@ -144,13 +144,12 @@ final class FalseCatchGuard {
   private static List<LeftFiles> leftFiles(
       Map<String, Left> left, Map<String, List<String>> rerunBy) {
     return left.entrySet().stream()
-        .map(
-            each ->
-                new LeftFiles(
-                    each.getKey(),
-                    each.getValue().files(),
-                    each.getValue().failure(),
-                    rerunBy.getOrDefault(each.getKey(), List.of())))
+        .map(each ->
+            new LeftFiles(
+                each.getKey(),
+                each.getValue().files(),
+                each.getValue().failure(),
+                rerunBy.getOrDefault(each.getKey(), List.of())))
         .toList();
   }
 

@@ -144,13 +144,13 @@ public final class ReportFiles {
   private static String page(String html, String id) {
     var target = "../" + html + "#/m/" + id;
     return """
-        <!doctype html>
-        <meta charset="utf-8">
-        <title>%s · mutastic report</title>
-        <meta http-equiv="refresh" content="0; url=%s">
-        <script>location.replace('%s')</script>
-        <a href="%s">%s in the report</a>
-        """
+    <!doctype html>
+    <meta charset="utf-8">
+    <title>%s · mutastic report</title>
+    <meta http-equiv="refresh" content="0; url=%s">
+    <script>location.replace('%s')</script>
+    <a href="%s">%s in the report</a>
+    """
         .formatted(id, target, target, target, id);
   }
 
@@ -237,9 +237,8 @@ public final class ReportFiles {
     var operators = new TreeMap<String, Object>();
     for (MutantResult result : report.results()) {
       docs.url(result.mutant().operator())
-          .ifPresent(
-              url ->
-                  operators.put(mutatorName(result.mutant()), url.substring(docs.base().length())));
+          .ifPresent(url ->
+              operators.put(mutatorName(result.mutant()), url.substring(docs.base().length())));
     }
     return operators;
   }
@@ -262,9 +261,8 @@ public final class ReportFiles {
     if (!report.leftFiles().isEmpty()) {
       facts.put("leftFiles", JsonEvents.leftFiles(report));
     }
-    run.ifPresent(
-        known ->
-            facts.put("startedAt", known.startedAt().truncatedTo(ChronoUnit.SECONDS).toString()));
+    run.ifPresent(known ->
+        facts.put("startedAt", known.startedAt().truncatedTo(ChronoUnit.SECONDS).toString()));
     return facts;
   }
 
@@ -288,14 +286,13 @@ public final class ReportFiles {
   private Map<String, Map<String, Object>> testFiles(Report report) {
     var testFiles = new TreeMap<String, Map<String, Object>>();
     testIdsByClass(report)
-        .forEach(
-            (testClass, ids) -> {
-              var entry = new LinkedHashMap<String, Object>();
-              var source = sources.testSource(testClass);
-              source.ifPresent(text -> entry.put("source", text));
-              entry.put("tests", testDefinitions(ids, source));
-              testFiles.put(sources.testFile(testClass).orElse(testClass), entry);
-            });
+        .forEach((testClass, ids) -> {
+          var entry = new LinkedHashMap<String, Object>();
+          var source = sources.testSource(testClass);
+          source.ifPresent(text -> entry.put("source", text));
+          entry.put("tests", testDefinitions(ids, source));
+          testFiles.put(sources.testFile(testClass).orElse(testClass), entry);
+        });
     return testFiles;
   }
 
@@ -316,13 +313,12 @@ public final class ReportFiles {
     return ids.stream()
         .distinct()
         .sorted()
-        .map(
-            id -> {
-              var test = pair("id", id, "name", testName(id));
-              Optional.ofNullable(declared.get(declaredName(testName(id))))
-                  .ifPresent(location -> test.put("location", location));
-              return test;
-            })
+        .map(id -> {
+          var test = pair("id", id, "name", testName(id));
+          Optional.ofNullable(declared.get(declaredName(testName(id))))
+              .ifPresent(location -> test.put("location", location));
+          return test;
+        })
         .toList();
   }
 
@@ -434,12 +430,11 @@ public final class ReportFiles {
     result.flakyCatchBy().ifPresent(test -> fields.put("flakyCatchBy", test));
     result.duplicateClassBy().ifPresent(test -> fields.put("duplicateClassBy", test));
     Explanation.arid(result.mutant(), docs)
-        .ifPresent(
-            arid -> {
-              fields.put("skipRule", arid.rule().id());
-              fields.put("skipDocs", arid.docs());
-              fields.put("bringBack", arid.bringBack());
-            });
+        .ifPresent(arid -> {
+          fields.put("skipRule", arid.rule().id());
+          fields.put("skipDocs", arid.docs());
+          fields.put("bringBack", arid.bringBack());
+        });
     return fields;
   }
 
@@ -457,16 +452,14 @@ public final class ReportFiles {
   private static Map<String, Object> location(
       Optional<SourceChange> change, SourceView.Place place) {
     return change
-        .map(
-            found ->
-                pair(
-                    "start", pair("line", found.line(), "column", found.column()),
-                    "end", pair("line", found.endLine(), "column", found.endColumn())))
-        .orElseGet(
-            () ->
-                pair(
-                    "start", pair("line", place.line(), "column", place.start()),
-                    "end", pair("line", place.line(), "column", place.end())));
+        .map(found ->
+            pair(
+                "start", pair("line", found.line(), "column", found.column()),
+                "end", pair("line", found.endLine(), "column", found.endColumn())))
+        .orElseGet(() ->
+            pair(
+                "start", pair("line", place.line(), "column", place.start()),
+                "end", pair("line", place.line(), "column", place.end())));
   }
 
   /// Every test that catches it, with `--kill-matrix`, as the events' `caughtByAll` has them: the

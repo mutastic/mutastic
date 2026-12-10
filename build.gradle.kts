@@ -3,7 +3,7 @@
 plugins {
     // Google style, 2 spaces, 100 columns. Pinned to an exact version: a floating formatter makes
     // the diff depend on who ran it last.
-    id("com.diffplug.spotless") version "8.10.4"
+    id("com.diffplug.spotless") version "8.12.0"
     id("net.ltgt.errorprone") version "4.1.0" apply false
     base
     jacoco
@@ -175,7 +175,9 @@ subprojects {
             target("src/**/*.java")
             // The cards' truth check compiles these as written: their layout is what's tested.
             targetExclude("src/test/resources/truth/**")
-            googleJavaFormat("1.36.1") // 1.35 turns a wrapped `///` comment into a dangling `//`
+            // 2.0 replaces the layout engine and, by default, runs a cleanup pass that also drops
+            // redundant semicolons, empty annotation parens and single-param lambda parens.
+            googleJavaFormat("2.0.0")
             removeUnusedImports()
             trimTrailingWhitespace()
             endWithNewline()
@@ -298,7 +300,7 @@ tasks.check {
 spotless {
     java {
         target("samples/*/src/**/*.java", "config/tiers/**/*.java")
-        googleJavaFormat("1.36.1")
+        googleJavaFormat("2.0.0")
         removeUnusedImports()
         trimTrailingWhitespace()
         endWithNewline()

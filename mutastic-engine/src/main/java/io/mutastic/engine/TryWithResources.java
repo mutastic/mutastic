@@ -147,12 +147,11 @@ final class TryWithResources {
     if (!shape.matches()
         || !compilers(shape, "t", body.handler())
         || entries.stream()
-            .noneMatch(
-                entry ->
-                    entry.catchesThrowable()
-                        && entry.handler() == suppressing
-                        && entry.start() <= close
-                        && close < entry.end())) {
+            .noneMatch(entry ->
+                entry.catchesThrowable()
+                    && entry.handler() == suppressing
+                    && entry.start() <= close
+                    && close < entry.end())) {
       return false;
     }
     mark(shape, REASON);
@@ -290,10 +289,9 @@ final class TryWithResources {
         }
       }
     }
-    resources.forEach(
-        (handler, resource) ->
-            endsOf(handler)
-                .forEach(end -> markFirst(REASON, guardedClose(end, Map.of("r", resource)))));
+    resources.forEach((handler, resource) ->
+        endsOf(handler)
+            .forEach(end -> markFirst(REASON, guardedClose(end, Map.of("r", resource)))));
     primaries.forEach(this::ecjNulls);
   }
 
@@ -361,11 +359,10 @@ final class TryWithResources {
   private boolean compilers(Shape shape, String exception, int handler) {
     int slot = shape.slot(exception);
     return named.stream()
-        .noneMatch(
-            local ->
-                local.slot() == slot
-                    && ordinal(local.startScope()) <= handler + 1
-                    && handler < ordinal(local.endScope()));
+        .noneMatch(local ->
+            local.slot() == slot
+                && ordinal(local.startScope()) <= handler + 1
+                && handler < ordinal(local.endScope()));
   }
 
   /// Where each of the entries with this handler ends.
@@ -460,19 +457,17 @@ final class TryWithResources {
     }
 
     Shape load(String name) {
-      return take(
-          instruction ->
-              instruction instanceof LoadInstruction load
-                  && load.typeKind() == TypeKind.REFERENCE
-                  && bound(slots, name, load.slot()));
+      return take(instruction ->
+          instruction instanceof LoadInstruction load
+              && load.typeKind() == TypeKind.REFERENCE
+              && bound(slots, name, load.slot()));
     }
 
     Shape store(String name) {
-      return take(
-          instruction ->
-              instruction instanceof StoreInstruction store
-                  && store.typeKind() == TypeKind.REFERENCE
-                  && bound(slots, name, store.slot()));
+      return take(instruction ->
+          instruction instanceof StoreInstruction store
+              && store.typeKind() == TypeKind.REFERENCE
+              && bound(slots, name, store.slot()));
     }
 
     Shape is(Opcode opcode) {
@@ -481,12 +476,11 @@ final class TryWithResources {
 
     /// A jump of this kind (`goto` in either width), to the target of this name.
     Shape jump(Opcode opcode, String target) {
-      return take(
-          instruction ->
-              instruction instanceof BranchInstruction branch
-                  && (branch.opcode() == opcode
-                      || (opcode == Opcode.GOTO && branch.opcode() == Opcode.GOTO_W))
-                  && bound(targets, target, ordinal(branch.target())));
+      return take(instruction ->
+          instruction instanceof BranchInstruction branch
+              && (branch.opcode() == opcode
+                  || (opcode == Opcode.GOTO && branch.opcode() == Opcode.GOTO_W))
+              && bound(targets, target, ordinal(branch.target())));
     }
 
     /// The target of this name is the next instruction.

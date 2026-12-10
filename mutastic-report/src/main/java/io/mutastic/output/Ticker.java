@@ -17,12 +17,11 @@ public final class Ticker implements AutoCloseable {
         Thread.ofPlatform()
             .name(name)
             .daemon()
-            .start(
-                () -> {
-                  while (sleep(period)) {
-                    tick.run();
-                  }
-                });
+            .start(() -> {
+              while (sleep(period)) {
+                tick.run();
+              }
+            });
     return new Ticker(thread);
   }
 

@@ -24,13 +24,12 @@ class LeftFilesTest {
     assertThat(run.out()).as(run.err()).contains("\"reason\":\"run-finished\"");
     var finished = run.out().lines().filter(line -> line.contains("run-finished")).findFirst();
     assertThat(finished)
-        .hasValueSatisfying(
-            line ->
-                assertThat(line)
-                    .contains("\"leftFiles\":[{\"test\":\"com.example.outbox.OutboxTest#")
-                    .contains("\"files\":[\"outbox.txt\"]")
-                    .contains("\"passed\":true")
-                    .doesNotContain("fails-alone"));
+        .hasValueSatisfying(line ->
+            assertThat(line)
+                .contains("\"leftFiles\":[{\"test\":\"com.example.outbox.OutboxTest#")
+                .contains("\"files\":[\"outbox.txt\"]")
+                .contains("\"passed\":true")
+                .doesNotContain("fails-alone"));
     assertThat(run.exit()).isZero();
   }
 

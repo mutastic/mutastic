@@ -115,9 +115,8 @@ record ChangedSource(String text, int from, boolean kotlin) {
                 .map(at -> replaced(at + operands.get(0).length() + 1, before.length(), after))
             : Optional.<String>empty();
     return exact
-        .or(
-            () ->
-                onceInWhole(" " + before + " ").map(at -> replaced(at + 1, before.length(), after)))
+        .or(() ->
+            onceInWhole(" " + before + " ").map(at -> replaced(at + 1, before.length(), after)))
         .or(() -> compound(mutant, before, after));
   }
 

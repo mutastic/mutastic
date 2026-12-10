@@ -224,10 +224,8 @@ class OutputMethodsTruthTest {
 
     assertThat(mutations.find(model))
         .filteredOn(mutant -> mutant.methodName().equals("parse"))
-        .filteredOn(
-            mutant ->
-                REMOVALS.contains(mutant.operator())
-                    || mutant.operator() == BuiltIn.STRING_CONSTANT)
+        .filteredOn(mutant ->
+            REMOVALS.contains(mutant.operator()) || mutant.operator() == BuiltIn.STRING_CONSTANT)
         .extracting(mutant -> mutant.operator() + " " + mutant.skipped().orElse("counted"))
         .contains(
             BuiltIn.REMOVE_VOID_CALL + " " + OutputMethods.CALLS,

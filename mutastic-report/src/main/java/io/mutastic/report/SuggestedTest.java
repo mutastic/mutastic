@@ -115,20 +115,19 @@ public record SuggestedTest(String testClass, String name, List<String> lines, S
     var style = Style.ofKotlin(source);
     var test = Framework.ofKotlin(source).test();
     return KotlinAssertion.of(suggestion, style)
-        .map(
-            assertion ->
-                new SuggestedTest(
-                    testClass.substring(testClass.lastIndexOf('.') + 1),
-                    name,
-                    List.of(
-                        "@" + Imports.annotation(source, test, true),
-                        "fun %s() {".formatted(name),
-                        "    "
-                            + Imports.assertion(source, assertion, style.assertions(), true)
-                            + " // "
-                            + outcomes(suggestion),
-                        "}"),
-                    outcomes(suggestion)));
+        .map(assertion ->
+            new SuggestedTest(
+                testClass.substring(testClass.lastIndexOf('.') + 1),
+                name,
+                List.of(
+                    "@" + Imports.annotation(source, test, true),
+                    "fun %s() {".formatted(name),
+                    "    "
+                        + Imports.assertion(source, assertion, style.assertions(), true)
+                        + " // "
+                        + outcomes(suggestion),
+                    "}"),
+                outcomes(suggestion)));
   }
 
   /// The tests suggested for the mutants of `finding`, each call once: two mutants on one side of a
@@ -194,10 +193,9 @@ public record SuggestedTest(String testClass, String name, List<String> lines, S
   /// `limit`, in the style of the class's own test class (`PricingTest`) if it has one.
   static List<String> startingPoints(List<MutantResult> uncovered, SourceView sources, int limit) {
     return uncovered.stream()
-        .flatMap(
-            result ->
-                result.suggestion().stream()
-                    .flatMap(suggestion -> startingPoint(result, suggestion, sources).stream()))
+        .flatMap(result ->
+            result.suggestion().stream()
+                .flatMap(suggestion -> startingPoint(result, suggestion, sources).stream()))
         .distinct()
         .limit(limit)
         .toList();

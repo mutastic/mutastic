@@ -127,26 +127,24 @@ public final class Schemas {
   }
 
   private static void closeWithin(ObjectNode object) {
-    object.forEachEntry(
-        (key, child) -> {
-          if (key.equals("then")) {
-            overlay(child);
-          } else if (!key.equals("if")) {
-            close(child);
-          }
-        });
+    object.forEachEntry((key, child) -> {
+      if (key.equals("then")) {
+        overlay(child);
+      } else if (!key.equals("if")) {
+        close(child);
+      }
+    });
   }
 
   /// What a `then` asks of the object it's in, and of that object's fields: more of each, so none
   /// of them closed.
   private static void overlay(JsonNode then) {
-    then.forEachEntry(
-        (key, child) -> {
-          if (key.equals("properties")) {
-            child.values().forEach(Schemas::overlay);
-          } else {
-            close(child);
-          }
-        });
+    then.forEachEntry((key, child) -> {
+      if (key.equals("properties")) {
+        child.values().forEach(Schemas::overlay);
+      } else {
+        close(child);
+      }
+    });
   }
 }

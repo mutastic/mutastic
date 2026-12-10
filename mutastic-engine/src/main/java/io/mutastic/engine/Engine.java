@@ -131,10 +131,9 @@ public final class Engine {
     UnknownMutant(String id, String projectName, Optional<String> closest) {
       super(
           closest
-              .map(
-                  close ->
-                      "%s isn't a mutant of %s. There's one called %s."
-                          .formatted(id, projectName, close))
+              .map(close ->
+                  "%s isn't a mutant of %s. There's one called %s."
+                      .formatted(id, projectName, close))
               .orElseGet(
                   () -> "%s isn't a mutant of %s. To see its mutants:".formatted(id, projectName)));
       this.id = id;
@@ -1292,10 +1291,9 @@ public final class Engine {
     only.stream()
         .filter(id -> !found.contains(id))
         .findFirst()
-        .ifPresent(
-            id -> {
-              throw new UnknownMutant(id, projectName, Nearest.id(id, found));
-            });
+        .ifPresent(id -> {
+          throw new UnknownMutant(id, projectName, Nearest.id(id, found));
+        });
     return withPartners(
         every.stream().filter(mutant -> only.contains(mutant.id())).toList(), every);
   }
@@ -1305,11 +1303,10 @@ public final class Engine {
   /// `every`.
   private static List<Mutant> withPartners(List<Mutant> chosen, List<Mutant> every) {
     var wanted = new java.util.HashSet<String>();
-    chosen.forEach(
-        mutant -> {
-          wanted.add(mutant.id());
-          mutant.sameAs().ifPresent(wanted::add);
-        });
+    chosen.forEach(mutant -> {
+      wanted.add(mutant.id());
+      mutant.sameAs().ifPresent(wanted::add);
+    });
     if (wanted.size() == chosen.size()) {
       return chosen;
     }
@@ -1320,12 +1317,11 @@ public final class Engine {
       Map<String, ClassModel> models, List<Mutant> mutants, Coverage coverage, boolean auditArid) {
     var mutated = classesToRun(mutants, auditArid);
     var instrumented = new LinkedHashMap<String, byte[]>();
-    models.forEach(
-        (name, model) -> {
-          if (mutated.contains(name)) {
-            instrumented.put(name, coverage.instrument(model));
-          }
-        });
+    models.forEach((name, model) -> {
+      if (mutated.contains(name)) {
+        instrumented.put(name, coverage.instrument(model));
+      }
+    });
     return instrumented;
   }
 
@@ -2122,16 +2118,15 @@ public final class Engine {
     private static List<List<Long>> candidates(
         CallShape shape, java.util.SequencedSet<Long> values, Optional<Constructions.Built> built) {
       var candidates = new ArrayList<List<Long>>();
-      built.ifPresent(
-          made -> {
-            var withItsValues = new java.util.LinkedHashSet<>(made.arguments());
-            withItsValues.addAll(values);
-            combine(
-                List.copyOf(withItsValues),
-                shape.arity(),
-                new ArrayList<>(made.arguments()),
-                candidates);
-          });
+      built.ifPresent(made -> {
+        var withItsValues = new java.util.LinkedHashSet<>(made.arguments());
+        withItsValues.addAll(values);
+        combine(
+            List.copyOf(withItsValues),
+            shape.arity(),
+            new ArrayList<>(made.arguments()),
+            candidates);
+      });
       combine(List.copyOf(values), shape.arity(), new ArrayList<>(), candidates);
       return candidates;
     }
@@ -2246,10 +2241,9 @@ public final class Engine {
       return model == null
           ? Optional.empty()
           : model.methods().stream()
-              .filter(
-                  method ->
-                      method.methodName().equalsString(name)
-                          && method.methodType().equalsString(descriptor))
+              .filter(method ->
+                  method.methodName().equalsString(name)
+                      && method.methodType().equalsString(descriptor))
               .findFirst();
     }
 
@@ -2332,17 +2326,15 @@ public final class Engine {
       List<Suggestion.Instance> instances(List<Long> receiverArguments, ParameterNamer named) {
         var each = eachArguments(receiverArguments);
         return java.util.stream.IntStream.range(0, receiver.size())
-            .mapToObj(
-                index -> {
-                  var made = receiver.get(index);
-                  var names = named.of(made.className(), "<init>", made.descriptor());
-                  var own =
-                      made.inner() && !names.isEmpty() ? names.subList(1, names.size()) : names;
-                  return new Suggestion.Instance(
-                      made.simpleName(),
-                      each.get(index),
-                      own.size() == each.get(index).size() ? own : List.of());
-                })
+            .mapToObj(index -> {
+              var made = receiver.get(index);
+              var names = named.of(made.className(), "<init>", made.descriptor());
+              var own = made.inner() && !names.isEmpty() ? names.subList(1, names.size()) : names;
+              return new Suggestion.Instance(
+                  made.simpleName(),
+                  each.get(index),
+                  own.size() == each.get(index).size() ? own : List.of());
+            })
             .toList();
       }
 

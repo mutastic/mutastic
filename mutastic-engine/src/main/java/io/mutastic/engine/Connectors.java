@@ -158,11 +158,10 @@ final class Connectors {
   /// Whether any test in the code jumps to `label`.
   private static boolean testedJumpsTo(List<CodeElement> code, Label label) {
     return code.stream()
-        .anyMatch(
-            element ->
-                element instanceof BranchInstruction branch
-                    && Operators.isConditional(branch)
-                    && branch.target().equals(label));
+        .anyMatch(element ->
+            element instanceof BranchInstruction branch
+                && Operators.isConditional(branch)
+                && branch.target().equals(label));
   }
 
   /// Whether either way out of the pair is a third test of the same condition: on the same line,

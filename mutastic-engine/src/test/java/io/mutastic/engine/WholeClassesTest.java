@@ -275,10 +275,9 @@ class WholeClassesTest {
 
     assertThat(mutants)
         .singleElement()
-        .satisfies(
-            mutant ->
-                assertThat(mutant.skipped().orElseThrow())
-                    .startsWith("unviable: this project's tests run in a framework"));
+        .satisfies(mutant ->
+            assertThat(mutant.skipped().orElseThrow())
+                .startsWith("unviable: this project's tests run in a framework"));
   }
 
   @Test

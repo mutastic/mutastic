@@ -47,11 +47,10 @@ class GhostTruthTest {
     classes = Javac.compile(List.of(new Javac.Source(OUTER, String.join("\n", lines))), List.of());
     var context = ClassFile.of();
     models = new HashMap<>();
-    classes.forEach(
-        (name, bytes) -> {
-          var model = context.parse(bytes);
-          models.put(model.thisClass().asInternalName(), model);
-        });
+    classes.forEach((name, bytes) -> {
+      var model = context.parse(bytes);
+      models.put(model.thisClass().asInternalName(), model);
+    });
     var ghosts = new Ghosts(new MissingNotification(), models);
     found = models.values().stream().flatMap(model -> ghosts.find(model).stream()).toList();
   }
@@ -76,9 +75,8 @@ class GhostTruthTest {
             .orElseThrow();
 
     assertThat(thaw.peers())
-        .extracting(
-            peer ->
-                peer.method() + ":" + lines.get(peer.line() - 1).strip() + ":" + peer.property())
+        .extracting(peer ->
+            peer.method() + ":" + lines.get(peer.line() - 1).strip() + ":" + peer.property())
         .containsExactly("setStatus:this.status = status;:", "freeze:status = \"frozen\";:status");
   }
 
@@ -162,13 +160,12 @@ class GhostTruthTest {
 
   private static Object[] arguments(Method method) {
     return java.util.Arrays.stream(method.getParameterTypes())
-        .map(
-            type ->
-                type == long.class
-                    ? (Object) 500L
-                    : type == int.class
-                        ? (Object) 1_200
-                        : type == double.class ? (Object) 4.5 : (Object) "x")
+        .map(type ->
+            type == long.class
+                ? (Object) 500L
+                : type == int.class
+                    ? (Object) 1_200
+                    : type == double.class ? (Object) 4.5 : (Object) "x")
         .toArray();
   }
 

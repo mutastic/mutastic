@@ -91,11 +91,10 @@ public record Invocation(
     words.forEach(word -> all.add(quoted(word)));
     target.forEach(word -> all.add(quoted(word)));
     // A build plugin's build has its own arguments: only the command line takes them.
-    build.ifPresent(
-        arguments -> {
-          all.add("--");
-          arguments.forEach(word -> all.add(Untrusted.escape(BuildArguments.quoted(word))));
-        });
+    build.ifPresent(arguments -> {
+      all.add("--");
+      arguments.forEach(word -> all.add(Untrusted.escape(BuildArguments.quoted(word))));
+    });
     return all;
   }
 

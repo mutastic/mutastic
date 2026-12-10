@@ -130,10 +130,9 @@ final class IgnoreCommand {
   private static String close(String id, List<Ignores.Entry> entries, String action, Where where) {
     var ids = entries.stream().map(entry -> entry.ignore().id()).toList();
     return io.mutastic.api.Nearest.id(id, ids)
-        .map(
-            close ->
-                ". There's one called %s:\n  %s"
-                    .formatted(close, where.command(List.of(action, close))))
+        .map(close ->
+            ". There's one called %s:\n  %s"
+                .formatted(close, where.command(List.of(action, close))))
         .orElse("");
   }
 

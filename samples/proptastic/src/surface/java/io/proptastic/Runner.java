@@ -136,22 +136,20 @@ final class Runner {
 
   private static Caller caller() {
     return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE)
-        .walk(
-            frames ->
-                frames
-                    .filter(frame -> !frame.getClassName().startsWith("io.proptastic."))
-                    .filter(Runner::isTest)
-                    .findFirst()
-                    .map(
-                        frame ->
-                            new Caller(
-                                frame.getClassName(),
-                                frame.getMethodName(),
-                                frame.getMethodName()
-                                    + Arrays.stream(frame.getMethodType().parameterArray())
-                                        .map(Class::getName)
-                                        .collect(Collectors.joining(",", "(", ")"))))
-                    .orElse(new Caller("property", "property", "property()")));
+        .walk(frames ->
+            frames
+                .filter(frame -> !frame.getClassName().startsWith("io.proptastic."))
+                .filter(Runner::isTest)
+                .findFirst()
+                .map(frame ->
+                    new Caller(
+                        frame.getClassName(),
+                        frame.getMethodName(),
+                        frame.getMethodName()
+                            + Arrays.stream(frame.getMethodType().parameterArray())
+                                .map(Class::getName)
+                                .collect(Collectors.joining(",", "(", ")"))))
+                .orElse(new Caller("property", "property", "property()")));
   }
 
   private static boolean isTest(StackWalker.StackFrame frame) {

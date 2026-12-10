@@ -25,11 +25,10 @@ class SuspectsTest {
 
     assertThat(Suspects.unrelatedCatches(report))
         .singleElement()
-        .satisfies(
-            note -> {
-              assertThat(note.test()).isEqualTo(TEST);
-              assertThat(note.methods()).isEqualTo(3);
-            });
+        .satisfies(note -> {
+          assertThat(note.test()).isEqualTo(TEST);
+          assertThat(note.methods()).isEqualTo(3);
+        });
   }
 
   @Test

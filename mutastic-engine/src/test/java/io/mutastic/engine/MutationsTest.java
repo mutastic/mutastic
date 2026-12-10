@@ -414,9 +414,8 @@ class MutationsTest {
     assertThat(inSize)
         .filteredOn(mutant -> mutant.skipped().isPresent())
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped()).contains("generated: part of a switch on a String"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped()).contains("generated: part of a switch on a String"));
     // The cases' own returns are the user's.
     assertThat(inSize)
         .filteredOn(mutant -> mutant.operator() == BuiltIn.RETURN_VALUE)
@@ -438,15 +437,13 @@ class MutationsTest {
     assertThat(boundariesIn(found, "countAbove")).containsExactly("", "");
     assertThat(boundariesIn(found, "firstOrNone")).containsExactly("");
     assertThat(found)
-        .filteredOn(
-            mutant ->
-                mutant.methodName().equals("largest")
-                    && mutant.operator() == BuiltIn.REMOVE_CONDITIONAL)
+        .filteredOn(mutant ->
+            mutant.methodName().equals("largest")
+                && mutant.operator() == BuiltIn.REMOVE_CONDITIONAL)
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped().filter(skip -> !skip.startsWith(Mutant.SAME_AS)))
-                    .isEmpty());
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped().filter(skip -> !skip.startsWith(Mutant.SAME_AS)))
+                .isEmpty());
   }
 
   /// Arithmetic that only sizes a collection or sets a wait is arid, as is removing a sleep; the
@@ -484,11 +481,10 @@ class MutationsTest {
     assertThat(mutations.find(model(Switches.class)))
         .filteredOn(mutant -> mutant.methodName().equals("done"))
         .singleElement()
-        .satisfies(
-            mutant -> {
-              assertThat(mutant.operator()).isEqualTo(BuiltIn.REMOVE_VOID_CALL);
-              assertThat(mutant.skipped()).isEmpty();
-            });
+        .satisfies(mutant -> {
+          assertThat(mutant.operator()).isEqualTo(BuiltIn.REMOVE_VOID_CALL);
+          assertThat(mutant.skipped()).isEmpty();
+        });
   }
 
   @Test
@@ -499,10 +495,9 @@ class MutationsTest {
 
     assertThat(generated)
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped())
-                    .contains("generated: closes a try-with-resources resource"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped())
+                .contains("generated: closes a try-with-resources resource"));
     assertThat(generated)
         .extracting(Mutant::original)
         .anyMatch(original -> original.contains(".close()V"))

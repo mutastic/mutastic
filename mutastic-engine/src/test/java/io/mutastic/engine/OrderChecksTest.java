@@ -139,11 +139,10 @@ class OrderChecksTest {
               checks.failingBy(
                   tests,
                   "C#c",
-                  anyTests(
-                      () -> {
-                        runs.incrementAndGet();
-                        return failedAt("C#c");
-                      })))
+                  anyTests(() -> {
+                    runs.incrementAndGet();
+                    return failedAt("C#c");
+                  })))
           .contains("C#c");
     }
     assertThat(runs).hasValue(1);

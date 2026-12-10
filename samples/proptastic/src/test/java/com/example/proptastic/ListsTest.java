@@ -18,11 +18,10 @@ class ListsTest {
   @Test
   void sortsAsTheJdkDoes() {
     forAll(lists(integers()))
-        .check(
-            xs -> {
-              var expected = new ArrayList<>(xs);
-              Collections.sort(expected);
-              assertEquals(expected, Lists.sorted(xs));
-            });
+        .check(xs -> {
+          var expected = new ArrayList<>(xs);
+          Collections.sort(expected);
+          assertEquals(expected, Lists.sorted(xs));
+        });
   }
 }

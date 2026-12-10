@@ -125,11 +125,10 @@ final class ClaimFixture {
     var resolver =
         ClassHierarchyResolver.defaultResolver()
             .orElse(
-                ClassHierarchyResolver.ofResourceParsing(
-                    type -> {
-                      var bytes = classes.get(type.packageName() + "." + type.displayName());
-                      return bytes == null ? null : new java.io.ByteArrayInputStream(bytes);
-                    }));
+                ClassHierarchyResolver.ofResourceParsing(type -> {
+                  var bytes = classes.get(type.packageName() + "." + type.displayName());
+                  return bytes == null ? null : new java.io.ByteArrayInputStream(bytes);
+                }));
     return ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(resolver));
   }
 
@@ -171,9 +170,8 @@ final class ClaimFixture {
   List<String> changesIn(String method) {
     return mutants().stream()
         .filter(mutant -> sourceMethod(mutant).equals(method))
-        .map(
-            mutant ->
-                mutant.replacement() + mutant.skipped().map(why -> " (" + why + ")").orElse(""))
+        .map(mutant ->
+            mutant.replacement() + mutant.skipped().map(why -> " (" + why + ")").orElse(""))
         .toList();
   }
 

@@ -146,10 +146,8 @@ public final class CallRules {
         throw error(
             Nearest.name(key, keys)
                 .map(close -> "%s isn't a key. There's one called %s.".formatted(key, close))
-                .orElseGet(
-                    () ->
-                        "expected one of %s, or headline and help"
-                            .formatted(String.join(", ", keys))));
+                .orElseGet(() ->
+                    "expected one of %s, or headline and help".formatted(String.join(", ", keys))));
       }
       if (fields.putIfAbsent(key, unquoted(line.substring(colon + 1).strip())) != null) {
         throw error(key + " is given twice");
@@ -184,12 +182,11 @@ public final class CallRules {
   private static CallRule rule(Map<String, String> fields, String where, int line) {
     check(fields, where, line);
     var templates = new LinkedHashMap<String, String>();
-    fields.forEach(
-        (key, value) -> {
-          if (key.startsWith("headline") || key.startsWith("help")) {
-            templates.put(key, value);
-          }
-        });
+    fields.forEach((key, value) -> {
+      if (key.startsWith("headline") || key.startsWith("help")) {
+        templates.put(key, value);
+      }
+    });
     var rewrite = required(fields, "rewrite");
     return new CallRule(
         required(fields, "id"),

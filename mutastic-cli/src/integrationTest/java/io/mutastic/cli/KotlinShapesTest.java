@@ -149,20 +149,18 @@ class KotlinShapesTest {
             .toList();
     assertThat(library).isNotEmpty();
     assertThat(library)
-        .allSatisfy(
-            mutant -> {
-              assertThat(mutant.status()).isEqualTo("Ignored");
-              assertThat(mutant.why())
-                  .startsWith("generated: kotlinc copied this from kotlin.collections.");
-            });
+        .allSatisfy(mutant -> {
+          assertThat(mutant.status()).isEqualTo("Ignored");
+          assertThat(mutant.why())
+              .startsWith("generated: kotlinc copied this from kotlin.collections.");
+        });
     int line = lineOf(INLINES, "fun evens");
     assertThat(of("evens", "mutastic/remove-conditional", INLINES))
         .isNotEmpty()
-        .allSatisfy(
-            mutant -> {
-              assertThat(mutant.status()).isNotEqualTo("Ignored");
-              assertThat(mutant.line()).isEqualTo(line);
-            });
+        .allSatisfy(mutant -> {
+          assertThat(mutant.status()).isNotEqualTo("Ignored");
+          assertThat(mutant.line()).isEqualTo(line);
+        });
   }
 
   /// A copy of the module's inline function is on the function's line, and a test of the call
@@ -269,11 +267,9 @@ class KotlinShapesTest {
     assertThat(only("innerLength", "mutastic/return-value", CHECKS).status()).isEqualTo("Survived");
     assertThat(of("innerLength", "mutastic/remove-conditional", CHECKS))
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.why())
-                    .isEqualTo(
-                        "generated: kotlinc's check that a `lateinit` property has been set"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.why())
+                .isEqualTo("generated: kotlinc's check that a `lateinit` property has been set"));
   }
 
   /// `!!` and `as` are the person's: without the check a `null` carries on, and a test of a `null`
@@ -327,11 +323,10 @@ class KotlinShapesTest {
     }
     assertThat(byName.values())
         .isNotEmpty()
-        .allSatisfy(
-            code ->
-                assertThat(code)
-                    .contains("fun ")
-                    .doesNotContain("void ", "Kt.", "new ", ";\n", "local", "$this$"));
+        .allSatisfy(code ->
+            assertThat(code)
+                .contains("fun ")
+                .doesNotContain("void ", "Kt.", "new ", ";\n", "local", "$this$"));
     var calls = String.join("\n", byName.values());
     assertThat(calls)
         .contains("assertEquals(2, plusOne(1))")
@@ -376,9 +371,8 @@ class KotlinShapesTest {
             .filter(mutant -> mutant.status().equals("Survived"))
             .map(Seen::id)
             .findFirst()
-            .orElseThrow(
-                () ->
-                    new AssertionError("no missed " + operator + " in " + method + "\n" + mutants));
+            .orElseThrow(() ->
+                new AssertionError("no missed " + operator + " in " + method + "\n" + mutants));
     return Samples.mutastic(
             "run",
             project.toString(),

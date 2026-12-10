@@ -45,12 +45,14 @@ class ModulesTest {
             """
             the build has no module :nope.
             Its Java code is in the build's own directory. To test it:
-              mutastic run b""");
+              mutastic run b\
+            """);
     assertThat(Modules.missing(":nope", List.of(), ""))
         .endsWith(
             """
             No module of it has Java code. Run mutastic on the project with your Java code:
-              mutastic run <project directory> [:module]""");
+              mutastic run <project directory> [:module]\
+            """);
     assertThat(Modules.withoutJava(Path.of("/b"), ":docs", MODULES, ""))
         .startsWith("module :docs of the build in /b has no Java code.\n");
   }

@@ -23,10 +23,8 @@ class LombokOldTest {
         run.out()
             .lines()
             .filter(line -> line.contains("\"reason\":\"mutant-finished\""))
-            .filter(
-                line ->
-                    line.contains("\"method\":\"equals(")
-                        || line.contains("\"method\":\"canEqual("))
+            .filter(line ->
+                line.contains("\"method\":\"equals(") || line.contains("\"method\":\"canEqual("))
             .toList();
     assertThat(equality)
         .isNotEmpty()

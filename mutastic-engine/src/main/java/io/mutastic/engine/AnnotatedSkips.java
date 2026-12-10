@@ -69,15 +69,12 @@ final class AnnotatedSkips implements Filter {
   private static Optional<Skip> skip(
       Optional<Annotations.Found> byUser, Optional<Annotations.Found> generated, String where) {
     return byUser
-        .map(
-            found ->
-                new Skip(
-                    Skip.Kind.USER,
-                    "@%s on %s%s"
-                        .formatted(
-                            found.simpleName(),
-                            where,
-                            found.reason().map(": "::concat).orElse(""))))
+        .map(found ->
+            new Skip(
+                Skip.Kind.USER,
+                "@%s on %s%s"
+                    .formatted(
+                        found.simpleName(), where, found.reason().map(": "::concat).orElse(""))))
         .or(() -> generated.map(found -> new Skip(Skip.Kind.GENERATED, "@Generated on " + where)));
   }
 }

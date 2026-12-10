@@ -72,7 +72,8 @@ class GradleJdksTest {
             Set JAVA_HOME to a JDK 23 or older, and mutastic still finds its own JDK 25. Or\
              upgrade the wrapper to Gradle 9.1.0 or later. Gradle's output is in\
              build/mutastic/gradle.log. To upgrade, with JAVA_HOME at the older JDK:
-              ./gradlew wrapper --gradle-version 9.1.0""");
+              ./gradlew wrapper --gradle-version 9.1.0\
+            """);
   }
 
   /// A Gradle on the PATH, for want of a wrapper, is said as one: the way out is a wrapper.
@@ -96,6 +97,7 @@ class GradleJdksTest {
             Set JAVA_HOME to a JDK 19 or older, and mutastic still finds its own JDK 25. Or\
              give the build a wrapper for Gradle 9.1.0 or later. Gradle's output is in\
              build/mutastic/gradle.log. To make one, with JAVA_HOME at the older JDK:
-              gradle wrapper --gradle-version 9.1.0""");
+              gradle wrapper --gradle-version 9.1.0\
+            """);
   }
 }

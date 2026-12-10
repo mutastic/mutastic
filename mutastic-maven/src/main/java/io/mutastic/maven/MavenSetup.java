@@ -363,12 +363,11 @@ final class MavenSetup {
     var root = Wrappers.root(directory, at -> Files.isDirectory(at.resolve(".mvn")));
     var wrapper = Wrappers.wrapper(directory, root, Wrappers.WINDOWS ? "mvnw.cmd" : "mvnw");
     return Wrappers.tool(wrapper, "mvn", path)
-        .orElseThrow(
-            () ->
-                new SetupFailed(
-                    "no-build-tool",
-                    "%s has no Maven wrapper (mvnw), and there's no `mvn` to run instead"
-                        .formatted(directory)));
+        .orElseThrow(() ->
+            new SetupFailed(
+                "no-build-tool",
+                "%s has no Maven wrapper (mvnw), and there's no `mvn` to run instead"
+                    .formatted(directory)));
   }
 
   /// The module asked for has no Java code: say so, and name the modules that have some.

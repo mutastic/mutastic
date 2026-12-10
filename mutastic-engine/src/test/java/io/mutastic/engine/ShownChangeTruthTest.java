@@ -114,9 +114,8 @@ class ShownChangeTruthTest {
         .anyMatch(
             card -> card.startsWith("afterAComment ") && card.endsWith(": seen.addAndGet(b);"))
         .anyMatch(card -> card.startsWith("inAConditional ") && card.endsWith(": "))
-        .anyMatch(
-            card ->
-                card.startsWith("aBracketedValue ") && card.endsWith(": seen.incrementAndGet();"));
+        .anyMatch(card ->
+            card.startsWith("aBracketedValue ") && card.endsWith(": seen.incrementAndGet();"));
   }
 
   @Test

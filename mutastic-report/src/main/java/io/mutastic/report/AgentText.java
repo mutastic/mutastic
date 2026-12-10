@@ -294,11 +294,10 @@ public final class AgentText {
   /// `threshold 80`, or with `--fail-on-new` and no threshold given, `threshold not applied`.
   private String thresholdSaid() {
     return failOnNew
-        .map(
-            judged ->
-                judged.floor().isPresent()
-                    ? "threshold " + judged.floor().getAsInt()
-                    : "threshold not applied")
+        .map(judged ->
+            judged.floor().isPresent()
+                ? "threshold " + judged.floor().getAsInt()
+                : "threshold not applied")
         .orElse("threshold " + threshold);
   }
 
@@ -607,15 +606,14 @@ public final class AgentText {
                 onlyLeftOutReaching(report),
                 noneMissed ? "" : "; fix the %s mutants first".formatted(words.undetected)));
     notCoveredByLine(notCovered)
-        .forEach(
-            (where, mutants) -> {
-              int count = mutants.size();
-              out.append("- %s (%d mutant%s)\n".formatted(where, count, count == 1 ? "" : "s"));
-              onlyLeftOut(report, mutants).ifPresent(only -> out.append("  %s\n".formatted(only)));
-              OnlyFromMain.advice(mutants, sources)
-                  .ifPresent(advice -> out.append("  %s\n".formatted(advice)));
-              appendProposals(out, mutants);
-            });
+        .forEach((where, mutants) -> {
+          int count = mutants.size();
+          out.append("- %s (%d mutant%s)\n".formatted(where, count, count == 1 ? "" : "s"));
+          onlyLeftOut(report, mutants).ifPresent(only -> out.append("  %s\n".formatted(only)));
+          OnlyFromMain.advice(mutants, sources)
+              .ifPresent(advice -> out.append("  %s\n".formatted(advice)));
+          appendProposals(out, mutants);
+        });
     SuggestedTest.startingPoints(notCovered, sources, LIMIT)
         .forEach(
             assertion -> out.append("  start with: %s\n".formatted(Untrusted.value(assertion))));
@@ -633,19 +631,17 @@ public final class AgentText {
   /// reaches can't be reached as it decides a missed mutant's case can't happen.
   private void appendProposals(StringBuilder out, List<io.mutastic.api.Mutant> mutants) {
     var byLine = new java.util.TreeMap<Integer, List<String>>();
-    mutants.forEach(
-        mutant ->
-            byLine
-                .computeIfAbsent(sources.place(mutant).line(), line -> new ArrayList<>())
-                .add(mutant.id()));
-    byLine.forEach(
-        (line, ids) ->
-            out.append(
-                "  %s%s: %s\n"
-                    .formatted(
-                        MutantCommand.PROPOSE.label(),
-                        byLine.size() == 1 ? "" : " (line %d)".formatted(line),
-                        MutantCommand.PROPOSE.eachOf(ids, sources.invocation()))));
+    mutants.forEach(mutant ->
+        byLine
+            .computeIfAbsent(sources.place(mutant).line(), line -> new ArrayList<>())
+            .add(mutant.id()));
+    byLine.forEach((line, ids) ->
+        out.append(
+            "  %s%s: %s\n"
+                .formatted(
+                    MutantCommand.PROPOSE.label(),
+                    byLine.size() == 1 ? "" : " (line %d)".formatted(line),
+                    MutantCommand.PROPOSE.eachOf(ids, sources.invocation()))));
   }
 
   /// One missed mutant, numbered, or unnumbered (0) where it stands alone.
@@ -826,11 +822,10 @@ public final class AgentText {
   private static boolean caughtByOneOf(Report report, MutantResult result, List<String> tests) {
     var id = result.mutant().id();
     return tests.stream()
-        .anyMatch(
-            test ->
-                report.likelyFlaky(test).filter(named -> named.mutants().contains(id)).isPresent()
-                    || result.flakyCatchBy().filter(test::equals).isPresent()
-                    || result.falseCatchBy().filter(test::equals).isPresent());
+        .anyMatch(test ->
+            report.likelyFlaky(test).filter(named -> named.mutants().contains(id)).isPresent()
+                || result.flakyCatchBy().filter(test::equals).isPresent()
+                || result.falseCatchBy().filter(test::equals).isPresent());
   }
 
   /// For a line's mutants, when the first is one only tests left out of the run reached: what
@@ -977,13 +972,10 @@ public final class AgentText {
   /// `total = 50, 250; quantity = 3`: what the covering tests passed in.
   static String inputs(java.util.Map<String, List<Long>> inputs) {
     return inputs.entrySet().stream()
-        .map(
-            entry ->
-                entry.getKey()
-                    + " = "
-                    + entry.getValue().stream()
-                        .map(String::valueOf)
-                        .collect(Collectors.joining(", ")))
+        .map(entry ->
+            entry.getKey()
+                + " = "
+                + entry.getValue().stream().map(String::valueOf).collect(Collectors.joining(", ")))
         .collect(Collectors.joining("; "));
   }
 

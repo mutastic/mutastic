@@ -90,13 +90,12 @@ final class DocsModel {
   /// Each command as each runner writes it, Gradle first: the order the docs show them in.
   private static String examples(List<String> commandLines) {
     return commandLines.stream()
-        .map(
-            commandLine ->
-                "{ \"gradle\": %s, \"maven\": %s, \"commandLine\": %s }"
-                    .formatted(
-                        quoted(Runners.gradle(commandLine)),
-                        quoted(Runners.maven(commandLine)),
-                        quoted(commandLine)))
+        .map(commandLine ->
+            "{ \"gradle\": %s, \"maven\": %s, \"commandLine\": %s }"
+                .formatted(
+                    quoted(Runners.gradle(commandLine)),
+                    quoted(Runners.maven(commandLine)),
+                    quoted(commandLine)))
         .collect(Collectors.joining(", ", "[", "]"));
   }
 
@@ -105,18 +104,17 @@ final class DocsModel {
   private static String optionExamples(Option option) {
     return option.commands().stream()
         .sorted(java.util.Comparator.comparing(Main.Subcommand::word))
-        .map(
-            command -> {
-              var example = option.exampleFor(command);
-              return "%s: { \"gradle\": %s, \"maven\": %s, \"commandLine\": %s, \"gradleBuild\": %s, \"mavenBuild\": %s }"
-                  .formatted(
-                      quoted(command.word()),
-                      quoted(Runners.gradle(example)),
-                      quoted(Runners.maven(example)),
-                      quoted(example),
-                      quoted(Runners.gradleBuild(option)),
-                      quoted(Runners.mavenBuild(option)));
-            })
+        .map(command -> {
+          var example = option.exampleFor(command);
+          return "%s: { \"gradle\": %s, \"maven\": %s, \"commandLine\": %s, \"gradleBuild\": %s, \"mavenBuild\": %s }"
+              .formatted(
+                  quoted(command.word()),
+                  quoted(Runners.gradle(example)),
+                  quoted(Runners.maven(example)),
+                  quoted(example),
+                  quoted(Runners.gradleBuild(option)),
+                  quoted(Runners.mavenBuild(option)));
+        })
         .collect(Collectors.joining(", ", "{ ", " }"));
   }
 
@@ -138,11 +136,9 @@ final class DocsModel {
 
   private static String entries(List<Help.Entry> entries) {
     return entries.stream()
-        .map(
-            entry ->
-                "    { \"name\": %s, \"meaning\": %s, \"detail\": %s }"
-                    .formatted(
-                        quoted(entry.name()), quoted(entry.meaning()), quoted(entry.detail())))
+        .map(entry ->
+            "    { \"name\": %s, \"meaning\": %s, \"detail\": %s }"
+                .formatted(quoted(entry.name()), quoted(entry.meaning()), quoted(entry.detail())))
         .collect(Collectors.joining(",\n"));
   }
 
