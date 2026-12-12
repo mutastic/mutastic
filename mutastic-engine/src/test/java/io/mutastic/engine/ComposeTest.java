@@ -77,9 +77,8 @@ class ComposeTest {
   void theKeysMasksAndStandInsAPassedComposableCallTakesDontRun() throws IOException {
     var numbers =
         running("mutastic/constant-value").stream()
-            .filter(
-                mutant ->
-                    List.of("FocusApp", "TimerPanel", "TaskRow").contains(mutant.methodName()))
+            .filter(mutant ->
+                List.of("FocusApp", "TimerPanel", "TaskRow").contains(mutant.methodName()))
             .toList();
 
     assertThat(numbers).isEmpty();
@@ -96,9 +95,7 @@ class ComposeTest {
   @Test
   void theUnitALambdaReturnsIsKotlincs() throws IOException {
     assertThat(running("mutastic/return-value"))
-        .noneMatch(
-            mutant ->
-                mutant.methodName().contains("$lambda")
-                    && mutant.replacement().equals("return null"));
+        .noneMatch(mutant ->
+            mutant.methodName().contains("$lambda") && mutant.replacement().equals("return null"));
   }
 }

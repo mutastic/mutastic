@@ -71,7 +71,8 @@ class PropertiesSampleTest {
             JSON.readTree(
                 """
                 {"frameworks": ["junit-quickcheck", "quicktheories", "kotest"], "seed": "0",
-                 "seeded": ["quicktheories", "kotest"], "unseeded": ["junit-quickcheck"]}"""));
+                 "seeded": ["quicktheories", "kotest"], "unseeded": ["junit-quickcheck"]}\
+                """));
     assertThat(first.err().lines()).contains(NOTE.formatted("junit-quickcheck"));
     var mutants = finished(first.out());
     // Seed 0 draws no 18 for the property on ages, in any run.
@@ -86,10 +87,9 @@ class PropertiesSampleTest {
     assertThat(mutants.values())
         .filteredOn(mutant -> mutant.at("/location/method").asString().startsWith("twice("))
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.get("caughtBy").asString())
-                    .isEqualTo("com.example.props.TwiceTest#doubles(int)"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.get("caughtBy").asString())
+                .isEqualTo("com.example.props.TwiceTest#doubles(int)"));
   }
 
   /// A test can check what QuickTheories or Kotest shrank a failure to, as `TeensTest` and
@@ -168,16 +168,11 @@ class PropertiesSampleTest {
   /// Each mutant's status, and for a seeded property's catch, the input it names.
   private static List<String> said(Map<String, JsonNode> mutants) {
     return mutants.values().stream()
-        .map(
-            mutant -> {
-              boolean seeded = !mutant.path("caughtBy").asString("").contains("TwiceTest");
-              var input = seeded ? mutant.path("caughtInput").asString("-") : "-";
-              return mutant.get("id").asString()
-                  + " "
-                  + mutant.get("status").asString()
-                  + " "
-                  + input;
-            })
+        .map(mutant -> {
+          boolean seeded = !mutant.path("caughtBy").asString("").contains("TwiceTest");
+          var input = seeded ? mutant.path("caughtInput").asString("-") : "-";
+          return mutant.get("id").asString() + " " + mutant.get("status").asString() + " " + input;
+        })
         .toList();
   }
 

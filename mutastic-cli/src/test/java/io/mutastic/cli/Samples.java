@@ -74,20 +74,19 @@ final class Samples {
     try (Stream<Path> files = Files.walk(from)) {
       files
           .filter(file -> !isOutput(from.relativize(file)))
-          .forEach(
-              file -> {
-                try {
-                  var target = to.resolve(from.relativize(file).toString());
-                  if (Files.isDirectory(file)) {
-                    Files.createDirectories(target);
-                  } else {
-                    Files.copy(file, target);
-                    target.toFile().setExecutable(file.toFile().canExecute());
-                  }
-                } catch (IOException e) {
-                  throw new UncheckedIOException(e);
-                }
-              });
+          .forEach(file -> {
+            try {
+              var target = to.resolve(from.relativize(file).toString());
+              if (Files.isDirectory(file)) {
+                Files.createDirectories(target);
+              } else {
+                Files.copy(file, target);
+                target.toFile().setExecutable(file.toFile().canExecute());
+              }
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
+          });
     }
     return to;
   }

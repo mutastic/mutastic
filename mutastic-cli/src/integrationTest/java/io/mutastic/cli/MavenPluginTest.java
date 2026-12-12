@@ -99,13 +99,14 @@ class MavenPluginTest {
             .replace(
                 "    </plugins>",
                 """
-                      <plugin>
-                        <groupId>io.mutastic</groupId>
-                        <artifactId>mutastic-maven-plugin</artifactId>
-                        <version>%s</version>
-                        <configuration>%s</configuration>
-                      </plugin>
-                    </plugins>"""
+                  <plugin>
+                    <groupId>io.mutastic</groupId>
+                    <artifactId>mutastic-maven-plugin</artifactId>
+                    <version>%s</version>
+                    <configuration>%s</configuration>
+                  </plugin>
+                </plugins>\
+                """
                     .formatted(version, configuration)));
   }
 
@@ -137,17 +138,17 @@ class MavenPluginTest {
         "<id>samples</id><url>%s</url><snapshots><enabled>true</enabled></snapshots>"
             .formatted(repository);
     return """
-        <settings>
-          <profiles>
-            <profile>
-              <id>samples</id>
-              <repositories><repository>%s</repository></repositories>
-              <pluginRepositories><pluginRepository>%s</pluginRepository></pluginRepositories>
-            </profile>
-          </profiles>
-          <activeProfiles><activeProfile>samples</activeProfile></activeProfiles>
-        </settings>
-        """
+    <settings>
+      <profiles>
+        <profile>
+          <id>samples</id>
+          <repositories><repository>%s</repository></repositories>
+          <pluginRepositories><pluginRepository>%s</pluginRepository></pluginRepositories>
+        </profile>
+      </profiles>
+      <activeProfiles><activeProfile>samples</activeProfile></activeProfiles>
+    </settings>
+    """
         .formatted(entry, entry);
   }
 }

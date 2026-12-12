@@ -154,10 +154,8 @@ final class EndlessStreams {
     if (found.isPresent() && code.get(found.getAsInt()) instanceof LoadInstruction load) {
       var stores =
           IntStream.range(0, code.size())
-              .filter(
-                  index ->
-                      code.get(index) instanceof StoreInstruction store
-                          && store.slot() == load.slot())
+              .filter(index ->
+                  code.get(index) instanceof StoreInstruction store && store.slot() == load.slot())
               .toArray();
       return stores.length == 1 ? leftBelow(code, stores[0], 0) : OptionalInt.empty();
     }

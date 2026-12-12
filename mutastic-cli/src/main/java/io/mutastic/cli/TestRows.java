@@ -127,11 +127,10 @@ record TestRows(int tests, int disabled, int dynamic) {
 
     private void opened() {
       depth++;
-      typeAnnotations.ifPresent(
-          type ->
-              classes.push(
-                  new Around(
-                      depth, off(type) || offAround(), conditional(type) || conditionalAround())));
+      typeAnnotations.ifPresent(type ->
+          classes.push(
+              new Around(
+                  depth, off(type) || offAround(), conditional(type) || conditionalAround())));
       typeAnnotations = Optional.empty();
       annotations.clear();
     }
@@ -166,12 +165,11 @@ record TestRows(int tests, int disabled, int dynamic) {
   /// `@Disabled`, `@Ignore`, or TestNG's `@Test(enabled = false)`.
   private static boolean off(List<Token> annotations) {
     return annotations.stream()
-        .anyMatch(
-            token ->
-                token.text().equals("Disabled")
-                    || token.text().equals("Ignore")
-                    || (token.text().equals("Test")
-                        && token.arguments().replace(" ", "").contains("enabled=false")));
+        .anyMatch(token ->
+            token.text().equals("Disabled")
+                || token.text().equals("Ignore")
+                || (token.text().equals("Test")
+                    && token.arguments().replace(" ", "").contains("enabled=false")));
   }
 
   private static boolean conditional(List<Token> annotations) {
@@ -281,10 +279,9 @@ record TestRows(int tests, int disabled, int dynamic) {
       var resources = root.resolveSibling("resources");
       parsed
           .named("resources")
-          .ifPresent(
-              value ->
-                  SourceTokens.strings(value)
-                      .forEach(name -> files.add(resources.resolve(name.replaceFirst("^/", "")))));
+          .ifPresent(value ->
+              SourceTokens.strings(value)
+                  .forEach(name -> files.add(resources.resolve(name.replaceFirst("^/", "")))));
       var project = root.toAbsolutePath().normalize();
       for (int up = 0; up < 3 && project.getParent() != null; up++) {
         project = project.getParent();

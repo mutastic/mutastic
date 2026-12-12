@@ -204,14 +204,13 @@ public final class ApiModel implements Doclet {
     return type.getKind() == ElementKind.RECORD
         && constructor.getParameters().size() == components.size()
         && java.util.stream.IntStream.range(0, components.size())
-            .allMatch(
-                index ->
-                    constructor
-                        .getParameters()
-                        .get(index)
-                        .asType()
-                        .toString()
-                        .equals(components.get(index).asType().toString()));
+            .allMatch(index ->
+                constructor
+                    .getParameters()
+                    .get(index)
+                    .asType()
+                    .toString()
+                    .equals(components.get(index).asType().toString()));
   }
 
   private Map<String, Object> member(Element member, Map<String, Integer> anchors) {
@@ -241,13 +240,12 @@ public final class ApiModel implements Doclet {
 
   private List<Object> tags(Map<String, String> tags, String up) {
     var list = new ArrayList<Object>();
-    tags.forEach(
-        (name, text) -> {
-          var tag = new LinkedHashMap<String, Object>();
-          tag.put("name", Signatures.simple(name));
-          tag.put("doc", markdown(text, up));
-          list.add(tag);
-        });
+    tags.forEach((name, text) -> {
+      var tag = new LinkedHashMap<String, Object>();
+      tag.put("name", Signatures.simple(name));
+      tag.put("doc", markdown(text, up));
+      list.add(tag);
+    });
     return list;
   }
 
@@ -402,9 +400,8 @@ public final class ApiModel implements Doclet {
       if (type.getKind() == ElementKind.RECORD) {
         var components =
             type.getRecordComponents().stream()
-                .map(
-                    component ->
-                        simple(component.asType().toString()) + " " + component.getSimpleName())
+                .map(component ->
+                    simple(component.asType().toString()) + " " + component.getSimpleName())
                 .toList();
         name.append(
             components.size() > 3
@@ -430,9 +427,8 @@ public final class ApiModel implements Doclet {
               : simple(method.getReturnType().toString()) + " " + method.getSimpleName();
       var parameters =
           method.getParameters().stream()
-              .map(
-                  parameter ->
-                      simple(parameter.asType().toString()) + " " + parameter.getSimpleName())
+              .map(parameter ->
+                  simple(parameter.asType().toString()) + " " + parameter.getSimpleName())
               .toList();
       words.add(name + "(" + String.join(", ", parameters) + ")");
       return String.join(" ", words);
@@ -473,15 +469,14 @@ public final class ApiModel implements Doclet {
           element.getEnclosingElement() != null
               && element.getEnclosingElement().getKind().isInterface();
       return element.getModifiers().stream()
-          .filter(
-              modifier ->
-                  switch (modifier) {
-                    case STATIC -> !impliedStatic(element);
-                    case DEFAULT, SEALED, NON_SEALED -> true;
-                    case ABSTRACT -> !inInterface && !element.getKind().isInterface();
-                    case FINAL -> element.getKind() == ElementKind.FIELD && !inInterface;
-                    default -> false;
-                  })
+          .filter(modifier ->
+              switch (modifier) {
+                case STATIC -> !impliedStatic(element);
+                case DEFAULT, SEALED, NON_SEALED -> true;
+                case ABSTRACT -> !inInterface && !element.getKind().isInterface();
+                case FINAL -> element.getKind() == ElementKind.FIELD && !inInterface;
+                default -> false;
+              })
           .map(modifier -> modifier.toString())
           .toList();
     }

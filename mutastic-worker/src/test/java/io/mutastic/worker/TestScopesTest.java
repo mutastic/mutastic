@@ -53,12 +53,11 @@ class TestScopesTest {
   @Test
   void everyLineEndsUpUnderATest() {
     assertThat(LINES)
-        .allSatisfy(
-            (test, lines) -> {
-              if (!lines.isEmpty()) {
-                assertThat(test).contains("#");
-              }
-            });
+        .allSatisfy((test, lines) -> {
+          if (!lines.isEmpty()) {
+            assertThat(test).contains("#");
+          }
+        });
   }
 
   private static Map<String, Set<Integer>> linesByTestOverBoth() {

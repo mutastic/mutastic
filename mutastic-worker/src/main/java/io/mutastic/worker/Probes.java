@@ -154,9 +154,8 @@ public final class Probes {
     var recorded = VALUES.get();
     if (!recorded.isEmpty()) {
       var forTest = VALUES_BY_TEST.computeIfAbsent(TEST.get(), name -> new ConcurrentHashMap<>());
-      recorded.forEach(
-          (id, seen) ->
-              forTest.computeIfAbsent(id, ignored -> ConcurrentHashMap.newKeySet()).addAll(seen));
+      recorded.forEach((id, seen) ->
+          forTest.computeIfAbsent(id, ignored -> ConcurrentHashMap.newKeySet()).addAll(seen));
     }
     VALUES.set(new ConcurrentHashMap<>());
   }
@@ -184,11 +183,8 @@ public final class Probes {
         }
         if (values != null) {
           var forTest = VALUES_BY_TEST.computeIfAbsent(test, name -> new ConcurrentHashMap<>());
-          values.forEach(
-              (id, seen) ->
-                  forTest
-                      .computeIfAbsent(id, ignored -> ConcurrentHashMap.newKeySet())
-                      .addAll(seen));
+          values.forEach((id, seen) ->
+              forTest.computeIfAbsent(id, ignored -> ConcurrentHashMap.newKeySet()).addAll(seen));
         }
       }
     }
@@ -208,14 +204,12 @@ public final class Probes {
     var lines = new java.util.TreeSet<Integer>();
     LINES_BY_TEST
         .values()
-        .forEach(
-            hit ->
-                hit.forEach(
-                    id -> {
-                      if (id >= outside.length || !outside[id]) {
-                        lines.add(id);
-                      }
-                    }));
+        .forEach(hit ->
+            hit.forEach(id -> {
+              if (id >= outside.length || !outside[id]) {
+                lines.add(id);
+              }
+            }));
     return lines;
   }
 

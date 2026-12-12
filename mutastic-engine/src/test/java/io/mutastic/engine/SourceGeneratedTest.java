@@ -26,10 +26,8 @@ class SourceGeneratedTest {
 
     assertThat(skips)
         .isNotEmpty()
-        .allMatch(
-            skip ->
-                skip.equals(
-                    Optional.of("generated: @Generated on `ProcessorOutput` in the source")));
+        .allMatch(skip ->
+            skip.equals(Optional.of("generated: @Generated on `ProcessorOutput` in the source")));
   }
 
   /// No source roots, no source to read: the class file alone decides, as before.

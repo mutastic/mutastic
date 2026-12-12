@@ -117,10 +117,9 @@ public record CallRule(
     if (rewrite.startsWith("rename ")) {
       return renames().stream()
           .filter(pair -> pair[0].equals(name))
-          .map(
-              pair ->
-                  new Change(
-                      pair[1], LibrarySwaps.equivalent(call, pair[1], site.code(), site.index())))
+          .map(pair ->
+              new Change(
+                  pair[1], LibrarySwaps.equivalent(call, pair[1], site.code(), site.index())))
           .toList();
     }
     if (rewrite.equals(PLAIN_DIVISION)) {
@@ -154,11 +153,10 @@ public record CallRule(
   private List<String[]> renames() {
     return Arrays.stream(rewrite.substring("rename ".length()).split(","))
         .map(String::strip)
-        .map(
-            pair ->
-                new String[] {
-                  pair.substring(0, pair.indexOf("->")), pair.substring(pair.indexOf("->") + 2)
-                })
+        .map(pair ->
+            new String[] {
+              pair.substring(0, pair.indexOf("->")), pair.substring(pair.indexOf("->") + 2)
+            })
         .toList();
   }
 
@@ -173,13 +171,12 @@ public record CallRule(
     var ignored = name.equals("sorted") ? ORDER_FREE : DUPLICATE_FREE;
     return nextCall(call, code, at)
         .filter(next -> ignored.contains(next.name().stringValue()))
-        .map(
-            next ->
-                "equivalent: `.%s()` can't change what `.%s(%s)` gives"
-                    .formatted(
-                        name,
-                        next.name().stringValue(),
-                        next.typeSymbol().parameterCount() == 0 ? "" : "…"));
+        .map(next ->
+            "equivalent: `.%s()` can't change what `.%s(%s)` gives"
+                .formatted(
+                    name,
+                    next.name().stringValue(),
+                    next.typeSymbol().parameterCount() == 0 ? "" : "…"));
   }
 
   /// The next call on the same stream, stepping over the argument it builds; none if anything else

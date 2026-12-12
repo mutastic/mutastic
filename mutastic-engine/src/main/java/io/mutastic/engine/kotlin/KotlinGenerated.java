@@ -40,10 +40,9 @@ public final class KotlinGenerated implements Filter {
   public static boolean isKotlin(ClassModel owner) {
     return owner
         .findAttribute(Attributes.runtimeVisibleAnnotations())
-        .map(
-            attribute ->
-                attribute.annotations().stream()
-                    .anyMatch(annotation -> annotation.className().equalsString(METADATA)))
+        .map(attribute ->
+            attribute.annotations().stream()
+                .anyMatch(annotation -> annotation.className().equalsString(METADATA)))
         .orElse(false);
   }
 

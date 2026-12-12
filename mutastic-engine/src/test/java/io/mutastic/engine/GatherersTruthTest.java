@@ -155,10 +155,8 @@ class GatherersTruthTest {
     }
     assertThat(failures).isEmpty();
     assertThat(sizes.mutants())
-        .filteredOn(
-            mutant ->
-                ALWAYS_THROW.contains(
-                    ClaimFixture.sourceMethod(mutant) + " " + mutant.replacement()))
+        .filteredOn(mutant ->
+            ALWAYS_THROW.contains(ClaimFixture.sourceMethod(mutant) + " " + mutant.replacement()))
         .as("the sizes made less than one")
         .hasSize(ALWAYS_THROW.size());
   }

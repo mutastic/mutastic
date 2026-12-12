@@ -192,15 +192,14 @@ final class ImpliedOr {
 
   /// The values `x CONDITION constant` holds for; empty for `!=`, which isn't one range.
   static Optional<Range> range(String condition, Optional<Integer> constant) {
-    return constant.flatMap(
-        value ->
-            switch (condition) {
-              case "GT" -> Optional.of(new Range(value + 1L, Integer.MAX_VALUE));
-              case "GE" -> Optional.of(new Range(value, Integer.MAX_VALUE));
-              case "LT" -> Optional.of(new Range(Integer.MIN_VALUE, value - 1L));
-              case "LE" -> Optional.of(new Range(Integer.MIN_VALUE, value));
-              case "EQ" -> Optional.of(new Range(value, value));
-              default -> Optional.empty();
-            });
+    return constant.flatMap(value ->
+        switch (condition) {
+          case "GT" -> Optional.of(new Range(value + 1L, Integer.MAX_VALUE));
+          case "GE" -> Optional.of(new Range(value, Integer.MAX_VALUE));
+          case "LT" -> Optional.of(new Range(Integer.MIN_VALUE, value - 1L));
+          case "LE" -> Optional.of(new Range(Integer.MIN_VALUE, value));
+          case "EQ" -> Optional.of(new Range(value, value));
+          default -> Optional.empty();
+        });
   }
 }

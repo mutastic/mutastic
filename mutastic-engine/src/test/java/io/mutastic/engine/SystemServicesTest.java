@@ -59,7 +59,8 @@ class SystemServicesTest {
             a.BTest#c fails without any mutant, so mutastic can't judge one.
             It failed: expected: <24> but was: <25>
             Its output is in worker.log. To run it alone:
-              ./gradlew test --tests 'a.BTest.c'""");
+              ./gradlew test --tests 'a.BTest.c'\
+            """);
   }
 
   private static Project withTestResources(Path testResources) {

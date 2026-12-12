@@ -105,10 +105,9 @@ class CleanupCardTruthTest {
   private List<Mutant> cleanupMutants() {
     return Stream.concat(removed.running().stream(), discarded.running().stream())
         .filter(mutant -> CARDS.containsKey(ClaimFixture.sourceMethod(mutant)))
-        .filter(
-            mutant ->
-                Stream.of(".close()V", "closeQuietly", "shutdown", "addShutdownHook", ".clean()V")
-                    .anyMatch(mutant.original()::contains))
+        .filter(mutant ->
+            Stream.of(".close()V", "closeQuietly", "shutdown", "addShutdownHook", ".clean()V")
+                .anyMatch(mutant.original()::contains))
         .toList();
   }
 

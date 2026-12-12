@@ -147,15 +147,13 @@ public abstract class WriteSetup extends DefaultTask {
     return KotlinTargets.jvm(project).stream()
         .filter(candidate -> (KotlinTargets.name(candidate) + "Test").equals(suite))
         .findFirst()
-        .orElseThrow(
-            () ->
-                new GradleException(
-                    "mutastic: the test suite %s in %s isn't a JVM target's; its Test tasks are %s"
-                        .formatted(
-                            suite,
-                            project.getPath(),
-                            String.join(
-                                ", ", project.getTasks().withType(Test.class).getNames()))));
+        .orElseThrow(() ->
+            new GradleException(
+                "mutastic: the test suite %s in %s isn't a JVM target's; its Test tasks are %s"
+                    .formatted(
+                        suite,
+                        project.getPath(),
+                        String.join(", ", project.getTasks().withType(Test.class).getNames()))));
   }
 
   /// The target's own directories, its `main` compilation's and its `test` one's, and its jar.
@@ -302,10 +300,9 @@ public abstract class WriteSetup extends DefaultTask {
         .filter(
             set -> set.getOutput().getClassesDirs().getFiles().stream().anyMatch(runs::contains))
         .findFirst()
-        .orElseThrow(
-            () ->
-                new GradleException(
-                    "mutastic: no source set holds the classes %s runs".formatted(task.getName())));
+        .orElseThrow(() ->
+            new GradleException(
+                "mutastic: no source set holds the classes %s runs".formatted(task.getName())));
   }
 
   /// The test task's JVM arguments, with Quarkus's application model when there is one.
@@ -314,11 +311,9 @@ public abstract class WriteSetup extends DefaultTask {
     getQuarkusModel().getFiles().stream()
         .filter(file -> file.getName().endsWith("test-model.dat"))
         .findFirst()
-        .ifPresent(
-            model ->
-                arguments.add(
-                    "-Dquarkus-internal-test.serialized-app-model.path="
-                        + model.getAbsolutePath()));
+        .ifPresent(model ->
+            arguments.add(
+                "-Dquarkus-internal-test.serialized-app-model.path=" + model.getAbsolutePath()));
     return arguments;
   }
 
@@ -380,11 +375,10 @@ public abstract class WriteSetup extends DefaultTask {
 
   /// A source set's resource directory, when it has one.
   private static Provider<Set<File>> resources(Project project, SourceSet sourceSet) {
-    return project.provider(
-        () -> {
-          var resources = sourceSet.getOutput().getResourcesDir();
-          return resources == null ? Set.<File>of() : Set.of(resources);
-        });
+    return project.provider(() -> {
+      var resources = sourceSet.getOutput().getResourcesDir();
+      return resources == null ? Set.<File>of() : Set.of(resources);
+    });
   }
 
   private static String paths(Collection<File> files) {

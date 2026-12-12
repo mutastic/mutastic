@@ -140,12 +140,11 @@ final class WorkingFiles {
     var then = before.get();
     var now = after.get();
     var written = new ArrayList<String>();
-    now.forEach(
-        (file, stamp) -> {
-          if (!stamp.equals(then.get(file))) {
-            written.add(file);
-          }
-        });
+    now.forEach((file, stamp) -> {
+      if (!stamp.equals(then.get(file))) {
+        written.add(file);
+      }
+    });
     then.keySet().stream().filter(file -> !now.containsKey(file)).forEach(written::add);
     return written.stream().sorted().toList();
   }

@@ -62,16 +62,15 @@ final class ThreadCalls {
     var called = "`%s()`".formatted(name);
     var method = Advice.method(mutant);
     return gap(owner, name, call.group("descriptor"), statement)
-        .map(
-            gap ->
-                new Advice(
-                    Optional.empty(),
-                    Optional.empty(),
-                    "the call to %s is removed".formatted(called),
-                    "call removed",
-                    gap.headline().formatted(method),
-                    Advice.inputsSeen(seen),
-                    gap.fix().formatted(method)));
+        .map(gap ->
+            new Advice(
+                Optional.empty(),
+                Optional.empty(),
+                "the call to %s is removed".formatted(called),
+                "call removed",
+                gap.headline().formatted(method),
+                Advice.inputsSeen(seen),
+                gap.fix().formatted(method)));
   }
 
   /// What a test of the call has to do: the headline and the fix, each with `%s` for the method.

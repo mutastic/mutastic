@@ -60,20 +60,16 @@ class SchemasTest {
     var rust = "\"applied\":{\"level\":\"source\",\"text\":\"x < 0 -> true\"}";
 
     Schemas.checkEvents(finished.formatted("\"edition\":\"java\",", java));
-    assertThatThrownBy(
-            () ->
-                Schemas.checkEvents(
-                    finished.formatted("\"edition\":\"java\",", "\"original\":\">=\"")))
+    assertThatThrownBy(() ->
+            Schemas.checkEvents(finished.formatted("\"edition\":\"java\",", "\"original\":\">=\"")))
         .hasMessageContaining("applied");
     Schemas.checkEvents(finished.formatted("\"edition\":\"rust\",", rust));
     // A level a later engine adds, such as `llvm-ir`, is one a reader takes.
     Schemas.checkEvents(
         finished.formatted("\"edition\":\"rust\",", rust.replace("source", "llvm-ir")));
-    assertThatThrownBy(
-            () ->
-                Schemas.checkEvents(
-                    finished.formatted(
-                        "\"edition\":\"rust\",", "\"applied\":{\"level\":\"source\"}")))
+    assertThatThrownBy(() ->
+            Schemas.checkEvents(
+                finished.formatted("\"edition\":\"rust\",", "\"applied\":{\"level\":\"source\"}")))
         .hasMessageContaining("text");
   }
 

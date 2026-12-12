@@ -437,10 +437,8 @@ public record MutantResult(
     var ownTestClass = mutant.binaryName() + "Test";
     return tests.stream()
         .sorted(
-            java.util.Comparator.comparing(
-                    (String test) ->
-                        !test.startsWith(ownTestClass + "#")
-                            && !test.startsWith(ownTestClass + "$"))
+            java.util.Comparator.comparing((String test) ->
+                    !test.startsWith(ownTestClass + "#") && !test.startsWith(ownTestClass + "$"))
                 .thenComparing(java.util.Comparator.naturalOrder()))
         .toList();
   }

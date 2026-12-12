@@ -51,12 +51,11 @@ final class StaleState {
   static StaleState of(Map<String, ClassModel> classes) {
     var holders = new Holders(classes);
     var keeping = new HashSet<String>();
-    classes.forEach(
-        (name, model) -> {
-          if (keepsState(model, holders)) {
-            keeping.add(name);
-          }
-        });
+    classes.forEach((name, model) -> {
+      if (keepsState(model, holders)) {
+        keeping.add(name);
+      }
+    });
     return new StaleState(reachingAny(classes, keeping));
   }
 
@@ -120,11 +119,10 @@ final class StaleState {
         .filter(method -> !method.methodName().stringValue().equals("<clinit>"))
         .flatMap(method -> method.code().stream())
         .flatMap(code -> code.elementStream())
-        .anyMatch(
-            element ->
-                element instanceof FieldInstruction instruction
-                    && instruction.opcode() == Opcode.PUTSTATIC
-                    && instruction.owner().asInternalName().equals(self));
+        .anyMatch(element ->
+            element instanceof FieldInstruction instruction
+                && instruction.opcode() == Opcode.PUTSTATIC
+                && instruction.owner().asInternalName().equals(self));
   }
 
   /// Every class that keeps state, or refers, directly or through others, to one that does.
@@ -192,10 +190,9 @@ final class StaleState {
       boolean changes =
           model.fields().stream()
               .filter(field -> !field.flags().has(AccessFlag.STATIC))
-              .anyMatch(
-                  field ->
-                      !field.flags().has(AccessFlag.FINAL)
-                          || canChange(field.fieldType().stringValue()));
+              .anyMatch(field ->
+                  !field.flags().has(AccessFlag.FINAL)
+                      || canChange(field.fieldType().stringValue()));
       judged.put(internalName, changes);
       return changes;
     }

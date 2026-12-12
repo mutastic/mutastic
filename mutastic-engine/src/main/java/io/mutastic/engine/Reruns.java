@@ -32,10 +32,9 @@ final class Reruns {
   static List<String> withoutTheirClasses(List<String> failing) {
     var classes = failing.stream().filter(TestIds::isClass).toList();
     return failing.stream()
-        .filter(
-            test ->
-                TestIds.isClass(test)
-                    || classes.stream().noneMatch(testClass -> TestIds.inClass(test, testClass)))
+        .filter(test ->
+            TestIds.isClass(test)
+                || classes.stream().noneMatch(testClass -> TestIds.inClass(test, testClass)))
         .toList();
   }
 

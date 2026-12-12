@@ -557,14 +557,13 @@ public final class JsonEvents {
   /// The tests named order-dependent, as `run-finished` and mutation.json give them (decision 39).
   static List<Map<String, Object>> orderDependent(Report report) {
     return report.orderDependent().stream()
-        .map(
-            named -> {
-              var fields = new java.util.LinkedHashMap<String, Object>();
-              fields.put("test", named.test());
-              fields.put("after", named.after());
-              fields.put("mutants", named.mutants());
-              return (Map<String, Object>) fields;
-            })
+        .map(named -> {
+          var fields = new java.util.LinkedHashMap<String, Object>();
+          fields.put("test", named.test());
+          fields.put("after", named.after());
+          fields.put("mutants", named.mutants());
+          return (Map<String, Object>) fields;
+        })
         .toList();
   }
 
@@ -572,15 +571,14 @@ public final class JsonEvents {
   /// `run-finished` and mutation.json give them (decision 79).
   static List<Map<String, Object>> leftFiles(Report report) {
     return report.leftFiles().stream()
-        .map(
-            named -> {
-              var fields = new java.util.LinkedHashMap<String, Object>();
-              fields.put("test", named.test());
-              fields.put("files", named.files());
-              fields.put("failure", named.failure());
-              fields.put("rerun", named.rerun());
-              return (Map<String, Object>) fields;
-            })
+        .map(named -> {
+          var fields = new java.util.LinkedHashMap<String, Object>();
+          fields.put("test", named.test());
+          fields.put("files", named.files());
+          fields.put("failure", named.failure());
+          fields.put("rerun", named.rerun());
+          return (Map<String, Object>) fields;
+        })
         .toList();
   }
 
@@ -689,14 +687,13 @@ public final class JsonEvents {
 
   private static List<Map<String, Object>> peers(io.mutastic.api.Ghost ghost) {
     return ghost.peers().stream()
-        .<Map<String, Object>>map(
-            peer -> {
-              var fields = new LinkedHashMap<String, Object>();
-              fields.put("method", peer.method());
-              fields.put("line", peer.line());
-              fields.put("property", peer.property());
-              return fields;
-            })
+        .<Map<String, Object>>map(peer -> {
+          var fields = new LinkedHashMap<String, Object>();
+          fields.put("method", peer.method());
+          fields.put("line", peer.line());
+          fields.put("property", peer.property());
+          return fields;
+        })
         .toList();
   }
 
@@ -782,28 +779,26 @@ public final class JsonEvents {
 
   private static List<Map<String, Object>> changedSinceLastRun(Comparison found) {
     return found.flips().stream()
-        .<Map<String, Object>>map(
-            flip -> {
-              var entry = new LinkedHashMap<String, Object>();
-              entry.put("id", flip.id());
-              entry.put("before", flip.before().schemaName());
-              entry.put("after", flip.after().schemaName());
-              flip.caughtBy().ifPresent(test -> entry.put("caughtBy", test));
-              return entry;
-            })
+        .<Map<String, Object>>map(flip -> {
+          var entry = new LinkedHashMap<String, Object>();
+          entry.put("id", flip.id());
+          entry.put("before", flip.before().schemaName());
+          entry.put("after", flip.after().schemaName());
+          flip.caughtBy().ifPresent(test -> entry.put("caughtBy", test));
+          return entry;
+        })
         .toList();
   }
 
   private static List<Map<String, Object>> unrelatedCatches(Report report) {
     return Suspects.unrelatedCatches(report).stream()
-        .<Map<String, Object>>map(
-            note -> {
-              var entry = new LinkedHashMap<String, Object>();
-              entry.put("test", note.test());
-              entry.put("failure", note.failure());
-              entry.put("mutants", note.mutants());
-              return entry;
-            })
+        .<Map<String, Object>>map(note -> {
+          var entry = new LinkedHashMap<String, Object>();
+          entry.put("test", note.test());
+          entry.put("failure", note.failure());
+          entry.put("mutants", note.mutants());
+          return entry;
+        })
         .toList();
   }
 

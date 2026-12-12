@@ -53,11 +53,10 @@ class RunRecordTest {
             "mb6cec5ed");
     var last = new java.util.HashMap<String, RunRecord.Entry>();
     var now = new java.util.HashMap<String, RunRecord.Entry>();
-    ids.forEach(
-        id -> {
-          last.put(id, caught(FLAKY));
-          now.put(id, missed());
-        });
+    ids.forEach(id -> {
+      last.put(id, caught(FLAKY));
+      now.put(id, missed());
+    });
 
     var comparison = record("abc", now).against(record("abc", last));
 

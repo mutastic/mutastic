@@ -144,10 +144,8 @@ final class Coverage {
   List<String> parameterNames(Mutant mutant) {
     var method = mutant.methodName() + mutant.descriptor();
     return parameters.stream()
-        .filter(
-            parameter ->
-                parameter.className().equals(mutant.className())
-                    && parameter.method().equals(method))
+        .filter(parameter ->
+            parameter.className().equals(mutant.className()) && parameter.method().equals(method))
         .map(Parameter::name)
         .toList();
   }
@@ -167,12 +165,11 @@ final class Coverage {
       }
     }
     var inputs = new java.util.LinkedHashMap<String, List<Long>>();
-    seen.forEach(
-        (name, values) -> {
-          if (!values.isEmpty()) {
-            inputs.put(name, List.copyOf(values));
-          }
-        });
+    seen.forEach((name, values) -> {
+      if (!values.isEmpty()) {
+        inputs.put(name, List.copyOf(values));
+      }
+    });
     return inputs;
   }
 
@@ -180,12 +177,11 @@ final class Coverage {
   Set<String> methodsRunBy(String test) {
     var ran = linesByTest.getOrDefault(test, Set.of());
     var methods = new java.util.TreeSet<String>();
-    lineIds.forEach(
-        (key, id) -> {
-          if (ran.contains(id)) {
-            methods.add(key.substring(0, key.lastIndexOf(':')));
-          }
-        });
+    lineIds.forEach((key, id) -> {
+      if (ran.contains(id)) {
+        methods.add(key.substring(0, key.lastIndexOf(':')));
+      }
+    });
     return methods;
   }
 
@@ -251,10 +247,9 @@ final class Coverage {
 
   private List<String> testsReaching(Set<Integer> reaching) {
     return linesByTest.entrySet().stream()
-        .filter(
-            entry ->
-                durations.containsKey(entry.getKey())
-                    && entry.getValue().stream().anyMatch(reaching::contains))
+        .filter(entry ->
+            durations.containsKey(entry.getKey())
+                && entry.getValue().stream().anyMatch(reaching::contains))
         .map(Map.Entry::getKey)
         .sorted(fastestFirst())
         .toList();
@@ -273,12 +268,11 @@ final class Coverage {
   private Set<Integer> linesOf(String className, String method) {
     var prefix = className + "#" + method;
     var lines = new HashSet<Integer>();
-    lineIds.forEach(
-        (key, id) -> {
-          if (key.startsWith(prefix)) {
-            lines.add(id);
-          }
-        });
+    lineIds.forEach((key, id) -> {
+      if (key.startsWith(prefix)) {
+        lines.add(id);
+      }
+    });
     return lines;
   }
 
@@ -309,13 +303,12 @@ final class Coverage {
     var keys = new HashMap<Integer, String>();
     lineIds.forEach((key, id) -> keys.put(id, key));
     var reached = new Reached();
-    linesByTest.forEach(
-        (test, ran) -> {
-          var took = durations.get(test);
-          if (took != null) {
-            reached.by(took, ran.stream().map(keys::get).toList());
-          }
-        });
+    linesByTest.forEach((test, ran) -> {
+      var took = durations.get(test);
+      if (took != null) {
+        reached.by(took, ran.stream().map(keys::get).toList());
+      }
+    });
     onlyAtLoad.stream()
         .map(keys::get)
         .forEach(key -> reached.lines.put(key, reached.classTime(classOf(key))));
@@ -436,12 +429,10 @@ final class Coverage {
     method
         .code()
         .flatMap(code -> code.findAttribute(java.lang.classfile.Attributes.localVariableTable()))
-        .ifPresent(
-            table ->
-                table.localVariables().stream()
-                    .filter(variable -> variable.startPc() == 0)
-                    .forEach(
-                        variable -> names.put(variable.slot(), variable.name().stringValue())));
+        .ifPresent(table ->
+            table.localVariables().stream()
+                .filter(variable -> variable.startPc() == 0)
+                .forEach(variable -> names.put(variable.slot(), variable.name().stringValue())));
     return names;
   }
 
@@ -464,10 +455,8 @@ final class Coverage {
   private static String place(ClassModel model, SourceMap lines, int line) {
     return lines
         .copied(line)
-        .map(
-            place ->
-                InlinedCode.otherFile(place, model).map(file -> file + "@").orElse("")
-                    + place.line())
+        .map(place ->
+            InlinedCode.otherFile(place, model).map(file -> file + "@").orElse("") + place.line())
         .orElse(String.valueOf(line));
   }
 }

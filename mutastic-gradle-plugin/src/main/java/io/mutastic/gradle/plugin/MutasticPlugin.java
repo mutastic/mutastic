@@ -118,13 +118,11 @@ public abstract class MutasticPlugin implements Plugin<Project> {
             configuration -> {
               configuration.setCanBeConsumed(false);
               configuration.setDescription("The mutastic command, which mutastic's tasks run");
-              configuration.defaultDependencies(
-                  dependencies ->
-                      dependencies.add(
-                          project
-                              .getDependencies()
-                              .create(
-                                  "io.mutastic:mutastic-cli:" + extension.getToolVersion().get())));
+              configuration.defaultDependencies(dependencies ->
+                  dependencies.add(
+                      project
+                          .getDependencies()
+                          .create("io.mutastic:mutastic-cli:" + extension.getToolVersion().get())));
               configuration.attributes(attributes -> jdk25Library(attributes, objects));
             });
   }

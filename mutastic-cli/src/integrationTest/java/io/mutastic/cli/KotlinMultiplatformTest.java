@@ -33,24 +33,20 @@ class KotlinMultiplatformTest {
   void theTargetsTestsRunOnItsCode() {
     assertThat(run.out()).contains("\"reason\":\"run-finished\"");
     assertThat(mutants)
-        .anyMatch(
-            mutant ->
-                mutant.contains("\"status\":\"Killed\"")
-                    && mutant.contains("com.example.tally.TallyTest#aHighScoreGetsTheBonus"));
+        .anyMatch(mutant ->
+            mutant.contains("\"status\":\"Killed\"")
+                && mutant.contains("com.example.tally.TallyTest#aHighScoreGetsTheBonus"));
   }
 
   /// `Tally.common.kt` is kotlinc's `Tally_commonKt`: the file is the one its class file names.
   @Test
   void aFileWithADotInItsNameIsTheSourcesOwn() {
     assertThat(mutants)
-        .anyMatch(
-            mutant ->
-                mutant.contains(
-                    "\"file\":\"src/commonMain/kotlin/com/example/tally/Tally.common.kt\""))
-        .anyMatch(
-            mutant ->
-                mutant.contains(
-                    "\"file\":\"src/desktopMain/kotlin/com/example/tally/Tally.desktop.kt\""))
+        .anyMatch(mutant ->
+            mutant.contains("\"file\":\"src/commonMain/kotlin/com/example/tally/Tally.common.kt\""))
+        .anyMatch(mutant ->
+            mutant.contains(
+                "\"file\":\"src/desktopMain/kotlin/com/example/tally/Tally.desktop.kt\""))
         .noneMatch(
             mutant -> mutant.contains("_commonKt.java") || mutant.contains("_desktopKt.java"));
   }

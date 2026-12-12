@@ -59,10 +59,9 @@ public final class Wrappers {
   public static Optional<Tool> tool(Optional<Path> wrapper, String name, String path) {
     return wrapper
         .map(Tool::wrapper)
-        .or(
-            () ->
-                file(name, path)
-                    .map(file -> new Tool(List.of(file.getFileName().toString()), file, true)));
+        .or(() ->
+            file(name, path)
+                .map(file -> new Tool(List.of(file.getFileName().toString()), file, true)));
   }
 
   /// The `wrapper` nearest `directory`, looking in it and each directory above it: up to `root`,
@@ -111,11 +110,10 @@ public final class Wrappers {
   private static Optional<Path> file(String name, String path) {
     return List.of(path.split(File.pathSeparator, -1)).stream()
         .filter(directory -> !directory.isBlank())
-        .flatMap(
-            directory ->
-                EXTENSIONS.stream()
-                    .map(ending -> Path.of(directory, name + ending))
-                    .filter(Files::isExecutable))
+        .flatMap(directory ->
+            EXTENSIONS.stream()
+                .map(ending -> Path.of(directory, name + ending))
+                .filter(Files::isExecutable))
         .findFirst();
   }
 

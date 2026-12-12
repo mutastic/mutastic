@@ -96,11 +96,10 @@ class KotlinEmptyReturnTest {
   void aKotlinRangeReturnedIsAChange() {
     assertThat(changesIn("fixture.Shelf", "slots"))
         .singleElement()
-        .satisfies(
-            change -> {
-              assertThat(change.label()).isEqualTo("return empty Lkotlin/ranges/IntRange;");
-              assertThat(change.skipped()).isEmpty();
-            });
+        .satisfies(change -> {
+          assertThat(change.label()).isEqualTo("return empty Lkotlin/ranges/IntRange;");
+          assertThat(change.skipped()).isEmpty();
+        });
   }
 
   @Test

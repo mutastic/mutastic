@@ -155,16 +155,14 @@ class OutputTruthTest {
             "guardFieldFlag");
     var mutants =
         found(classes, Policy.NONE).stream()
-            .filter(
-                mutant ->
-                    console.contains(mutant.methodName())
-                        || mutant.methodName().equals("onlyAConsoleLocal")
-                        || mutant.methodName().equals("guardJul"))
+            .filter(mutant ->
+                console.contains(mutant.methodName())
+                    || mutant.methodName().equals("onlyAConsoleLocal")
+                    || mutant.methodName().equals("guardJul"))
             .filter(mutant -> mutant.skipped().filter(why -> why.contains("output")).isPresent())
-            .filter(
-                mutant ->
-                    REMOVALS.contains(mutant.operator())
-                        || mutant.operator() == BuiltIn.REMOVE_CONDITIONAL)
+            .filter(mutant ->
+                REMOVALS.contains(mutant.operator())
+                    || mutant.operator() == BuiltIn.REMOVE_CONDITIONAL)
             .toList();
     assertThat(mutants.stream().map(Mutant::methodName).distinct()).hasSize(9);
     for (var mutant : mutants) {

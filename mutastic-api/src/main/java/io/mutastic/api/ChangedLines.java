@@ -24,12 +24,11 @@ public record ChangedLines(String since, Map<Path, Set<Integer>> lines) {
   public ChangedLines within(java.util.List<Path> roots) {
     var absolute = roots.stream().map(root -> root.toAbsolutePath().normalize()).toList();
     var kept = new java.util.HashMap<Path, Set<Integer>>();
-    lines.forEach(
-        (file, changed) -> {
-          if (absolute.stream().anyMatch(file::startsWith)) {
-            kept.put(file, changed);
-          }
-        });
+    lines.forEach((file, changed) -> {
+      if (absolute.stream().anyMatch(file::startsWith)) {
+        kept.put(file, changed);
+      }
+    });
     return new ChangedLines(since, kept);
   }
 

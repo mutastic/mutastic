@@ -346,11 +346,10 @@ class PluginOperatorsTest {
   private static String status(String events, String operator, String member, String file) {
     var found =
         lines(events).stream()
-            .filter(
-                line ->
-                    line.contains("\"operator\":\"" + operator + "\"")
-                        && line.contains("\"method\":\"" + member)
-                        && line.contains(file + "\""))
+            .filter(line ->
+                line.contains("\"operator\":\"" + operator + "\"")
+                    && line.contains("\"method\":\"" + member)
+                    && line.contains(file + "\""))
             .toList();
     assertThat(found).as(operator + " " + member + " " + file + "\n" + events).hasSize(1);
     var matched = Pattern.compile("\"status\":\"(?<status>\\w+)\"").matcher(found.getFirst());

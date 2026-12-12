@@ -25,8 +25,8 @@ import java.util.Set;
 ///
 /// A class that reads names (`getName()`, other than into a log line), or is a `ThreadFactory`,
 /// whose job names are, keeps its name mutants; one that reads priorities keeps those; one that
-/// changes or reads a pool's sizes keeps them. A priority outside 1 to 10, a stack size or keep-
-/// alive of zero or less, and a start index below zero throw, or may, and stay counted.
+/// changes or reads a pool's sizes keeps them. A priority outside 1 to 10, a stack size or
+/// keep-alive of zero or less, and a start index below zero throw, or may, and stay counted.
 final class ThreadSettings {
   static final String NAMES = "arid: only names a thread";
   static final String PRIORITY = "arid: only sets a priority hint";

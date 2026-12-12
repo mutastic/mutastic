@@ -61,9 +61,8 @@ public record RunRecord(
     var results = new LinkedHashMap<String, Entry>();
     report
         .results()
-        .forEach(
-            result ->
-                results.put(result.mutant().id(), new Entry(result.status(), result.caughtBy())));
+        .forEach(result ->
+            results.put(result.mutant().id(), new Entry(result.status(), result.caughtBy())));
     var roots = new java.util.ArrayList<>(project.classes());
     roots.addAll(project.testClasses());
     roots.addAll(otherTests);
@@ -160,15 +159,14 @@ public record RunRecord(
       }
     }
     return Optional.ofNullable(fields.get("code"))
-        .map(
-            code ->
-                new RunRecord(
-                    fields.getOrDefault("project", ""),
-                    fields.getOrDefault("operators", ""),
-                    code,
-                    fields.getOrDefault("tool", ""),
-                    score(fields.getOrDefault("score", "-")),
-                    results));
+        .map(code ->
+            new RunRecord(
+                fields.getOrDefault("project", ""),
+                fields.getOrDefault("operators", ""),
+                code,
+                fields.getOrDefault("tool", ""),
+                score(fields.getOrDefault("score", "-")),
+                results));
   }
 
   /// The lines before the results, by their first field.
@@ -206,14 +204,13 @@ public record RunRecord(
                 "score\t" + (score.isPresent() ? String.valueOf(score.getAsDouble()) : "-")));
     results.entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
-        .forEach(
-            entry ->
-                lines.add(
-                    entry.getKey()
-                        + "\t"
-                        + entry.getValue().status().name()
-                        + "\t"
-                        + entry.getValue().caughtBy().orElse("-")));
+        .forEach(entry ->
+            lines.add(
+                entry.getKey()
+                    + "\t"
+                    + entry.getValue().status().name()
+                    + "\t"
+                    + entry.getValue().caughtBy().orElse("-")));
     return lines;
   }
 
@@ -247,17 +244,16 @@ public record RunRecord(
     boolean sameCode = previous.code.equals(code);
     boolean sameTool = previous.tool.equals(tool);
     var flips = new ArrayList<Comparison.Flip>();
-    results.forEach(
-        (id, now) -> {
-          var before = previous.results.get(id);
-          if (before != null
-              && before.status().detected() != now.status().detected()
-              && before.status() != Status.SKIPPED
-              && now.status() != Status.SKIPPED) {
-            var caught = now.status().detected() ? now : before;
-            flips.add(new Comparison.Flip(id, before.status(), now.status(), caught.caughtBy()));
-          }
-        });
+    results.forEach((id, now) -> {
+      var before = previous.results.get(id);
+      if (before != null
+          && before.status().detected() != now.status().detected()
+          && before.status() != Status.SKIPPED
+          && now.status() != Status.SKIPPED) {
+        var caught = now.status().detected() ? now : before;
+        flips.add(new Comparison.Flip(id, before.status(), now.status(), caught.caughtBy()));
+      }
+    });
     flips.sort(java.util.Comparator.comparing(Comparison.Flip::id));
     return new Comparison(previous.score, sameCode, sameTool, flips);
   }

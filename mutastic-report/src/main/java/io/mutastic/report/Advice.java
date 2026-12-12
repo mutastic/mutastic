@@ -334,10 +334,8 @@ public record Advice(
     var values = seen.values().get(comparison.get().name());
     boolean noneThere =
         values.stream()
-            .noneMatch(
-                input ->
-                    differ.has(
-                        nameFirst ? Long.compare(input, value) : Long.compare(value, input)));
+            .noneMatch(input ->
+                differ.has(nameFirst ? Long.compare(input, value) : Long.compare(value, input)));
     if (values.isEmpty() || !noneThere) {
       return inputsSeen(seen);
     }
@@ -445,25 +443,22 @@ public record Advice(
   private static List<String> boundaryNotes(
       String method, Optional<Comparison> comparison, Inputs seen) {
     return comparison
-        .flatMap(
-            found ->
-                found
-                    .boundary(seen)
-                    .map(
-                        values ->
-                            List.of(
-                                "every test calls %s away from the boundary".formatted(method),
-                                "inputs seen: %s (none is %s)"
-                                    .formatted(found.join(values), found.value()))))
+        .flatMap(found ->
+            found
+                .boundary(seen)
+                .map(values ->
+                    List.of(
+                        "every test calls %s away from the boundary".formatted(method),
+                        "inputs seen: %s (none is %s)"
+                            .formatted(found.join(values), found.value()))))
         .orElseGet(() -> inputsSeen(seen));
   }
 
   private static String boundaryHeadline(
       String method, Optional<Comparison> comparison, String before) {
     return comparison
-        .map(
-            found ->
-                "no test checks %s at `%s == %s`".formatted(method, found.name(), found.value()))
+        .map(found ->
+            "no test checks %s at `%s == %s`".formatted(method, found.name(), found.value()))
         .orElse("no test checks the boundary of `%s` in %s".formatted(before, method));
   }
 
@@ -473,13 +468,12 @@ public record Advice(
   private static String boundaryFix(
       String method, Optional<Comparison> comparison, List<String> inputs, String otherwise) {
     return comparison
-        .map(
-            found ->
-                inputs.contains(found.name()) && constant(found.value())
-                    ? "test %s with `%s = %s` and assert the result"
-                        .formatted(method, found.name(), found.value())
-                    : "add a test of %s where `%s` equals `%s`, and assert the result"
-                        .formatted(method, found.name(), found.value()))
+        .map(found ->
+            inputs.contains(found.name()) && constant(found.value())
+                ? "test %s with `%s = %s` and assert the result"
+                    .formatted(method, found.name(), found.value())
+                : "add a test of %s where `%s` equals `%s`, and assert the result"
+                    .formatted(method, found.name(), found.value()))
         .orElse(otherwise);
   }
 
@@ -579,9 +573,8 @@ public record Advice(
             .orElse("no test checks what %s returns here".formatted(method)),
         notes,
         today
-            .map(
-                was ->
-                    "add a test where %s returns `%s` here, and assert it".formatted(method, was))
+            .map(was ->
+                "add a test where %s returns `%s` here, and assert it".formatted(method, was))
             .orElseGet(() -> returnHelp(method, value)));
   }
 
@@ -986,11 +979,10 @@ public record Advice(
     }
     return where
         .kind()
-        .map(
-            kind ->
-                kind.equals("a lambda")
-                    ? "a lambda in `%s()`".formatted(where.method())
-                    : "`%s()` in %s".formatted(where.method(), kind))
+        .map(kind ->
+            kind.equals("a lambda")
+                ? "a lambda in `%s()`".formatted(where.method())
+                : "`%s()` in %s".formatted(where.method(), kind))
         .orElse("`%s()`".formatted(where.method()));
   }
 

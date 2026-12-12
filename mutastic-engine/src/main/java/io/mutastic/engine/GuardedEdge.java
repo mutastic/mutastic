@@ -250,10 +250,9 @@ final class GuardedEdge {
     return code.stream()
         .flatMap(element -> element instanceof LocalVariable local ? Stream.of(local) : Stream.of())
         .filter(local -> local.slot() == slot)
-        .filter(
-            local ->
-                positions.getOrDefault(local.startScope(), Integer.MAX_VALUE) <= at
-                    && at < positions.getOrDefault(local.endScope(), -1))
+        .filter(local ->
+            positions.getOrDefault(local.startScope(), Integer.MAX_VALUE) <= at
+                && at < positions.getOrDefault(local.endScope(), -1))
         .map(local -> local.name().stringValue())
         .filter(name -> !name.contains("$"))
         .findFirst();

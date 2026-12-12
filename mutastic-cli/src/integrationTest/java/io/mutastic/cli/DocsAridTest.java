@@ -198,10 +198,9 @@ class DocsAridTest {
       }
       var rule =
           rules.entrySet().stream()
-              .filter(
-                  each ->
-                      each.getValue().stream()
-                          .anyMatch(reason -> reason.matcher(mutant.reason()).matches()))
+              .filter(each ->
+                  each.getValue().stream()
+                      .anyMatch(reason -> reason.matcher(mutant.reason()).matches()))
               .map(Map.Entry::getKey)
               .findFirst();
       assertThat(rule).as("the rule that gives %s, in arid.json", mutant.reason()).isPresent();
@@ -245,12 +244,11 @@ class DocsAridTest {
         .lines()
         .map(mapper::readTree)
         .filter(event -> event.path("reason").asString("").equals("mutant-finished"))
-        .map(
-            event ->
-                new Mutant(
-                    event.path("id").asString(),
-                    event.path("mutation").path("description").asString(""),
-                    event.path("statusReason").asString("")))
+        .map(event ->
+            new Mutant(
+                event.path("id").asString(),
+                event.path("mutation").path("description").asString(""),
+                event.path("statusReason").asString("")))
         .toList();
   }
 

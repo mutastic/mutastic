@@ -72,11 +72,10 @@ final class Access {
         .filter(constructor -> constructor.methodName().equalsString("<init>"))
         .filter(constructor -> reachable(constructor.flags().flags(), samePackage))
         .filter(constructor -> constructor.methodTypeSymbol().parameterCount() >= skip)
-        .filter(
-            constructor ->
-                constructor.methodTypeSymbol().parameterList().stream()
-                    .skip(skip)
-                    .allMatch(type -> WHOLE_NUMBERS.contains(type.descriptorString())))
+        .filter(constructor ->
+            constructor.methodTypeSymbol().parameterList().stream()
+                .skip(skip)
+                .allMatch(type -> WHOLE_NUMBERS.contains(type.descriptorString())))
         .min(
             java.util.Comparator.comparingInt(
                 (MethodModel constructor) -> constructor.methodTypeSymbol().parameterCount()))
@@ -132,10 +131,8 @@ final class Access {
 
   private static Optional<MethodModel> method(ClassModel model, String name, String descriptor) {
     return model.methods().stream()
-        .filter(
-            method ->
-                method.methodName().equalsString(name)
-                    && method.methodType().equalsString(descriptor))
+        .filter(method ->
+            method.methodName().equalsString(name) && method.methodType().equalsString(descriptor))
         .findFirst();
   }
 

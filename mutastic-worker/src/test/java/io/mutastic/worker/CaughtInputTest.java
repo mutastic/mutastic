@@ -14,7 +14,8 @@ class CaughtInputTest {
             """
             Property named 'doubles' failed (expected:<2> but was:<0>)
             With arguments: [1]
-            Seeds for reproduction: [-4211]""");
+            Seeds for reproduction: [-4211]\
+            """);
     var shrunk =
         new AssertionError(
             """
@@ -22,7 +23,8 @@ class CaughtInputTest {
             With arguments: [1]
             Original failure message: expected:<568> but was:<0>
             First arguments found to also provoke a failure: [284]
-            Seeds for reproduction: [-4211]""");
+            Seeds for reproduction: [-4211]\
+            """);
     var error =
         new AssertionError(
             "Unexpected error in property doubles with args [3, \"a b\"] and seeds [-55, 7]",
@@ -46,7 +48,8 @@ class CaughtInputTest {
             Other found falsifying value(s) :-\s
 
             \s
-            Seed was 1""");
+            Seed was 1\
+            """);
     var threw =
         new AssertionError(
             """
@@ -59,7 +62,8 @@ class CaughtInputTest {
             Other found falsifying value(s) :-\s
             {18, 7}
             \s
-            Seed was 1""");
+            Seed was 1\
+            """);
 
     assertThat(CaughtInput.of(falsified)).isEqualTo("input\t[1000, 764, -624]");
     assertThat(CaughtInput.of(threw)).isEqualTo("input\t{18, 2}");
@@ -77,7 +81,8 @@ class CaughtInputTest {
 
             Repeat this test by using seed 0
 
-            Caused by: expected:<true> but was:<false>""");
+            Caused by: expected:<true> but was:<false>\
+            """);
 
     assertThat(CaughtInput.of(failed)).isEqualTo("input\tArg 0: -1, Arg 1: \"a (b)\"");
   }
@@ -131,26 +136,30 @@ class CaughtInputTest {
             """
             reversesTwice failed after 3 tries (seed 0x0)
               counterexample: xs = [-7, 12]
-                      pin it: .example(List.of(-7, 12))""");
+                      pin it: .example(List.of(-7, 12))\
+            """);
     var shrunk =
         proptastic(
             """
             reversesTwice failed after 3 tries (seed 0x0)
               shrunk counterexample: xs = [0, 1]
                              pin it: .example(List.of(0, 1))
-                              rerun: PROPTASTIC_SEED=0x0 ./gradlew test --tests 'ListsTest.reversesTwice'""");
+                              rerun: PROPTASTIC_SEED=0x0 ./gradlew test --tests 'ListsTest.reversesTwice'\
+            """);
     var example =
         proptastic(
             """
             reversesTwice failed on example 2 of 2 (via "mutastic: m1")
-              counterexample: xs = [3]""");
+              counterexample: xs = [3]\
+            """);
     var flaky =
         proptastic(
             """
             reversesTwice failed on try 4, then passed when that input ran again (seed 0x1f)
               counterexample: xs = [9]
                       pin it: .example(List.of(9))
-              ! flaky: the same input passed and failed""");
+              ! flaky: the same input passed and failed\
+            """);
 
     assertThat(CaughtInput.of(unshrunk)).isEqualTo("input\txs = [-7, 12]");
     assertThat(CaughtInput.of(shrunk)).isEqualTo("input\txs = [0, 1]");
@@ -171,7 +180,8 @@ class CaughtInputTest {
                       23]
                 n = 4
               pin it:
-                .example(List.of(1475577793, -89898502, 23), 4)""");
+                .example(List.of(1475577793, -89898502, 23), 4)\
+            """);
 
     assertThat(CaughtInput.of(stacked)).isEqualTo("input\txs = [1475577793, -89898502, 23] n = 4");
   }
@@ -183,27 +193,32 @@ class CaughtInputTest {
         proptastic(
             """
             reversesTwice failed after 1,234 tries (seed 0x5eed)
-              counterexample: xs = [-7, 12]""");
+              counterexample: xs = [-7, 12]\
+            """);
     var millions =
         proptastic(
             """
             reversesTwice failed after 1,000,000 tries (seed 0x5eed)
-              shrunk counterexample: xs = [0, 1]""");
+              shrunk counterexample: xs = [0, 1]\
+            """);
     var dot =
         proptastic(
             """
             reversesTwice failed after 1.234 tries (seed 0x5eed)
-              counterexample: xs = [3]""");
+              counterexample: xs = [3]\
+            """);
     var narrowSpace =
         proptastic(
             """
             reversesTwice failed after 12 345 tries (seed 0x5eed)
-              counterexample: xs = [9]""");
+              counterexample: xs = [9]\
+            """);
     var notGroupsOfThree =
         proptastic(
             """
             reversesTwice failed after 1,23 tries (seed 0x5eed)
-              counterexample: xs = [9]""");
+              counterexample: xs = [9]\
+            """);
 
     assertThat(CaughtInput.of(comma)).isEqualTo("input\txs = [-7, 12]");
     assertThat(CaughtInput.of(millions)).isEqualTo("input\txs = [0, 1]");
@@ -220,7 +235,8 @@ class CaughtInputTest {
         new AssertionError(
             """
             reversesTwice failed after 3 tries (seed 0x0)
-              counterexample: from the user""");
+              counterexample: from the user\
+            """);
     var noHeader = proptastic("  counterexample: n = 3");
 
     assertThat(CaughtInput.of(mimic)).isEqualTo(CaughtInput.NONE);

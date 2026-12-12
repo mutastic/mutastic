@@ -702,12 +702,11 @@ class AgentTextTest {
                 flaky));
 
     assertThat(output.lines().findFirst())
-        .hasValueSatisfying(
-            verdict ->
-                assertThat(verdict)
-                    .startsWith(
-                        "mutastic: FAIL (a test that caught mutants fails on its own, with no"
-                            + " mutant in) · "));
+        .hasValueSatisfying(verdict ->
+            assertThat(verdict)
+                .startsWith(
+                    "mutastic: FAIL (a test that caught mutants fails on its own, with no"
+                        + " mutant in) · "));
     assertThat(output)
         .contains(
             "flaky: PricingTest#b passes among the others but fails on its own, with no mutant in"
@@ -779,23 +778,22 @@ class AgentTextTest {
   void valuesBeforeTheFenceShowTheirEscapes() {
     var ignored =
         java.util.stream.IntStream.range(0, RepeatedIgnores.AT_LEAST)
-            .mapToObj(
-                ordinal ->
-                    result(
-                        new Mutant(
-                                "com/example/Pricing",
-                                "dis\u001b[2Jcount",
-                                "(I)I",
-                                ordinal,
-                                5,
-                                BuiltIn.BOUNDARY,
-                                "IF_ICMPLT",
-                                "IF_ICMPLE",
-                                Optional.empty(),
-                                List.of(),
-                                List.of("total", "100"))
-                            .skippedFor("user: no (ignored)"),
-                        Status.SKIPPED))
+            .mapToObj(ordinal ->
+                result(
+                    new Mutant(
+                            "com/example/Pricing",
+                            "dis\u001b[2Jcount",
+                            "(I)I",
+                            ordinal,
+                            5,
+                            BuiltIn.BOUNDARY,
+                            "IF_ICMPLT",
+                            "IF_ICMPLE",
+                            Optional.empty(),
+                            List.of(),
+                            List.of("total", "100"))
+                        .skippedFor("user: no (ignored)"),
+                    Status.SKIPPED))
             .toList();
     var otherOperators =
         new Comparison(OptionalDouble.of(25), true, true, List.of(), Optional.of("a\u001b[2Jb"));

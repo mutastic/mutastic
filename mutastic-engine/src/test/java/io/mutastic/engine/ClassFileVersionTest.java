@@ -50,10 +50,9 @@ class ClassFileVersionTest {
   void bytesWithNoClassFileHeaderAreNotJudged() {
     assertThatCode(() -> ClassFileVersion.readable(work.resolve("empty.class"), new byte[] {1, 2}))
         .doesNotThrowAnyException();
-    assertThatCode(
-            () ->
-                ClassFileVersion.readable(
-                    work.resolve("odd.class"), new byte[] {0, 0, 0, 0, 0, 0, 0x7f, 0x7f}))
+    assertThatCode(() ->
+            ClassFileVersion.readable(
+                work.resolve("odd.class"), new byte[] {0, 0, 0, 0, 0, 0, 0x7f, 0x7f}))
         .doesNotThrowAnyException();
   }
 

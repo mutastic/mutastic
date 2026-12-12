@@ -106,21 +106,18 @@ class KotlinOutputTest {
     var ready = new Mutations(resolvingTheShapes(), Policy.NONE);
     assertThat(starts)
         .filteredOn(mutant -> mutant.skipped().isEmpty())
-        .allSatisfy(
-            mutant ->
-                assertThat(ready.applied(placer, mutant))
-                    .as(mutant.toString())
-                    .isInstanceOf(Mutations.Applied.Loads.class));
+        .allSatisfy(mutant ->
+            assertThat(ready.applied(placer, mutant))
+                .as(mutant.toString())
+                .isInstanceOf(Mutations.Applied.Loads.class));
   }
 
   /// A context whose verifier knows these classes' supertypes, and the one of the stdlib's that
   /// `when` throws, as a run's knows the project's and its libraries'.
   private static ClassFile resolvingTheShapes() {
     var shapes =
-        java.lang.classfile.ClassHierarchyResolver.ofResourceParsing(
-            type ->
-                KotlinOutputTest.class.getResourceAsStream(
-                    "/kotlin/" + type.displayName() + ".class"));
+        java.lang.classfile.ClassHierarchyResolver.ofResourceParsing(type ->
+            KotlinOutputTest.class.getResourceAsStream("/kotlin/" + type.displayName() + ".class"));
     var stdlib =
         java.lang.classfile.ClassHierarchyResolver.of(
             List.of(),
@@ -177,10 +174,9 @@ class KotlinOutputTest {
           .as(method)
           .filteredOn(mutant -> mutant.original().contains("Intrinsics.checkNotNull("))
           .isNotEmpty()
-          .allSatisfy(
-              mutant ->
-                  assertThat(mutant.skipped())
-                      .contains("equivalent: the next step throws the same NullPointerException"));
+          .allSatisfy(mutant ->
+              assertThat(mutant.skipped())
+                  .contains("equivalent: the next step throws the same NullPointerException"));
     }
     assertThat(of("ChecksKt", "keep"))
         .filteredOn(mutant -> mutant.original().contains("checkNotNullParameter"))
@@ -193,21 +189,17 @@ class KotlinOutputTest {
         .isNotEmpty()
         .allSatisfy(mutant -> assertThat(mutant.skipped()).isPresent());
     assertThat(of("Late", "getName"))
-        .anyMatch(
-            mutant ->
-                mutant
-                    .skipped()
-                    .equals(
-                        Optional.of(
-                            "generated: kotlinc wrote it: a `lateinit` property's getter")));
+        .anyMatch(mutant ->
+            mutant
+                .skipped()
+                .equals(
+                    Optional.of("generated: kotlinc wrote it: a `lateinit` property's getter")));
     assertThat(of("Late", "innerLength"))
         .filteredOn(mutant -> mutant.original().startsWith("IFNONNULL"))
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped())
-                    .contains(
-                        "generated: kotlinc's check that a `lateinit` property has been set"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped())
+                .contains("generated: kotlinc's check that a `lateinit` property has been set"));
     assertThat(running("Late", "innerLength"))
         .anyMatch(mutant -> mutant.original().equals("IRETURN"));
     assertThat(running("Late", "nameLength")).isNotEmpty();
@@ -219,21 +211,18 @@ class KotlinOutputTest {
         .filteredOn(
             mutant -> mutant.inlinedFrom().filter(file -> file.startsWith("kotlin/")).isPresent())
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped().orElseThrow())
-                    .startsWith("generated: kotlinc copied this from kotlin."));
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped().orElseThrow())
+                .startsWith("generated: kotlinc copied this from kotlin."));
     assertThat(running("InlinesKt", "usesBump"))
-        .anyMatch(
-            mutant ->
-                mutant.inlinedFrom().equals(Optional.of("com/example/shapes/Helpers.kt"))
-                    && mutant.line() == 4);
+        .anyMatch(mutant ->
+            mutant.inlinedFrom().equals(Optional.of("com/example/shapes/Helpers.kt"))
+                && mutant.line() == 4);
     assertThat(running("InlinesKt", "usesTwice")).anyMatch(mutant -> mutant.line() == 3);
     assertThat(of("InlinesKt", "twice").filter(mutant -> mutant.original().equals("IADD")))
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped().orElseThrow())
-                    .endsWith("the mutants on its copies are the ones that count"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped().orElseThrow())
+                .endsWith("the mutants on its copies are the ones that count"));
   }
 
   /// `use` is inline only, so what kotlinc copies in has the line of the call, and no map says it's

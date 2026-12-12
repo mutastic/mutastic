@@ -39,10 +39,9 @@ class LeftoversTest {
 
   private static String removal(List<String> finished, String method, String operator) {
     return finished.stream()
-        .filter(
-            line ->
-                line.contains("\"method\":\"" + method + "(")
-                    && line.contains("\"operator\":\"" + operator + "\""))
+        .filter(line ->
+            line.contains("\"method\":\"" + method + "(")
+                && line.contains("\"operator\":\"" + operator + "\""))
         .findFirst()
         .orElseThrow(
             () -> new AssertionError("no " + operator + " in " + method + ": " + finished));

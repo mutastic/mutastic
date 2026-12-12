@@ -89,24 +89,23 @@ public final class FlakyWatch {
   public static After after(Map<String, Integer> before, Report report, List<String> leftOut) {
     var next = new TreeMap<>(before);
     var watched = new ArrayList<WatchedTest>();
-    before.forEach(
-        (test, held) -> {
-          if (report.likelyFlaky(test).isPresent() || leftOut(test, leftOut)) {
-            return;
-          }
-          if (!caughtSomething(report, test)) {
-            watched.add(new WatchedTest(test, held, false));
-            return;
-          }
-          int now = held + 1;
-          boolean released = now >= WatchedTest.NEEDED;
-          if (released) {
-            next.remove(test);
-          } else {
-            next.put(test, now);
-          }
-          watched.add(new WatchedTest(test, now, released));
-        });
+    before.forEach((test, held) -> {
+      if (report.likelyFlaky(test).isPresent() || leftOut(test, leftOut)) {
+        return;
+      }
+      if (!caughtSomething(report, test)) {
+        watched.add(new WatchedTest(test, held, false));
+        return;
+      }
+      int now = held + 1;
+      boolean released = now >= WatchedTest.NEEDED;
+      if (released) {
+        next.remove(test);
+      } else {
+        next.put(test, now);
+      }
+      watched.add(new WatchedTest(test, now, released));
+    });
     report.likelyFlaky().stream().map(LikelyFlaky::test).forEach(test -> next.put(test, 0));
     return new After(next, watched);
   }
@@ -133,9 +132,7 @@ public final class FlakyWatch {
 
   private static boolean caughtSomething(Report report, String test) {
     return report.results().stream()
-        .anyMatch(
-            result ->
-                result.status() == Status.CAUGHT
-                    && result.caughtBy().filter(test::equals).isPresent());
+        .anyMatch(result ->
+            result.status() == Status.CAUGHT && result.caughtBy().filter(test::equals).isPresent());
   }
 }

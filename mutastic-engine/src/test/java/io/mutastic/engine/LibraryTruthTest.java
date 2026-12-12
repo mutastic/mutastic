@@ -163,13 +163,12 @@ class LibraryTruthTest {
 
   private static boolean hasOverload(String name, String descriptor) {
     return java.util.Arrays.stream(String.class.getMethods())
-        .anyMatch(
-            method ->
-                method.getName().equals(name)
-                    && java.lang.invoke.MethodType.methodType(
-                            method.getReturnType(), method.getParameterTypes())
-                        .toMethodDescriptorString()
-                        .equals(descriptor));
+        .anyMatch(method ->
+            method.getName().equals(name)
+                && java.lang.invoke.MethodType.methodType(
+                        method.getReturnType(), method.getParameterTypes())
+                    .toMethodDescriptorString()
+                    .equals(descriptor));
   }
 
   @Test

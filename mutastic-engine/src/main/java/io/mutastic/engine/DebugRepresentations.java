@@ -120,14 +120,12 @@ final class DebugRepresentations implements Filter {
   private static void callersOf(String key, MethodModel method, Map<String, Set<String>> callers) {
     method
         .code()
-        .ifPresent(
-            code ->
-                code.elementStream()
-                    .flatMap(DebugRepresentations::calleesIn)
-                    .filter(callee -> !callee.equals(key))
-                    .forEach(
-                        callee ->
-                            callers.computeIfAbsent(callee, ignored -> new HashSet<>()).add(key)));
+        .ifPresent(code ->
+            code.elementStream()
+                .flatMap(DebugRepresentations::calleesIn)
+                .filter(callee -> !callee.equals(key))
+                .forEach(callee ->
+                    callers.computeIfAbsent(callee, ignored -> new HashSet<>()).add(key)));
   }
 
   /// What an instruction calls or refers to, as `owner#name(descriptor)`: plain calls, and the
@@ -144,14 +142,13 @@ final class DebugRepresentations implements Filter {
           dynamic.bootstrapArgs().stream()
               .filter(DirectMethodHandleDesc.class::isInstance)
               .map(DirectMethodHandleDesc.class::cast)
-              .map(
-                  handle -> {
-                    var owner = handle.owner().descriptorString();
-                    return owner.substring(1, owner.length() - 1)
-                        + "#"
-                        + handle.methodName()
-                        + handle.lookupDescriptor();
-                  });
+              .map(handle -> {
+                var owner = handle.owner().descriptorString();
+                return owner.substring(1, owner.length() - 1)
+                    + "#"
+                    + handle.methodName()
+                    + handle.lookupDescriptor();
+              });
       default -> Stream.empty();
     };
   }

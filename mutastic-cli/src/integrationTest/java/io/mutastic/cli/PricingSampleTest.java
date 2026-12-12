@@ -68,12 +68,12 @@ class PricingSampleTest {
                 "\\}\\s*$",
                 """
 
-          @Test
-          void anOrderOfExactlyOneHundredGetsTheDiscount() {
-            assertEquals(10, new Pricing().discount(100));
-          }
-        }
-        """));
+                  @Test
+                  void anOrderOfExactlyOneHundredGetsTheDiscount() {
+                    assertEquals(10, new Pricing().discount(100));
+                  }
+                }
+                """));
 
     var verified = Samples.mutastic("verify", id, caught, project.toString());
     assertThat(verified.exit()).isEqualTo(Main.PASSED);
@@ -163,10 +163,11 @@ class PricingSampleTest {
     assertThat(code)
         .isEqualTo(
             """
-        @Test
-        void discountAtTheTotalEdge() {
-          assertEquals(10, new Pricing().discount(100)); // today 10 · with this mutant 0
-        }""");
+            @Test
+            void discountAtTheTotalEdge() {
+              assertEquals(10, new Pricing().discount(100)); // today 10 · with this mutant 0
+            }\
+            """);
     var test = project.resolve("src/test/java/com/example/pricing/PricingTest.java");
     Files.writeString(
         test, Files.readString(test).replaceFirst("\\}\\s*$", "\n" + code.indent(2) + "}\n"));

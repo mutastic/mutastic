@@ -49,11 +49,10 @@ final class GateCount {
     /// As the count's process takes them.
     List<String> words() {
       var words = new java.util.ArrayList<>(List.of(name, suite));
-      buildArguments.ifPresent(
-          given -> {
-            words.add(BuildArgs.START);
-            words.addAll(given);
-          });
+      buildArguments.ifPresent(given -> {
+        words.add(BuildArgs.START);
+        words.addAll(given);
+      });
       return words;
     }
   }
@@ -148,14 +147,13 @@ final class GateCount {
     var started = owner.getProperty("started", "");
     return process(owner)
         .filter(ProcessHandle::isAlive)
-        .filter(
-            process ->
-                started.isEmpty()
-                    || process
-                        .info()
-                        .startInstant()
-                        .map(start -> String.valueOf(start.toEpochMilli()).equals(started))
-                        .orElse(true))
+        .filter(process ->
+            started.isEmpty()
+                || process
+                    .info()
+                    .startInstant()
+                    .map(start -> String.valueOf(start.toEpochMilli()).equals(started))
+                    .orElse(true))
         .isPresent();
   }
 
@@ -247,14 +245,13 @@ final class GateCount {
   /// end, and its copy goes.
   static void stop(Path work) {
     read(work.resolve(STARTED))
-        .ifPresent(
-            started -> {
-              process(started).ifPresent(GateCount::ended);
-              var copy = started.getProperty("copy", "");
-              if (!copy.isEmpty()) {
-                delete(Path.of(copy));
-              }
-            });
+        .ifPresent(started -> {
+          process(started).ifPresent(GateCount::ended);
+          var copy = started.getProperty("copy", "");
+          if (!copy.isEmpty()) {
+            delete(Path.of(copy));
+          }
+        });
     try {
       Files.deleteIfExists(work.resolve(STARTED));
       Files.deleteIfExists(work.resolve(RESULT));

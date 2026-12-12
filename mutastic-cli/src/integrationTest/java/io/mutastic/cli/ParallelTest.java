@@ -58,20 +58,18 @@ class ParallelTest {
     jsonl
         .lines()
         .filter(line -> line.contains("\"reason\":\"mutant-finished\""))
-        .forEach(
-            line ->
-                statuses.put(
-                    line.replaceAll(".*\"description\":\"([^\"]*)\".*", "$1")
-                        + " "
-                        + line.replaceAll(".*\"id\":\"(m[0-9a-f]+)\".*", "$1"),
-                    line.replaceAll(".*\"status\":\"([A-Za-z]+)\".*", "$1")));
+        .forEach(line ->
+            statuses.put(
+                line.replaceAll(".*\"description\":\"([^\"]*)\".*", "$1")
+                    + " "
+                    + line.replaceAll(".*\"id\":\"(m[0-9a-f]+)\".*", "$1"),
+                line.replaceAll(".*\"status\":\"([A-Za-z]+)\".*", "$1")));
     var byChange = new TreeMap<String, String>();
-    statuses.forEach(
-        (key, status) ->
-            byChange.merge(
-                key.substring(0, key.lastIndexOf(' ')),
-                status,
-                (earlier, later) -> earlier + "," + later));
+    statuses.forEach((key, status) ->
+        byChange.merge(
+            key.substring(0, key.lastIndexOf(' ')),
+            status,
+            (earlier, later) -> earlier + "," + later));
     return byChange;
   }
 }

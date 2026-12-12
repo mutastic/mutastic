@@ -161,10 +161,9 @@ class ParameterizedSampleTest {
 
     assertThat(suggested.values())
         .anySatisfy(code -> assertThat(code).startsWith("@org.junit.jupiter.api.Test\nvoid "))
-        .anySatisfy(
-            code ->
-                assertThat(code)
-                    .contains("org.junit.jupiter.api.Assertions.assertFalse(new Calculator()"))
+        .anySatisfy(code ->
+            assertThat(code)
+                .contains("org.junit.jupiter.api.Assertions.assertFalse(new Calculator()"))
         .anySatisfy(code -> assertThat(code).startsWith("@Test\npublic void subtractWith"));
     for (var id : suggested.keySet()) {
       var verified = mutastic("verify", id, project.toString());

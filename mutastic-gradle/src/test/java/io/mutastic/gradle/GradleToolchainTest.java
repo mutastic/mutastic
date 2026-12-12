@@ -15,22 +15,25 @@ class GradleToolchainTest {
   void theJdkComesFromWhatGradleLookedFor() {
     var off =
         """
-              > Cannot find a Java installation on your machine (Mac OS X 26.5 aarch64) matching:\
-         {languageVersion=21, vendor=any vendor, implementation=vendor-specific,\
-         nativeImageCapable=false}. Toolchain auto-provisioning is not enabled.""";
+             > Cannot find a Java installation on your machine (Mac OS X 26.5 aarch64) matching:\
+        {languageVersion=21, vendor=any vendor, implementation=vendor-specific,\
+        nativeImageCapable=false}. Toolchain auto-provisioning is not enabled.\
+        """;
     var noRepository =
         """
-              > Cannot find a Java installation on your machine (Linux 6.8 amd64) matching:\
-         {languageVersion=99, vendor=Eclipse Temurin, implementation=vendor-specific,\
-         nativeImageCapable=false}. Toolchain download repositories have not been configured.""";
+             > Cannot find a Java installation on your machine (Linux 6.8 amd64) matching:\
+        {languageVersion=99, vendor=Eclipse Temurin, implementation=vendor-specific,\
+        nativeImageCapable=false}. Toolchain download repositories have not been configured.\
+        """;
     var failed =
         """
-              > Cannot find a Java installation on your machine (Mac OS X 26.5 aarch64) matching:\
-         {languageVersion=22, vendor=Eclipse Temurin, implementation=vendor-specific,\
-         nativeImageCapable=false}. Some toolchain resolvers had provisioning failures: foojay\
-         (Unable to download toolchain matching the requirements ({languageVersion=22,\
-         vendor=Eclipse Temurin, implementation=vendor-specific, nativeImageCapable=false}) from\
-         'https://api.foojay.io/disco/v3.0/ids/248d/redirect', due to: Connection refused).""";
+             > Cannot find a Java installation on your machine (Mac OS X 26.5 aarch64) matching:\
+        {languageVersion=22, vendor=Eclipse Temurin, implementation=vendor-specific,\
+        nativeImageCapable=false}. Some toolchain resolvers had provisioning failures: foojay\
+        (Unable to download toolchain matching the requirements ({languageVersion=22,\
+        vendor=Eclipse Temurin, implementation=vendor-specific, nativeImageCapable=false}) from\
+        'https://api.foojay.io/disco/v3.0/ids/248d/redirect', due to: Connection refused).\
+        """;
 
     assertThat(GradleToolchain.missing(off)).contains(new Toolchain("21", Optional.empty()));
     assertThat(GradleToolchain.missing(noRepository))
@@ -43,11 +46,12 @@ class GradleToolchainTest {
   void gradle8sWordsAreReadToo() {
     var said =
         """
-              > Cannot find a Java installation on your machine matching this tasks requirements:\
-         {languageVersion=21, vendor=ADOPTIUM, implementation=vendor-specific} for MAC_OS on\
-         aarch64.
-                 > No locally installed toolchains match and toolchain download repositories have\
-         not been configured.""";
+             > Cannot find a Java installation on your machine matching this tasks requirements:\
+        {languageVersion=21, vendor=ADOPTIUM, implementation=vendor-specific} for MAC_OS on\
+        aarch64.
+                > No locally installed toolchains match and toolchain download repositories have\
+        not been configured.\
+        """;
     var anyVendor =
         "> Cannot find a Java installation on your machine matching this tasks requirements:"
             + " {languageVersion=17, vendor=any, implementation=vendor-specific} for LINUX on"

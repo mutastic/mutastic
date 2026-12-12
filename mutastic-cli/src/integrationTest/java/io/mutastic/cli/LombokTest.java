@@ -70,11 +70,10 @@ class LombokTest {
     assertThat(lomboks)
         .filteredOn(Seen::ran)
         .isNotEmpty()
-        .allSatisfy(
-            mutant -> {
-              assertThat(mutant.method()).isEqualTo("setGiftMessage");
-              assertThat(mutant.bytecode()).startsWith("IFNONNULL");
-            });
+        .allSatisfy(mutant -> {
+          assertThat(mutant.method()).isEqualTo("setGiftMessage");
+          assertThat(mutant.bytecode()).startsWith("IFNONNULL");
+        });
     // A `@Cleanup`'s close: skipped. The rest of the person's code runs.
     var theirs = mutants.stream().filter(mutant -> THEIRS.contains(mutant.method())).toList();
     assertThat(theirs)
@@ -83,10 +82,9 @@ class LombokTest {
         .allSatisfy(mutant -> assertThat(CLEANUPS).contains(mutant.line()));
     assertThat(theirs)
         .filteredOn(mutant -> mutant.ran() && CLEANUPS.contains(mutant.line()))
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.bytecode())
-                    .doesNotContain("singletonList", "List.get", "close", "ICONST_0"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.bytecode())
+                .doesNotContain("singletonList", "List.get", "close", "ICONST_0"));
     assertThat(theirs).filteredOn(mutant -> mutant.reason().startsWith("generated: @")).isEmpty();
 
     // The cards say no test passes `null`: one that does catches each check.

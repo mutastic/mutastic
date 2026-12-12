@@ -105,17 +105,16 @@ final class Sarif {
     rule.put("shortDescription", text(plain(firstSentence(explanation))));
     rule.put("fullDescription", Map.of("text", plain(explanation), "markdown", explanation));
     docs.url(operator)
-        .ifPresent(
-            url -> {
-              rule.put(
-                  "help",
-                  Map.of(
-                      "text",
-                      "How to write the test that catches it: " + url,
-                      "markdown",
-                      "[How to write the test that catches it](" + url + ")"));
-              rule.put("helpUri", url);
-            });
+        .ifPresent(url -> {
+          rule.put(
+              "help",
+              Map.of(
+                  "text",
+                  "How to write the test that catches it: " + url,
+                  "markdown",
+                  "[How to write the test that catches it](" + url + ")"));
+          rule.put("helpUri", url);
+        });
     rule.put("defaultConfiguration", Map.of("level", "warning"));
     rule.put("properties", Map.of("tags", List.of("mutation-testing", "tests")));
     return rule;

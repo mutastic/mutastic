@@ -328,13 +328,12 @@ final class TestWorker implements AutoCloseable {
   /// worker.
   private String coverageAnswer(Supplier<Optional<String>> test) {
     return await(COVERAGE_LIMIT)
-        .orElseThrow(
-            () -> {
-              var current = running;
-              boolean stopped = current != null && current.stopped().get();
-              kill();
-              return new Stopped(stopped, test.get());
-            });
+        .orElseThrow(() -> {
+          var current = running;
+          boolean stopped = current != null && current.stopped().get();
+          kill();
+          return new Stopped(stopped, test.get());
+        });
   }
 
   private static <T> Set<T> commaSeparated(String values, Function<String, T> parse) {
@@ -657,11 +656,10 @@ final class TestWorker implements AutoCloseable {
   /// `1;2|-|3`: each candidate's values joined by `;`, `-` for none, and the candidates by `|`.
   private static String encoded(List<List<Long>> candidates) {
     return candidates.stream()
-        .map(
-            inputs ->
-                inputs.isEmpty()
-                    ? "-"
-                    : inputs.stream().map(String::valueOf).collect(Collectors.joining(";")))
+        .map(inputs ->
+            inputs.isEmpty()
+                ? "-"
+                : inputs.stream().map(String::valueOf).collect(Collectors.joining(";")))
         .collect(Collectors.joining("|"));
   }
 
@@ -974,16 +972,14 @@ final class TestWorker implements AutoCloseable {
             ? "Its test worker said `%s` where it should have said it was ready"
                 .formatted(answer.get())
             : ended
-                .map(
-                    status ->
-                        "Its test worker ended with status %d%s before it was ready%s"
-                            .formatted(status, named(status), lastLines()))
-                .orElseGet(
-                    () ->
-                        ("Its test worker wasn't ready after %d seconds, which a busy machine can"
-                                + " cause, as can many runs starting workers at once: run it again,"
-                                + " or with fewer workers (`--workers=2`)")
-                            .formatted(STARTUP.toSeconds()));
+                .map(status ->
+                    "Its test worker ended with status %d%s before it was ready%s"
+                        .formatted(status, named(status), lastLines()))
+                .orElseGet(() ->
+                    ("Its test worker wasn't ready after %d seconds, which a busy machine can"
+                            + " cause, as can many runs starting workers at once: run it again,"
+                            + " or with fewer workers (`--workers=2`)")
+                        .formatted(STARTUP.toSeconds()));
     kill();
     var said = why.endsWith(".") ? why : why + ".";
     return new Engine.TestsCantRun(project, said + " Its output is in " + log + ".");
@@ -1123,10 +1119,9 @@ final class TestWorker implements AutoCloseable {
   /// However the engine exits, its worker goes too, and what the worker leaves.
   private static Thread endsWithTheEngine(Process process, WorkerTemp temp) {
     var hook =
-        new Thread(
-            () -> {
-              end(process, temp, Process::destroyForcibly);
-            });
+        new Thread(() -> {
+          end(process, temp, Process::destroyForcibly);
+        });
     Runtime.getRuntime().addShutdownHook(hook);
     return hook;
   }
@@ -1187,9 +1182,8 @@ final class TestWorker implements AutoCloseable {
       builder.environment().putAll(project.environment());
       // Over the task's own, so proptastic writes none of the person's files whatever they set.
       PropertyLibraries.of(project)
-          .ifPresent(
-              properties ->
-                  builder.environment().putAll(PropertyLibraries.environment(properties)));
+          .ifPresent(properties ->
+              builder.environment().putAll(PropertyLibraries.environment(properties)));
       return builder.redirectError(ProcessBuilder.Redirect.appendTo(log.toFile())).start();
     } catch (IOException e) {
       temp.delete();
@@ -1203,18 +1197,17 @@ final class TestWorker implements AutoCloseable {
     var reader =
         new BufferedReader(new InputStreamReader(worker.process().getInputStream(), UTF_8));
     Thread.ofVirtual()
-        .start(
-            () -> {
-              try {
-                for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-                  queue.add(line);
-                }
-              } catch (IOException e) {
-                // the worker was killed; whatever it was saying no longer matters
-              }
-              worker.stopped().set(true);
-              queue.add(STOPPED);
-            });
+        .start(() -> {
+          try {
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+              queue.add(line);
+            }
+          } catch (IOException e) {
+            // the worker was killed; whatever it was saying no longer matters
+          }
+          worker.stopped().set(true);
+          queue.add(STOPPED);
+        });
   }
 
   private static String join(Stream<Path> paths) {

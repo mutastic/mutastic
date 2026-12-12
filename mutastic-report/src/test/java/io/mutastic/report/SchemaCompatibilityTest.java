@@ -87,10 +87,9 @@ class SchemaCompatibilityTest {
     kinds.remove(1);
     assertThat(SchemaCompatibility.breaks(released, fewer, "mutastic.yaml"))
         .singleElement()
-        .satisfies(
-            problem ->
-                assertThat(problem)
-                    .endsWith("`oneOf` had %d alternatives, and has %d".formatted(had, had - 1)));
+        .satisfies(problem ->
+            assertThat(problem)
+                .endsWith("`oneOf` had %d alternatives, and has %d".formatted(had, had - 1)));
   }
 
   /// A new kind of rule is kept when no file the released schema took can be one: it requires a
@@ -181,13 +180,11 @@ class SchemaCompatibilityTest {
   @Test
   void aRequirementMovedUnderAnotherEditionBreaksThem() {
     assertThat(
-            breaks(
-                schema -> {
-                  onlyInJava(schema, "durationMs");
-                  var branch = (ObjectNode) finished(schema).get("allOf").get(1);
-                  branch.set(
-                      "if", Schemas.read("{\"properties\":{\"edition\":{\"const\":\"rust\"}}}"));
-                }))
+            breaks(schema -> {
+              onlyInJava(schema, "durationMs");
+              var branch = (ObjectNode) finished(schema).get("allOf").get(1);
+              branch.set("if", Schemas.read("{\"properties\":{\"edition\":{\"const\":\"rust\"}}}"));
+            }))
         .isNotEmpty();
   }
 

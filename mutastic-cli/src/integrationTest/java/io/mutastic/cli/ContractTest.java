@@ -173,19 +173,17 @@ class ContractTest {
     var mineTakes = strings(mine.get("options"));
     takes.stream()
         .filter(option -> !mineTakes.contains(option))
-        .forEach(
-            option ->
-                found.add(
-                    new Found(
-                        "takes:%s:%s".formatted(name, option), name + " doesn't take " + option)));
+        .forEach(option ->
+            found.add(
+                new Found(
+                    "takes:%s:%s".formatted(name, option), name + " doesn't take " + option)));
     mineTakes.stream()
         .filter(option -> !takes.contains(option))
-        .forEach(
-            option ->
-                found.add(
-                    new Found(
-                        "takes:%s:%s".formatted(name, option),
-                        name + " takes " + option + ", which the contract doesn't give it")));
+        .forEach(option ->
+            found.add(
+                new Found(
+                    "takes:%s:%s".formatted(name, option),
+                    name + " takes " + option + ", which the contract doesn't give it")));
     var inMine = mineTakes.stream().filter(takes::contains).toList();
     var inContract = takes.stream().filter(mineTakes::contains).toList();
     if (!inMine.equals(inContract)) {
@@ -255,18 +253,14 @@ class ContractTest {
       List<Found> found, String surface, List<String> contract, List<String> mine) {
     contract.stream()
         .filter(name -> !mine.contains(name))
-        .forEach(
-            name ->
-                found.add(
-                    new Found(
-                        surface + ":" + name, "the contract has it, and this edition doesn't")));
+        .forEach(name ->
+            found.add(
+                new Found(surface + ":" + name, "the contract has it, and this edition doesn't")));
     mine.stream()
         .filter(name -> !contract.contains(name))
-        .forEach(
-            name ->
-                found.add(
-                    new Found(
-                        surface + ":" + name, "this edition has it, and the contract doesn't")));
+        .forEach(name ->
+            found.add(
+                new Found(surface + ":" + name, "this edition has it, and the contract doesn't")));
   }
 
   private static List<String> environment(JsonNode model) {
@@ -413,12 +407,11 @@ class ContractTest {
     var subdir = CONTRACT.binding().get("subdir").asString();
     var args =
         strings(errorCase.get("args")).stream()
-            .map(
-                arg ->
-                    arg.replace("{dir}", dir.toString())
-                        .replace("{subdir}", subdir)
-                        .replace("{id}", ID)
-                        .replace("{empty}", work.resolve("empty").toString()))
+            .map(arg ->
+                arg.replace("{dir}", dir.toString())
+                    .replace("{subdir}", subdir)
+                    .replace("{id}", ID)
+                    .replace("{empty}", work.resolve("empty").toString()))
             .toArray(String[]::new);
     var env = new HashMap<String, String>();
     errorCase
@@ -604,10 +597,8 @@ class ContractTest {
   private static void required(List<Found> found, List<JsonNode> skipped) {
     skipped.stream()
         .filter(row -> !row.has("optional") || !row.get("optional").asBoolean())
-        .forEach(
-            row ->
-                found.add(
-                    new Found("summary:label:" + row.get("label").asString(), "no such row")));
+        .forEach(row ->
+            found.add(new Found("summary:label:" + row.get("label").asString(), "no such row")));
   }
 
   @Test
@@ -676,15 +667,12 @@ class ContractTest {
     return IDS.matcher(output.replace(project.toString(), "<dir>"))
         .replaceAll("<id>")
         .lines()
-        .map(
-            line ->
-                line.replace(" " + relative + " ", " <dir> ")
-                    .replace(" " + relative + "`", " <dir>`"))
-        .map(
-            line ->
-                line.endsWith(" " + relative)
-                    ? line.substring(0, line.length() - relative.length()) + "<dir>"
-                    : line)
+        .map(line ->
+            line.replace(" " + relative + " ", " <dir> ").replace(" " + relative + "`", " <dir>`"))
+        .map(line ->
+            line.endsWith(" " + relative)
+                ? line.substring(0, line.length() - relative.length()) + "<dir>"
+                : line)
         .collect(Collectors.joining("\n"));
   }
 
@@ -748,11 +736,10 @@ class ContractTest {
     var events = run.out().lines().map(JsonMapper.shared()::readTree).toList();
     var found = new ArrayList<Found>();
     var byType = new LinkedHashMap<String, SequencedSet<String>>();
-    events.forEach(
-        event ->
-            byType
-                .computeIfAbsent(event.get("reason").asString(), reason -> new LinkedHashSet<>())
-                .addAll(paths(event, "")));
+    events.forEach(event ->
+        byType
+            .computeIfAbsent(event.get("reason").asString(), reason -> new LinkedHashSet<>())
+            .addAll(paths(event, "")));
     var shared = CONTRACT.get("events").get("keyPaths");
     for (var type : shared.properties()) {
       var mine = byType.getOrDefault(type.getKey(), new LinkedHashSet<>());
@@ -760,15 +747,13 @@ class ContractTest {
     }
     byType.entrySet().stream()
         .filter(type -> !shared.has(type.getKey()))
-        .forEach(
-            type ->
-                type.getValue()
-                    .forEach(
-                        path ->
-                            found.add(
-                                new Found(
-                                    "event:%s:%s".formatted(type.getKey(), path),
-                                    "a key path the contract doesn't have"))));
+        .forEach(type ->
+            type.getValue()
+                .forEach(path ->
+                    found.add(
+                        new Found(
+                            "event:%s:%s".formatted(type.getKey(), path),
+                            "a key path the contract doesn't have"))));
     order(found, events);
 
     assertThat(CONTRACT.unrecorded(found, List.of("event", "event-order"))).isEmpty();
@@ -779,10 +764,9 @@ class ContractTest {
   private static void order(List<Found> found, List<JsonNode> events) {
     var reasons =
         events.stream()
-            .map(
-                event ->
-                    event.get("reason").asString()
-                        + (event.has("phase") ? "/" + event.get("phase").asString() : ""))
+            .map(event ->
+                event.get("reason").asString()
+                    + (event.has("phase") ? "/" + event.get("phase").asString() : ""))
             .toList();
     var firstMutant = reasons.indexOf("mutant-finished");
     if (firstMutant >= 0 && reasons.indexOf("run-started") > firstMutant) {

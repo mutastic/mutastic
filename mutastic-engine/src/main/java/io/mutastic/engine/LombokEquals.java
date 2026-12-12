@@ -68,22 +68,20 @@ final class LombokEquals implements Filter {
   private static boolean asksCanEqual(ClassModel owner, MethodModel equals) {
     var self = owner.thisClass().asInternalName();
     return instructions(equals).stream()
-        .anyMatch(
-            instruction ->
-                instruction instanceof InvokeInstruction call
-                    && call.owner().asInternalName().equals(self)
-                    && call.name().stringValue().equals("canEqual"));
+        .anyMatch(instruction ->
+            instruction instanceof InvokeInstruction call
+                && call.owner().asInternalName().equals(self)
+                && call.name().stringValue().equals("canEqual"));
   }
 
   private static List<Instruction> instructions(MethodModel method) {
     return method
         .code()
-        .map(
-            code ->
-                code.elementList().stream()
-                    .filter((CodeElement element) -> element instanceof Instruction)
-                    .map(Instruction.class::cast)
-                    .toList())
+        .map(code ->
+            code.elementList().stream()
+                .filter((CodeElement element) -> element instanceof Instruction)
+                .map(Instruction.class::cast)
+                .toList())
         .orElse(List.of());
   }
 }

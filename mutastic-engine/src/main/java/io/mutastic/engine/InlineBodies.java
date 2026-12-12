@@ -110,15 +110,12 @@ final class InlineBodies implements Filter {
     var lines = new HashSet<Integer>();
     method
         .code()
-        .ifPresent(
-            code ->
-                code.forEach(
-                    element -> {
-                      if (element instanceof LineNumber number
-                          && map.copied(number.line()).isEmpty()) {
-                        lines.add(number.line());
-                      }
-                    }));
+        .ifPresent(code ->
+            code.forEach(element -> {
+              if (element instanceof LineNumber number && map.copied(number.line()).isEmpty()) {
+                lines.add(number.line());
+              }
+            }));
     return lines;
   }
 

@@ -73,11 +73,10 @@ class TestFrameworksTest {
     assertThat(
             frameworks("junit-jupiter-engine-5.10.2.jar", "junit-platform-engine-1.10.2.jar")
                 .refusal())
-        .hasValueSatisfying(
-            said ->
-                assertThat(said)
-                    .contains("JUnit Platform 1.10.2")
-                    .contains("testRuntimeOnly(\"org.junit.platform:junit-platform-launcher\")"));
+        .hasValueSatisfying(said ->
+            assertThat(said)
+                .contains("JUnit Platform 1.10.2")
+                .contains("testRuntimeOnly(\"org.junit.platform:junit-platform-launcher\")"));
     assertThat(support("junit-platform-engine-1.10.2.jar")).isEmpty();
   }
 

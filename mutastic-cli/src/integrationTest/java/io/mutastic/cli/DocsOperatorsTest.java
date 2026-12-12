@@ -295,12 +295,11 @@ class DocsOperatorsTest {
           "import static org.junit.jupiter.api.Assertions.%s;\n"
               .formatted(assertions.group("name")));
     }
-    IMPORTS.forEach(
-        (name, type) -> {
-          if (Pattern.compile("\\b" + name + "\\b").matcher(test).find()) {
-            imports.append("import %s;\n".formatted(type));
-          }
-        });
+    IMPORTS.forEach((name, type) -> {
+      if (Pattern.compile("\\b" + name + "\\b").matcher(test).find()) {
+        imports.append("import %s;\n".formatted(type));
+      }
+    });
     var afterPackage = source.indexOf('\n') + 1;
     var close = source.lastIndexOf('}');
     Files.writeString(

@@ -21,9 +21,9 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /// What a comparison or calculation works on, as the source names it: `total` and `100` in `total
-/// >= 100`, `element.length()` and `2` in `element.length() < 2`, read back from the instructions
-/// just before it. A branch on a `boolean` call gives one operand, the call:
-/// `Files.isRegularFile(git)`. Empty when the code is more involved than that.
+/// > = 100`, `element.length()` and `2` in `element.length() < 2`, read back from the instructions
+/// > just before it. A branch on a `boolean` call gives one operand, the call:
+/// > `Files.isRegularFile(git)`. Empty when the code is more involved than that.
 ///
 /// Fed every instruction in order, and told when a jump target is passed: what came before a jump
 /// target isn't the only way in, so it doesn't count.
@@ -144,19 +144,18 @@ final class Operands {
             .orElse("");
     inputSlots = inputSlots(code);
     code.findAttribute(Attributes.localVariableTable())
-        .ifPresent(
-            table -> {
-              for (var variable : table.localVariables()) {
-                locals.add(
-                    new Local(
-                        variable.slot(),
-                        variable.name().stringValue(),
-                        variable.startPc(),
-                        variable.startPc() + variable.length(),
-                        variable.type().equalsString("Z"),
-                        variable.type().equalsString("C")));
-              }
-            });
+        .ifPresent(table -> {
+          for (var variable : table.localVariables()) {
+            locals.add(
+                new Local(
+                    variable.slot(),
+                    variable.name().stringValue(),
+                    variable.startPc(),
+                    variable.startPc() + variable.length(),
+                    variable.type().equalsString("Z"),
+                    variable.type().equalsString("C")));
+          }
+        });
   }
 
   /// The slots of `code`'s method's parameters, but `this` and those the code stores to. None for a

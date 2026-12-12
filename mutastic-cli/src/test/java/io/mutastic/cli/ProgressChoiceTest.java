@@ -99,10 +99,8 @@ class ProgressChoiceTest {
     assertThat(ProgressChoice.mode(Optional.of("counter"), "full", env))
         .isEqualTo(Progress.Mode.COUNTER);
     assertThat(ProgressChoice.mode(Optional.of("auto"), "full", env)).isEqualTo(Progress.Mode.BAR);
-    assertThatThrownBy(
-            () ->
-                ProgressChoice.mode(
-                    NOT_GIVEN, "full", watched(Map.of("MUTASTIC_PROGRESS", "loud"))))
+    assertThatThrownBy(() ->
+            ProgressChoice.mode(NOT_GIVEN, "full", watched(Map.of("MUTASTIC_PROGRESS", "loud"))))
         .hasMessageContaining("MUTASTIC_PROGRESS");
   }
 }

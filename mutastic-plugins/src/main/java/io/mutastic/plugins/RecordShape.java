@@ -30,12 +30,11 @@ record RecordShape(List<RecordComponentInfo> components) {
   /// The component's accessor, whether javac wrote it or the source did.
   boolean isAccessor(MethodModel method) {
     return components.stream()
-        .anyMatch(
-            component ->
-                component.name().equals(method.methodName())
-                    && method
-                        .methodType()
-                        .equalsString("()" + component.descriptorSymbol().descriptorString()));
+        .anyMatch(component ->
+            component.name().equals(method.methodName())
+                && method
+                    .methodType()
+                    .equalsString("()" + component.descriptorSymbol().descriptorString()));
   }
 
   boolean isCanonicalConstructor(MethodModel method) {

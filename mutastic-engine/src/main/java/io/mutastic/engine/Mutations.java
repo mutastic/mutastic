@@ -164,13 +164,12 @@ final class Mutations {
       if (!here.isEmpty()) {
         method
             .code()
-            .ifPresent(
-                code -> {
-                  var scan = scan(new Scanned(model, threads), method, code, here);
-                  var found = scan.mutants(); // before its twin keys, which it finds
-                  var made = viable(model, located(model, method, mergeFinallyCopies(found, code)));
-                  mutants.addAll(Twins.marked(made, scan.twinKeys()));
-                });
+            .ifPresent(code -> {
+              var scan = scan(new Scanned(model, threads), method, code, here);
+              var found = scan.mutants(); // before its twin keys, which it finds
+              var made = viable(model, located(model, method, mergeFinallyCopies(found, code)));
+              mutants.addAll(Twins.marked(made, scan.twinKeys()));
+            });
       }
     }
     mutants.addAll(viable(model, wholeClasses.find(model)));
@@ -292,21 +291,19 @@ final class Mutations {
   private Optional<String> decidedByTheProject(ClassModel model, ClassMutator.Member member) {
     var method =
         model.methods().stream()
-            .filter(
-                candidate ->
-                    candidate.methodName().equalsString(member.name())
-                        && candidate.methodType().equalsString(member.descriptor()))
+            .filter(candidate ->
+                candidate.methodName().equalsString(member.name())
+                    && candidate.methodType().equalsString(member.descriptor()))
             .findFirst();
     var annotation =
         method.isPresent()
             ? annotated.skip(model, method.get())
             : annotated.skipClass(model, member.name());
     return annotation
-        .or(
-            () ->
-                method.isPresent()
-                    ? skippedByRule(model, method.get())
-                    : skippedByRule(model, member.name()))
+        .or(() ->
+            method.isPresent()
+                ? skippedByRule(model, method.get())
+                : skippedByRule(model, member.name()))
         .map(Skip::toString);
   }
 
@@ -337,10 +334,8 @@ final class Mutations {
 
   private Optional<Skip> skippedByRule(ClassModel model, String member) {
     return rule(model, member, false)
-        .map(
-            rule ->
-                new Skip(
-                    Skip.Kind.USER, "%s (rule `%s`)".formatted(rule.reason(), rule.written())));
+        .map(rule ->
+            new Skip(Skip.Kind.USER, "%s (rule `%s`)".formatted(rule.reason(), rule.written())));
   }
 
   /// What the project keeps of the method's mutants where mutastic would call them arid: a whole
@@ -596,11 +591,10 @@ final class Mutations {
 
     private void swappedArguments(int at, List<Found> found) {
       SwappedArguments.at(code, at)
-          .ifPresent(
-              change ->
-                  found.add(
-                      new Found(
-                          BuiltIn.SWAP_ARGUMENTS, callOrdinal, change.label(), change.skipped())));
+          .ifPresent(change ->
+              found.add(
+                  new Found(
+                      BuiltIn.SWAP_ARGUMENTS, callOrdinal, change.label(), change.skipped())));
     }
 
     /// A call that only wraps a value, unless its result is thrown away: taking away one of those
@@ -609,9 +603,8 @@ final class Mutations {
       if (instruction instanceof InvokeInstruction call && !isDiscarded(code, at)) {
         wrappers
             .change(model, call)
-            .ifPresent(
-                change ->
-                    found.add(new Found(BuiltIn.OMIT_CALL, callOrdinal, change, Optional.empty())));
+            .ifPresent(change ->
+                found.add(new Found(BuiltIn.OMIT_CALL, callOrdinal, change, Optional.empty())));
       }
     }
 
@@ -636,16 +629,15 @@ final class Mutations {
     private void assignmentChange(int at, List<Found> found) {
       stores
           .reassigned(at)
-          .ifPresent(
-              name ->
-                  found.add(
-                      new Found(
-                          BuiltIn.REMOVE_ASSIGNMENT,
-                          index,
-                          "remove assignment to " + name,
-                          stores.valueIsRead(at)
-                              ? Optional.empty()
-                              : Optional.of("equivalent: nothing reads the value it's given"))));
+          .ifPresent(name ->
+              found.add(
+                  new Found(
+                      BuiltIn.REMOVE_ASSIGNMENT,
+                      index,
+                      "remove assignment to " + name,
+                      stores.valueIsRead(at)
+                          ? Optional.empty()
+                          : Optional.of("equivalent: nothing reads the value it's given"))));
     }
 
     private void fieldWriteChange(Instruction instruction, List<Found> found) {
@@ -726,16 +718,15 @@ final class Mutations {
       if (instruction instanceof IncrementInstruction step && Arithmetic.flips(step)) {
         stores
             .variableAt(step.slot(), at)
-            .ifPresent(
-                name ->
-                    found.add(
-                        new Found(
-                            BuiltIn.FLIP_INCREMENT,
-                            index,
-                            Arithmetic.flipped(name, step),
-                            stores.slotIsRead(step.slot(), at)
-                                ? Optional.empty()
-                                : Optional.of("equivalent: nothing reads the value it leaves"))));
+            .ifPresent(name ->
+                found.add(
+                    new Found(
+                        BuiltIn.FLIP_INCREMENT,
+                        index,
+                        Arithmetic.flipped(name, step),
+                        stores.slotIsRead(step.slot(), at)
+                            ? Optional.empty()
+                            : Optional.of("equivalent: nothing reads the value it leaves"))));
       }
     }
 
@@ -1468,10 +1459,9 @@ final class Mutations {
   private static boolean straddles(List<Mutant> group, List<Integer> starts) {
     return group.size() > 1
         && starts.stream()
-            .anyMatch(
-                start ->
-                    group.stream().anyMatch(copy -> copy.ordinal() < start)
-                        && group.stream().anyMatch(copy -> copy.ordinal() >= start));
+            .anyMatch(start ->
+                group.stream().anyMatch(copy -> copy.ordinal() < start)
+                    && group.stream().anyMatch(copy -> copy.ordinal() >= start));
   }
 
   /// The group's first mutant, changing the later copies' sites too. An assignment or step nothing
@@ -1582,12 +1572,11 @@ final class Mutations {
   private static boolean isRecordObjectMethod(MethodModel method) {
     return method.code().stream()
         .flatMap(code -> code.elementStream())
-        .anyMatch(
-            element ->
-                element instanceof InvokeDynamicInstruction indy
-                    && indy.bootstrapMethod()
-                        .owner()
-                        .descriptorString()
-                        .equals("Ljava/lang/runtime/ObjectMethods;"));
+        .anyMatch(element ->
+            element instanceof InvokeDynamicInstruction indy
+                && indy.bootstrapMethod()
+                    .owner()
+                    .descriptorString()
+                    .equals("Ljava/lang/runtime/ObjectMethods;"));
   }
 }

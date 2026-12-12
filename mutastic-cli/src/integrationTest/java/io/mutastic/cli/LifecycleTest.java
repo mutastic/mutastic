@@ -123,13 +123,12 @@ class LifecycleTest {
             .lines()
             .map(MUTANT::matcher)
             .filter(java.util.regex.Matcher::find)
-            .map(
-                match ->
-                    new Found(
-                        match.group("method"),
-                        match.group("status"),
-                        match.group("covered"),
-                        match.group("by") == null ? "" : match.group("by")))
+            .map(match ->
+                new Found(
+                    match.group("method"),
+                    match.group("status"),
+                    match.group("covered"),
+                    match.group("by") == null ? "" : match.group("by")))
             // A mutant run again once a test that caught it was found to fail on its own is
             // reported again: its last result is its result.
             .collect(
@@ -147,10 +146,9 @@ class LifecycleTest {
       ofSites.stream()
           .filter(site -> mutant.method().startsWith(site))
           .findFirst()
-          .ifPresent(
-              site ->
-                  assertCaughtInItsClass(
-                      mutant, site, everyTest.stream().anyMatch(mutant.method()::startsWith)));
+          .ifPresent(site ->
+              assertCaughtInItsClass(
+                  mutant, site, everyTest.stream().anyMatch(mutant.method()::startsWith)));
     }
     assertThat(found).as(run.err()).hasSizeGreaterThanOrEqualTo(2 * sites.size());
     return found;

@@ -167,12 +167,11 @@ final class ArrayForEach {
   /// by another local, so only a name whose scope has the test counts.
   private static boolean named(List<CodeElement> code, int at, Set<Integer> slots) {
     return code.stream()
-        .anyMatch(
-            element ->
-                element instanceof LocalVariable local
-                    && slots.contains(local.slot())
-                    && labelAt(code, local.startScope()) <= at
-                    && at < labelAt(code, local.endScope()));
+        .anyMatch(element ->
+            element instanceof LocalVariable local
+                && slots.contains(local.slot())
+                && labelAt(code, local.startScope()) <= at
+                && at < labelAt(code, local.endScope()));
   }
 
   /// The label just before the instructions that load the test's operands: where the loop's `goto`

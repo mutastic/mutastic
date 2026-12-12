@@ -94,10 +94,9 @@ final class ClaimedNonNegative {
   /// The two-line reason, naming the value where the source's name for it is known.
   private static String why(Optional<String> value, String claim) {
     return value
-        .map(
-            name ->
-                "equivalent: differs only when %s is negative. That can't happen because %s is %s."
-                    .formatted(name, name, claim))
+        .map(name ->
+            "equivalent: differs only when %s is negative. That can't happen because %s is %s."
+                .formatted(name, name, claim))
         .orElse(
             "equivalent: differs only when the value compared is negative. That can't happen"
                 + " because it's "
@@ -149,10 +148,9 @@ final class ClaimedNonNegative {
   private static Optional<String> parameterClaim(MethodModel method, int index) {
     var typed =
         typeAnnotations(method)
-            .filter(
-                annotation ->
-                    annotation.targetInfo() instanceof TypeAnnotation.FormalParameterTarget target
-                        && target.formalParameterIndex() == index)
+            .filter(annotation ->
+                annotation.targetInfo() instanceof TypeAnnotation.FormalParameterTarget target
+                    && target.formalParameterIndex() == index)
             .map(TypeAnnotation::annotation);
     int count = method.methodTypeSymbol().parameterCount();
     var declared =
@@ -179,11 +177,10 @@ final class ClaimedNonNegative {
         site.code().stream()
             .flatMap(ClaimedNonNegative::typeAnnotationsIn)
             .filter(annotation -> annotation.targetPath().isEmpty())
-            .filter(
-                annotation ->
-                    annotation.targetInfo() instanceof TypeAnnotation.LocalVarTarget target
-                        && target.table().stream()
-                            .anyMatch(range -> covers(site, positions, range, slot)))
+            .filter(annotation ->
+                annotation.targetInfo() instanceof TypeAnnotation.LocalVarTarget target
+                    && target.table().stream()
+                        .anyMatch(range -> covers(site, positions, range, slot)))
             .map(TypeAnnotation::annotation));
   }
 
@@ -221,12 +218,11 @@ final class ClaimedNonNegative {
   /// An `int` field's, of the class itself or another in the module.
   private static Optional<String> field(Site site, FieldInstruction read) {
     return classNamed(site, read.owner())
-        .flatMap(
-            owner ->
-                owner.fields().stream()
-                    .filter(field -> field.fieldName().equals(read.name()))
-                    .filter(field -> field.fieldType().equals(read.type()))
-                    .findFirst())
+        .flatMap(owner ->
+            owner.fields().stream()
+                .filter(field -> field.fieldName().equals(read.name()))
+                .filter(field -> field.fieldType().equals(read.type()))
+                .findFirst())
         .flatMap(ClaimedNonNegative::fieldClaim);
   }
 
@@ -235,9 +231,8 @@ final class ClaimedNonNegative {
         Stream.concat(
             declarationAnnotations(field),
             typeAnnotations(field)
-                .filter(
-                    annotation ->
-                        annotation.targetInfo().targetType() == TypeAnnotation.TargetType.FIELD)
+                .filter(annotation ->
+                    annotation.targetInfo().targetType() == TypeAnnotation.TargetType.FIELD)
                 .map(TypeAnnotation::annotation)));
   }
 
@@ -263,10 +258,8 @@ final class ClaimedNonNegative {
         Stream.concat(
             declarationAnnotations(method),
             typeAnnotations(method)
-                .filter(
-                    annotation ->
-                        annotation.targetInfo().targetType()
-                            == TypeAnnotation.TargetType.METHOD_RETURN)
+                .filter(annotation ->
+                    annotation.targetInfo().targetType() == TypeAnnotation.TargetType.METHOD_RETURN)
                 .map(TypeAnnotation::annotation)));
   }
 
@@ -291,11 +284,10 @@ final class ClaimedNonNegative {
     return annotation.elements().stream()
         .filter(element -> element.name().equalsString("from"))
         .map(element -> element.value())
-        .flatMap(
-            value ->
-                value instanceof AnnotationValue.OfLong from && from.longValue() >= 0
-                    ? Stream.of("@IntRange(from = " + from.longValue() + ")")
-                    : Stream.empty())
+        .flatMap(value ->
+            value instanceof AnnotationValue.OfLong from && from.longValue() >= 0
+                ? Stream.of("@IntRange(from = " + from.longValue() + ")")
+                : Stream.empty())
         .findFirst();
   }
 

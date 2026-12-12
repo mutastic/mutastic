@@ -205,14 +205,13 @@ final class SchemaCompatibility {
     }
     var target = (ObjectNode) resolved(root, root.at(reference.stringValue().substring(1)));
     var merged = target.deepCopy();
-    node.forEachEntry(
-        (key, value) -> {
-          if (key.equals("required") && merged.has("required")) {
-            ((ArrayNode) merged.get("required")).addAll((ArrayNode) value);
-          } else if (!key.equals("$ref")) {
-            merged.set(key, value);
-          }
-        });
+    node.forEachEntry((key, value) -> {
+      if (key.equals("required") && merged.has("required")) {
+        ((ArrayNode) merged.get("required")).addAll((ArrayNode) value);
+      } else if (!key.equals("$ref")) {
+        merged.set(key, value);
+      }
+    });
     return merged;
   }
 

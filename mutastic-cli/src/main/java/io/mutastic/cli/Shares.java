@@ -104,11 +104,9 @@ final class Shares {
     var share =
         events
             .share()
-            .orElseThrow(
-                () ->
-                    new Refused(
-                        "%s isn't a share's events: its run-started names no share"
-                            .formatted(file)));
+            .orElseThrow(() ->
+                new Refused(
+                    "%s isn't a share's events: its run-started names no share".formatted(file)));
     return new Read(file, share, events);
   }
 
@@ -304,19 +302,18 @@ final class Shares {
     var byTest = new java.util.TreeMap<String, io.mutastic.api.LeftFiles>();
     events.stream()
         .flatMap(share -> share.leftFiles().stream())
-        .forEach(
-            named ->
-                byTest.merge(
-                    named.test(),
-                    named,
-                    (one, other) ->
-                        new io.mutastic.api.LeftFiles(
-                            one.test(),
-                            one.files(),
-                            one.failure(),
-                            Stream.concat(one.rerun().stream(), other.rerun().stream())
-                                .distinct()
-                                .toList())));
+        .forEach(named ->
+            byTest.merge(
+                named.test(),
+                named,
+                (one, other) ->
+                    new io.mutastic.api.LeftFiles(
+                        one.test(),
+                        one.files(),
+                        one.failure(),
+                        Stream.concat(one.rerun().stream(), other.rerun().stream())
+                            .distinct()
+                            .toList())));
     return List.copyOf(byTest.values());
   }
 
@@ -332,18 +329,17 @@ final class Shares {
     var byTest = new java.util.TreeMap<String, io.mutastic.api.OrderDependent>();
     events.stream()
         .flatMap(share -> share.orderDependent().stream())
-        .forEach(
-            named ->
-                byTest.merge(
-                    named.test(),
-                    named,
-                    (one, other) ->
-                        new io.mutastic.api.OrderDependent(
-                            one.test(),
-                            one.after(),
-                            Stream.concat(one.mutants().stream(), other.mutants().stream())
-                                .distinct()
-                                .toList())));
+        .forEach(named ->
+            byTest.merge(
+                named.test(),
+                named,
+                (one, other) ->
+                    new io.mutastic.api.OrderDependent(
+                        one.test(),
+                        one.after(),
+                        Stream.concat(one.mutants().stream(), other.mutants().stream())
+                            .distinct()
+                            .toList())));
     return List.copyOf(byTest.values());
   }
 
@@ -363,11 +359,10 @@ final class Shares {
     var byReason = new java.util.LinkedHashMap<String, List<String>>();
     Stream.of(one, other)
         .flatMap(each -> each.byReason().entrySet().stream())
-        .forEach(
-            entry ->
-                byReason
-                    .computeIfAbsent(entry.getKey(), ignored -> new java.util.ArrayList<>())
-                    .addAll(entry.getValue()));
+        .forEach(entry ->
+            byReason
+                .computeIfAbsent(entry.getKey(), ignored -> new java.util.ArrayList<>())
+                .addAll(entry.getValue()));
     var rerun = new java.util.ArrayList<>(one.rerun());
     rerun.addAll(other.rerun());
     return new io.mutastic.api.LikelyFlaky(one.test(), byReason, rerun);

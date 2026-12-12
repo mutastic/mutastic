@@ -72,11 +72,10 @@ final class SourceMap {
     }
     return model
         .findAttribute(Attributes.sourceDebugExtension())
-        .map(
-            attribute ->
-                parse(
-                    model.thisClass().asInternalName(),
-                    new String(attribute.contents(), StandardCharsets.UTF_8)))
+        .map(attribute ->
+            parse(
+                model.thisClass().asInternalName(),
+                new String(attribute.contents(), StandardCharsets.UTF_8)))
         .orElse(NONE);
   }
 

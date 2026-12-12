@@ -81,13 +81,12 @@ public final class ShareEvents {
   /// Which share it is, and what it ran on, if its `run-started` says: every share's does.
   public Optional<JsonEvents.Share> share() {
     return object(started, "share")
-        .map(
-            share ->
-                new JsonEvents.Share(
-                    (int) number(share, "number"),
-                    (int) number(share, "of"),
-                    text(share, "version").orElse(""),
-                    text(share, "code").orElse("")));
+        .map(share ->
+            new JsonEvents.Share(
+                (int) number(share, "number"),
+                (int) number(share, "of"),
+                text(share, "version").orElse(""),
+                text(share, "code").orElse("")));
   }
 
   /// The project the share ran, by name.
@@ -208,53 +207,49 @@ public final class ShareEvents {
   /// don't say which reason changed which.
   public List<io.mutastic.api.LikelyFlaky> likelyFlaky() {
     return maps(end(), "likelyFlaky").stream()
-        .map(
-            fields -> {
-              var mutants = strings(fields, "mutants");
-              var byReason = new java.util.LinkedHashMap<String, List<String>>();
-              strings(fields, "reasons").forEach(reason -> byReason.put(reason, mutants));
-              return new io.mutastic.api.LikelyFlaky(
-                  text(fields, "test").orElse(""), byReason, strings(fields, "rerun"));
-            })
+        .map(fields -> {
+          var mutants = strings(fields, "mutants");
+          var byReason = new java.util.LinkedHashMap<String, List<String>>();
+          strings(fields, "reasons").forEach(reason -> byReason.put(reason, mutants));
+          return new io.mutastic.api.LikelyFlaky(
+              text(fields, "test").orElse(""), byReason, strings(fields, "rerun"));
+        })
         .toList();
   }
 
   /// The tests it named order-dependent (decision 39).
   public List<io.mutastic.api.OrderDependent> orderDependent() {
     return maps(end(), "orderDependent").stream()
-        .map(
-            fields ->
-                new io.mutastic.api.OrderDependent(
-                    text(fields, "test").orElse(""),
-                    strings(fields, "after"),
-                    strings(fields, "mutants")))
+        .map(fields ->
+            new io.mutastic.api.OrderDependent(
+                text(fields, "test").orElse(""),
+                strings(fields, "after"),
+                strings(fields, "mutants")))
         .toList();
   }
 
   /// The tests it found failing on their own only for the files earlier runs left (decision 79).
   public List<io.mutastic.api.LeftFiles> leftFiles() {
     return maps(end(), "leftFiles").stream()
-        .map(
-            fields ->
-                new io.mutastic.api.LeftFiles(
-                    text(fields, "test").orElse(""),
-                    strings(fields, "files"),
-                    text(fields, "failure").orElse(""),
-                    strings(fields, "rerun")))
+        .map(fields ->
+            new io.mutastic.api.LeftFiles(
+                text(fields, "test").orElse(""),
+                strings(fields, "files"),
+                text(fields, "failure").orElse(""),
+                strings(fields, "rerun")))
         .toList();
   }
 
   /// What it found of why each flaky test is flaky.
   public List<FlakyTest> flakyEvidence() {
     return maps(end(), "flakyEvidence").stream()
-        .map(
-            fields ->
-                new FlakyTest(
-                    text(fields, "test").orElse(""),
-                    strings(fields, "failure"),
-                    strings(fields, "reaches"),
-                    strings(fields, "reachesInTest"),
-                    Boolean.TRUE.equals(fields.get("failsAlone"))))
+        .map(fields ->
+            new FlakyTest(
+                text(fields, "test").orElse(""),
+                strings(fields, "failure"),
+                strings(fields, "reaches"),
+                strings(fields, "reachesInTest"),
+                Boolean.TRUE.equals(fields.get("failsAlone"))))
         .toList();
   }
 
@@ -268,23 +263,21 @@ public final class ShareEvents {
         strings(fields, "parameters"),
         numbers(fields.get("arguments")),
         maps(fields, "receiver").stream()
-            .map(
-                instance ->
-                    new Suggestion.Instance(
-                        text(instance, "type").orElse(""),
-                        numbers(instance.get("arguments")),
-                        strings(instance, "parameters")))
+            .map(instance ->
+                new Suggestion.Instance(
+                    text(instance, "type").orElse(""),
+                    numbers(instance.get("arguments")),
+                    strings(instance, "parameters")))
             .toList(),
         text(fields, "today").orElse(""),
         text(fields, "withMutant").orElse(""),
         object(fields, "named")
-            .map(
-                named ->
-                    new Suggestion.Named(
-                        text(named, "name").orElse(""),
-                        text(named, "note").orElse(""),
-                        text(named, "local"),
-                        text(named, "meaning").orElse(""))),
+            .map(named ->
+                new Suggestion.Named(
+                    text(named, "name").orElse(""),
+                    text(named, "note").orElse(""),
+                    text(named, "local"),
+                    text(named, "meaning").orElse(""))),
         text(fields, "builtBy"));
   }
 

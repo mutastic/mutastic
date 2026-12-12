@@ -82,18 +82,17 @@ public final class Escape {
     }
     var shown = new StringBuilder(text.length() + 8);
     text.codePoints()
-        .forEach(
-            codePoint -> {
-              if (!hidden(codePoint)) {
-                shown.appendCodePoint(codePoint);
-              } else if (Character.isISOControl(codePoint)) {
-                shown.append("\\x%02x".formatted(codePoint));
-              } else if (codePoint <= 0xFFFF) {
-                shown.append("\\u%04x".formatted(codePoint));
-              } else {
-                shown.append("\\u{%x}".formatted(codePoint));
-              }
-            });
+        .forEach(codePoint -> {
+          if (!hidden(codePoint)) {
+            shown.appendCodePoint(codePoint);
+          } else if (Character.isISOControl(codePoint)) {
+            shown.append("\\x%02x".formatted(codePoint));
+          } else if (codePoint <= 0xFFFF) {
+            shown.append("\\u%04x".formatted(codePoint));
+          } else {
+            shown.append("\\u{%x}".formatted(codePoint));
+          }
+        });
     return shown.toString();
   }
 

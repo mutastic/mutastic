@@ -227,10 +227,9 @@ class AnnotationRemovalTest {
     assertThat(changes)
         .filteredOn(change -> change.member().name().equals("<field count>"))
         .singleElement()
-        .satisfies(
-            change ->
-                assertThat(change.skipped().orElseThrow())
-                    .startsWith("equivalent: differs only when the value is null."));
+        .satisfies(change ->
+            assertThat(change.skipped().orElseThrow())
+                .startsWith("equivalent: differs only when the value is null."));
     assertThat(changes)
         .filteredOn(change -> change.member().name().equals("<field name>"))
         .singleElement()
@@ -242,11 +241,10 @@ class AnnotationRemovalTest {
     assertThat(validation.changes(compiled.model("fixture.Order")))
         .filteredOn(change -> change.member().name().equals("<class>"))
         .singleElement()
-        .satisfies(
-            change -> {
-              assertThat(change.sourceText()).isEqualTo("@Size");
-              assertThat(change.original()).isEqualTo("@Size");
-            });
+        .satisfies(change -> {
+          assertThat(change.sourceText()).isEqualTo("@Size");
+          assertThat(change.original()).isEqualTo("@Size");
+        });
   }
 
   @Test

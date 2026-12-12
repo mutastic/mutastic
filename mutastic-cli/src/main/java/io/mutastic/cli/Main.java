@@ -198,13 +198,12 @@ public final class Main {
     }
     var format =
         java.util.stream.IntStream.range(0, args.size())
-            .mapToObj(
-                at ->
-                    args.get(at).startsWith("--format=")
-                        ? Optional.of(args.get(at).substring("--format=".length()))
-                        : args.get(at).equals("--format") && at + 1 < args.size()
-                            ? Optional.of(args.get(at + 1))
-                            : Optional.<String>empty())
+            .mapToObj(at ->
+                args.get(at).startsWith("--format=")
+                    ? Optional.of(args.get(at).substring("--format=".length()))
+                    : args.get(at).equals("--format") && at + 1 < args.size()
+                        ? Optional.of(args.get(at + 1))
+                        : Optional.<String>empty())
             .flatMap(Optional::stream)
             .filter(FORMATS::contains)
             .reduce((first, last) -> last)
@@ -501,11 +500,10 @@ public final class Main {
     }
     args.addAll(COUNTING);
     var words = new ArrayList<>(withSuite(args, suite));
-    buildArguments.ifPresent(
-        given -> {
-          words.add(BuildArgs.START);
-          words.addAll(given);
-        });
+    buildArguments.ifPresent(given -> {
+      words.add(BuildArgs.START);
+      words.addAll(given);
+    });
     return words;
   }
 
@@ -947,14 +945,13 @@ public final class Main {
       return Optional.empty();
     }
     var run =
-        last.map(
-                found ->
-                    new Passes(
-                        passes.engine(),
-                        passes.options().among(found.queued()),
-                        passes.progress(),
-                        passes.tool(),
-                        Optional.empty()))
+        last.map(found ->
+                new Passes(
+                    passes.engine(),
+                    passes.options().among(found.queued()),
+                    passes.progress(),
+                    passes.tool(),
+                    Optional.empty()))
             .orElse(passes);
     var tested = run.run(command, prepared, passes.progress());
     var report = tested.report();
@@ -998,9 +995,8 @@ public final class Main {
     int exit = verified(report, command.only(), out);
     report
         .unmatched()
-        .forEach(
-            none ->
-                out.printf("mutastic: left out nothing: %s\n", AgentText.unmatched(none, report)));
+        .forEach(none ->
+            out.printf("mutastic: left out nothing: %s\n", AgentText.unmatched(none, report)));
     if (report.failingAlone().isEmpty()) {
       return exit;
     }
@@ -1322,11 +1318,10 @@ public final class Main {
     var sources = gated.prepared().project().sources();
     return fewerTests(gated, state)
         .or(() -> overrun(gated))
-        .orElseGet(
-            () ->
-                new Git(directory).changedSince(state.base()).within(sources).lines().isEmpty()
-                    ? testsVerdict(gated, state)
-                    : mutantsVerdict(gated, state));
+        .orElseGet(() ->
+            new Git(directory).changedSince(state.base()).within(sources).lines().isEmpty()
+                ? testsVerdict(gated, state)
+                : mutantsVerdict(gated, state));
   }
 
   /// As a hook, a check whose last run took longer than the hook allows hands over before it runs:
@@ -2667,10 +2662,9 @@ public final class Main {
   private static Optional<JsonEvents.Share> shareOf(Command command, Prepared prepared) {
     return command
         .shard()
-        .map(
-            shard ->
-                new JsonEvents.Share(
-                    shard.number(), shard.of(), version(), RunRecord.codeOf(prepared.project())));
+        .map(shard ->
+            new JsonEvents.Share(
+                shard.number(), shard.of(), version(), RunRecord.codeOf(prepared.project())));
   }
 
   /// A file as a report's is listed: relative to the project where it's in it.
@@ -3041,11 +3035,10 @@ public final class Main {
     /// matches, so `gate check`, not some shorter one.
     static Optional<Subcommand> in(String commandLine) {
       return java.util.Arrays.stream(values())
-          .filter(
-              command -> {
-                var start = "mutastic " + command.word();
-                return commandLine.equals(start) || commandLine.startsWith(start + " ");
-              })
+          .filter(command -> {
+            var start = "mutastic " + command.word();
+            return commandLine.equals(start) || commandLine.startsWith(start + " ");
+          })
           .max(java.util.Comparator.comparingInt(command -> command.word().length()));
     }
 

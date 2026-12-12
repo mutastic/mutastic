@@ -38,13 +38,11 @@ final class SystemServices {
             .flatMap(List::stream)
             .toList();
     return LOOKED_UP_BY_THE_JDK.stream()
-        .filter(
-            service ->
-                directories.stream()
-                    .anyMatch(
-                        directory ->
-                            Files.isRegularFile(
-                                directory.resolve(Path.of("META-INF", "services", service)))))
+        .filter(service ->
+            directories.stream()
+                .anyMatch(directory ->
+                    Files.isRegularFile(
+                        directory.resolve(Path.of("META-INF", "services", service)))))
         .toList();
   }
 }

@@ -278,12 +278,11 @@ final class OutputMethods {
       if (!self.equals(declaring)
           && below(self, owner, new HashSet<>())
           && model.methods().stream()
-              .anyMatch(
-                  method ->
-                      method.methodName().equalsString(name)
-                          && method.methodType().equalsString(descriptor)
-                          && !method.flags().has(AccessFlag.STATIC)
-                          && !method.flags().has(AccessFlag.PRIVATE))) {
+              .anyMatch(method ->
+                  method.methodName().equalsString(name)
+                      && method.methodType().equalsString(descriptor)
+                      && !method.flags().has(AccessFlag.STATIC)
+                      && !method.flags().has(AccessFlag.PRIVATE))) {
         return true;
       }
     }

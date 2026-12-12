@@ -134,11 +134,10 @@ final class BeanWrites {
     return field.opcode() == Opcode.PUTFIELD
         && field.owner().asInternalName().equals(model.thisClass().asInternalName())
         && model.fields().stream()
-            .anyMatch(
-                each ->
-                    each.fieldName().equals(field.name())
-                        && each.fieldType().equals(field.type())
-                        && !each.flags().has(AccessFlag.STATIC));
+            .anyMatch(each ->
+                each.fieldName().equals(field.name())
+                    && each.fieldType().equals(field.type())
+                    && !each.flags().has(AccessFlag.STATIC));
   }
 
   private static Code code(MethodModel method) {
@@ -188,11 +187,9 @@ final class BeanWrites {
   private static boolean namesThisOrNoOtherField(
       ClassModel model, Fire fire, FieldInstruction field) {
     return fire.property()
-        .map(
-            name ->
-                name.equals(field.name().stringValue())
-                    || model.fields().stream()
-                        .noneMatch(each -> each.fieldName().equalsString(name)))
+        .map(name ->
+            name.equals(field.name().stringValue())
+                || model.fields().stream().noneMatch(each -> each.fieldName().equalsString(name)))
         .orElse(true);
   }
 
@@ -275,10 +272,9 @@ final class BeanWrites {
     while (at.isPresent()) {
       var found =
           at.get().methods().stream()
-              .filter(
-                  method ->
-                      method.methodName().equals(call.name())
-                          && method.methodType().equals(call.type()))
+              .filter(method ->
+                  method.methodName().equals(call.name())
+                      && method.methodType().equals(call.type()))
               .findFirst();
       if (found.isPresent()) {
         return callsSupport(found.get());
@@ -291,11 +287,10 @@ final class BeanWrites {
   private static boolean callsSupport(MethodModel method) {
     return method.code().stream()
         .flatMap(code -> code.elementStream())
-        .anyMatch(
-            element ->
-                element instanceof InvokeInstruction call
-                    && call.name().equalsString(FIRE)
-                    && SUPPORTS.contains(call.owner().asInternalName()));
+        .anyMatch(element ->
+            element instanceof InvokeInstruction call
+                && call.name().equalsString(FIRE)
+                && SUPPORTS.contains(call.owner().asInternalName()));
   }
 
   /// A call to a method of the class itself that fires a property change: a helper such as
@@ -305,9 +300,8 @@ final class BeanWrites {
       return false;
     }
     return model.methods().stream()
-        .filter(
-            method ->
-                method.methodName().equals(call.name()) && method.methodType().equals(call.type()))
+        .filter(method ->
+            method.methodName().equals(call.name()) && method.methodType().equals(call.type()))
         .findFirst()
         .map(method -> callsSupport(method) || callsInheritedFire(model, method))
         .orElse(false);
@@ -316,11 +310,10 @@ final class BeanWrites {
   private boolean callsInheritedFire(ClassModel model, MethodModel method) {
     return method.code().stream()
         .flatMap(code -> code.elementStream())
-        .anyMatch(
-            element ->
-                element instanceof InvokeInstruction call
-                    && call.name().equalsString(FIRE)
-                    && inHierarchy(model, call.owner().asInternalName())
-                    && firesInModule(call));
+        .anyMatch(element ->
+            element instanceof InvokeInstruction call
+                && call.name().equalsString(FIRE)
+                && inHierarchy(model, call.owner().asInternalName())
+                && firesInModule(call));
   }
 }

@@ -49,7 +49,8 @@ class BuildErrorsTest {
             pricing doesn't build, before any mutant is in it.
             The error is in src/main/java/a/Pricing.java, line 18: ';' expected.
             Gradle's output is in build/mutastic/gradle.log. To see it in full:
-              ./gradlew x""");
+              ./gradlew x\
+            """);
   }
 
   /// javac says what it can't find a line or two after the error: a test pasted into a class that
@@ -261,7 +262,8 @@ class BuildErrorsTest {
             Install one, or tell Gradle where it is:
               mutastic run app :core -- --offline -Dpaths=<path/to/jdk-21>
             For every run, add it to build: args: in mutastic.yaml, or to MUTASTIC_BUILD_ARGS.\
-             Gradle's output is in build/mutastic/gradle.log.""");
+             Gradle's output is in build/mutastic/gradle.log.\
+            """);
   }
 
   /// Arguments from the variable or the file are replaced by any after `--`, so the message says to

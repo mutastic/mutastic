@@ -54,10 +54,8 @@ final class Frames {
     lines.add(Fit.cut(lead + status(snapshot, columns, colour), columns));
     snapshot
         .below()
-        .ifPresent(
-            below ->
-                lines.add(
-                    Fit.cut(paint(colour, DIM, "   " + Glyphs.UNDER + " " + below), columns)));
+        .ifPresent(below ->
+            lines.add(Fit.cut(paint(colour, DIM, "   " + Glyphs.UNDER + " " + below), columns)));
     if (showsWorkers(snapshot)) {
       lines.addAll(workerLines(snapshot, columns, colour));
     }
@@ -174,15 +172,14 @@ final class Frames {
   /// ` 7 [00:02:31] SLOW Pricing.java:17 discount() >= becomes >`, or ` 8 idle`.
   private static String workerLine(int number, Optional<Worker> running, boolean colour) {
     return running
-        .map(
-            worker ->
-                numbered(number)
-                    + " "
-                    + paint(colour, DIM, timer(worker.elapsed()))
-                    + " "
-                    + (worker.slow() ? paint(colour, SLOW, "SLOW ") : "     ")
-                    + " "
-                    + worker.doing())
+        .map(worker ->
+            numbered(number)
+                + " "
+                + paint(colour, DIM, timer(worker.elapsed()))
+                + " "
+                + (worker.slow() ? paint(colour, SLOW, "SLOW ") : "     ")
+                + " "
+                + worker.doing())
         .orElseGet(() -> paint(colour, DIM, numbered(number) + " idle"));
   }
 
@@ -395,12 +392,8 @@ final class Frames {
         + " in "
         + duration(took)
         + suggested.stream()
-            .mapToObj(
-                found ->
-                    " · "
-                        + (found == 0
-                            ? "no test found to suggest"
-                            : "a test to write for " + found))
+            .mapToObj(found ->
+                " · " + (found == 0 ? "no test found to suggest" : "a test to write for " + found))
             .findFirst()
             .orElse("")
         + "\n";

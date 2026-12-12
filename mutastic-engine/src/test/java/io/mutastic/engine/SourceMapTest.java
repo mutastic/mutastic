@@ -111,11 +111,9 @@ class SourceMapTest {
         ClassFile.of()
             .transformClass(
                 ClassFile.of().parse(classes.get(name)),
-                ClassTransform.endHandler(
-                    builder ->
-                        builder.with(
-                            SourceDebugExtensionAttribute.of(
-                                SMAP.getBytes(StandardCharsets.UTF_8)))));
+                ClassTransform.endHandler(builder ->
+                    builder.with(
+                        SourceDebugExtensionAttribute.of(SMAP.getBytes(StandardCharsets.UTF_8)))));
 
     assertThat(SourceMap.of(ClassFile.of().parse(mapped)).copied(55)).isEmpty();
   }

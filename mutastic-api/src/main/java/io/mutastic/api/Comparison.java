@@ -67,14 +67,12 @@ public record Comparison(
   public Map<String, List<String>> likelyFlaky() {
     var tests = new LinkedHashMap<String, List<String>>();
     if (sameCode && sameTool) {
-      flips.forEach(
-          flip ->
-              flip.caughtBy()
-                  .ifPresent(
-                      test ->
-                          tests
-                              .computeIfAbsent(test, ignored -> new java.util.ArrayList<>())
-                              .add(flip.id())));
+      flips.forEach(flip ->
+          flip.caughtBy()
+              .ifPresent(test ->
+                  tests
+                      .computeIfAbsent(test, ignored -> new java.util.ArrayList<>())
+                      .add(flip.id())));
     }
     return tests;
   }

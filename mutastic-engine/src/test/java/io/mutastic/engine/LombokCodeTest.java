@@ -153,9 +153,8 @@ class LombokCodeTest {
     assertThat(found)
         .filteredOn(mutant -> CLOSE.contains(mutant.line()))
         .isNotEmpty()
-        .allSatisfy(
-            mutant ->
-                assertThat(mutant.skipped()).contains("generated: closes a `@Cleanup` resource"));
+        .allSatisfy(mutant ->
+            assertThat(mutant.skipped()).contains("generated: closes a `@Cleanup` resource"));
     assertThat(found)
         .filteredOn(mutant -> mutant.line() == BODY)
         .isNotEmpty()

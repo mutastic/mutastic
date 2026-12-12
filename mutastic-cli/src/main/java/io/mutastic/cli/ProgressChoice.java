@@ -114,13 +114,12 @@ final class ProgressChoice {
     var chosen = Optional.ofNullable(env.get("MUTASTIC_PROGRESS")).filter(set -> !set.isBlank());
     chosen
         .filter(choice -> !CHOICES.contains(choice))
-        .ifPresent(
-            choice -> {
-              throw new Main.ConfigException(
-                  "environment",
-                  "unknown progress %s in MUTASTIC_PROGRESS (one of %s)"
-                      .formatted(choice, String.join(", ", CHOICES)));
-            });
+        .ifPresent(choice -> {
+          throw new Main.ConfigException(
+              "environment",
+              "unknown progress %s in MUTASTIC_PROGRESS (one of %s)"
+                  .formatted(choice, String.join(", ", CHOICES)));
+        });
     return chosen;
   }
 }

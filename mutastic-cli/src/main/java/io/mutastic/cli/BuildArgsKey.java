@@ -31,11 +31,10 @@ final class BuildArgsKey {
     try {
       var mac = Mac.getInstance("HmacSHA256");
       mac.init(new SecretKeySpec(key(work), "HmacSHA256"));
-      words.forEach(
-          word -> {
-            mac.update(word.getBytes(StandardCharsets.UTF_8));
-            mac.update((byte) 0);
-          });
+      words.forEach(word -> {
+        mac.update(word.getBytes(StandardCharsets.UTF_8));
+        mac.update((byte) 0);
+      });
       return HexFormat.of().formatHex(mac.doFinal());
     } catch (GeneralSecurityException e) {
       throw new AssertionError("every JDK has HmacSHA256", e);

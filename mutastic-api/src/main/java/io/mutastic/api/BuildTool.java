@@ -176,10 +176,9 @@ public interface BuildTool {
       var marker = "mutastic: no test suite ";
       return log.filter(line -> line.contains(marker))
           .findFirst()
-          .map(
-              line ->
-                  new SetupFailed(
-                      UNKNOWN_SUITE, line.substring(line.indexOf(marker) + "mutastic: ".length())));
+          .map(line ->
+              new SetupFailed(
+                  UNKNOWN_SUITE, line.substring(line.indexOf(marker) + "mutastic: ".length())));
     }
 
     /// For someone who ran a command that names a mutant from somewhere else.

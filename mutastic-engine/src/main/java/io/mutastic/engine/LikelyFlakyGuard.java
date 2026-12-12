@@ -75,13 +75,12 @@ final class LikelyFlakyGuard {
     guarded
         .failingAlone()
         .keySet()
-        .forEach(
-            test ->
-                accused(named, test)
-                    .because(
-                        LikelyFlaky.FAILS_ALONE,
-                        falselyCaughtBy(current, test),
-                        guarded.rerun().getOrDefault(test, List.of())));
+        .forEach(test ->
+            accused(named, test)
+                .because(
+                    LikelyFlaky.FAILS_ALONE,
+                    falselyCaughtBy(current, test),
+                    guarded.rerun().getOrDefault(test, List.of())));
     changedSinceLastRun(current)
         .forEach((test, mutants) -> accused(named, test).because(LikelyFlaky.CHANGED, mutants));
     return named;
@@ -91,14 +90,12 @@ final class LikelyFlakyGuard {
   /// named theirs too.
   private static List<String> unhandled(
       List<MutantResult> results, Map<String, Accused> named, Set<String> handled) {
-    results.forEach(
-        result ->
-            result
-                .unconfirmed()
-                .ifPresent(
-                    test ->
-                        accused(named, test)
-                            .because(LikelyFlaky.NOT_REPEATED, List.of(result.mutant().id()))));
+    results.forEach(result ->
+        result
+            .unconfirmed()
+            .ifPresent(test ->
+                accused(named, test)
+                    .because(LikelyFlaky.NOT_REPEATED, List.of(result.mutant().id()))));
     return named.keySet().stream().filter(test -> !handled.contains(test)).toList();
   }
 
@@ -112,9 +109,8 @@ final class LikelyFlakyGuard {
         continue;
       }
       Optional<String> catcher = result.status().detected() ? result.caughtBy() : before.caughtBy();
-      catcher.ifPresent(
-          test ->
-              byTest.computeIfAbsent(test, ignored -> new ArrayList<>()).add(result.mutant().id()));
+      catcher.ifPresent(test ->
+          byTest.computeIfAbsent(test, ignored -> new ArrayList<>()).add(result.mutant().id()));
     }
     return byTest;
   }

@@ -78,10 +78,9 @@ class LoggedValueTruthTest {
         .hasSize(18);
     assertThat(only)
         .as("a Math call swapped")
-        .anyMatch(
-            mutant ->
-                mutant.operator().id().equals("library/swap-math")
-                    && mutant.skipped().equals(Optional.of(LoggedValues.REASON)));
+        .anyMatch(mutant ->
+            mutant.operator().id().equals("library/swap-math")
+                && mutant.skipped().equals(Optional.of(LoggedValues.REASON)));
 
     var kept = found.stream().filter(mutant -> mutant.methodName().startsWith("kept")).toList();
     assertThat(kept.stream().map(Mutant::methodName).distinct()).hasSize(10);

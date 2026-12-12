@@ -192,12 +192,11 @@ final class ProposalCompiler {
     var was = methodCode(before);
     var is = methodCode(after);
     var changed = new TreeSet<String>();
-    is.forEach(
-        (method, code) -> {
-          if (!code.equals(was.get(method))) {
-            changed.add(enclosing(method, after));
-          }
-        });
+    is.forEach((method, code) -> {
+      if (!code.equals(was.get(method))) {
+        changed.add(enclosing(method, after));
+      }
+    });
     was.keySet().stream()
         .filter(method -> !is.containsKey(method))
         .forEach(method -> changed.add(enclosing(method, before)));
@@ -293,14 +292,13 @@ final class ProposalCompiler {
         .map(root -> root.resolve(directory).resolve(fileName))
         .filter(Files::isRegularFile)
         .findFirst()
-        .map(
-            file -> {
-              try {
-                return Files.readString(file);
-              } catch (IOException e) {
-                throw new UncheckedIOException(e);
-              }
-            });
+        .map(file -> {
+          try {
+            return Files.readString(file);
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+        });
   }
 
   /// What a compiler made of a source file.
@@ -349,16 +347,11 @@ final class ProposalCompiler {
     return diagnostics.getDiagnostics().stream()
         .filter(diagnostic -> diagnostic.getKind() == Diagnostic.Kind.ERROR)
         .findFirst()
-        .map(
-            diagnostic ->
-                "line %d: %s"
-                    .formatted(
-                        diagnostic.getLineNumber(),
-                        diagnostic
-                            .getMessage(java.util.Locale.ROOT)
-                            .lines()
-                            .findFirst()
-                            .orElse("")))
+        .map(diagnostic ->
+            "line %d: %s"
+                .formatted(
+                    diagnostic.getLineNumber(),
+                    diagnostic.getMessage(java.util.Locale.ROOT).lines().findFirst().orElse("")))
         .orElse("javac said no");
   }
 

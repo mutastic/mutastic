@@ -389,11 +389,10 @@ public final class Worker {
   /// `1;2|3;4` → `[[1, 2], [3, 4]]`; `-` is an input with no values.
   static List<List<Long>> candidates(String encoded) {
     return Arrays.stream(encoded.split("\\|", -1))
-        .map(
-            inputs ->
-                inputs.equals("-")
-                    ? List.<Long>of()
-                    : Arrays.stream(inputs.split(";", -1)).map(Long::valueOf).toList())
+        .map(inputs ->
+            inputs.equals("-")
+                ? List.<Long>of()
+                : Arrays.stream(inputs.split(";", -1)).map(Long::valueOf).toList())
         .toList();
   }
 
@@ -408,16 +407,15 @@ public final class Worker {
   private static String suggested(Suggester.Found found) {
     return found
         .inputs()
-        .map(
-            inputs ->
-                "SUGGESTED\t"
-                    + encoded(inputs)
-                    + "\t"
-                    + found.today()
-                    + "\t"
-                    + found.mutated()
-                    + "\t"
-                    + (found.stuck() ? "stuck" : "-"))
+        .map(inputs ->
+            "SUGGESTED\t"
+                + encoded(inputs)
+                + "\t"
+                + found.today()
+                + "\t"
+                + found.mutated()
+                + "\t"
+                + (found.stuck() ? "stuck" : "-"))
         .orElse(found.stuck() ? "SUGGESTED\t-\t-\t-\tstuck" : "SUGGESTED\t-");
   }
 
@@ -493,17 +491,16 @@ public final class Worker {
 
   /// `FAILURE`, each failing test, its exception's chain, its message and its case.
   private void reportFailures() {
-    failures.forEach(
-        (test, chain) ->
-            protocol.println(
-                "FAILURE\t"
-                    + test
-                    + "\t"
-                    + chain
-                    + "\t"
-                    + messages.getOrDefault(test, "")
-                    + "\t"
-                    + failedCases.getOrDefault(test, FailedCase.NONE)));
+    failures.forEach((test, chain) ->
+        protocol.println(
+            "FAILURE\t"
+                + test
+                + "\t"
+                + chain
+                + "\t"
+                + messages.getOrDefault(test, "")
+                + "\t"
+                + failedCases.getOrDefault(test, FailedCase.NONE)));
   }
 
   /// Answers `TEST` with how long each test takes alone (see [TestTimes]).
@@ -514,16 +511,15 @@ public final class Worker {
 
   private void reportLines() {
     Probes.linesByTest()
-        .forEach(
-            (test, lines) -> {
-              if (!lines.isEmpty()) {
-                protocol.println(
-                    "LINE\t"
-                        + test
-                        + "\t"
-                        + lines.stream().map(String::valueOf).collect(Collectors.joining(",")));
-              }
-            });
+        .forEach((test, lines) -> {
+          if (!lines.isEmpty()) {
+            protocol.println(
+                "LINE\t"
+                    + test
+                    + "\t"
+                    + lines.stream().map(String::valueOf).collect(Collectors.joining(",")));
+          }
+        });
   }
 
   private void reportOnlyAtLoad() {
@@ -542,20 +538,18 @@ public final class Worker {
 
   private void reportValues() {
     Probes.valuesByTest()
-        .forEach(
-            (test, byParameter) ->
-                byParameter.forEach(
-                    (parameter, values) ->
-                        protocol.println(
-                            "VALUE\t"
-                                + test
-                                + "\t"
-                                + parameter
-                                + "\t"
-                                + values.stream()
-                                    .sorted()
-                                    .map(String::valueOf)
-                                    .collect(Collectors.joining(",")))));
+        .forEach((test, byParameter) ->
+            byParameter.forEach((parameter, values) ->
+                protocol.println(
+                    "VALUE\t"
+                        + test
+                        + "\t"
+                        + parameter
+                        + "\t"
+                        + values.stream()
+                            .sorted()
+                            .map(String::valueOf)
+                            .collect(Collectors.joining(",")))));
   }
 
   /// The engine orders tests fastest first; the worker stops at the first failure.
@@ -880,12 +874,11 @@ public final class Worker {
         test.getSource()
             .filter(MethodSource.class::isInstance)
             .map(MethodSource.class::cast)
-            .map(
-                method ->
-                    TestNames.id(
-                        method.getClassName(),
-                        method.getMethodName(),
-                        method.getMethodParameterTypes()))
+            .map(method ->
+                TestNames.id(
+                    method.getClassName(),
+                    method.getMethodName(),
+                    method.getMethodParameterTypes()))
             .or(() -> runnerClass(test))
             .orElse(test.getUniqueId()));
   }
@@ -951,12 +944,11 @@ public final class Worker {
         try (Stream<Path> files = Files.walk(root)) {
           files
               .filter(file -> file.toString().endsWith(".class"))
-              .map(
-                  file ->
-                      root.relativize(file)
-                          .toString()
-                          .replace(root.getFileSystem().getSeparator(), ".")
-                          .replaceAll("\\.class$", ""))
+              .map(file ->
+                  root.relativize(file)
+                      .toString()
+                      .replace(root.getFileSystem().getSeparator(), ".")
+                      .replaceAll("\\.class$", ""))
               .forEach(names::add);
         }
       }

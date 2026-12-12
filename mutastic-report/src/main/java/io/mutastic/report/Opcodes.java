@@ -63,11 +63,8 @@ final class Opcodes {
     }
     if (opcode.startsWith("IF")) {
       return condition(opcode.substring(2))
-          .map(
-              words ->
-                  "jump if the int (or the comparison's result, or a boolean) is "
-                      + words
-                      + " zero");
+          .map(words ->
+              "jump if the int (or the comparison's result, or a boolean) is " + words + " zero");
     }
     return Optional.empty();
   }

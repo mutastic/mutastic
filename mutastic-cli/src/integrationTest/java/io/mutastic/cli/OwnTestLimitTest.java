@@ -55,26 +55,25 @@ class OwnTestLimitTest {
   private static String manyTests() {
     var methods =
         IntStream.rangeClosed(1, TESTS)
-            .mapToObj(
-                at ->
-                    """
-                      @Test
-                      void writes%d() {
-                        assertEquals(1, Chunks.writeAll(%d));
-                      }
-                    """
-                        .formatted(at, at))
+            .mapToObj(at ->
+                """
+                  @Test
+                  void writes%d() {
+                    assertEquals(1, Chunks.writeAll(%d));
+                  }
+                """
+                    .formatted(at, at))
             .collect(Collectors.joining("\n"));
     return """
-        package com.example.spin;
+    package com.example.spin;
 
-        import static org.junit.jupiter.api.Assertions.assertEquals;
+    import static org.junit.jupiter.api.Assertions.assertEquals;
 
-        import org.junit.jupiter.api.Test;
+    import org.junit.jupiter.api.Test;
 
-        class ManyChunksTest {
-        %s}
-        """
+    class ManyChunksTest {
+    %s}
+    """
         .formatted(methods);
   }
 }

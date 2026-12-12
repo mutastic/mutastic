@@ -158,12 +158,11 @@ final class NextHints {
       var run = mutants.stream().filter(mutant -> mutant.skipped().isEmpty()).toList();
       long within =
           run.stream()
-              .filter(
-                  mutant ->
-                      sources
-                          .path(mutant)
-                          .filter(file -> lines.covers(file, mutant.line()))
-                          .isPresent())
+              .filter(mutant ->
+                  sources
+                      .path(mutant)
+                      .filter(file -> lines.covers(file, mutant.line()))
+                      .isPresent())
               .count();
       return within >= 1 && within * 2 <= run.size()
           ? Optional.of(new Counted(this, within, run.size(), sources, operators(asked.command())))

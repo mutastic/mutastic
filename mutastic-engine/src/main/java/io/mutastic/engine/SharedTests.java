@@ -59,11 +59,10 @@ final class SharedTests {
       }
     }
     var tests = new HashMap<String, ClassModel>();
-    testRoots.forEach(
-        root ->
-            classFiles(root).stream()
-                .flatMap(file -> parse(file).stream())
-                .forEach(model -> tests.put(model.thisClass().asInternalName(), model)));
+    testRoots.forEach(root ->
+        classFiles(root).stream()
+            .flatMap(file -> parse(file).stream())
+            .forEach(model -> tests.put(model.thisClass().asInternalName(), model)));
     return of(packages, codeReadsNames, tests);
   }
 
@@ -212,11 +211,10 @@ final class SharedTests {
   /// Whether `model`'s code reads a class's name anywhere (`getCanonicalName()`).
   private static boolean readsNames(ClassModel model) {
     return codeOf(model).stream()
-        .anyMatch(
-            element ->
-                element instanceof InvokeInstruction call
-                    && call.owner().asInternalName().equals("java/lang/Class")
-                    && NAME_METHODS.contains(call.name().stringValue()));
+        .anyMatch(element ->
+            element instanceof InvokeInstruction call
+                && call.owner().asInternalName().equals("java/lang/Class")
+                && NAME_METHODS.contains(call.name().stringValue()));
   }
 
   /// Every instruction in `model`'s methods, in order.

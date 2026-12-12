@@ -63,18 +63,16 @@ public final class ClassSources implements Function<String, Optional<String>> {
     var outer =
         model
             .findAttribute(Attributes.innerClasses())
-            .flatMap(
-                attribute ->
-                    attribute.classes().stream()
-                        .filter(inner -> inner.innerClass().asInternalName().equals(self))
-                        .findFirst()
-                        .flatMap(inner -> inner.outerClass())
-                        .map(ClassEntry::asInternalName));
-    return outer.or(
-        () ->
-            model
-                .findAttribute(Attributes.enclosingMethod())
-                .map(attribute -> attribute.enclosingClass().asInternalName()));
+            .flatMap(attribute ->
+                attribute.classes().stream()
+                    .filter(inner -> inner.innerClass().asInternalName().equals(self))
+                    .findFirst()
+                    .flatMap(inner -> inner.outerClass())
+                    .map(ClassEntry::asInternalName));
+    return outer.or(() ->
+        model
+            .findAttribute(Attributes.enclosingMethod())
+            .map(attribute -> attribute.enclosingClass().asInternalName()));
   }
 
   private Optional<ClassModel> model(String internalName) {

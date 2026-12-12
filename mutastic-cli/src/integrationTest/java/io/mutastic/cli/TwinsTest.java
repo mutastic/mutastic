@@ -191,9 +191,8 @@ class TwinsTest {
   /// A twin whose partner is missed: the test checks `positive(1)` only.
   private static JsonNode missedTwin() {
     return twins.stream()
-        .filter(
-            twin ->
-                byId.get(twin.get("sameAs").asString()).get("status").asString().equals("Survived"))
+        .filter(twin ->
+            byId.get(twin.get("sameAs").asString()).get("status").asString().equals("Survived"))
         .findFirst()
         .orElseThrow();
   }

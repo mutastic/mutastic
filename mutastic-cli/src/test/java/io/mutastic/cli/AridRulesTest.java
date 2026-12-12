@@ -182,11 +182,10 @@ class AridRulesTest {
   /// The address the engine gives a rule is the one the docs say.
   private static void engine(String id, ObjectNode each) {
     var rule = Arrays.stream(AridRule.values()).filter(one -> one.id().equals(id)).findFirst();
-    rule.ifPresent(
-        one ->
-            assertThat(one.url(OperatorDocs.LATEST.base()))
-                .as(id)
-                .isEqualTo(each.get("url").asString()));
+    rule.ifPresent(one ->
+        assertThat(one.url(OperatorDocs.LATEST.base()))
+            .as(id)
+            .isEqualTo(each.get("url").asString()));
   }
 
   private List<JsonNode> rules() {

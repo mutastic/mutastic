@@ -77,20 +77,19 @@ class LineNumbersTest {
     var models = models(compiled("lines.Fees", FEES, "-g:none"));
     var skipped =
         mutantsOf(models).stream()
-            .map(
-                mutant ->
-                    new Mutant(
-                        mutant.className(),
-                        mutant.methodName(),
-                        mutant.descriptor(),
-                        mutant.ordinal(),
-                        mutant.line(),
-                        mutant.operator(),
-                        mutant.original(),
-                        mutant.replacement(),
-                        java.util.Optional.of("generated"),
-                        mutant.copies(),
-                        mutant.operands()))
+            .map(mutant ->
+                new Mutant(
+                    mutant.className(),
+                    mutant.methodName(),
+                    mutant.descriptor(),
+                    mutant.ordinal(),
+                    mutant.line(),
+                    mutant.operator(),
+                    mutant.original(),
+                    mutant.replacement(),
+                    java.util.Optional.of("generated"),
+                    mutant.copies(),
+                    mutant.operands()))
             .toList();
 
     assertThat(LineNumbers.lacking(skipped, models)).isEmpty();

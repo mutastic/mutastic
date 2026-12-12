@@ -154,21 +154,16 @@ class TryWithResourcesTest {
   }
 
   private static void everyCloseByHandRuns(List<Mutant> found, String compiler) {
-    BY_HAND.forEach(
-        (method, closes) -> {
-          var calls =
-              closingIn(found, method).stream().filter(mutant -> mutant.skipped().isEmpty());
-          assertThat(calls.map(Mutant::line).distinct())
-              .as(compiler + " " + method)
-              .hasSize(closes);
-        });
+    BY_HAND.forEach((method, closes) -> {
+      var calls = closingIn(found, method).stream().filter(mutant -> mutant.skipped().isEmpty());
+      assertThat(calls.map(Mutant::line).distinct()).as(compiler + " " + method).hasSize(closes);
+    });
     // The person's null check in `besideOne`, beside javac's, runs.
     assertThat(found)
-        .filteredOn(
-            mutant ->
-                mutant.methodName().equals("besideOne")
-                    && mutant.original().equals("IFNULL")
-                    && mutant.skipped().isEmpty())
+        .filteredOn(mutant ->
+            mutant.methodName().equals("besideOne")
+                && mutant.original().equals("IFNULL")
+                && mutant.skipped().isEmpty())
         .isNotEmpty();
   }
 

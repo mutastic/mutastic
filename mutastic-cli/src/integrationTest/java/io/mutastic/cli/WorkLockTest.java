@@ -86,14 +86,13 @@ class WorkLockTest {
   @Test
   void anyOtherErrorLockingStopsTheRun() {
     var module = work.resolve("module");
-    org.assertj.core.api.Assertions.assertThatThrownBy(
-            () ->
-                WorkLock.hold(
-                    module,
-                    System.err,
-                    channel -> {
-                      throw new java.io.IOException("Input/output error");
-                    }))
+    org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            WorkLock.hold(
+                module,
+                System.err,
+                channel -> {
+                  throw new java.io.IOException("Input/output error");
+                }))
         .isInstanceOf(java.io.UncheckedIOException.class)
         .hasMessageContaining("Input/output error");
   }

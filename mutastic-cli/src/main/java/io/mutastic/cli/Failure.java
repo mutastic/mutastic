@@ -171,10 +171,8 @@ record Failure(int exit, String code, String said) {
     var options = options(args);
     return OFFERED
         .matcher(message)
-        .replaceAll(
-            found ->
-                Matcher.quoteReplacement(
-                    "  mutastic " + command + found.group("target") + options));
+        .replaceAll(found ->
+            Matcher.quoteReplacement("  mutastic " + command + found.group("target") + options));
   }
 
   /// The rest of the command line, each word after a space, but for the directory and module it
@@ -270,10 +268,9 @@ record Failure(int exit, String code, String said) {
       java.nio.file.Path missing, String typed, List<String> args, java.nio.file.Path here) {
     return beside(missing, typed, args)
         .or(() -> project(missing, typed, args, here))
-        .orElseGet(
-            () ->
-                "Name a directory that holds a project:\n  mutastic "
-                    + again(typed, "<project directory>", args));
+        .orElseGet(() ->
+            "Name a directory that holds a project:\n  mutastic "
+                + again(typed, "<project directory>", args));
   }
 
   /// The project the directory `missing` would be in belongs to, the nearest build at or above its
@@ -286,18 +283,17 @@ record Failure(int exit, String code, String said) {
       return Optional.empty();
     }
     return BuildTools.nearest(parent)
-        .map(
-            build -> {
-              var dir = shown(typed, here, build);
-              var name = build.getFileName() == null ? dir : build.getFileName().toString();
-              var which =
-                  java.nio.file.Path.of(typed).getParent() == null
-                      ? "The package here"
-                      : "The package there";
-              var place = dir.equals(".") ? "" : ", in " + dir;
-              return "%s is %s%s. To test it:\n  mutastic %s"
-                  .formatted(which, name, place, again(typed, dir, args));
-            });
+        .map(build -> {
+          var dir = shown(typed, here, build);
+          var name = build.getFileName() == null ? dir : build.getFileName().toString();
+          var which =
+              java.nio.file.Path.of(typed).getParent() == null
+                  ? "The package here"
+                  : "The package there";
+          var place = dir.equals(".") ? "" : ", in " + dir;
+          return "%s is %s%s. To test it:\n  mutastic %s"
+              .formatted(which, name, place, again(typed, dir, args));
+        });
   }
 
   /// `dir` as the person would type it where they are: from here, or whole when they typed a whole
@@ -325,16 +321,14 @@ record Failure(int exit, String code, String said) {
       return Optional.empty();
     }
     return io.mutastic.api.Nearest.name(name.toString(), directories(parent))
-        .flatMap(
-            close -> {
-              var instead = typed.substring(0, typed.length() - name.toString().length()) + close;
-              return Correction.of(typed, instead)
-                  .in(args)
-                  .map(
-                      line ->
-                          "There's a directory called %s. To test it:\n  mutastic %s"
-                              .formatted(instead, line));
-            });
+        .flatMap(close -> {
+          var instead = typed.substring(0, typed.length() - name.toString().length()) + close;
+          return Correction.of(typed, instead)
+              .in(args)
+              .map(line ->
+                  "There's a directory called %s. To test it:\n  mutastic %s"
+                      .formatted(instead, line));
+        });
   }
 
   /// The names of the directories in `parent`, in order; none if it can't be listed.
