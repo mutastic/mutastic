@@ -21,6 +21,9 @@ windows-share-2 := "--tests io.mutastic.cli.GradlePluginTest --tests io.mutastic
 [group('setup')]
 setup:
     git config core.hooksPath .githooks
+    # git blame reads .git-blame-ignore-revs only when told to, and fails when
+    # the file is named but missing; set it where the file exists.
+    if [ -f .git-blame-ignore-revs ]; then git config blame.ignoreRevsFile .git-blame-ignore-revs; fi
     npm ci --prefix docs
 
 # Says what this repository is, how to try it and where things are
