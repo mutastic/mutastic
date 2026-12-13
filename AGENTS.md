@@ -92,7 +92,7 @@ applied by google-java-format through Spotless: that is the spec, not taste.
 14. Name every regex group, including the ones nothing reads back. Never read a group by number.
 15. One concern per type. Caching, prefixing or retrying wraps the thing it adds to (`X` and
     `CachingX`) instead of being folded into it.
-16. Commits follow Conventional Commits and 50/72: `type(scope): subject` in at most 50
+16. Commits follow Conventional Commits and 42/72: `type(scope): subject` in at most 42
     characters, imperative and lower case; a blank line; then a body wrapped at 72 that says why.
     The diff already says what.
 
