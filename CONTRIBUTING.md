@@ -250,8 +250,8 @@ project scores.
 ## Pull requests
 
 - One change per pull request, with a description of what it changes and why. The template asks.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) and 50/72: a
-  `type(scope): subject` of at most 50 characters, imperative and lower case, a blank line, then a
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) and 42/72: a
+  `type(scope): subject` of at most 42 characters, imperative and lower case, a blank line, then a
   body wrapped at 72 that explains why: what was wrong or missing, and what the change does about it.
 - CI must pass. A pull request that changes the docs gets a preview link of its own. One that
   changes only what the build never reads (the Markdown pages at the top, the issue and pull
