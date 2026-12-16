@@ -98,8 +98,7 @@ public record SuggestedTest(String testClass, String name, List<String> lines, S
   /// The source of the file a test class is in: its outer class's, for a nested one,
   /// `ShippingTest$Parcels`. Empty when there's none to read.
   private static String sourceOf(String testClass, SourceView sources) {
-    int dollar = testClass.indexOf('$');
-    return sources.testSource(dollar < 0 ? testClass : testClass.substring(0, dollar)).orElse("");
+    return sources.testSource(testClass).orElse("");
   }
 
   /// The test in Kotlin, for what kotlinc compiled. A call written in Kotlin can't be pasted into a
