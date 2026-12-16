@@ -1,7 +1,6 @@
 package io.mutastic.cli;
 
 import io.mutastic.api.Mutant;
-import io.mutastic.report.Invocation;
 import io.mutastic.report.SourceView;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -54,7 +53,7 @@ final class AtMutants {
   private static Main.UsageException none(
       AtFiles.Lines lines, List<Mutant> inFile, SourceView sources) {
     var asked = lines.at().typed(lines.name());
-    var invocation = withoutOptions(sources.invocation());
+    var invocation = sources.invocation();
     if (inFile.isEmpty()) {
       return new Main.UsageException(
           NONE,
@@ -86,12 +85,5 @@ final class AtMutants {
         .limit(NEAREST)
         .sorted()
         .toList();
-  }
-
-  /// The command for the module alone: `mutants` takes no option a run's target can carry, such as
-  /// `--suite`.
-  private static Invocation withoutOptions(Invocation invocation) {
-    var target = invocation.target().stream().filter(word -> !word.startsWith("--")).toList();
-    return new Invocation(invocation.form(), invocation.launcher(), target, invocation.build());
   }
 }

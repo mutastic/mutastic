@@ -74,14 +74,28 @@ public record Invocation(
             .formatted(commands));
   }
 
+  /// The commands that run the module's tests, and so take the options `target` carries with the
+  /// project, `--suite`. Every other command offered names the project alone: `ignore` refuses
+  /// `--suite`, as an ignore holds for every suite, and `mutants` runs no test.
+  public static final java.util.Set<String> RUN_TESTS =
+      java.util.Set.of("run", "verify", "explain", "next", "baseline");
+
+  /// The same project without the options `target` carries with it, `--suite`.
+  public Invocation withoutOptions() {
+    var project = target.stream().filter(word -> !word.startsWith("--")).toList();
+    return new Invocation(form, launcher, project, build);
+  }
+
   /// `words`, mutastic's own arguments (`verify m855c8e3c`, `run --only=m855c8e3c`), written for
-  /// this form and project, each word quoted if a shell needs it to be.
+  /// this form and project, each word quoted if a shell needs it to be. A command that runs no
+  /// tests ([#RUN_TESTS]) names the project without its suite.
   public String command(List<String> words) {
+    var project = RUN_TESTS.contains(words.getFirst()) ? this : withoutOptions();
     var written =
         switch (form) {
-          case COMMAND_LINE -> commandLine(words);
-          case MAVEN -> maven(words);
-          case GRADLE -> gradle(words);
+          case COMMAND_LINE -> project.commandLine(words);
+          case MAVEN -> project.maven(words);
+          case GRADLE -> project.gradle(words);
         };
     return String.join(" ", written);
   }
