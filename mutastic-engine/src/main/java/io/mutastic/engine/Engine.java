@@ -370,6 +370,53 @@ public final class Engine {
           running.stream().toList());
     }
 
+    /// Every test that ran failed in the coverage pass and passed when run again on its own, so
+    /// each was left out as likely flaky and none is left to judge a mutant by. Said as tests that
+    /// ran and failed, by name, as the worker's log has them: said as no test running, it sent the
+    /// reader to how the tests are found.
+    static BaselineFailed noneLeft(
+        List<String> flaky, TestWorker.Baseline baseline, ByteBuddyJdk.Written written) {
+      var said =
+          flaky.size() == 1
+              ? oneLeftOut(flaky.getFirst(), baseline, shown(written.log()))
+              : allLeftOut(flaky, baseline, shown(written.log()));
+      return new BaselineFailed("red-baseline", said, flaky);
+    }
+
+    /// What [#noneLeft] says of one test: its name, and what it failed with.
+    private static String oneLeftOut(String test, TestWorker.Baseline baseline, Path log) {
+      var said = baseline.messages().getOrDefault(test, "");
+      return ("%s failed in the coverage pass, with no mutant in, and passed when run again on its"
+              + " own, so it's left out as likely flaky, and no test is left to judge a mutant"
+              + " by.%s\n%s\nIts output is in %s.")
+          .formatted(
+              withCase(test, baseline),
+              said.isBlank() ? "" : "\nIt failed: " + said,
+              WHILE_RECORDED,
+              log);
+    }
+
+    /// What [#noneLeft] says of many: the first few, each with what it failed with.
+    private static String allLeftOut(List<String> flaky, TestWorker.Baseline baseline, Path log) {
+      var listed =
+          flaky.stream()
+              .limit(NAMED)
+              .map(test -> "  " + withCase(test, baseline) + saying(test, baseline.messages()))
+              .collect(Collectors.joining("\n"));
+      var more = flaky.size() > NAMED ? "\n  and %d more".formatted(flaky.size() - NAMED) : "";
+      return ("%d tests failed in the coverage pass, with no mutant in, and passed when run again on"
+              + " their own, so each is left out as likely flaky, and no test is left to judge a"
+              + " mutant by:\n%s%s\n%s\nTheir output is in %s.")
+          .formatted(flaky.size(), listed, more, WHILE_RECORDED, log);
+    }
+
+    /// Why a test fails in the coverage pass every run and passes run again: the pass records what
+    /// the code does, and a test run again on its own doesn't.
+    private static final String WHILE_RECORDED =
+        "A test that checks what recording coverage changes, such as what a call allocates or how"
+            + " long it takes, fails this way every run: the coverage pass records each line the"
+            + " code runs, and a test run again on its own doesn't.";
+
     /// The same, with `line` before where the tests' output is: the command that runs a test alone
     /// stays last, to copy.
     public BaselineFailed then(String line) {
@@ -427,11 +474,16 @@ public final class Engine {
     /// `a.BTest#adds(int, int) (case [2] 2, 2, 5)`: the test, the case of it that failed first when
     /// it runs a table of them, and for a class, that it failed as a whole.
     private static String named(String test, TestWorker.Baseline baseline) {
-      var failedCase =
-          java.util.Optional.ofNullable(baseline.cases().get(test))
+      return withCase(test, baseline) + asAWhole(test, baseline.failures());
+    }
+
+    /// `a.BTest#adds(int, int) (case [2] 2, 2, 5)`: the test, and the case of it that failed first
+    /// when it runs a table of them.
+    private static String withCase(String test, TestWorker.Baseline baseline) {
+      return test
+          + java.util.Optional.ofNullable(baseline.cases().get(test))
               .map(failed -> " (case " + failed.name() + ")")
               .orElse("");
-      return test + failedCase + asAWhole(test, baseline.failures());
     }
 
     /// `log` from where the person is, when it's inside it.
@@ -1393,7 +1445,7 @@ public final class Engine {
     var flaky = baseline.passed() ? List.<String>of() : flakyOrFail(baseline, reruns, project);
     boolean recordedNothing = coverage.recordedNothing();
     var evidence = flakyEvidence(project, plan, flaky, baseline);
-    coverage.exclude(flaky);
+    leaveOut(flaky, coverage, baseline);
     var coverageTook = Duration.ofNanos(System.nanoTime() - coverageStart);
     var separate =
         SeparateJvms.notes(SeparateJvms.in(project.testClasses(), plan.mutantRun().models()));
@@ -1402,6 +1454,16 @@ public final class Engine {
             first.jdk(), coverage.testCount(), coverageTook, plan.mutants().size(), flaky, evidence)
         .withCases(coverage.casesRan(), coverage.casesSkipped())
         .withSeparateJvms(separate);
+  }
+
+  /// Leaves the flaky tests out of what the coverage pass recorded. Where they were every test that
+  /// ran, none is left to judge a mutant by: the run stops naming them, as tests that ran and
+  /// failed, never as tests that didn't run ([NoTestsRan]).
+  private void leaveOut(List<String> flaky, Coverage coverage, TestWorker.Baseline baseline) {
+    coverage.exclude(flaky);
+    if (!flaky.isEmpty() && coverage.testCount() == 0) {
+      throw BaselineFailed.noneLeft(flaky, baseline, new ByteBuddyJdk.Written(log, logFrom));
+    }
   }
 
   /// Each test the run was told to leave out that names none of the module's tests (decision 28).

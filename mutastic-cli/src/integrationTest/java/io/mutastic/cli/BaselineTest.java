@@ -92,6 +92,55 @@ class BaselineTest {
                 + " mutant, so mutastic can't judge one.\nIt failed: expected: <26> but was: <25>\n");
   }
 
+  /// The only test fails in the coverage pass and passes when run again, so it's left out as flaky
+  /// and none is left: the run stops naming it, as a test that ran and failed. Before, it said no
+  /// test ran, which sent the reader to how the tests are found (13 Dec, a `@TestFactory` whose
+  /// test checked what a call allocates, which recording coverage changed).
+  @Test
+  void theOnlyTestLeftOutAsFlakyStopsTheRunNamingIt() throws Exception {
+    var project = Samples.copy(SAMPLES.resolve("flaky"), work.resolve("flaky-only"));
+    Files.writeString(
+        project.resolve("src/test/java/com/example/stock/StockTest.java"),
+        """
+        package com.example.stock;
+
+        import static org.junit.jupiter.api.Assertions.assertEquals;
+
+        import java.util.stream.Stream;
+        import org.junit.jupiter.api.DynamicTest;
+        import org.junit.jupiter.api.TestFactory;
+
+        class StockTest {
+          // Fails the first time it runs in a JVM, the coverage pass, and passes after.
+          @TestFactory
+          Stream<DynamicTest> all() {
+            return Stream.of(
+                DynamicTest.dynamicTest("a sale reduces stock", () -> {
+                  if (System.getProperty("stock.warm") == null) {
+                    System.setProperty("stock.warm", "true");
+                    throw new AssertionError("afterSale allocated 72 bytes a call");
+                  }
+                  assertEquals(7, new Stock().afterSale(10, 3));
+                }));
+          }
+        }
+        """);
+
+    var run = Samples.mutastic("run", project.toString(), "--format=brief", "--report=none");
+
+    assertThat(run.exit()).as(run.err()).isEqualTo(Main.TESTS_FAIL);
+    assertThat(run.err())
+        .contains(
+            "mutastic: com.example.stock.StockTest#all (case a sale reduces stock) failed in the"
+                + " coverage pass, with no mutant in, and passed when run again on its own, so"
+                + " it's left out as likely flaky, and no test is left to judge a mutant by.\n"
+                + "It failed: afterSale allocated 72 bytes a call\n"
+                + "A test that checks what recording coverage changes")
+        .contains("--exclude-tests=StockTest#all")
+        .doesNotContain("no test ran");
+    assertThat(run.out()).doesNotContain("Score");
+  }
+
   /// A name the run was told to leave out that names no test is said with the refusal: the tests
   /// ran (decision 28), and it may be why a test meant to be left out still failed. It comes before
   /// where their output is, so the command that runs the test alone stays last.

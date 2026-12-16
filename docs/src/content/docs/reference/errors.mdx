@@ -295,6 +295,10 @@ for one run with `--exclude-tests`. Nothing is left out on its own. In the agent
 message says instead to find out whether the change or the test is wrong, and leave leaving it out
 to the person. Exits with 3.
 
+A test that fails and then passes when run again is left out as flaky instead. When that's every
+test that ran, none is left to judge a mutant by, and the run stops with `red-baseline` too,
+naming each test and what it failed with.
+
 <Code code={testsFail} lang="ansi" />
 
 ### `tests-stopped`
