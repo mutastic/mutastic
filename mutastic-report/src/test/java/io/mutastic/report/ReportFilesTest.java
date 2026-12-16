@@ -2,6 +2,7 @@ package io.mutastic.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import io.mutastic.api.BuiltIn;
 import io.mutastic.api.Mutant;
@@ -142,6 +143,69 @@ class ReportFilesTest {
     assertThat(ReportFiles.testLocation(source, "small orders pay full price"))
         .contains(Map.of("start", Map.of("line", 6, "column", 8)));
     assertThat(ReportFiles.testLocation(source, "gone")).isEmpty();
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void nestedTestClassesShareTheirFilesEntry() throws Exception {
+    var testFile = project.resolve("src/test/java/com/example/PricingTest.java");
+    Files.createDirectories(testFile.getParent());
+    var source =
+        """
+        class PricingTest {
+          @Test
+          void bigOrders() {}
+
+          @Nested
+          class Discounts {
+            @Test
+            void atTheEdge() {}
+          }
+
+          @Nested
+          class Refunds {
+            @Test
+            void inFull() {}
+          }
+        }
+        """;
+    Files.writeString(testFile, source);
+    var withTests =
+        new ReportFiles(
+            project,
+            new SourceView(
+                project,
+                List.of(project.resolve("src/main/java")),
+                List.of(project.resolve("src/test/java"))),
+            80,
+            "1.2.3");
+    var tests =
+        List.of(
+            "com.example.PricingTest#bigOrders()",
+            "com.example.PricingTest$Discounts#atTheEdge()",
+            "com.example.PricingTest$Refunds#inFull()");
+    var caught = result(at(BuiltIn.MATH, "(I)I"), Status.CAUGHT, tests, Optional.of(tests.get(1)));
+    var report =
+        new Report(
+            "pricing", 17, List.of(caught), 3, List.of(), Duration.ZERO, 1, 1, Duration.ZERO);
+
+    var testFiles = (Map<String, Object>) withTests.json(report).get("testFiles");
+
+    assertThat(testFiles).containsOnlyKeys("src/test/java/com/example/PricingTest.java");
+    var entry = (Map<String, Object>) testFiles.get("src/test/java/com/example/PricingTest.java");
+    assertThat(entry).containsEntry("source", source);
+    assertThat((List<Map<String, Object>>) entry.get("tests"))
+        .extracting(test -> test.get("id"), test -> test.get("location"))
+        .containsExactly(
+            tuple(
+                "com.example.PricingTest#bigOrders()",
+                Map.of("start", Map.of("line", 3, "column", 8))),
+            tuple(
+                "com.example.PricingTest$Discounts#atTheEdge()",
+                Map.of("start", Map.of("line", 8, "column", 10))),
+            tuple(
+                "com.example.PricingTest$Refunds#inFull()",
+                Map.of("start", Map.of("line", 14, "column", 10))));
   }
 
   @Test

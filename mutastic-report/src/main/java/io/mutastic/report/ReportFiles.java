@@ -282,18 +282,31 @@ public final class ReportFiles {
     return fileEntries;
   }
 
-  /// Each test class's entry, its source and the tests in it, by its path.
+  /// Each test file's entry, its source and the tests in it, by its path. A file's nested classes,
+  /// `PricingTest$Discounts`, share its entry with it.
   private Map<String, Map<String, Object>> testFiles(Report report) {
-    var testFiles = new TreeMap<String, Map<String, Object>>();
+    var testFiles = new TreeMap<String, TestFile>();
     testIdsByClass(report)
-        .forEach((testClass, ids) -> {
-          var entry = new LinkedHashMap<String, Object>();
-          var source = sources.testSource(testClass);
-          source.ifPresent(text -> entry.put("source", text));
-          entry.put("tests", testDefinitions(ids, source));
-          testFiles.put(sources.testFile(testClass).orElse(testClass), entry);
-        });
-    return testFiles;
+        .forEach((testClass, ids) ->
+            testFiles
+                .computeIfAbsent(
+                    sources.testFile(testClass).orElse(testClass),
+                    path -> new TestFile(sources.testSource(testClass), new ArrayList<>()))
+                .ids()
+                .addAll(ids));
+    var entries = new TreeMap<String, Map<String, Object>>();
+    testFiles.forEach((path, file) -> entries.put(path, file.json()));
+    return entries;
+  }
+
+  /// A test file's entry: its text, if it's in the test sources, and the ids of its tests.
+  private record TestFile(Optional<String> source, List<String> ids) {
+    Map<String, Object> json() {
+      var entry = new LinkedHashMap<String, Object>();
+      source.ifPresent(text -> entry.put("source", text));
+      entry.put("tests", testDefinitions(ids, source));
+      return entry;
+    }
   }
 
   private static Map<String, List<String>> testIdsByClass(Report report) {

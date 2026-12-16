@@ -80,9 +80,11 @@ public final class SourceView {
   }
 
   /// A test class's file, as Java or Kotlin. Java first, as it's what a test class's name has
-  /// always found.
+  /// always found. A nested class, `PricingTest$Discounts`, is in its outermost class's file.
   private Optional<Path> testPath(String testClass) {
-    var relative = testClass.replace('.', '/');
+    int dollar = testClass.indexOf('$');
+    var outermost = dollar < 0 ? testClass : testClass.substring(0, dollar);
+    var relative = outermost.replace('.', '/');
     return java.util.stream.Stream.of(".java", ".kt")
         .flatMap(
             extension -> testSources.stream().map(source -> source.resolve(relative + extension)))

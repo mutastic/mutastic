@@ -392,6 +392,23 @@ class SourceViewTest {
   }
 
   @Test
+  void aNestedTestClassIsInItsOutermostClasssFile() throws Exception {
+    var file = project.resolve("src/test/java/com/example/PricingTest.java");
+    Files.createDirectories(file.getParent());
+    Files.writeString(file, "class PricingTest { @Nested class Discounts {} }");
+    var withTests =
+        new SourceView(
+            project,
+            List.of(project.resolve("src/main/java")),
+            List.of(project.resolve("src/test/java")));
+
+    assertThat(withTests.testFile("com.example.PricingTest$Discounts$AtTheEdge"))
+        .contains("src/test/java/com/example/PricingTest.java");
+    assertThat(withTests.testSource("com.example.PricingTest$Discounts"))
+        .contains("class PricingTest { @Nested class Discounts {} }");
+  }
+
+  @Test
   void aKotlinClassIsInTheFileOfItsName() throws Exception {
     assertThat(kotlinFileOf("Shelf")).isEqualTo("src/main/kotlin/com/example/Shelf.kt");
     assertThat(kotlinFileOf("Shelf$Inner")).isEqualTo("src/main/kotlin/com/example/Shelf.kt");

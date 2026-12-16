@@ -26,7 +26,7 @@ class NestedTest {
   void eachKindOfClassIsFoundInItsFileAndNamedAsTheSourceNamesIt() throws Exception {
     var project = Samples.copy(SAMPLE, work.resolve("nested"));
 
-    var events = Samples.mutastic("run", project.toString(), "--format=jsonl", "--report=none");
+    var events = Samples.mutastic("run", project.toString(), "--format=jsonl", "--report=json");
     var full = Samples.mutastic("run", project.toString(), "--format=full", "--report=none");
 
     // The @Nested tests ran as the build runs them: 4 at the top, 1 in each nested class.
@@ -49,7 +49,23 @@ class NestedTest {
         .contains("Shipping.heavyOnes() (a lambda)")
         .contains("Shipping.compare() (an anonymous class)")
         .doesNotContain("this$0");
+    nestedTestsAreInTheirFilesEntry(project);
     innerSuggestionPastedInCatchesItsMutant(project, events.out());
+  }
+
+  /// mutation.json's `testFiles` has one entry for ShippingTest.java, with its source, and the
+  /// `@Nested` classes' tests in it at their declarations.
+  private static void nestedTestsAreInTheirFilesEntry(Path project) throws Exception {
+    var report = Files.readString(project.resolve("build/mutastic/mutation.json"));
+    var testFiles = report.substring(report.indexOf("\"testFiles\":"));
+
+    assertThat(testFiles)
+        .startsWith(
+            "\"testFiles\":{\"src/test/java/com/example/nested/ShippingTest.java\":{\"source\":")
+        .contains(
+            "\"id\":\"com.example.nested.ShippingTest$Parcels#heavyIsWellOverTheLimit()\","
+                + "\"name\":\"heavyIsWellOverTheLimit()\",\"location\":{")
+        .doesNotContain("\"com.example.nested.ShippingTest$Parcels\":{");
   }
 
   /// The suggested test for `Parcel.heavy()`, pasted into the `@Nested` class it was written for,
