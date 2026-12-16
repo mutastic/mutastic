@@ -286,12 +286,15 @@ public final class ReportFiles {
   /// `PricingTest$Discounts`, share its entry with it.
   private Map<String, Map<String, Object>> testFiles(Report report) {
     var testFiles = new TreeMap<String, TestFile>();
+    var displayNames = displayNames(report);
     testIdsByClass(report)
         .forEach((testClass, ids) ->
             testFiles
                 .computeIfAbsent(
                     sources.testFile(testClass).orElse(testClass),
-                    path -> new TestFile(sources.testSource(testClass), new ArrayList<>()))
+                    path ->
+                        new TestFile(
+                            sources.testSource(testClass), new ArrayList<>(), displayNames))
                 .ids()
                 .addAll(ids));
     var entries = new TreeMap<String, Map<String, Object>>();
@@ -299,14 +302,29 @@ public final class ReportFiles {
     return entries;
   }
 
-  /// A test file's entry: its text, if it's in the test sources, and the ids of its tests.
-  private record TestFile(Optional<String> source, List<String> ids) {
+  /// A test file's entry: its text, if it's in the test sources, and the ids of its tests, each
+  /// named with the display name its code gives it, by id, where a catch named one.
+  private record TestFile(
+      Optional<String> source, List<String> ids, Map<String, String> displayNames) {
     Map<String, Object> json() {
       var entry = new LinkedHashMap<String, Object>();
       source.ifPresent(text -> entry.put("source", text));
-      entry.put("tests", testDefinitions(ids, source));
+      entry.put("tests", testDefinitions(ids, source, displayNames));
       return entry;
     }
+  }
+
+  /// The display name each catching test's code gives it, by the test's id (decision 83).
+  private static Map<String, String> displayNames(Report report) {
+    var names = new HashMap<String, String>();
+    report
+        .results()
+        .forEach(result ->
+            result
+                .caughtBy()
+                .ifPresent(
+                    test -> result.caughtByDisplayName().ifPresent(name -> names.put(test, name))));
+    return names;
   }
 
   private static Map<String, List<String>> testIdsByClass(Report report) {
@@ -320,14 +338,17 @@ public final class ReportFiles {
     return tests;
   }
 
+  /// Each test's definition: its id, its name, beside the display name its code gives it where
+  /// that's known (`bigOrders ("big orders pay less")`), and where it's declared.
   private static List<Map<String, Object>> testDefinitions(
-      List<String> ids, Optional<String> source) {
+      List<String> ids, Optional<String> source, Map<String, String> displayNames) {
     var declared = source.map(ReportFiles::declarations).orElse(Map.of());
     return ids.stream()
         .distinct()
         .sorted()
         .map(id -> {
-          var test = pair("id", id, "name", testName(id));
+          var shown = ShownNames.of(testName(id), Optional.ofNullable(displayNames.get(id)));
+          var test = pair("id", id, "name", shown);
           Optional.ofNullable(declared.get(declaredName(testName(id))))
               .ifPresent(location -> test.put("location", location));
           return test;
@@ -440,6 +461,7 @@ public final class ReportFiles {
         .ifPresent(test -> fields.put("suggestedTest", suggestedTest(test, result)));
     result.failureOrigin().ifPresent(origin -> fields.put("failureOrigin", origin));
     result.caughtInput().ifPresent(input -> fields.put("caughtInput", input));
+    result.caughtByDisplayName().ifPresent(name -> fields.put("caughtByDisplayName", name));
     result.flakyCatchBy().ifPresent(test -> fields.put("flakyCatchBy", test));
     result.duplicateClassBy().ifPresent(test -> fields.put("duplicateClassBy", test));
     Explanation.arid(result.mutant(), docs)

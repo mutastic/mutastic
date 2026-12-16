@@ -284,6 +284,28 @@ That holds everywhere a test is named or counted:
 
 <EditionOnly edition="java">
 
+## Display names
+
+A test that catches a mutant is named by its class and method, and where its code gives it a
+display name, JUnit's `@DisplayName` on the method or a TestNG `@Test`'s `description`, that name
+follows in parentheses, quoted and escaped as a Java string, as proptastic's failure header shows
+it:
+
+```text
+mutastic: m3c1a9f20 is caught by com.example.PricingTest#bigOrders ("big orders pay less")
+```
+
+`verify`, `run --only`, `explain` and its `last run` row show it so, and the HTML report shows it
+beside the method. In `--format=jsonl`, `mutant-finished` has it as `caughtByDisplayName`, after
+`caughtBy`, as the code gives it, unescaped. `caughtBy` and every other place a test is named,
+`--exclude-tests` among them, still name the method, so nothing that keys on a test's name moves.
+A `@DisplayName` on a class, a name JUnit's `DisplayNameGenerator` makes, and JUnit 4 give none,
+and the test is named by its method alone.
+
+</EditionOnly>
+
+<EditionOnly edition="java">
+
 ## Property tests
 
 You run mutastic twice on the same code, and a mutant that was caught is now missed. Nothing

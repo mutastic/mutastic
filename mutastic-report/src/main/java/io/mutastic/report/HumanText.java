@@ -690,7 +690,8 @@ public final class HumanText {
       case CAUGHT ->
           "caught by %s%s%s"
               .formatted(
-                  AgentText.shortName(result.caughtBy().orElse("a test")),
+                  AgentText.catcher(
+                      AgentText.shortName(result.caughtBy().orElse("a test")), result),
                   AgentText.evidence(result),
                   result
                       .failureOrigin()
@@ -1613,7 +1614,8 @@ public final class HumanText {
                   .formatted(
                       id,
                       words.detected,
-                      AgentText.shortName(result.caughtBy().orElse("a test")),
+                      AgentText.catcher(
+                          AgentText.shortName(result.caughtBy().orElse("a test")), result),
                       AgentText.evidence(result)));
       case TIMED_OUT ->
           detectedFate("%s is %s: %s".formatted(id, words.detected, AgentText.timedOut(result)));

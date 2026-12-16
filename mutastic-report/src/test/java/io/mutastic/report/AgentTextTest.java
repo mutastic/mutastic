@@ -620,6 +620,22 @@ class AgentTextTest {
         .contains("missed " + boundary(0).id() + ": ");
   }
 
+  /// A catcher whose code gives it a display name, JUnit's `@DisplayName` or a TestNG
+  /// `description`, is named by it beside its method, quoted and escaped as a Java string (decision
+  /// 83); one without is named as before.
+  @Test
+  void aCatcherIsNamedBesideTheDisplayNameItsCodeGivesIt() {
+    var caught =
+        result(boundary(0), Status.CAUGHT)
+            .withCaughtByDisplayName(Optional.of("big \"orders\" pay less\u001b[2J"));
+
+    assertThat(render(caught))
+        .isEqualTo(
+            "mutastic: %s is caught by a.PricingTest#a (\"big \\\"orders\\\" pay less\\u001b[2J\")%n"
+                .formatted(caught.mutant().id()))
+        .doesNotContain("\u001b");
+  }
+
   /// `--only=a,b,c` once printed the first mutant's fate and card alone.
   @Test
   void everyMutantAskedForGetsItsFate() {

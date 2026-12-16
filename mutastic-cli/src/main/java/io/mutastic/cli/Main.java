@@ -1831,7 +1831,9 @@ public final class Main {
             .filter(record -> record.isOf(prepared.project()))
             .flatMap(record -> Optional.ofNullable(record.results().get(id)).stream())
             .findFirst()
-            .map(entry -> new Explanation.LastRun(entry.status(), entry.caughtBy()));
+            .map(entry ->
+                new Explanation.LastRun(
+                    entry.status(), entry.caughtBy(), entry.caughtByDisplayName()));
   }
 
   /// `ignore`'s own: `--prune` what no longer holds, `--remove` one by id, or else ignore one, for
@@ -2400,7 +2402,7 @@ public final class Main {
     return switch (result.status()) {
       case CAUGHT ->
           "is caught by "
-              + Untrusted.value(result.caughtBy().orElse("a timeout"))
+              + AgentText.catcher(Untrusted.value(result.caughtBy().orElse("a timeout")), result)
               + AgentText.evidence(result);
       case TIMED_OUT ->
           "is caught by a timeout"

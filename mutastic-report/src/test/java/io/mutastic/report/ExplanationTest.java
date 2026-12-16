@@ -67,6 +67,19 @@ class ExplanationTest {
         .contains("caught by PricingTest");
   }
 
+  /// The last run's catcher is named beside the display name its code gives it (decision 83).
+  @Test
+  void theLastRunsCatcherIsNamedBesideItsDisplayName() {
+    var text =
+        explanation.render(
+            jump(List.of()),
+            Optional.of(
+                new Explanation.LastRun(
+                    Status.CAUGHT, Optional.of("a.PricingTest#b"), Optional.of("big orders"))));
+
+    assertThat(text).contains("caught by PricingTest#b (\"big orders\")");
+  }
+
   @Test
   void aJumpWithoutOperandsIsSaidInGeneral() {
     var text =

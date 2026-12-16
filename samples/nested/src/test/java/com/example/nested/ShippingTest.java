@@ -7,17 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /// The tests are nested too: `@Nested` classes and an anonymous class, in the same package as the
-/// code, so mutastic renames them, and their nested classes, each run.
+/// code, so mutastic renames them, and their nested classes, each run. A nested test has a display
+/// name, which names it beside its method where it catches a mutant; its class's doesn't.
 class ShippingTest {
   private final Shipping shipping = new Shipping(10);
 
   @Nested
+  @DisplayName("Shipping zones")
   class Zones {
     @Test
+    @DisplayName("far zones pay a surcharge")
     void farIsSurcharged() {
       assertEquals(3, new Shipping.Zone(250).surcharge());
       assertEquals(0, new Shipping.Zone(20).surcharge());

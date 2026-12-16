@@ -49,6 +49,10 @@ import java.util.Optional;
 /// @param coveredOnlyBy for a mutant not covered only because the tests that reached it were left
 ///   out for failing with no mutant in, on their own or for the files earlier runs left: those
 ///   tests, sorted. Empty otherwise (decision 80).
+/// @param caughtByDisplayName the name `caughtBy`'s framework shows for it, where the test's code
+///   gives one: JUnit's `@DisplayName` on its method, or a TestNG `@Test`'s `description`, as the
+///   code gives it. Empty for a name the framework makes itself, and when nothing caught it
+///   (decision 83). `caughtBy` names the test as before, so what keys on it is unchanged.
 @Internal
 public record MutantResult(
     Mutant mutant,
@@ -70,13 +74,60 @@ public record MutantResult(
     Optional<String> duplicateClassBy,
     Optional<Duration> ceiling,
     Optional<Duration> limit,
-    List<String> coveredOnlyBy) {
+    List<String> coveredOnlyBy,
+    Optional<String> caughtByDisplayName) {
 
   public MutantResult {
     coveredBy = listed(mutant, coveredBy);
     inputs = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(inputs));
     caughtByAll = List.copyOf(caughtByAll);
     coveredOnlyBy = coveredOnlyBy.stream().sorted().toList();
+  }
+
+  /// A result whose catcher, if it has one, has no display name its code gives it.
+  public MutantResult(
+      Mutant mutant,
+      Status status,
+      List<String> coveredBy,
+      Optional<String> caughtBy,
+      Optional<String> failure,
+      Optional<String> failureOrigin,
+      int testsRun,
+      Optional<String> unconfirmed,
+      java.util.Map<String, List<Long>> inputs,
+      Optional<Suggestion> suggestion,
+      Duration took,
+      Optional<String> falseCatchBy,
+      List<String> caughtByAll,
+      Optional<TestCase> caughtCase,
+      Optional<String> caughtInput,
+      Optional<String> flakyCatchBy,
+      Optional<String> duplicateClassBy,
+      Optional<Duration> ceiling,
+      Optional<Duration> limit,
+      List<String> coveredOnlyBy) {
+    this(
+        mutant,
+        status,
+        coveredBy,
+        caughtBy,
+        failure,
+        failureOrigin,
+        testsRun,
+        unconfirmed,
+        inputs,
+        suggestion,
+        took,
+        falseCatchBy,
+        caughtByAll,
+        caughtCase,
+        caughtInput,
+        flakyCatchBy,
+        duplicateClassBy,
+        ceiling,
+        limit,
+        coveredOnlyBy,
+        Optional.empty());
   }
 
   /// A result not left without a covering test by tests that fail with no mutant in.
@@ -447,10 +498,15 @@ public record MutantResult(
   public MutantResult alsoCoveredBy(List<String> tests) {
     var all = new java.util.LinkedHashSet<>(coveredBy);
     all.addAll(tests);
+    return reachedBy(List.copyOf(all));
+  }
+
+  /// The same result, reached by `tests`.
+  private MutantResult reachedBy(List<String> tests) {
     return new MutantResult(
         mutant,
         status,
-        List.copyOf(all),
+        tests,
         caughtBy,
         failure,
         failureOrigin,
@@ -467,7 +523,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result with a suggested test.
@@ -492,7 +549,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, its catch by `test` found false: the mutant's result without that test.
@@ -517,7 +575,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, with every covering test that catches it (`--kill-matrix`).
@@ -542,7 +601,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, naming the case of its catcher that failed.
@@ -567,7 +627,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, naming the input its catcher, a property test, failed on.
@@ -592,7 +653,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, its catch by `test` not counted if a test is given: as a share's events say.
@@ -623,7 +685,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, naming `test` as having failed against it only on a class defined twice, if a
@@ -653,7 +716,8 @@ public record MutantResult(
         Optional.of(test),
         ceiling,
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, timed out at `ceiling`, the most one mutant's tests may take in all.
@@ -678,7 +742,8 @@ public record MutantResult(
         duplicateClassBy,
         Optional.of(ceiling),
         limit,
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, timed out at `limit`, the limit its tests were stopped at.
@@ -703,7 +768,8 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         Optional.of(limit),
-        coveredOnlyBy);
+        coveredOnlyBy,
+        caughtByDisplayName);
   }
 
   /// The same result, not covered only because `tests`, which reached it, were left out for failing
@@ -729,6 +795,33 @@ public record MutantResult(
         duplicateClassBy,
         ceiling,
         limit,
-        tests);
+        tests,
+        caughtByDisplayName);
+  }
+
+  /// The same result, its catcher shown by `name` where the test's code gives one (decision 83).
+  public MutantResult withCaughtByDisplayName(Optional<String> name) {
+    return new MutantResult(
+        mutant,
+        status,
+        coveredBy,
+        caughtBy,
+        failure,
+        failureOrigin,
+        testsRun,
+        unconfirmed,
+        inputs,
+        suggestion,
+        took,
+        falseCatchBy,
+        caughtByAll,
+        caughtCase,
+        caughtInput,
+        flakyCatchBy,
+        duplicateClassBy,
+        ceiling,
+        limit,
+        coveredOnlyBy,
+        name);
   }
 }

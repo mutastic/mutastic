@@ -106,19 +106,20 @@ class JsonEventsTest {
     var share = new JsonEvents.Share(2, 4, "0.6.0", "c0de");
     var caught =
         new MutantResult(
-            boundary(0),
-            Status.CAUGHT,
-            List.of("com.example.PricingTest#a", "com.example.PricingTest#b"),
-            Optional.of("com.example.PricingTest#b"),
-            Optional.of("org.opentest4j.AssertionFailedError"),
-            Optional.of("assertion"),
-            2,
-            Optional.of("com.example.PricingTest#a"),
-            Map.of("total", List.of(50L, 250L)),
-            Optional.empty(),
-            Duration.ofMillis(7),
-            Optional.of("com.example.PricingTest#c"),
-            List.of("com.example.PricingTest#b"));
+                boundary(0),
+                Status.CAUGHT,
+                List.of("com.example.PricingTest#a", "com.example.PricingTest#b"),
+                Optional.of("com.example.PricingTest#b"),
+                Optional.of("org.opentest4j.AssertionFailedError"),
+                Optional.of("assertion"),
+                2,
+                Optional.of("com.example.PricingTest#a"),
+                Map.of("total", List.of(50L, 250L)),
+                Optional.empty(),
+                Duration.ofMillis(7),
+                Optional.of("com.example.PricingTest#c"),
+                List.of("com.example.PricingTest#b"))
+            .withCaughtByDisplayName(Optional.of("b pays\tless \\ \"quoted\""));
     var missed =
         result(boundary(1), Status.MISSED)
             .withSuggestion(
@@ -185,6 +186,33 @@ class JsonEventsTest {
         .containsExactly(Duration.ofMillis(100), Duration.ofMillis(300));
     assertThat(read.flaky()).containsExactly("com.example.PricingTest#c");
     assertThat(read.flakyEvidence()).containsExactly(flaky);
+  }
+
+  /// A catcher whose code gives it a display name has it as `caughtByDisplayName`, right after
+  /// `caughtBy`, as the code gives it; one without has none (decision 83). `explain`'s last run has
+  /// it too.
+  @Test
+  void aCatchersDisplayNameFollowsItsName() {
+    events.mutantFinished(
+        result(boundary(0), Status.CAUGHT)
+            .withCaughtByDisplayName(Optional.of("big \"orders\" pay less")));
+    events.mutantFinished(result(boundary(1), Status.CAUGHT));
+    events.mutantExplained(
+        boundary(0),
+        Optional.of(
+            new Explanation.LastRun(
+                Status.CAUGHT, Optional.of("a.PricingTest#a"), Optional.of("big orders"))));
+
+    var written = lines();
+    assertThat(written.get(0))
+        .contains(
+            "\"caughtBy\":\"a.PricingTest#a\",\"caughtByDisplayName\":\"big \\\"orders\\\" pay"
+                + " less\",");
+    assertThat(written.get(1)).contains("\"caughtBy\"").doesNotContain("caughtByDisplayName");
+    assertThat(written.get(2))
+        .contains(
+            "\"caughtBy\":\"a.PricingTest#a\",\"caughtByDisplayName\":\"big orders\","
+                + "\"description\":\"caught by PricingTest#a (\\\"big orders\\\")\"");
   }
 
   @Test

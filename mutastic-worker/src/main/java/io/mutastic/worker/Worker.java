@@ -60,7 +60,7 @@ import org.junit.platform.launcher.core.LauncherFactory;
 /// | `COVER <test>...`: run every test, recording lines and arguments | `TESTS <count>` as they start, `TEST <id> <nanos>`, `LINE <id> <ids>` and `VALUE <id> <parameter> <values>` lines, then `DONE PASSED` or `DONE FAILED <id>...` |
 /// | `COVER` answers also hold `LOADING <ids>`: the lines some test ran, but only while a class was loading, and `LOADED <class>...`: the production classes it loaded, in order | |
 /// | `WARM <class>...`: load and initialise them, with no mutant in, as a worker that didn't run `COVER` must before its first mutant | `WARMED`, or `NOT-WARMED <class>` for the first that couldn't be |
-/// | `RUN <test>...`: run in order until one fails | `RESULT PASSED <ran> <reached or unreached>` (whether any test ran the mutant's code, which the engine marks with a probe), `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or -> <case> <input>` (the case as [FailedCase] says it, the input as [CaughtInput] does) or `RESULT ERROR <why>`, after `AGED` if this worker is now worth replacing ([Aging]) |
+/// | `RUN <test>...`: run in order until one fails | `RESULT PASSED <ran> <reached or unreached>` (whether any test ran the mutant's code, which the engine marks with a probe), `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or -> <case> <input> <display name>` (the case as [FailedCase] says it, the input as [CaughtInput] does, the display name as [ShownName] does) or `RESULT ERROR <why>`, after `AGED` if this worker is now worth replacing ([Aging]) |
 /// | `FRESH <test>...`: the same, with every class loaded anew, so static initialisers run with the staged classes | as for `RUN` |
 /// | `SUGGEST <class> <method> <descriptor> <base64> <inputs> <receiver>`: find inputs where a mutant changes the result; inputs are `1;2\|3;4`, `-` for none; the receiver is `-` for a static method, else a constructor descriptor whose arguments start each input, or for an inner class its outer class's receiver, `>`, then its own | `SUGGESTED <inputs> <today> <with mutant> <stuck or ->`, or `SUGGESTED -`, or `SUGGESTED - - - stuck` for none where a call on the mutant didn't return |
 /// | `COVER` answers `UNSTARTED <exception> <message> <cause> <cause's message>` in place of `DONE` when the tests can't start: no engine runs them, or an engine fails to find them | |
@@ -114,6 +114,10 @@ public final class Worker {
   /// The input the first failure of the last `RUN`'s test names, if it's a property's: see
   /// [CaughtInput].
   private String firstInput = CaughtInput.NONE;
+
+  /// The display name the code gives the test of the first failure of the last `RUN`, if it gives
+  /// one: see [ShownName].
+  private String firstShownName = ShownName.NONE;
 
   /// Each failing test's exception and its causes, `java.io.UncheckedIOException>java.net
   /// .ConnectException`: for the coverage pass's `FAILURE` lines, which say why a test that then
@@ -603,6 +607,7 @@ public final class Worker {
   private List<String> executeSaid(String test, ProductionLoader loader, StartedTests started) {
     firstCase = FailedCase.NONE;
     firstInput = CaughtInput.NONE;
+    firstShownName = ShownName.NONE;
     running = test;
     try {
       return execute(List.of(test), loader, started);
@@ -637,7 +642,15 @@ public final class Worker {
         + "\t"
         + firstCase
         + "\t"
-        + firstInput;
+        + firstInput
+        + "\t"
+        + shownName(test);
+  }
+
+  /// The display name of the failure's test, when `test`, the test the engine names as the catcher,
+  /// is that one method: a class's run names the class, which has none.
+  private String shownName(String test) {
+    return test.indexOf('#') < 0 ? ShownName.NONE : firstShownName;
   }
 
   private List<String> execute(
@@ -751,7 +764,7 @@ public final class Worker {
   private void failed(TestIdentifier test, TestExecutionResult result, List<String> failing) {
     var failedCase = FailedCase.of(test);
     if (failing.isEmpty()) {
-      firstFailure(failedCase, result);
+      firstFailure(test, failedCase, result);
     }
     failing.add(id(test));
     lastPortClash = result.getThrowable().filter(Worker::portClash).isPresent();
@@ -770,11 +783,12 @@ public final class Worker {
     result.getThrowable().ifPresent(thrown -> thrown.printStackTrace(System.err));
   }
 
-  /// What the `RESULT` line says of the first failure of a test: its exception, origin, case and
-  /// input, all of that one failure.
-  private void firstFailure(String failedCase, TestExecutionResult result) {
+  /// What the `RESULT` line says of the first failure of a test: its exception, origin, case, input
+  /// and display name, all of that one failure.
+  private void firstFailure(TestIdentifier test, String failedCase, TestExecutionResult result) {
     remember(result.getThrowable());
     firstCase = failedCase;
+    firstShownName = ShownName.of(test);
     firstInput =
         result.getThrowable().map(thrown -> CaughtInput.of(thrown)).orElse(CaughtInput.NONE);
   }

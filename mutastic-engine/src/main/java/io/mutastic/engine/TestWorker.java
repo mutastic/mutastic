@@ -349,6 +349,8 @@ final class TestWorker implements AutoCloseable {
   /// @param input the input `failedTest` failed on, when it's a property test that names one
   /// @param unjudged the tests that failed only on a class the JVM refused as defined twice, which
   ///   the worker's loaders, not the mutant, can cause: none of them is a catch
+  /// @param displayName the name `failedTest`'s framework shows for it, when its code gives one
+  ///   (decision 83)
   record Run(
       Status status,
       Optional<String> failedTest,
@@ -358,10 +360,34 @@ final class TestWorker implements AutoCloseable {
       boolean portClash,
       Optional<TestCase> failedCase,
       Optional<String> input,
-      List<String> unjudged) {
+      List<String> unjudged,
+      Optional<String> displayName) {
 
     Run {
       unjudged = List.copyOf(unjudged);
+    }
+
+    Run(
+        Status status,
+        Optional<String> failedTest,
+        Optional<String> failure,
+        Optional<String> origin,
+        int testsRun,
+        boolean portClash,
+        Optional<TestCase> failedCase,
+        Optional<String> input,
+        List<String> unjudged) {
+      this(
+          status,
+          failedTest,
+          failure,
+          origin,
+          testsRun,
+          portClash,
+          failedCase,
+          input,
+          unjudged,
+          Optional.empty());
     }
 
     Run(
@@ -417,7 +443,16 @@ final class TestWorker implements AutoCloseable {
       var all = new ArrayList<>(unjudged);
       all.addAll(tests);
       return new Run(
-          status, failedTest, failure, origin, testsRun, portClash, failedCase, input, all);
+          status,
+          failedTest,
+          failure,
+          origin,
+          testsRun,
+          portClash,
+          failedCase,
+          input,
+          all,
+          displayName);
     }
 
     /// Whether a test's code ended the JVM with status 0, which the build reads as a pass.
@@ -494,7 +529,8 @@ final class TestWorker implements AutoCloseable {
             after.portClash(),
             after.failedCase(),
             after.input(),
-            run.unjudged())
+            run.unjudged(),
+            after.displayName())
         .withUnjudged(after.unjudged());
   }
 
@@ -540,8 +576,8 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// `RESULT PASSED <ran>` or `RESULT FAILED <ran> <test> <exception> <origin> <port-clash or ->
-  /// <case's index or -> <case's name or -> <input or -> <input>`.
-  private static Run parsed(String answer) {
+  /// <case's index or -> <case's name or -> <input or -> <input> <named or -> <display name>`.
+  static Run parsed(String answer) {
     var parts = answer.split("\t", -1);
     return switch (parts[1]) {
       case "PASSED" -> new Run(Status.MISSED, Integer.parseInt(parts[2]));
@@ -554,7 +590,9 @@ final class TestWorker implements AutoCloseable {
               Integer.parseInt(parts[2]),
               parts[6].equals("port-clash"),
               failedCase(parts, 7),
-              input(parts, 9));
+              input(parts, 9),
+              List.of(),
+              displayName(parts, 11));
       // A selector that finds nothing: mutastic's own error, which the worker says.
       case "ERROR" -> throw new IllegalStateException(parts.length > 2 ? parts[2] : answer);
       default -> throw new IllegalStateException("the worker said: " + answer);
@@ -576,6 +614,15 @@ final class TestWorker implements AutoCloseable {
       return Optional.empty();
     }
     return Optional.of(parts[at + 1]);
+  }
+
+  /// The display name at `at` in a worker's line, after `named`, as the test's code gives it,
+  /// unless that's `-` (decision 83). The worker escapes it as [OneLine] does, so it's one field.
+  static Optional<String> displayName(String[] parts, int at) {
+    if (parts.length < at + 2 || !parts[at].equals("named")) {
+      return Optional.empty();
+    }
+    return Optional.of(OneLine.unescaped(parts[at + 1]));
   }
 
   /// How `test` fares on its own with no mutant in, within `timeout`: missed if it passes, caught
