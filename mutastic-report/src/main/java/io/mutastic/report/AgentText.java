@@ -255,7 +255,7 @@ public final class AgentText {
           "is %s by %s%s"
               .formatted(
                   words.detected,
-                  Untrusted.value(result.caughtBy().orElse("a test")),
+                  catcher(Untrusted.value(result.caughtBy().orElse("a test")), result),
                   evidence(result));
       case TIMED_OUT -> "is %s: %s".formatted(words.detected, timedOut(result));
       case MISSED -> "is still %s".formatted(words.undetected);
@@ -955,6 +955,13 @@ public final class AgentText {
   public static String evidence(MutantResult result) {
     return inCase(result)
         + result.caughtInput().map(input -> " with `" + Untrusted.value(input) + "`").orElse("");
+  }
+
+  /// `named`, the test that caught `result` as a line names it, and beside it the name its
+  /// framework shows, where its code gives one: `PricingTest#bigOrders ("big orders pay less")`
+  /// (decision 83).
+  public static String catcher(String named, MutantResult result) {
+    return ShownNames.of(named, result.caughtByDisplayName());
   }
 
   static String shortName(String test) {

@@ -150,7 +150,8 @@ public final class ShareEvents {
         .withCaughtInput(text(fields, "caughtInput"))
         .withFlakyCatch(text(fields, "flakyCatchBy"))
         .withDuplicateClass(text(fields, "duplicateClassBy"))
-        .withCoveredOnlyBy(strings(fields, "coveredOnlyBy"));
+        .withCoveredOnlyBy(strings(fields, "coveredOnlyBy"))
+        .withCaughtByDisplayName(text(fields, "caughtByDisplayName"));
   }
 
   private static io.mutastic.api.TestCase caughtCase(Map<String, Object> fields) {

@@ -64,6 +64,12 @@ from it (`seeded`), and those mutastic can't seed (`unseeded`); a mutant a prope
 **`caughtInput`**, the input it failed on, as `mutation.json` has `mutastic.caughtInput`. See
 [Property tests](/concepts/results/#property-tests).
 
+A mutant caught by a test whose code gives it a display name, JUnit's `@DisplayName` or a TestNG
+`description`, has **`caughtByDisplayName`**, the name as the code gives it, right after
+`caughtBy`, which names the test as before; `mutation.json` has it as
+`mutastic.caughtByDisplayName`. It's a field added within v1, so a reader that doesn't know it
+reads the event as before. See [Display names](/concepts/results/#display-names).
+
 [The schema](https://docs.mutastic.io/schemas/events/v1.json) gives every field, its type, whether
 every event has it, and the values it can take.
 

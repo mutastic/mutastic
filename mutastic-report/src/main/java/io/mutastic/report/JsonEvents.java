@@ -298,6 +298,7 @@ public final class JsonEvents {
   /// Which test caught it, with what, from where; or whose catch didn't repeat.
   private static void putCatch(Map<String, Object> fields, MutantResult result) {
     result.caughtBy().ifPresent(test -> fields.put("caughtBy", test));
+    result.caughtByDisplayName().ifPresent(name -> fields.put("caughtByDisplayName", name));
     result.failure().ifPresent(failure -> fields.put("caughtWith", failure));
     result.caughtCase().ifPresent(failed -> fields.put("caughtCase", caughtCase(result, failed)));
     result.caughtInput().ifPresent(input -> fields.put("caughtInput", input));
@@ -451,6 +452,7 @@ public final class JsonEvents {
     var fields = new LinkedHashMap<String, Object>();
     fields.put("status", run.status().schemaName());
     run.caughtBy().ifPresent(test -> fields.put("caughtBy", test));
+    run.caughtByDisplayName().ifPresent(name -> fields.put("caughtByDisplayName", name));
     fields.put("description", Explanation.described(run));
     return fields;
   }

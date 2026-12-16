@@ -9,7 +9,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /// `samples/testng`: TestNG tests, and no JUnit at all. mutastic brings TestNG's engine for the
 /// JUnit Platform, leaves out the group the build leaves out, and writes its suggested test the
-/// TestNG way, which, pasted in, catches the mutant.
+/// TestNG way, which, pasted in, catches the mutant. A test's `description` names it beside its
+/// method where it catches a mutant (decision 83).
 class TestNgTest {
   private static final Path SAMPLE = Path.of(System.getProperty("mutastic.samples"), "testng");
 
@@ -31,6 +32,12 @@ class TestNgTest {
         .contains("public void lateFeeAtTheDaysEdge() {")
         .contains("assertEquals(new Rates().lateFee(30), 25);");
     var id = run.out().replaceAll("(?s).*1\\. missed (m[0-9a-f]{8}).*", "$1");
+    var events = Samples.mutastic("run", project.toString(), "--format=jsonl", "--report=none");
+    assertThat(events.out())
+        .as(events.err())
+        .contains(
+            "\"caughtBy\":\"com.example.rates.RatesTest#aLongWayLateHasAFee\","
+                + "\"caughtByDisplayName\":\"a long way late pays the fee\",");
 
     var test = project.resolve("src/test/java/com/example/rates/RatesTest.java");
     Files.writeString(

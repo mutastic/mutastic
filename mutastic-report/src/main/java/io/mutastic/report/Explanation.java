@@ -72,7 +72,15 @@ public final class Explanation {
   }
 
   /// How the last full run went for it: its status, and the test that caught it if one did.
-  public record LastRun(Status status, Optional<String> caughtBy) {}
+  ///
+  /// @param caughtByDisplayName the name `caughtBy`'s framework shows for it, where the test's code
+  ///   gives one (decision 83)
+  public record LastRun(
+      Status status, Optional<String> caughtBy, Optional<String> caughtByDisplayName) {
+    public LastRun(Status status, Optional<String> caughtBy) {
+      this(status, caughtBy, Optional.empty());
+    }
+  }
 
   public String render(Mutant mutant, Optional<LastRun> lastRun) {
     var rows = new ArrayList<String>();
@@ -255,7 +263,11 @@ public final class Explanation {
   static String described(LastRun run) {
     return switch (run.status()) {
       case CAUGHT ->
-          "caught" + run.caughtBy().map(test -> " by " + AgentText.shortName(test)).orElse("");
+          "caught"
+              + run.caughtBy()
+                  .map(test ->
+                      " by " + ShownNames.of(AgentText.shortName(test), run.caughtByDisplayName()))
+                  .orElse("");
       case MISSED -> "missed: every covering test still passed";
       case TIMED_OUT -> "caught: its tests ran out of time";
       case NOT_COVERED -> "not covered: no test reached its line";

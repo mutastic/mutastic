@@ -27,7 +27,8 @@ import java.util.stream.Stream;
 ///
 /// The file is one entry per line, tab-separated, so it diffs well: `project <class directories>`,
 /// `operators <ids>`, `code <hash>`, `tool <hash>`, `score <score>`, then `<id> <status> <caught by
-/// or ->`.
+/// or ->`, and after it the display name the catcher's code gives it, where there's one, as
+/// [OneLine] keeps it (decision 83): a reader that doesn't know it reads the line as before.
 ///
 /// @param project which project it's of: its class directories, absolute, so a run is only ever
 ///   compared with an earlier run of the same project, in the same place; empty in a record from
@@ -45,7 +46,16 @@ public record RunRecord(
     OptionalDouble score,
     Map<String, Entry> results) {
 
-  public record Entry(Status status, Optional<String> caughtBy) {}
+  /// One mutant's result.
+  ///
+  /// @param caughtByDisplayName the name `caughtBy`'s framework shows for it, where the test's code
+  ///   gives one (decision 83)
+  public record Entry(
+      Status status, Optional<String> caughtBy, Optional<String> caughtByDisplayName) {
+    public Entry(Status status, Optional<String> caughtBy) {
+      this(status, caughtBy, Optional.empty());
+    }
+  }
 
   public RunRecord {
     results = Map.copyOf(results);
@@ -62,7 +72,9 @@ public record RunRecord(
     report
         .results()
         .forEach(result ->
-            results.put(result.mutant().id(), new Entry(result.status(), result.caughtBy())));
+            results.put(
+                result.mutant().id(),
+                new Entry(result.status(), result.caughtBy(), result.caughtByDisplayName())));
     var roots = new java.util.ArrayList<>(project.classes());
     roots.addAll(project.testClasses());
     roots.addAll(otherTests);
@@ -178,10 +190,13 @@ public record RunRecord(
     return text.equals("-") ? OptionalDouble.empty() : OptionalDouble.of(Double.parseDouble(text));
   }
 
-  /// A result from its line: the status, then the test that caught it, `-` for none.
+  /// A result from its line: the status, then the test that caught it, `-` for none, then its
+  /// display name, where there's one.
   private static Entry entry(String[] parts) {
     return new Entry(
-        Status.valueOf(parts[1]), parts[2].equals("-") ? Optional.empty() : Optional.of(parts[2]));
+        Status.valueOf(parts[1]),
+        parts[2].equals("-") ? Optional.empty() : Optional.of(parts[2]),
+        parts.length > 3 ? Optional.of(OneLine.unescaped(parts[3])) : Optional.empty());
   }
 
   public void write(Path file) {
@@ -204,14 +219,18 @@ public record RunRecord(
                 "score\t" + (score.isPresent() ? String.valueOf(score.getAsDouble()) : "-")));
     results.entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
-        .forEach(entry ->
-            lines.add(
-                entry.getKey()
-                    + "\t"
-                    + entry.getValue().status().name()
-                    + "\t"
-                    + entry.getValue().caughtBy().orElse("-")));
+        .forEach(entry -> lines.add(line(entry.getKey(), entry.getValue())));
     return lines;
+  }
+
+  /// `<id> <status> <caught by or ->`, then the display name, where there's one.
+  private static String line(String id, Entry entry) {
+    return id
+        + "\t"
+        + entry.status().name()
+        + "\t"
+        + entry.caughtBy().orElse("-")
+        + entry.caughtByDisplayName().map(name -> "\t" + OneLine.escaped(name)).orElse("");
   }
 
   /// How this run differs from `previous`. Whether `previous` is of the same project: else

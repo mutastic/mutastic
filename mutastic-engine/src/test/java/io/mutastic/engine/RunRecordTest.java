@@ -178,6 +178,24 @@ class RunRecordTest {
     assertThat(RunRecord.read(file)).contains(written);
   }
 
+  /// A catcher's display name is kept after it, as one field however it's written, for `explain`'s
+  /// last run (decision 83); a line without one, as a record from before has, reads as none.
+  @Test
+  void aCatchersDisplayNameSurvivesAWriteAndARead() throws Exception {
+    var file = work.resolve("build/mutastic/last-run.tsv");
+    var named = new RunRecord.Entry(Status.CAUGHT, SOLID, Optional.of("re\torders \\n\nall"));
+    var written = record("abc", Map.of("m1", named, "m2", caught(SOLID)));
+
+    written.write(file);
+
+    assertThat(java.nio.file.Files.readString(file))
+        .contains("m1\tCAUGHT\tcom.example.StockTest#reorders\tre\\torders \\\\n\\nall\n")
+        .contains("m2\tCAUGHT\tcom.example.StockTest#reorders\n");
+    assertThat(RunRecord.read(file)).contains(written);
+    assertThat(RunRecord.read(file).orElseThrow().results().get("m2").caughtByDisplayName())
+        .isEmpty();
+  }
+
   @Test
   void anUnreadableRecordIsNoRecord() throws Exception {
     var file = work.resolve("last-run.tsv");

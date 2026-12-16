@@ -339,6 +339,25 @@ class HumanTextTest {
     assertThat(text.render(report, Optional.empty(), RUN)).doesNotContain("slept");
   }
 
+  /// A catcher whose code gives it a display name is named by it beside its method, in a fate and
+  /// in `explain`'s card (decision 83).
+  @Test
+  void aCatcherIsNamedBesideItsDisplayName() {
+    var caught =
+        withStatus(Status.CAUGHT).withCaughtByDisplayName(Optional.of("big orders pay less"));
+    var askedFor =
+        new HumanText.Run(LocalTime.of(9, 30, 5), Duration.ofMillis(500), List.of(), true);
+    var text = text(HumanText.Detail.FULL, Vocabulary.PLAIN);
+
+    assertThat(text.render(report(caught), Optional.empty(), askedFor))
+        .contains(" is caught by PricingTest#bigOrders (\"big orders pay less\")");
+    assertThat(text.explained(caught))
+        .contains("caught by PricingTest#bigOrders (\"big orders pay less\")");
+    assertThat(text.explained(withStatus(Status.CAUGHT)))
+        .contains("caught by PricingTest#bigOrders")
+        .doesNotContain("(\"");
+  }
+
   /// `--only=a,b` ends on each mutant's fate, not the first one's alone.
   @Test
   void mutantsAskedForByIdEachEndOnTheirFate() {

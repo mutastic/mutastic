@@ -184,27 +184,41 @@ class ReportFilesTest {
             "com.example.PricingTest#bigOrders()",
             "com.example.PricingTest$Discounts#atTheEdge()",
             "com.example.PricingTest$Refunds#inFull()");
-    var caught = result(at(BuiltIn.MATH, "(I)I"), Status.CAUGHT, tests, Optional.of(tests.get(1)));
+    var caught =
+        result(at(BuiltIn.MATH, "(I)I"), Status.CAUGHT, tests, Optional.of(tests.get(1)))
+            .withCaughtByDisplayName(Optional.of("at the \"edge\""));
     var report =
         new Report(
             "pricing", 17, List.of(caught), 3, List.of(), Duration.ZERO, 1, 1, Duration.ZERO);
 
-    var testFiles = (Map<String, Object>) withTests.json(report).get("testFiles");
+    var json = withTests.json(report);
+    var testFiles = (Map<String, Object>) json.get("testFiles");
+    var file =
+        (Map<String, Object>)
+            ((Map<String, Object>) json.get("files")).get("src/main/java/com/example/Pricing.java");
+    var mutant = ((List<Map<String, Object>>) file.get("mutants")).getFirst();
+    assertThat(mutant).containsEntry("killedBy", List.of(tests.get(1)));
+    assertThat((Map<String, Object>) mutant.get("mutastic"))
+        .containsEntry("caughtByDisplayName", "at the \"edge\"");
+    assertThat(Schemas.reportProblems(Json.write(json))).isEmpty();
 
     assertThat(testFiles).containsOnlyKeys("src/test/java/com/example/PricingTest.java");
     var entry = (Map<String, Object>) testFiles.get("src/test/java/com/example/PricingTest.java");
     assertThat(entry).containsEntry("source", source);
     assertThat((List<Map<String, Object>>) entry.get("tests"))
-        .extracting(test -> test.get("id"), test -> test.get("location"))
+        .extracting(test -> test.get("id"), test -> test.get("name"), test -> test.get("location"))
         .containsExactly(
             tuple(
                 "com.example.PricingTest#bigOrders()",
+                "bigOrders()",
                 Map.of("start", Map.of("line", 3, "column", 8))),
             tuple(
                 "com.example.PricingTest$Discounts#atTheEdge()",
+                "atTheEdge() (\"at the \\\"edge\\\"\")",
                 Map.of("start", Map.of("line", 8, "column", 10))),
             tuple(
                 "com.example.PricingTest$Refunds#inFull()",
+                "inFull()",
                 Map.of("start", Map.of("line", 14, "column", 10))));
   }
 

@@ -12,13 +12,20 @@ import org.junit.jupiter.api.io.TempDir;
 /// anonymous and local classes, a lambda and enum constant bodies, with `@Nested` tests and an
 /// anonymous class in a test. Every mutant is in the file the source has, and named as the source
 /// names it, not as javac does; and an inner class's method gets a suggested test that makes its
-/// outer instance too.
+/// outer instance too. A nested test's `@DisplayName` names it beside its method where it catches a
+/// mutant, and its class's names nothing (decision 83).
 class NestedTest {
   private static final Path SAMPLE = Path.of(System.getProperty("mutastic.samples"), "nested");
   private static final Pattern FILE = Pattern.compile("\"file\":\"([^\"]+)\"");
   private static final Pattern INNER_SUGGESTION =
       Pattern.compile(
           "\"id\":\"(?<id>m[0-9a-f]{8})\".*\"testClass\":\"ShippingTest\\$Parcels\".*\"code\":\"(?<code>(?:[^\"\\\\]|\\\\.)*)\"");
+
+  /// A mutant `Zones#farIsSurcharged` caught, beside its display name.
+  private static final Pattern NAMED_CATCH =
+      Pattern.compile(
+          "\"id\":\"(?<id>m[0-9a-f]{8})\"[^\\n]*\"caughtBy\":\"com\\.example\\.nested\\.ShippingTest"
+              + "\\$Zones#farIsSurcharged\",\"caughtByDisplayName\":\"far zones pay a surcharge\",");
 
   @TempDir Path work;
 
@@ -50,7 +57,27 @@ class NestedTest {
         .contains("Shipping.compare() (an anonymous class)")
         .doesNotContain("this$0");
     nestedTestsAreInTheirFilesEntry(project);
+    aCatchIsNamedBesideItsDisplayName(project, events.out());
     innerSuggestionPastedInCatchesItsMutant(project, events.out());
+  }
+
+  /// `Zones#farIsSurcharged`'s `@DisplayName` follows it where it catches a mutant: in the events,
+  /// unescaped, and in `verify`, quoted. `Zones`'s own names nothing, and nor does a test without
+  /// one.
+  private static void aCatchIsNamedBesideItsDisplayName(Path project, String events) {
+    var named = NAMED_CATCH.matcher(events);
+    assertThat(named.find()).as(events).isTrue();
+    assertThat(events)
+        .doesNotContain("\"caughtByDisplayName\":\"Shipping zones\"")
+        .doesNotContain("#totalAddsTheWeights\",\"caughtByDisplayName\"");
+
+    var verified = Samples.mutastic("verify", named.group("id"), project.toString());
+
+    assertThat(verified.out())
+        .as(verified.err())
+        .contains(
+            "is caught by com.example.nested.ShippingTest$Zones#farIsSurcharged"
+                + " (\"far zones pay a surcharge\")");
   }
 
   /// mutation.json's `testFiles` has one entry for ShippingTest.java, with its source, and the
@@ -65,7 +92,10 @@ class NestedTest {
         .contains(
             "\"id\":\"com.example.nested.ShippingTest$Parcels#heavyIsWellOverTheLimit\","
                 + "\"name\":\"heavyIsWellOverTheLimit\","
-                + "\"location\":{\"start\":{\"line\":30,\"column\":10}}")
+                + "\"location\":{\"start\":{\"line\":34,\"column\":10}}")
+        .contains(
+            "\"id\":\"com.example.nested.ShippingTest$Zones#farIsSurcharged\","
+                + "\"name\":\"farIsSurcharged (\\\"far zones pay a surcharge\\\")\",")
         .doesNotContain("\"com.example.nested.ShippingTest$Parcels\":{");
   }
 

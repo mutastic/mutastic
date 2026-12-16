@@ -2003,7 +2003,9 @@ public final class Engine {
               run.testsRun() + last.testsRun(),
               last.portClash(),
               last.failedCase(),
-              last.input()),
+              last.input(),
+              List.of(),
+              last.displayName()),
           after.unconfirmed());
     }
 
@@ -2024,7 +2026,8 @@ public final class Engine {
                   Optional.empty(),
                   trial.took())
               .withCaughtCase(run.failedCase())
-              .withCaughtInput(run.input());
+              .withCaughtInput(run.input())
+              .withCaughtByDisplayName(run.displayName());
       result = trial.stoppedAt(run).map(result::withLimit).orElse(result);
       return trial.stoppedAtCeiling(run).map(result::withCeiling).orElse(result);
     }

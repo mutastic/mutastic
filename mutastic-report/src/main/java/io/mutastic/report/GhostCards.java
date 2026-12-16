@@ -86,6 +86,12 @@ final class GhostCards {
     return lines(ghost).stream().map(Untrusted::escape).toList();
   }
 
+  /// The test that caught the ghost's mutant, beside its display name where its code gives one.
+  private static String catcher(Ghost ghost) {
+    var result = ghost.result();
+    return AgentText.catcher(AgentText.shortName(result.caughtBy().orElse("a test")), result);
+  }
+
   private List<String> lines(Ghost ghost) {
     var mutant = ghost.result().mutant();
     var where = "%s:%d".formatted(sources.file(mutant), mutant.line());
@@ -94,12 +100,7 @@ final class GhostCards {
     if (ghost.appeared()) {
       return List.of(
           "  %s  %s stays quiet, and a test expects it to: %s fails with %s added after its write to `%s`"
-              .formatted(
-                  where,
-                  method,
-                  AgentText.shortName(ghost.result().caughtBy().orElse("a test")),
-                  call,
-                  ghost.field()));
+              .formatted(where, method, catcher(ghost), call, ghost.field()));
     }
     var lines = new java.util.ArrayList<String>();
     lines.add(
