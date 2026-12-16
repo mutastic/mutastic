@@ -63,8 +63,9 @@ class NestedTest {
         .startsWith(
             "\"testFiles\":{\"src/test/java/com/example/nested/ShippingTest.java\":{\"source\":")
         .contains(
-            "\"id\":\"com.example.nested.ShippingTest$Parcels#heavyIsWellOverTheLimit()\","
-                + "\"name\":\"heavyIsWellOverTheLimit()\",\"location\":{")
+            "\"id\":\"com.example.nested.ShippingTest$Parcels#heavyIsWellOverTheLimit\","
+                + "\"name\":\"heavyIsWellOverTheLimit\","
+                + "\"location\":{\"start\":{\"line\":30,\"column\":10}}")
         .doesNotContain("\"com.example.nested.ShippingTest$Parcels\":{");
   }
 
