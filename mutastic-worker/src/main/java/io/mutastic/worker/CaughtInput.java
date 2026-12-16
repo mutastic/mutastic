@@ -49,10 +49,15 @@ final class CaughtInput {
 
   /// proptastic's header: the test's name, then how it failed: after random tries, or on a pinned
   /// example or a flaky input. proptastic groups a count's thousands (`after 1,234 tries`), with
-  /// `%,d`, so in the test JVM's locale: a comma, a dot, an apostrophe or a no-break space.
+  /// `%,d`, so in the test JVM's locale: a comma, a dot, an apostrophe or a no-break space. A test
+  /// its framework shows by another name, JUnit's `@DisplayName` or TestNG's `description`, has
+  /// that name after its own, in parentheses and quoted as a Java string literal, its quotes and
+  /// backslashes escaped: `keepsSize ("keeps \"every\" one") failed …`. An earlier proptastic,
+  /// 1.2.0 among them, prints the test's name alone.
   private static final Pattern PROPTASTIC_HEADER =
       Pattern.compile(
-          "^\\S+ failed (?<how>after \\d++(?:[,.'\\u2019\\u00a0\\u202f]\\d{3})*+ tr(?:y|ies)"
+          "^(?<test>\\S++)(?: \\((?<displayName>\"(?:[^\"\\\\]|\\\\.)*+\")\\))?"
+              + " failed (?<how>after \\d++(?:[,.'\\u2019\\u00a0\\u202f]\\d{3})*+ tr(?:y|ies)"
               + " \\(seed 0x[0-9a-f]+\\)|on .*)$");
 
   private static final Pattern PROPTASTIC_FACT =

@@ -186,6 +186,79 @@ class CaughtInputTest {
     assertThat(CaughtInput.of(stacked)).isEqualTo("input\txs = [1475577793, -89898502, 23] n = 4");
   }
 
+  /// A test its framework shows by another name has that name after its own, quoted and escaped as
+  /// a Java string: its counterexample is read as a plain header's is, whatever the quotes hold.
+  @Test
+  void proptasticsHeaderWithADisplayNameIsRead() {
+    var named =
+        proptastic(
+            """
+            keepsSizeNamed ("sorting keeps every element") failed after 3 tries (seed 0x5eed)
+              shrunk counterexample: xs = [0, 0]
+                             pin it: .example(List.of(0, 0))\
+            """);
+    var escaped =
+        proptastic(
+            """
+            keepsSize ("keeps \\"every\\" one \\\\ ) failed on") failed on example 1 of 1
+              counterexample: xs = [3]\
+            """);
+    var stacked =
+        proptastic(
+            """
+            sortsAsTheJdkDoes ("sorts \\u2066as\\u2069 the JDK does") failed after 1 try (seed 0x0)
+              counterexample:
+                xs = [1475577793,
+                      23]\
+            """);
+    var plain =
+        proptastic(
+            """
+            keepsSize failed after 3 tries (seed 0x5eed)
+              counterexample: xs = [9]\
+            """);
+
+    assertThat(CaughtInput.of(named)).isEqualTo("input\txs = [0, 0]");
+    assertThat(CaughtInput.of(escaped)).isEqualTo("input\txs = [3]");
+    assertThat(CaughtInput.of(stacked)).isEqualTo("input\txs = [1475577793, 23]");
+    assertThat(CaughtInput.of(plain)).isEqualTo("input\txs = [9]");
+  }
+
+  /// A display name that isn't one Java string literal, its quotes unclosed or a quote in it
+  /// unescaped, or not in parentheses, isn't proptastic's header.
+  @Test
+  void aDisplayNameThatIsNotAStringLiteralIsNotAHeader() {
+    var unescapedQuote =
+        proptastic(
+            """
+            keepsSize ("keeps "every" one") failed after 3 tries (seed 0x0)
+              counterexample: xs = [1]\
+            """);
+    var unclosed =
+        proptastic(
+            """
+            keepsSize ("keeps every one) failed after 3 tries (seed 0x0)
+              counterexample: xs = [1]\
+            """);
+    var trailingBackslash =
+        proptastic(
+            """
+            keepsSize ("keeps every one\\") failed after 3 tries (seed 0x0)
+              counterexample: xs = [1]\
+            """);
+    var noParentheses =
+        proptastic(
+            """
+            keepsSize "keeps every one" failed after 3 tries (seed 0x0)
+              counterexample: xs = [1]\
+            """);
+
+    assertThat(CaughtInput.of(unescapedQuote)).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(unclosed)).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(trailingBackslash)).isEqualTo(CaughtInput.NONE);
+    assertThat(CaughtInput.of(noParentheses)).isEqualTo(CaughtInput.NONE);
+  }
+
   /// From 1,000 tries proptastic groups the count's thousands, in the test JVM's locale.
   @Test
   void proptasticsCountOfThousandsOfTriesIsRead() {
