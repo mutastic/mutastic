@@ -237,7 +237,9 @@ mutastic runs your tests once before it changes anything. They have to pass firs
 only caught when a test that passed fails. The message names the test and what it said, and ends in
 the build's own command that runs it alone (`./gradlew test --tests '…'`, or `mvn test -Dtest='…'`):
 run it, and fix what fails. A test that passes when run again is reported as flaky, and doesn't stop
-a run.
+a run, unless every test that ran is: then none is left to judge a mutant by, and the run stops
+naming them. A test that checks what recording coverage changes, such as what a call allocates or
+how long it takes, fails in the coverage pass every run and passes when run again.
 
 A test that ends the tests' JVM, with `System.exit` or a crash, stops the run the same way, and the
 message names the test that was running. So does a coverage pass that runs past its 10 minutes:
