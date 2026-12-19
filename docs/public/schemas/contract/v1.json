@@ -4,7 +4,7 @@
   "title": "mutastic.contract/v1",
   "description": "What every edition of mutastic must agree on, each edition's binding (what is its language's own), and each known difference. The shared entries state the behaviour once; a difference names only the editions that deviate from it and what each does, and an edition it doesn't name follows the shared text. Each edition's CI runs its own binary on its own pricing fixture and checks what it does against this file: a difference that isn't recorded fails, and so does a recorded one that has gone. docs/scripts/contract.mjs checks what this schema can't. CONTRIBUTING.md says how to use it.",
   "type": "object",
-  "required": ["schema", "version", "provenance", "editions", "reference", "commands", "options", "environment", "exitCodes", "errors", "errorPairs", "errorCases", "help", "output", "schemas", "events", "report", "twins", "ids", "arid", "decisions", "differences"],
+  "required": ["schema", "version", "provenance", "editions", "reference", "commands", "options", "environment", "exitCodes", "errors", "errorPairs", "errorCases", "help", "output", "schemas", "events", "report", "twins", "ids", "arid", "decisions", "docs", "differences"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
@@ -218,6 +218,32 @@
       "type": "array",
       "items": { "type": "object", "required": ["id", "rule"], "additionalProperties": false, "properties": { "id": { "type": "integer" }, "rule": { "type": "string" } } }
     },
+    "docs": {
+      "type": "object",
+      "description": "What every edition's docs owe, beside its behaviour (decision 84): `rule` says how it's held, and `requirements` lists each. An edition keeps a deviation in its binding's `docs` for one it doesn't meet. docs/scripts/docs-check.mjs checks D1 to D6 against an edition's checkout.",
+      "required": ["rule", "requirements"],
+      "additionalProperties": false,
+      "properties": {
+        "rule": { "type": "string" },
+        "requirements": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "summary"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^D[0-9]+$" },
+              "title": { "type": "string", "description": "Short, as a list of what an edition still owes names it." },
+              "summary": { "type": "string" },
+              "files": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "D1: the files every edition's repository has." },
+              "headings": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "The headings the file has." },
+              "links": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "D2: what README.md links; `{site}` and `{reference}` are the edition's." }
+            }
+          }
+        }
+      }
+    },
     "differences": {
       "type": "array",
       "description": "Every known way an edition differs. A deviation names, in `editions`, only the editions that deviate from the shared text, each with its kind and what it does instead; an edition it doesn't name follows the shared text, so adding an edition adds nothing to it. A slot (`each`) is a place every edition fills its own way, the unit row's word or how a function is named: each binding's `says` gives its way.",
@@ -275,7 +301,7 @@
     "binding": {
       "type": "object",
       "description": "What is an edition's own: everything the shared entries leave to the language.",
-      "required": ["name", "repository", "contract", "selector", "buildTools", "sources", "testLibraries", "fixture", "subdir", "captures", "masks", "errorNames", "arid", "twins", "ids", "says"],
+      "required": ["name", "repository", "contract", "selector", "buildTools", "sources", "testLibraries", "fixture", "subdir", "captures", "masks", "errorNames", "arid", "twins", "ids", "says", "docs"],
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "description": "As the docs name it: Java, Rust." },
@@ -366,7 +392,35 @@
           "description": "Its way, by difference id, for each slot (a difference with `each`).",
           "propertyNames": { "pattern": "^[A-Z]+[0-9]*$" },
           "additionalProperties": { "type": "string" }
+        },
+        "docs": {
+          "type": "object",
+          "description": "What the docs checks read of the edition (decision 84): its docs on the site, where its doc comment lint and its reference build are set, its API reference, and a deviation for each of the contract's `docs` requirements it doesn't meet.",
+          "required": ["site", "deviations"],
+          "additionalProperties": false,
+          "properties": {
+            "site": { "type": "string", "format": "uri", "description": "The edition's docs on docs.mutastic.io: `{site}` in a requirement." },
+            "lint": { "$ref": "#/$defs/place", "description": "D6: the setting that fails a public declaration without a doc comment." },
+            "referenceBuild": { "$ref": "#/$defs/place", "description": "D6: where CI builds the API reference with warnings as errors." },
+            "reference": { "type": "string", "format": "uri", "description": "D7: the API reference, `{version}` the release where it has one: `{reference}` in a requirement, without its version." },
+            "deviations": {
+              "type": "object",
+              "description": "By requirement id, each requirement the edition doesn't meet: `pending`, with the issue and the release that will meet it, or `engine`, saying in `does` why it can't apply. One it meets has none.",
+              "propertyNames": { "pattern": "^D[0-9]+$" },
+              "additionalProperties": { "$ref": "#/$defs/deviation" }
+            }
+          }
         }
+      }
+    },
+    "place": {
+      "type": "object",
+      "description": "Where a setting is: a file, from the repository's top, and text it has, each as written there.",
+      "required": ["file", "has"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string" },
+        "has": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
       }
     },
     "shapes": {

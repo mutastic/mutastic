@@ -11,6 +11,7 @@ corpus
 coverage
 coverage-merge
 docs-build
+docs-check
 docs-compare
 docs-dev
 docs-output

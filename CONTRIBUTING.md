@@ -101,8 +101,9 @@ unless another is named.
 
 ## Keeping the editions level
 
-mutastic has a Java edition (this repository) and a Rust edition
-([mutastic-rs](https://github.com/mutastic/mutastic-rs)), and they should look the same to a
+mutastic has a Java edition (this repository), a Rust edition
+([mutastic-rs](https://github.com/mutastic/mutastic-rs)) and a Swift edition
+([mutastic-swift](https://github.com/mutastic/mutastic-swift)), and they should look the same to a
 person, an agent and a CI job. Without a check, a difference is found only by running both and
 noticing. The editions' contract makes each one a test failure instead.
 
@@ -174,6 +175,18 @@ hold it to the change as if the entry didn't name it. The docs build reads the e
 pinned at a release, which don't have the change yet, so it still counts the entry while the pin is
 before the target; once the pin reaches the target it fails, saying to take the edition out of the
 entry. Only a pending entry can say `implemented`.
+
+**The docs.** What every edition's docs owe is in the contract too, in `docs` (decision 84): the
+files its repository has, the README's headings and links, the README's output held to a capture
+of what mutastic prints, CONTRIBUTING's headings, the latest release in main's changelog, a doc
+comment on every public declaration with the reference built, the reference published, and the
+site's editions lining up. Each binding's `docs` block says what the checks read (its docs on the
+site, where its lint and reference build are set, its reference) and keeps a deviation, in the
+same kinds as a difference's, for a requirement it doesn't meet: `pending` with an issue and a
+target, or `engine` with what it `does` instead. [`docs/scripts/docs-check.mjs`](docs/scripts/docs-check.mjs)
+checks D1 to D6 against a checkout, and fails on one that doesn't hold and has no deviation; here
+it's `just docs-check`, in CI on every change, and the other editions fetch it at their pin, as
+they fetch `contract.mjs`. A pending one it finds holding says so: take the deviation out.
 
 **Adding an option to every edition:**
 
