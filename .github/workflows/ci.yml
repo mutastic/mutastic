@@ -59,7 +59,7 @@ jobs:
           # the templates and picture under .github, the workflows other than this one, the release
           # workflow's scripts, the justfile's verb list (Commits reads it), and the hooks. The
           # justfile isn't one: every job here runs the build through it.
-          UNREAD: '^([^/]+\.md|changes/.*|scripts/(changelog|test-changelog|release-check|docs-pin-rust|corpus-run|central|test-central)\.sh|scripts/corpus\.py|corpus/.*|CITATION\.cff|\.github/(ISSUE_TEMPLATE/.*|PULL_REQUEST_TEMPLATE\.md|pip\.webp|release-(tested|summary)\.sh|just-verbs\.txt|workflows/(commits|corpus|docs|nightly|portal|release)\.yml)|\.githooks/.*)$'
+          UNREAD: '^([^/]+\.md|changes/.*|scripts/(changelog|test-changelog|release-check|docs-pin-rust|docs-lag|corpus-run|central|test-central)\.sh|scripts/corpus\.py|corpus/.*|CITATION\.cff|\.github/(ISSUE_TEMPLATE/.*|PULL_REQUEST_TEMPLATE\.md|pip\.webp|release-(tested|summary)\.sh|just-verbs\.txt|workflows/(commits|corpus|docs|docs-lag|nightly|portal|release)\.yml)|\.githooks/.*)$'
         run: |
           code=true
           if [ "$EVENT" = pull_request ] &&
