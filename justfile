@@ -73,7 +73,7 @@ check:
 
 # What CI runs on a pull request: the build, the SBOM and the HTML report's page
 [group('check')]
-ci: && report-ui-check
+ci: && report-ui-check docs-check
     {{ gradle }} build cyclonedxBom
 
 # Writes the coverage report over every module's tests, in build/reports/jacoco
@@ -153,7 +153,12 @@ docs-compare *RUST_DOCS:
 [group('docs')]
 contract-check:
     node docs/scripts/contract.mjs check
-    node --test docs/scripts/contract.test.mjs docs/scripts/check-editions.test.mjs
+    node --test docs/scripts/contract.test.mjs docs/scripts/docs-check.test.mjs docs/scripts/check-editions.test.mjs
+
+# Checks this repository's README, CONTRIBUTING, changelog and files against the contract's docs
+[group('ci')]
+docs-check:
+    node docs/scripts/docs-check.mjs java
 
 # The release, in RELEASING.md's order. Agents may run release-status, release-prepare,
 # release-check, release-verify, release-hold and candidate; release, release-portal and

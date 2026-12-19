@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { captureProblems, mask, masks, readMapping } from './compare-captures.mjs';
-import { differencesOf, editions, implementedProblems, load, newest, problems, prune, releaseProblems } from './contract.mjs';
+import { differencesOf, docsProblems, editions, implementedProblems, load, newest, problems, prune, releaseProblems } from './contract.mjs';
 
 const shipped = load();
 const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -46,6 +46,13 @@ function zigBinding(contract) {
     twins: ['A returned comparison made `true` or `false` by two operators.'],
     ids: { file: 'src/pricing.zig', from: 'total >= 100', to: 'total\n        >= // the threshold\n        100' },
     says: Object.fromEntries(slots.map((id) => [id, `Zig's way for ${id}`])),
+    docs: {
+      site: 'https://docs.mutastic.io/zig/',
+      lint: { file: 'build.zig', has: ['missing_doc_comment'] },
+      referenceBuild: { file: '.github/workflows/ci.yml', has: ['zig build docs'] },
+      reference: 'https://mutastic.github.io/mutastic-zig/{version}/',
+      deviations: { D3: { kind: 'pending', issue: 'https://github.com/mutastic/mutastic-zig/issues/2', target: '1.6.0' } },
+    },
   };
 }
 
@@ -138,6 +145,30 @@ test('no edition releases with a pending entry it has not registered', () => {
   assert.match(releaseProblems(shipped, 'rust', '2.0.0')[0], /^N34 ends for rust at 2\.0\.0/);
   assert.deepEqual(releaseProblems(shipped, 'zig', '1.5.0'), ['the contract has no binding for zig']);
   assert.deepEqual(releaseProblems(shipped, 'swift', '1.5.0'), [], "Swift's pending entries are each registered for 1.5.0 or later");
+});
+
+test("an edition's docs keep a deviation only for a docs requirement, and say why one can't apply", () => {
+  const contract = withZig();
+  assert.deepEqual(docsProblems(contract, 'zig'), []);
+  contract.editions.zig.docs.deviations.D9 = { kind: 'engine', does: 'no such thing' };
+  contract.editions.zig.docs.deviations.D4 = { kind: 'engine' };
+  contract.editions.zig.docs.deviations.D3.implemented = true;
+  delete contract.editions.zig.docs.reference;
+  assert.deepEqual(docsProblems(contract, 'zig'), [
+    "D3 says zig's docs implemented it: take the deviation out instead",
+    "editions.zig.docs.deviations has D9, which isn't a docs requirement",
+    "D4 is kept for good for zig's docs without saying why: give it a does",
+    'editions.zig.docs names no API reference, and keeps no deviation for D7: name it, or say why it has none',
+  ]);
+  delete contract.editions.zig.docs;
+  assert.match(problems(contract).join('\n'), /editions\.zig has no docs block/);
+});
+
+test("no edition releases with a docs requirement pending past its target", () => {
+  const contract = withZig();
+  assert.deepEqual(releaseProblems(contract, 'zig', '1.6.0'), []);
+  const found = releaseProblems(contract, 'zig', '1.6.1');
+  assert.ok(found.some((problem) => /^the docs' D3 is pending for zig, planned for 1\.6\.0, which has gone by/.test(problem)), found.join('\n'));
 });
 
 test("a pin is a file of the edition's own, and the newest wins", () => {

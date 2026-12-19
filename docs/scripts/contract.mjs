@@ -6,10 +6,13 @@
 //   node docs/scripts/contract.mjs check [--contract FILE]
 //       Every edition a difference names has a binding; every slot (a difference with `each`) has
 //       each binding's `says`; each binding's arid rules, error names and selector name what the
-//       contract has; a pending entry has an issue and a target.
+//       contract has; a pending entry has an issue and a target; each binding's docs block keeps
+//       deviations only for the docs requirements there are, and one for D6 or D7 where it names no
+//       lint, reference build or reference (decision 84).
 //   node docs/scripts/contract.mjs release <edition> <X.Y.Z> [--contract FILE]
 //       No edition releases with a pending entry it hasn't registered: one with no issue or
 //       target, or whose target is a release that has gone by. A dated entry fails at its `until`.
+//       The docs requirements' pending deviations count the same.
 //   node docs/scripts/contract.mjs pin <slug> [<commit or branch>]     (in an edition's repository)
 //   node docs/scripts/contract.mjs prune                               (at a release)
 //   node docs/scripts/contract.mjs newest                              (the newest pin's commit)
@@ -101,6 +104,28 @@ export function problems(contract) {
   for (const id of aridIds) {
     if (!names.some((name) => Object.hasOwn(contract.editions[name].arid, id))) found.push(`the arid rule ${id} has no edition: no binding's arid gives it`);
   }
+  for (const name of names) found.push(...docsProblems(contract, name));
+  return found;
+}
+
+/** What's wrong with `name`'s docs block against the contract's docs requirements (decision 84). */
+export function docsProblems(contract, name) {
+  const docs = contract.editions[name].docs;
+  if (!contract.docs) return [];
+  if (!docs) return [`editions.${name} has no docs block: add one, with a deviation for each docs requirement it doesn't meet`];
+  const ids = contract.docs.requirements.map((r) => r.id);
+  const found = [];
+  for (const [id, deviation] of Object.entries(docs.deviations ?? {})) {
+    if (!ids.includes(id)) found.push(`editions.${name}.docs.deviations has ${id}, which isn't a docs requirement`);
+    if (deviation.kind === 'pending' && !(deviation.issue && deviation.target)) found.push(`${id} is pending for ${name}'s docs without ${deviation.issue ? 'a target' : 'an issue'}: give it both`);
+    if (deviation.kind !== 'pending' && !deviation.does) found.push(`${id} is kept for good for ${name}'s docs without saying why: give it a does`);
+    if (deviation.implemented !== undefined) found.push(`${id} says ${name}'s docs implemented it: take the deviation out instead`);
+  }
+  const without = (id, what) => {
+    if (!docs.deviations?.[id]) found.push(`editions.${name}.docs names no ${what}, and keeps no deviation for ${id}: name it, or say why it has none`);
+  };
+  if (!docs.lint || !docs.referenceBuild) without('D6', 'doc comment lint or reference build');
+  if (!docs.reference) without('D7', 'API reference');
   return found;
 }
 
@@ -141,6 +166,11 @@ export function releaseProblems(contract, edition, version) {
     }
     if (deviation?.kind === 'dated' && compareVersions(deviation.until, version) <= 0) {
       found.push(`${d.id} ends for ${edition} at ${deviation.until}: make the change, and take ${edition} out of it`);
+    }
+  }
+  for (const [id, deviation] of Object.entries(contract.editions[edition].docs?.deviations ?? {})) {
+    if (deviation.kind === 'pending' && deviation.target && compareVersions(deviation.target, version) < 0) {
+      found.push(`the docs' ${id} is pending for ${edition}, planned for ${deviation.target}, which has gone by (${deviation.issue}): meet it, or give it a target from ${version} on`);
     }
   }
   return found;

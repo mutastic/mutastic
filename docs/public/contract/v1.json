@@ -215,6 +215,44 @@
         "N91": "as system properties of each test JVM (`-Dproptastic.seed=0x0`)",
         "N92": "the test task's `proptastic.seed`, and one proptastic can't read gives way to the run's",
         "N93": "only from its `PropertyFailure` or a cause"
+      },
+      "docs": {
+        "site": "https://docs.mutastic.io/",
+        "lint": {
+          "file": "config/checkstyle/checkstyle.xml",
+          "has": [
+            "MissingJavadocType",
+            "MissingJavadocMethod",
+            "JavadocVariable"
+          ]
+        },
+        "referenceBuild": {
+          "file": "build.gradle.kts",
+          "has": [
+            "addBooleanOption(\"Xwerror\", true)"
+          ]
+        },
+        "reference": "https://docs.mutastic.io/reference/api/",
+        "deviations": {
+          "D2": {
+            "kind": "pending",
+            "does": "README.md doesn't link the plugin API's reference",
+            "issue": "https://github.com/mutastic/mutastic/issues/506",
+            "target": "1.6.0"
+          },
+          "D3": {
+            "kind": "pending",
+            "does": "README.md's card isn't held to a capture, and is older than the card mutastic prints",
+            "issue": "https://github.com/mutastic/mutastic/issues/506",
+            "target": "1.6.0"
+          },
+          "D6": {
+            "kind": "pending",
+            "does": "doclint leaves out its `missing` group, and nothing fails a public declaration without a doc comment",
+            "issue": "https://github.com/mutastic/mutastic/issues/506",
+            "target": "1.6.0"
+          }
+        }
       }
     },
     "rust": {
@@ -389,6 +427,31 @@
         "N91": "as environment variables of each test process (`PROPTASTIC_SEED=0x0`)",
         "N92": "their `PROPTASTIC_SEED`, inherited as it is, and one proptastic can't read names proptastic unseeded",
         "N93": "only under its header naming the failing test"
+      },
+      "docs": {
+        "site": "https://docs.mutastic.io/rust/",
+        "lint": {
+          "file": "Cargo.toml",
+          "has": [
+            "missing_docs = \"deny\""
+          ]
+        },
+        "referenceBuild": {
+          "file": "justfile",
+          "has": [
+            "cargo doc",
+            "-D warnings"
+          ]
+        },
+        "reference": "https://docs.rs/cargo-mutastic/{version}/mutastic/",
+        "deviations": {
+          "D6": {
+            "kind": "pending",
+            "does": "has no `missing_docs` lint: about 490 public items in its five published crates have no doc comment",
+            "issue": "https://github.com/mutastic/mutastic/issues/507",
+            "target": "1.6.0"
+          }
+        }
       }
     },
     "swift": {
@@ -517,6 +580,19 @@
         "N91": "doesn't: the Swift edition has no proptastic",
         "N92": "doesn't: the Swift edition has no proptastic",
         "N93": "doesn't: the Swift edition has no proptastic"
+      },
+      "docs": {
+        "site": "https://docs.mutastic.io/swift/",
+        "deviations": {
+          "D6": {
+            "kind": "engine",
+            "does": "publishes no library: the `mutastic` command is its whole interface, and its crates aren't published, so it has no API to document"
+          },
+          "D7": {
+            "kind": "engine",
+            "does": "publishes no library, so it has no API reference; README.md links none"
+          }
+        }
       }
     }
   },
@@ -2257,8 +2333,99 @@
     {
       "id": 83,
       "rule": "A test that caught a mutant is named beside the name its framework shows, where its code gives one (16 Dec 2026, Brian, from the mutastic board's NM4: the Swift edition records Swift Testing's `displayName` and no report used it, and the Java edition recorded no `@DisplayName`; proptastic's decision 180 shows a property's beside its test the same way, and mutastic#501 reads proptastic's header with one). Where the catching test's code gives it a name to be shown by, and that name isn't blank (Java: JUnit 5 and 6's `@DisplayName` on the test method, a `@Nested` class's methods included and a parameterized test's cases having their method's, or a TestNG `@Test`'s `description`; Swift: Swift Testing's `@Test(\"…\")`), the text formats name the test as before and then that name in parentheses, quoted and escaped as the edition's string literal, as proptastic's failure header has it: `PricingTest#bigOrders (\"big orders pay less\")`. A name the framework makes itself (from the method's name, or by JUnit's `DisplayNameGenerator`), a display name on a class or suite, and JUnit 4, Spock, Kotest, XCTest and libtest give none, and such a test is named as before. It's shown wherever the catcher is named: `verify`'s and `run --only`'s `is caught by <test> (\"…\")`, in the agent and human formats alike, the human formats' card, `explain`'s card and its `last run` row (`caught by <test> (\"…\")`), and a ghost's card. In the events, `mutant-finished`, `mutant-revised` and `next-item` carry it as `caughtByDisplayName`, right after `caughtBy`, as the code gives it, unescaped, only where there's one; `mutant-explained`'s `lastRun` has it after its `caughtBy`; and a share's events carry it, so a merge of shares shows it too. It's a field added within v1 and optional, so the events schema stays `mutastic.events/v1` and a reader that doesn't know it reads the event as before: `caughtBy`, `caughtByAll`, `coveredBy`, `caughtCase`'s `test`, `changedSinceLastRun`, `likelyFlaky`, the names `--exclude-tests` takes and every id keep naming the test as they did, so nothing that keys on a test's name moves. mutation.json's `testFiles` names such a test `bigOrders() (\"big orders pay less\")`, its `id` as before, so the HTML report shows it beside the method, and a mutant's `mutastic` has it as `caughtByDisplayName`, the report additions' schema staying `mutastic.report/v1`; mutations.xml's `killingTest` and SARIF, which names no catching test, are as before. Each edition escapes it as its language's string literal, cut as any value of the project's is: Java a quote and a backslash with a backslash, `\\n`, `\\t`, `\\r`, `\\b` and `\\f` as Java's escapes, and every other control character and invisible format character as `\\u` and 4 hex digits (past `ffff` its two UTF-16 halves); Swift as a Swift string literal, `\\u{202E}`. The Java edition's worker reads it from the failing test's method, when the engine ran that one method (a run of a class names the class, which has none), and carries it on its `RESULT` line; a run's record keeps it after the catcher, for `explain`'s `last run`, a line without it reading as before."
+    },
+    {
+      "id": 84,
+      "rule": "Every edition's docs owe the same things, held as its behaviour is (19 Dec 2026, Brian, from proptastic's docs-parity pass, its decision 184: the editions' pages on docs.mutastic.io line up because the site's build fails a page one edition lacks, but nothing read the repositories around them, so the Swift edition had no SECURITY.md, CODE_OF_CONDUCT.md, RELEASING.md or issue templates, no README section saying what it looks like or how far it is, and the Java edition's README showed a card older than the one mutastic prints). The contract's `docs` section lists what every edition's docs owe, D1 to D8: the repository's files, the README's headings and links, the README's output held to what mutastic prints, CONTRIBUTING's headings, the latest release in main's changelog, a doc comment on every public declaration with the reference built, the reference published for each release, and the site's editions lining up. Each edition's binding has a `docs` block saying what the checks read, and keeps a deviation for a requirement it doesn't meet, as for a difference: `pending` with an issue and a target, which `contract.mjs release` holds a release to, or `engine` where it can't apply (the Swift edition publishes no library, so it has no API to document). `docs/scripts/docs-check.mjs`, which every edition fetches at its pin as it fetches `contract.mjs`, checks D1 to D6 against the edition's checkout in its CI, and fails on one the edition keeps no deviation for that doesn't hold."
     }
   ],
+  "docs": {
+    "rule": "Each edition meets every requirement here, or keeps a deviation for it in its binding's `docs.deviations`: `pending`, with the issue and the release that will meet it, or `engine`, saying why it can't apply (decision 84). `{site}` and `{reference}` are the edition's, from its `docs` block, `{reference}` without its version. `docs/scripts/docs-check.mjs` checks D1 to D6 against the edition's checkout in its CI and fails on one that doesn't hold and has no deviation; D7 is the release's to publish, and D8 the docs site's build (`check-editions.mjs`). `contract.mjs release` refuses a release with a pending one whose target has gone by.",
+    "requirements": [
+      {
+        "id": "D1",
+        "title": "the repository's files",
+        "summary": "The repository has each of `files`, the same for every edition, so a person or an agent finds the same thing in the same place whichever edition they're in.",
+        "files": [
+          "README.md",
+          "CHANGELOG.md",
+          "CONTRIBUTING.md",
+          "SECURITY.md",
+          "CODE_OF_CONDUCT.md",
+          "AGENTS.md",
+          "ARCHITECTURE.md",
+          "RELEASING.md",
+          "LICENSE",
+          "CITATION.cff",
+          "changes/README.md",
+          ".github/PULL_REQUEST_TEMPLATE.md",
+          ".github/ISSUE_TEMPLATE/bug_report.yml",
+          ".github/ISSUE_TEMPLATE/feature_request.yml",
+          ".github/ISSUE_TEMPLATE/config.yml"
+        ]
+      },
+      {
+        "id": "D2",
+        "title": "the README's headings and links",
+        "summary": "README.md has each of `headings` and links each of `links`, so from the page the repository opens on a reader finds what mutastic shows, how to install it, how far the edition is, the edition's docs, its changes, how to contribute, the security policy and the API reference.",
+        "headings": [
+          "What it looks like",
+          "Install",
+          "Status",
+          "Contributing",
+          "Licence"
+        ],
+        "links": [
+          "{site}",
+          "CHANGELOG.md",
+          "CONTRIBUTING.md",
+          "SECURITY.md",
+          "{reference}"
+        ]
+      },
+      {
+        "id": "D3",
+        "title": "the README's output, as mutastic prints it",
+        "summary": "Each `text` block in README.md follows an `<!-- output: NAME -->` marker naming a capture in the edition's `captures` folder, `NAME.ansi` or `NAME.txt`, and its lines are lines of that capture, in order and together, colour taken out. The edition's docs tests keep the captures to what mutastic prints, so the README shows only output it prints today."
+      },
+      {
+        "id": "D4",
+        "title": "CONTRIBUTING's headings",
+        "summary": "CONTRIBUTING.md has each of `headings`, in that order; an edition may add its own between them.",
+        "headings": [
+          "Reporting a bug or asking for something",
+          "Setting up",
+          "Commands",
+          "Making a change",
+          "Keeping the editions level",
+          "The corpus",
+          "Pull requests",
+          "Commit messages",
+          "Licence"
+        ]
+      },
+      {
+        "id": "D5",
+        "title": "the latest release in main's changelog",
+        "summary": "CHANGELOG.md has an `## Unreleased` section and an `## X.Y.Z (<date>)` section for the edition's latest release tag, so a release cut from a branch is merged back."
+      },
+      {
+        "id": "D6",
+        "title": "a doc comment on every public declaration, and the API reference built",
+        "summary": "Every public declaration of what the edition publishes has a doc comment, one missing failed by the edition's own lint, and the API reference builds with warnings as errors in CI. docs-check finds the lint's setting (`lint`) and the reference build (`referenceBuild`) where the edition's block names them; the lint and the build do the rest."
+      },
+      {
+        "id": "D7",
+        "title": "the API reference, published for every release",
+        "summary": "The API reference is published for every release at the edition's `reference`, `{version}` the release, and README.md links it (D2)."
+      },
+      {
+        "id": "D8",
+        "title": "the site's editions lining up",
+        "summary": "Every topic on docs.mutastic.io has a page in each edition or says why not: the edition table's row is the edition's `only`, or `awaiting` its release, and a shared page's side for an edition is written from that edition's pages, which haven't changed since. `docs/scripts/check-editions.mjs` checks it in the site's build."
+      }
+    ]
+  },
   "differences": [
     {
       "id": "N1",
