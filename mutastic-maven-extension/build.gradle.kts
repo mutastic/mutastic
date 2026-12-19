@@ -5,7 +5,7 @@ plugins {
     `java-library`
 }
 
-description = "Loaded into a project's own Maven build to record what Surefire would run, for mutastic."
+description = "Internal to mutastic, not for direct use: loaded into a project's own Maven build to record what Surefire would run."
 
 java {
     toolchain {
