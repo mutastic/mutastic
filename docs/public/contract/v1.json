@@ -418,6 +418,7 @@
       },
       "docs": {
         "site": "https://docs.mutastic.io/rust/",
+        "pages": "docs",
         "lint": {
           "file": "Cargo.toml",
           "has": [
@@ -571,6 +572,7 @@
       },
       "docs": {
         "site": "https://docs.mutastic.io/swift/",
+        "pages": "docs",
         "deviations": {
           "D6": {
             "kind": "engine",
@@ -2373,8 +2375,8 @@
       },
       {
         "id": "D3",
-        "title": "the README's output, as mutastic prints it",
-        "summary": "Each `text` block in README.md follows an `<!-- output: NAME -->` marker naming a capture in the edition's `captures` folder, `NAME.ansi` or `NAME.txt`, and its lines are lines of that capture, in order and together, colour taken out. The edition's docs tests keep the captures to what mutastic prints, so the README shows only output it prints today."
+        "title": "the README's and pages' output, as mutastic prints it",
+        "summary": "Each `text` block in README.md, and each block in a page of the edition's `pages` folder that follows a marker, follows an `<!-- output: NAME -->` marker naming a capture in the edition's `captures` folder, `NAME.ansi` or `NAME.txt`, and its lines are lines of that capture, in order and together, colour taken out. The edition's docs tests keep the captures to what mutastic prints, so a page read on GitHub shows only output mutastic prints today, as the site, which shows the capture itself, does."
       },
       {
         "id": "D4",

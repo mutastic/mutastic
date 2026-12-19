@@ -400,6 +400,7 @@
           "additionalProperties": false,
           "properties": {
             "site": { "type": "string", "format": "uri", "description": "The edition's docs on docs.mutastic.io: `{site}` in a requirement." },
+            "pages": { "type": "string", "description": "D3: the folder of the edition's Markdown docs pages, from the repository's top, whose output blocks are held to their captures as the README's are. The Java edition has none: its pages are the site's own, and show each capture by reading it, so none can drift." },
             "lint": { "$ref": "#/$defs/place", "description": "D6: the setting that fails a public declaration without a doc comment." },
             "referenceBuild": { "$ref": "#/$defs/place", "description": "D6: where CI builds the API reference with warnings as errors." },
             "reference": { "type": "string", "format": "uri", "description": "D7: the API reference, `{version}` the release where it has one: `{reference}` in a requirement, without its version." },
