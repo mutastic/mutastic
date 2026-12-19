@@ -177,10 +177,10 @@ before the target; once the pin reaches the target it fails, saying to take the 
 entry. Only a pending entry can say `implemented`.
 
 **The docs.** What every edition's docs owe is in the contract too, in `docs` (decision 84): the
-files its repository has, the README's headings and links, the README's output held to a capture
-of what mutastic prints, CONTRIBUTING's headings, the latest release in main's changelog, a doc
-comment on every public declaration with the reference built, the reference published, and the
-site's editions lining up. Each binding's `docs` block says what the checks read (its docs on the
+files its repository has, the README's headings and links, the output the README and the docs
+pages show held to a capture of what mutastic prints, CONTRIBUTING's headings, the latest release
+in main's changelog, a doc comment on every public declaration with the reference built, the
+reference published, and the site's editions lining up. Each binding's `docs` block says what the checks read (its docs on the
 site, where its lint and reference build are set, its reference) and keeps a deviation, in the
 same kinds as a difference's, for a requirement it doesn't meet: `pending` with an issue and a
 target, or `engine` with what it `does` instead. [`docs/scripts/docs-check.mjs`](docs/scripts/docs-check.mjs)

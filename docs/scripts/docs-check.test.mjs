@@ -47,7 +47,11 @@ function repository(overrides = {}) {
     '.github/workflows/ci.yml': 'zig build docs',
     ...overrides,
   });
-  return { read: (file) => files[file] ?? undefined, latest: '1.5.0' };
+  const pages = (folder) =>
+    Object.keys(files)
+      .filter((file) => file.startsWith(`${folder}/`) && file.endsWith('.md') && files[file] !== undefined)
+      .sort();
+  return { read: (file) => files[file] ?? undefined, pages, latest: '1.5.0' };
 }
 
 /** The shipped contract with a Zig binding whose docs block names each place. */
@@ -98,13 +102,25 @@ test("D2 asks for each heading and link, the edition's site and reference filled
 
 test("D3 holds a text block to lines of its capture, colour out, and fails one that isn't", () => {
   const read = repository().read;
-  assert.deepEqual(outputProblems('docs/output', README, read), []);
+  assert.deepEqual(outputProblems('docs/output', 'README.md', README, read), []);
   const stale = README.replace('no test checks discount()', 'no test checks price()');
-  assert.deepEqual(outputProblems('docs/output', stale, read), ["README.md's output readme/card (line 6) isn't what docs/output/readme/card.ansi has: copy it from there"]);
+  assert.deepEqual(outputProblems('docs/output', 'README.md', stale, read), ["README.md's output readme/card (line 6) isn't what docs/output/readme/card.ansi has: copy it from there"]);
   const unmarked = README.replace('<!-- output: readme/card -->\n', '');
-  assert.deepEqual(outputProblems('docs/output', unmarked, read), ["README.md's text block at line 5 has no <!-- output: NAME --> marker above it"]);
+  assert.deepEqual(outputProblems('docs/output', 'README.md', unmarked, read), ["README.md's text block at line 5 has no <!-- output: NAME --> marker above it"]);
   const elsewhere = README.replace('readme/card', 'readme/gone');
-  assert.deepEqual(outputProblems('docs/output', elsewhere, read), ["README.md's output readme/gone (line 6) has no capture, docs/output/readme/gone.ansi or .txt"]);
+  assert.deepEqual(outputProblems('docs/output', 'README.md', elsewhere, read), ["README.md's output readme/gone (line 6) has no capture, docs/output/readme/gone.ansi or .txt"]);
+});
+
+test("D3 holds a docs page's marked blocks too, where the edition names its pages, and leaves its other text blocks", () => {
+  const page = '# Getting started\n\n```text\n[mutastic]\nthreshold = 80\n```\n\n<!-- output: readme/card -->\n<!-- wide: a card -->\n```text\n  ✗ MISSED  no test checks price()\n```\n';
+  const contract = withZig();
+  assert.deepEqual(check(contract, 'zig', repository({ 'docs/getting-started.md': page })).D3, [], 'no pages named, none read');
+  contract.editions.zig.docs.pages = 'docs';
+  assert.deepEqual(check(contract, 'zig', repository({ 'docs/getting-started.md': page })).D3, [
+    "docs/getting-started.md's output readme/card (line 10) isn't what docs/output/readme/card.ansi has: copy it from there",
+  ]);
+  const held = page.replace('price()', 'discount()');
+  assert.deepEqual(check(contract, 'zig', repository({ 'docs/getting-started.md': held })).D3, []);
 });
 
 test("D4 asks for CONTRIBUTING's headings in order, the edition's own between them", () => {
@@ -143,7 +159,7 @@ test('the verdict fails a requirement with no deviation, and lists a pending or 
 test("every shipped edition's block names what the checks read, or keeps a deviation saying why", () => {
   for (const [name, binding] of Object.entries(shipped.editions)) {
     assert.ok(binding.docs.site.startsWith('https://docs.mutastic.io/'), name);
-    const found = check(shipped, name, { read: () => undefined, latest: undefined });
+    const found = check(shipped, name, { read: () => undefined, pages: () => [], latest: undefined });
     assert.equal(Object.keys(found).join(), CHECKED.join(), name);
   }
 });

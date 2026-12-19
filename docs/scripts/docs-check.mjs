@@ -15,8 +15,8 @@
 //
 // Node with no dependencies, as contract.mjs, so an edition needs only node on its path.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = fileURLToPath(new URL('../public/contract/v1.json', import.meta.url));
@@ -58,7 +58,8 @@ function markdown(text) {
       else open.block.lines.push(line);
     } else if (fence) {
       let above = index - 1;
-      while (above >= 0 && !lines[above].trim()) above--;
+      // A `<!-- wide: why -->` between a marker and its block is the site's width check's.
+      while (above >= 0 && (!lines[above].trim() || lines[above].trim().startsWith('<!-- wide: '))) above--;
       const block = { language: fence.groups.info.trim().split(/\s+/)[0], line: index + 1, above: above >= 0 ? lines[above].trim() : '', lines: [] };
       blocks.push(block);
       open = { fence: fence.groups.fence, block };
@@ -116,24 +117,34 @@ function within(part, whole) {
   return false;
 }
 
-/** D3: each `text` block in the README follows an output marker, and is lines of its capture. */
-export function outputProblems(captures, readme, read) {
+/**
+ * D3 for one page: each block after an output marker is lines of its capture. In the README, which
+ * shows output and little else, every `text` block needs a marker; a docs page's other text blocks
+ * (a configuration file, a listing) are its own.
+ */
+export function outputProblems(captures, page, text, read, { everyText = page === 'README.md' } = {}) {
   const found = [];
-  for (const block of fences(readme).filter((block) => block.language === 'text')) {
+  for (const block of fences(text)) {
     const marker = OUTPUT.exec(block.above);
     if (!marker) {
-      found.push(`README.md's text block at line ${block.line} has no <!-- output: NAME --> marker above it`);
+      if (everyText && block.language === 'text') found.push(`${page}'s text block at line ${block.line} has no <!-- output: NAME --> marker above it`);
       continue;
     }
     const name = marker.groups.name;
     const file = [`${name}.ansi`, `${name}.txt`].map((file) => `${captures}/${file}`).find((file) => read(file) !== undefined);
     if (!file) {
-      found.push(`README.md's output ${name} (line ${block.line}) has no capture, ${captures}/${name}.ansi or .txt`);
+      found.push(`${page}'s output ${name} (line ${block.line}) has no capture, ${captures}/${name}.ansi or .txt`);
     } else if (!within(plain(block.lines), plain(read(file).split('\n')))) {
-      found.push(`README.md's output ${name} (line ${block.line}) isn't what ${file} has: copy it from there`);
+      found.push(`${page}'s output ${name} (line ${block.line}) isn't what ${file} has: copy it from there`);
     }
   }
   return found;
+}
+
+/** D3 for the README and, where the edition's block names its docs folder, each page in it. */
+export function heldProblems(binding, repo) {
+  const pages = binding.docs.pages ? repo.pages(binding.docs.pages, binding.captures) : [];
+  return ['README.md', ...pages].flatMap((page) => outputProblems(binding.captures, page, repo.read(page) ?? '', repo.read));
 }
 
 /** D4: CONTRIBUTING's headings, in order, the edition's own allowed between them. */
@@ -201,7 +212,7 @@ export function check(contract, edition, repo) {
   return {
     D1: filesProblems(contract, (file) => repo.read(file) !== undefined),
     D2: readmeProblems(contract, docs, readme),
-    D3: outputProblems(binding.captures, readme, repo.read),
+    D3: heldProblems(binding, repo),
     D4: contributingProblems(contract, repo.read('CONTRIBUTING.md') ?? ''),
     D5: changelogProblems(repo.read('CHANGELOG.md') ?? '', repo.latest),
     D6: lintProblems(docs, repo.read),
@@ -215,7 +226,23 @@ export function repository(dir, latestRelease) {
     return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
   };
   const tags = () => execFileSync('git', ['-C', dir, 'tag', '--list'], { encoding: 'utf8' }).split('\n');
-  return { read, latest: latestRelease ?? latest(tags()) };
+  /** The Markdown pages under `folder`, from the repository's top, sorted, the captures left out. */
+  const pages = (folder, captures) => {
+    const found = [];
+    const walk = (at) => {
+      if (!existsSync(at)) return;
+      for (const entry of readdirSync(at, { withFileTypes: true })) {
+        const path = join(at, entry.name);
+        const from = relative(dir, path).split('\\').join('/');
+        if (entry.isDirectory()) {
+          if (from !== captures) walk(path);
+        } else if (entry.name.endsWith('.md')) found.push(from);
+      }
+    };
+    walk(join(dir, folder));
+    return found.sort();
+  };
+  return { read, pages, latest: latestRelease ?? latest(tags()) };
 }
 
 /** How a deviation reads: pending for which release and issue, or why it can't apply. */
