@@ -107,6 +107,8 @@ jobs:
       - run: node --test scripts/contract.test.mjs
       # The docs requirements' check, which each edition runs on its checkout (decision 84).
       - run: node --test scripts/docs-check.test.mjs
+      # The nightly docs-lag sweep's judgement (docs-lag.yml runs the sweep itself).
+      - run: node --test scripts/docs-lag.test.mjs
       # The docs' edition table and its checks, including the proof that another edition joins
       # with only its entry and its column.
       - run: node --test scripts/check-editions.test.mjs

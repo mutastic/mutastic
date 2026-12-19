@@ -1,0 +1,39 @@
+# Every night, whether docs.mutastic.io lags behind an edition's release (docs/scripts/docs-lag.mjs):
+# the Rust and Swift pins of their docs against each edition's latest release, and each published
+# API reference for that release. Nothing else notices when an edition releases and the site still
+# shows the release before.
+#
+# While anything lags there is one open issue, labelled docs-lag, saying what: a night that finds
+# a lag opens it, or rewrites the open one's description, never a new issue or comment each night;
+# a night that finds none closes it. The run itself fails only when the sweep couldn't tell, so a
+# lag is said once, in the issue, not in a red run every night. Actions are pinned to a commit: a
+# tag can be moved.
+name: Docs lag
+
+on:
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: docs-lag
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Sweep, and open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: sh scripts/docs-lag.sh

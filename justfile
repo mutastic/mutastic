@@ -153,7 +153,7 @@ docs-compare *RUST_DOCS:
 [group('docs')]
 contract-check:
     node docs/scripts/contract.mjs check
-    node --test docs/scripts/contract.test.mjs docs/scripts/docs-check.test.mjs docs/scripts/check-editions.test.mjs
+    node --test docs/scripts/contract.test.mjs docs/scripts/docs-check.test.mjs docs/scripts/docs-lag.test.mjs docs/scripts/check-editions.test.mjs
 
 # Checks this repository's README, CONTRIBUTING, changelog and files against the contract's docs
 [group('ci')]
