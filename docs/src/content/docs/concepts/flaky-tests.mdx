@@ -86,6 +86,8 @@ They have to pass then: a mutant is only caught when a test that passed fails.
   [Troubleshooting](/guides/troubleshooting/)). Its last line is the way past the test while it's
   fixed, `exclude-tests:` in `mutastic.yaml` or `--exclude-tests` for one run: see [Fixing a flaky
   test](#fixing-a-flaky-test). Stopping stays the default: no test is ever left out on its own.
+- **In the Rust edition, when every test that ran is flaky,** none is left to judge a mutant by:
+  the run stops with exit status 3, naming each test and what it failed with.
 - **In the Java edition, a test class that fails as a whole,** in its setup or teardown (a `@BeforeAll`, JUnit 4's or
   TestNG's `@BeforeClass`, a class rule, a static initialiser), is run again as a class, all its
   tests with it. If it passes, its setup is flaky: the run goes on without the class and every
