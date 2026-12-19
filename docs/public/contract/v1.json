@@ -425,7 +425,7 @@
           ]
         },
         "referenceBuild": {
-          "file": ".github/workflows/ci.yml",
+          "file": "justfile",
           "has": [
             "cargo doc",
             "-D warnings"
