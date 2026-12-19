@@ -26,6 +26,7 @@ command that proves the fix.
 
 ## What it looks like
 
+<!-- output: run -->
 ```text
   ✗ MISSED  no test checks discount() at total == 100
     ┌─ src/main/java/com/example/pricing/Pricing.java:17
@@ -37,6 +38,7 @@ command that proves the fix.
     │
     = mutant  - if (total >= 100) {
               + if (total > 100) {
+    = operator  mutastic/boundary · https://docs.mutastic.io/java/operators/conditions/#boundary
     = note: every test calls discount() away from the boundary
             inputs seen: 50, 250 (none is 100)
             covered by PricingTest#bigOrdersGetTenPercentOff, PricingTest#smallOrdersPayFullPrice (all 2 covering tests still pass)
@@ -52,17 +54,24 @@ command that proves the fix.
     done when  mutastic verify m855c8e3c samples/pricing passes
     reproduce  mutastic run --only=m855c8e3c samples/pricing
     or ignore  mutastic ignore m855c8e3c --reason="<why>" samples/pricing
+```
 
-     Score  90.9%  threshold 80
+The run ends with the score and whether it passes:
 
-  PASS  1 missed, above the threshold.
+<!-- output: run -->
+```text
+     Score  90.9%   PASS  1 missed, above the threshold of 80.
 ```
 
 Add the suggested test, then prove it:
 
 ```sh
 mutastic verify m855c8e3c samples/pricing
-# mutastic: m855c8e3c is caught by com.example.pricing.PricingTest#discountAtTheTotalEdge
+```
+
+<!-- output: verify -->
+```text
+mutastic: m855c8e3c is caught by com.example.pricing.PricingTest#discountAtTheTotalEdge
 ```
 
 ## Install
@@ -94,7 +103,8 @@ workers, suggested tests, flaky-test detection, a gate for coding agents, and ou
 coding agents and tools (JSON Lines, and JSON, HTML and XML reports). What stays the same from one
 release to the next, mutant ids, scores, the events format and the plugin API, is on the
 [Compatibility](https://docs.mutastic.io/reference/compatibility/) page. Each release's changes
-are in the [changelog](CHANGELOG.md).
+are in the [changelog](CHANGELOG.md). Plugins that add operators in Java are written against
+`mutastic-api`, whose reference is on [docs.mutastic.io](https://docs.mutastic.io/reference/api/).
 
 ## Contributing
 

@@ -234,18 +234,6 @@
         },
         "reference": "https://docs.mutastic.io/reference/api/",
         "deviations": {
-          "D2": {
-            "kind": "pending",
-            "does": "README.md doesn't link the plugin API's reference",
-            "issue": "https://github.com/mutastic/mutastic/issues/506",
-            "target": "1.6.0"
-          },
-          "D3": {
-            "kind": "pending",
-            "does": "README.md's card isn't held to a capture, and is older than the card mutastic prints",
-            "issue": "https://github.com/mutastic/mutastic/issues/506",
-            "target": "1.6.0"
-          },
           "D6": {
             "kind": "pending",
             "does": "doclint leaves out its `missing` group, and nothing fails a public declaration without a doc comment",
