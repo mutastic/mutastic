@@ -4,7 +4,8 @@ plugins {
     `java-library`
 }
 
-description = "Internal to mutastic, not for direct use: its output formats, for people, for agents, JSON Lines, and report files other tools read."
+description =
+    "Internal to mutastic, not for direct use: its output formats, for people, for agents, JSON Lines, and report files other tools read."
 
 java {
     toolchain {

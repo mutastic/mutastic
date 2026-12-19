@@ -4,7 +4,8 @@ plugins {
     `java-library`
 }
 
-description = "Internal to mutastic, not for direct use: reads a Maven build's test setup. To run mutastic from Maven, use mutastic-maven-plugin."
+description =
+    "Internal to mutastic, not for direct use: reads a Maven build's test setup. To run mutastic from Maven, use mutastic-maven-plugin."
 
 java {
     toolchain {

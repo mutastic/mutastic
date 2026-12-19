@@ -4,7 +4,8 @@ plugins {
     `java-library`
 }
 
-description = "Internal to mutastic, not for direct use: its engine, which finds, filters, applies and verifies mutants with the ClassFile API, and runs their tests."
+description =
+    "Internal to mutastic, not for direct use: its engine, which finds, filters, applies and verifies mutants with the ClassFile API, and runs their tests."
 
 java {
     toolchain {

@@ -4,7 +4,8 @@ plugins {
     `java-library`
 }
 
-description = "Internal to mutastic, not for direct use: reads a Gradle build's test setup. To run mutastic from Gradle, apply the io.mutastic plugin."
+description =
+    "Internal to mutastic, not for direct use: reads a Gradle build's test setup. To run mutastic from Gradle, apply the io.mutastic plugin."
 
 java {
     toolchain {
