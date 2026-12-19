@@ -198,7 +198,9 @@ one either side, by the parameter's name: `discount_at_the_total_edge` for 100 i
 `postage_with_kilos_3`, as is a call of more than one.
 
 When the module has no `use super::*;`, the call is written with `super::`. When there's no test module, the card says where a new one goes, and the call is
-written with `super::` too.
+written with `super::` too. When the first covering test is in a module nested in the test module,
+`tests::taxes::touches_tax`, the test goes beside it, `// in mod tests::taxes`, and the call is
+written with the path it needs from there.
 
 When the input is at a value the source names, the test says it the source's way and is named for
 it. A `const` in the function's file that the comparison reads is passed by name, its value in the

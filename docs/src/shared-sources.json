@@ -12,9 +12,9 @@
     }
   },
   "concepts/suggested-tests": {
-    "commit": "58d46bf62c8c41e06d55b6afd12889e680874bf0",
+    "commit": "80b631c93bf001d90a8faad7f93cc83fb7503855",
     "sources": {
-      "concepts/suggested-tests.md": "9562451bd9bd1b55"
+      "concepts/suggested-tests.md": "041e05cb95d428c4"
     }
   },
   "concepts/equivalence": {
@@ -25,11 +25,11 @@
     }
   },
   "concepts/flaky-tests": {
-    "commit": "58d46bf62c8c41e06d55b6afd12889e680874bf0",
+    "commit": "80b631c93bf001d90a8faad7f93cc83fb7503855",
     "sources": {
       "concepts/how-a-run-works.md#what-each-test-reaches": "39b9098379c64c5b",
       "troubleshooting.md#a-test-fails-before-any-mutant": "8c06f7dd25e9c303",
-      "troubleshooting.md#a-test-is-flaky": "9e0b6b495704d441",
+      "troubleshooting.md#a-test-is-flaky": "da8cbcc5372627fa",
       "differences-from-java.md#tests": "fb8cf918a062b04f"
     }
   },
