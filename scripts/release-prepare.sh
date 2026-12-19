@@ -8,8 +8,10 @@
 #
 # First it runs release-preflight.sh, which refuses on what would stop the release at its end: an
 # environment, the tag ruleset, a secret, a sample the candidate doesn't know, or the every-key
-# file. Then, on a branch release-X.Y.Z from main as GitHub has it, it gathers changes/ into
-# CHANGELOG.md's section for X.Y.Z (changelog.sh release). For X.Y.0, which the editions release
+# file. It needs the release notes, release-notes/X.Y.Z.md, written first from
+# `changelog.sh preview X.Y.Z` (RELEASING.md, "Release notes"): the one file the tree may have that
+# isn't committed. Then, on a branch release-X.Y.Z from main as GitHub has it, it gathers changes/
+# into CHANGELOG.md's section for X.Y.Z (changelog.sh release), beside the notes. For X.Y.0, which the editions release
 # together, it also moves the docs' Rust pin to the Rust edition's release commit (docs-pin-rust.sh), which
 # stamps again the shared pages whose Rust sources changed; a patch takes no commit, and keeps the
 # pin it has. It commits that as "chore(release): version X.Y.Z", checks the commit with
@@ -65,8 +67,14 @@ trap 'rm -rf "$tmp"' EXIT
 body=$tmp/body
 branch=release-$version
 subject="chore(release): version $version"
-if [ -n "$(git status --porcelain)" ]; then
+notes=release-notes/$version.md
+if [ -n "$(git status --porcelain -- . ":(exclude)$notes")" ]; then
   echo "release-prepare: the tree has changes: commit or stash them first" >&2
+  exit 1
+fi
+if [ ! -s "$notes" ]; then
+  echo "release-prepare: write $notes first, from scripts/changelog.sh preview $version" >&2
+  echo "  (RELEASING.md, \"Release notes\"): the GitHub release publishes it" >&2
   exit 1
 fi
 if git rev-parse --verify --quiet "refs/heads/$branch" > /dev/null; then

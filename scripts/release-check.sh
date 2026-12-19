@@ -6,6 +6,8 @@
 #   scripts/release-check.sh [--no-build | --build] --subject <subject>
 #
 # - the changelog: X.Y.Z has entries, and a patch has no scoring changes (changelog.sh check --for);
+# - the release notes: release-notes/X.Y.Z.md, kept to their rules, and once CHANGELOG.md has
+#   X.Y.Z's section, as the release prints them (changelog.sh notes);
 # - the docs' Rust pin, docs/rust-edition.json: a commit of the Rust edition's X.Y, its Cargo.toml
 #   that version, and every shared page stamped from the Rust docs there (check-editions.mjs);
 # - the editions' contract: Java has no pending entry without an issue and a target, or with a
@@ -99,6 +101,13 @@ unchanged() {
 if [ "$checks" != build ]; then
   step "the changelog for $version"
   run changelog sh scripts/changelog.sh check --for "$version"
+
+  step "the release notes for $version"
+  if grep -q "^## $version " CHANGELOG.md; then
+    run changelog sh scripts/changelog.sh notes "$version"
+  elif [ ! -s "release-notes/$version.md" ]; then
+    problem "release-notes/$version.md: write the release's notes from scripts/changelog.sh preview $version (RELEASING.md, \"Release notes\")"
+  fi
 
   step "the docs' Rust pin, and the shared pages' stamps"
   if command -v node > /dev/null; then
