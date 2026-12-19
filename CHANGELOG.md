@@ -1,9 +1,10 @@
 # Changes
 
 What changes from one release of mutastic's Java edition to the next, written as changes land. The
-newest come first. A release's notes on GitHub are its section here. What each release may change
-is on the [Compatibility](https://docs.mutastic.io/reference/compatibility/) page; the Rust
-edition's changes are in [its own changelog](https://github.com/mutastic/mutastic-rs/blob/main/CHANGELOG.md).
+newest come first. That's the full record: a release's notes on GitHub are a few highlights, written
+for it in `release-notes/`. What each release may change is on the
+[Compatibility](https://docs.mutastic.io/reference/compatibility/) page; the Rust edition's changes
+are in [its own changelog](https://github.com/mutastic/mutastic-rs/blob/main/CHANGELOG.md).
 
 ## Unreleased
 

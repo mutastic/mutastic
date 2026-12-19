@@ -3,8 +3,9 @@
 A release reaches four places, and once it's out on Central it can never be changed or removed:
 every library module on Maven Central as `io.mutastic:<module>`, signed; the Gradle plugin on the
 Gradle Plugin Portal; the CLI's distribution and a CycloneDX SBOM on the GitHub release, each
-attested ([Checking a download](#checking-a-download)); and its docs on
-[docs.mutastic.io](https://docs.mutastic.io). So it's built and staged first, where it can still
+attested ([Checking a download](#checking-a-download)), beside notes written for it
+([Release notes](#release-notes)); and its docs on [docs.mutastic.io](https://docs.mutastic.io).
+So it's built and staged first, where it can still
 be thrown away, and published with one approval, in that order.
 
 Pushing the tag `vX.Y.Z` starts `.github/workflows/release.yml`. It checks CI passed on the tag's
@@ -163,12 +164,15 @@ before that, unpublished, so the tag ruleset ([Once](#once), step 8) keeps other
 
 ## Each release
 
-1. **The release commit.** With `main` green, `just release-prepare X.Y.Z`
-   (`scripts/release-prepare.sh`) gathers the notes into `CHANGELOG.md`, commits it as
+1. **The release commit.** With `main` green, write the release notes, `release-notes/X.Y.Z.md`,
+   from `scripts/changelog.sh preview X.Y.Z` ([Release notes](#release-notes)). Then
+   `just release-prepare X.Y.Z` (`scripts/release-prepare.sh`), which refuses without them,
+   gathers the entries into `CHANGELOG.md`, commits it and the notes as
    `chore(release): version X.Y.Z` on a branch, checks it with `release-check --no-build` and
    opens the pull request; `--dry-run` does it all here and stops before the push. By hand, that's:
    ```sh
    scripts/changelog.sh preview X.Y.Z   # the section, as it will read: read it
+   $EDITOR release-notes/X.Y.Z.md       # the notes, from it
    scripts/changelog.sh release X.Y.Z   # writes it into CHANGELOG.md, deletes the entries
    scripts/release-check.sh X.Y.Z       # says it's ready, or lists what isn't
    ```
@@ -181,7 +185,8 @@ before that, unpublished, so the tag ruleset ([Once](#once), step 8) keeps other
    ```
    The release workflow starts. In a few minutes it has uploaded the release to Central, had it
    validated, and made a draft release with its assets; it stops before publishing anything if CI
-   didn't pass on the commit, the changelog has no `X.Y.Z` section, or a check fails. The tests
+   didn't pass on the commit, the changelog has no `X.Y.Z` section, `release-notes/X.Y.Z.md` is
+   missing or breaks its rules, or a check fails. The tests
    aren't run again, as the merge queue ran them on that very tree: the workflow builds what
    ships and checks what only a release can (the plugin API, the ids, the files on Central and the
    plugin for the portal).
@@ -318,13 +323,60 @@ workflow runs the ids and Central again on the tag. What it can't judge is left 
   this release's files and how many releases this month already had; look at the usage before a
   second release in a month.
 
-The release's notes are its section of `CHANGELOG.md`. Each entry since the last release is a
+The changelog's section for the release is its full record. Each entry since the last release is a
 file in `changes/` ([changes/README.md](changes/README.md)), so pull requests don't conflict over
 `CHANGELOG.md`; `scripts/changelog.sh release X.Y.Z` gathers them as `## X.Y.Z (D Mon YYYY)`,
 dated today, and deletes the files. Edit the section if it needs it, a paragraph above a section's
 entries or one at the top: only a commit with the `release` scope may edit `CHANGELOG.md`. The
-release workflow gives the GitHub release the same section (`scripts/changelog.sh notes X.Y.Z`),
-and a tag whose commit has none stops before anything is uploaded.
+GitHub release's notes are `release-notes/X.Y.Z.md` instead, then a link to the section
+([Release notes](#release-notes)), and a tag whose commit lacks either stops before anything is
+uploaded.
+
+## Release notes
+
+The changelog is the complete record: every change, said plainly and exactly. The release notes are
+what a developer reads on the release's page: the few changes they'll feel, said warmly. So they're
+written for each release, as `release-notes/X.Y.Z.md` in the release commit, and the release
+publishes that file, never the changelog's section. `scripts/changelog.sh notes X.Y.Z` prints them,
+with a link to the changelog's section after, and fails when the file is missing, has no item, or
+names a pull request, an issue or a decision by number; `scripts/changelog.sh check` holds every
+file in `release-notes/` to the same.
+
+Write them from the changelog's section (`scripts/changelog.sh preview X.Y.Z`), for someone who
+uses mutastic and has never seen this repository:
+
+- **Benefit first, for something new.** Say what the reader can now do, not how it works, and vary
+  the voice: "Now you can …", "Meet …", "Your failing test now …".
+- **Before and after, for a fix.** "Previously …; now …".
+- **Only shipped bugs.** A fix is in the notes only if its bug was in a release someone could
+  install. A bug made and fixed between two releases gets no line, so compare with the release
+  before this one, not with `main` last week.
+- **Curated, not complete.** The changes a reader will feel, the most felt first; the changelog has
+  the rest. Leave out what only someone working on mutastic sees.
+- **Plain words.** No file names, issue or pull request numbers, decision numbers, contract ids or
+  card names. Name a type, setting or command where the reader needs it to use the change.
+- **Warm and short.** Each item is a bold headline of a few words, then one or two sentences. An
+  optional sentence above the items can say what the release is about.
+
+The same change, in both registers:
+
+Changelog, `changes/fixes/a-catch-is-described-by-one-failure.md`:
+
+```markdown
+- **A catch is described by one failure.** When several cases of a parameterized test failed, a
+  `mutant-finished` event named the first failing case with `caughtCase` and `caughtInput`, but
+  gave the last one's exception and origin as `caughtWith` and `failureOrigin`: an assertion's
+  catch could read as an `ArithmeticException` in the test. Every field now comes from the first
+  failure, the case it names.
+```
+
+Release notes, `release-notes/X.Y.Z.md`:
+
+```markdown
+- **One catch, one story.** Previously, when several cases of a parameterized test failed, a
+  `mutant-finished` event could name one case but another's exception; now every field describes
+  the first failure.
+```
 
 ## Holding the next release
 
