@@ -8,9 +8,10 @@
 # module to stderr. The modules are those the Nightly runs, with its floors: the engine, the
 # report and the api. One whose main sources the change doesn't touch gets no share, so no job.
 # One it touches gets a share for every 500 mutants on its changed lines, at least 1 and at most
-# 6. A Java mutant is quick: on 20 Dec 2026 the Nightly's share of the engine ran 1841 in 13m34s,
-# about 0.44 s each, after 14 s of build and 42 s of coverage, so 500 take about 4 minutes, and a
-# share's job is mostly its setup. Each must end inside its job's 30 minutes.
+# 6, each inside its job's 30 minutes. A Java mutant is quick: on 21 Dec 2026 (#516, 734 mutants
+# of the engine's Mutations.java in two shares) each share built for about a minute, ran the
+# engine's 582 tests for coverage in under one, and its mutants at about 0.7 s each; the jobs
+# took 6m25s and 6m46s. So 500 take about 6 minutes, and 6 shares hold 3000.
 #
 # The count only sizes the shares. What runs is still `mutastic run --since`, which finds the
 # mutants itself, so a module whose changed files hold none still gets its one share. mutastic's
