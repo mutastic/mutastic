@@ -122,6 +122,13 @@ jobs:
       # Every snippet fits 80 columns, so no reader scrolls right. After the build, so an edition's
       # pages, written from its pinned docs, are there to be checked.
       - run: node scripts/check-widths.mjs
+      # A search hit in an edition tab that isn't showing opens that tab, on the site as built, in
+      # the Chromium the pinned Playwright names. This checkout's site alone: a release's root is
+      # the release's own docs.
+      - run: npx playwright install --only-shell chromium
+        if: inputs.release != true
+      - run: node --test scripts/search-tabs.test.mjs
+        if: inputs.release != true
       # A run by hand that asks is docs.mutastic.io; main or a pull request's branch, a preview at
       # <branch>.mutastic-docs.pages.dev. The merge queue's run only checks: its branch is gone
       # once the entry lands or leaves.
