@@ -590,7 +590,7 @@ public final class AgentText {
     if (failOnNew.isEmpty()) {
       return ranked;
     }
-    var baseline = failOnNew.get().baseline();
+    var baseline = failOnNew.get().known();
     var ordered = new ArrayList<Finding>();
     ranked.stream().filter(finding -> !Queue.isLegacy(finding, baseline)).forEach(ordered::add);
     ranked.stream().filter(finding -> Queue.isLegacy(finding, baseline)).forEach(ordered::add);

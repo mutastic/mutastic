@@ -1555,13 +1555,15 @@ public final class HumanText {
   }
 
   /// With `--fail-on-new`: PASS while every mutant no test catches is in the baseline, else FAIL
-  /// with the new ones by id.
+  /// with the new ones by id. Either ends with those that timed out in the baseline and are missed
+  /// now, which don't fail it (decision 85).
   private String onNewMisses(Report report, FailOnNew judged) {
     var added = judged.newMisses(report);
     int known = judged.inBaseline(report);
     var below = judged.belowFloor(report);
+    var timeouts = judged.timeoutsSaid(report);
     if (added.isEmpty() && !below) {
-      return passed(style.green("No new misses: %d in the baseline.".formatted(known)));
+      return passed(style.green("No new misses: %d in the baseline%s.".formatted(known, timeouts)));
     }
     var why = new ArrayList<String>();
     if (!added.isEmpty()) {
@@ -1577,7 +1579,7 @@ public final class HumanText {
       why.add(judged.belowFloorSaid(report));
     }
     var said = String.join("; ", why);
-    return failed(Character.toUpperCase(said.charAt(0)) + said.substring(1) + ".");
+    return failed(Character.toUpperCase(said.charAt(0)) + said.substring(1) + timeouts + ".");
   }
 
   /// Each mutant's fate, one a line, when they were asked for by id.

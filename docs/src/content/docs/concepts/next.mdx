@@ -73,6 +73,10 @@ id, to commit. From then on, a miss that isn't in the baseline is new:
   yet. [Brownfield: fail only on new misses](/guides/ci/#brownfield-fail-only-on-new-misses) sets
   it up.
 
+The mutants that timed out when it was taken follow the misses, in the same shape, under
+`timeouts:`: a faster machine may finish one with no test failing, and `run --fail-on-new` then
+says it rather than call it new. `gate` and `next` read only the misses.
+
 A mutant's id comes from its class, method, position and change, so the baseline holds while code
 around a mutant moves. A mutant whose change is different is a different mutant, and new.
 
