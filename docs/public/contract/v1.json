@@ -3414,17 +3414,12 @@
     {
       "id": "N113",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
-          "issue": "https://github.com/mutastic/mutastic/issues/517",
-          "target": "1.6.0"
-        },
         "rust": {
           "kind": "pending",
           "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
           "issue": "https://github.com/mutastic/mutastic/issues/517",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
