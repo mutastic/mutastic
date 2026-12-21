@@ -139,6 +139,8 @@ export default defineConfig({
         Pagination: './src/components/Pagination.astro',
         // A link to the Privacy page under every page's footer.
         Footer: './src/components/Footer.astro',
+        // A search that opens the edition tab its result is in.
+        Search: './src/components/Search.astro',
       },
       // Every link between pages, and to a heading on one, goes somewhere: the build fails
       // otherwise, where before links were checked by hand. The pages written from the CLI's and

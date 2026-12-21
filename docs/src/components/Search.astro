@@ -1,0 +1,126 @@
+---
+// Starlight's search, which opens a result at its page, or at the heading above the match. A match
+// in an edition tab that isn't showing, a Rust one while the reader has Java, would be hidden
+// there, so a result carries the words it matched, ?pagefind-highlight=… (Pagefind's own name for
+// them), and the page opens the tab that has them, saying so beside it. The reader's edition, the
+// choice the tabs and the edition switch keep, stays as it was until they choose one.
+// scripts/search-tabs.test.mjs holds the built site to it.
+import Default from '@astrojs/starlight/components/Search.astro';
+---
+
+<Default {...Astro.props} />
+
+<script>
+  const PARAM = 'pagefind-highlight';
+  const TABS = 'starlight-tabs[data-sync-key="edition"]';
+
+  /** The words a result's excerpt marks as matched, lower case, without the punctuation around them. */
+  function marked(excerpt: Element | null | undefined): string[] {
+    const words = [...(excerpt?.querySelectorAll('mark') ?? [])]
+      .map((mark) => mark.textContent?.toLowerCase().replace(/^\W+|\W+$/g, '') ?? '')
+      .filter((word) => word !== '');
+    return [...new Set(words)];
+  }
+
+  // A result opened, by click, Enter or a middle click, goes with the words its excerpt marks: the
+  // sub-result's own excerpt, or the page's when it's the page that's opened.
+  const carry = (event: MouseEvent) => {
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a.pagefind-ui__result-link');
+    if (!link) return;
+    const title = link.closest('.pagefind-ui__result-title');
+    const own = title?.nextElementSibling;
+    const excerpt = own?.matches('.pagefind-ui__result-excerpt')
+      ? own
+      : link.closest('.pagefind-ui__result')?.querySelector('.pagefind-ui__result-excerpt');
+    const words = marked(excerpt);
+    if (words.length === 0) return;
+    const url = new URL(link.href, location.href);
+    url.searchParams.set(PARAM, words.join(' '));
+    link.href = url.href;
+  };
+  document.addEventListener('click', carry, true);
+  document.addEventListener('auxclick', carry, true);
+
+  /** The part of the page a result opened at: from its heading to the next one as high, or all. */
+  function inScope(): (node: Node) => boolean {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const heading = id ? document.getElementById(id) : null;
+    const level = heading ? Number(/^H([1-6])$/.exec(heading.tagName)?.[1]) : NaN;
+    if (!heading || Number.isNaN(level)) return () => true;
+    const next = [...document.querySelectorAll<HTMLElement>('main :is(h1, h2, h3, h4, h5, h6)')].find(
+      (h) =>
+        heading.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        Number(h.tagName[1]) <= level,
+    );
+    return (node) =>
+      (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+      (next === undefined || (next.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING) !== 0);
+  }
+
+  /** Opens `group` at the tab `at`, as Starlight does, but for this group alone and kept nowhere. */
+  function open(group: HTMLElement, tabs: HTMLElement[], panels: HTMLElement[], at: number) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === at));
+      if (i === at) tab.removeAttribute('tabindex');
+      else tab.setAttribute('tabindex', '-1');
+    });
+    panels.forEach((panel, i) => (panel.hidden = i !== at));
+  }
+
+  const words = (new URLSearchParams(location.search).get(PARAM) ?? '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== '');
+  if (words.length > 0) {
+    const has = (panel: HTMLElement) => {
+      const text = panel.textContent?.toLowerCase() ?? '';
+      return words.some((word) => text.includes(word));
+    };
+    const scope = inScope();
+    const opened: { group: HTMLElement; label?: string; was?: string }[] = [];
+    for (const group of document.querySelectorAll<HTMLElement>(`main ${TABS}`)) {
+      if (!scope(group)) continue;
+      const tabs = [...group.querySelectorAll<HTMLElement>(':scope > .tablist-wrapper [role="tab"]')];
+      const panels = [...group.querySelectorAll<HTMLElement>(':scope > [role="tabpanel"]')];
+      const showing = panels.findIndex((panel) => !panel.hidden);
+      if (showing === -1 || has(panels[showing])) continue;
+      const at = panels.findIndex((panel) => panel.hidden && has(panel));
+      if (at === -1) continue;
+      open(group, tabs, panels, at);
+      opened.push({ group, label: tabs[at].textContent?.trim(), was: tabs[showing].textContent?.trim() });
+    }
+    // One note, above the first tabs opened, saying which and why.
+    const [first, ...more] = opened;
+    if (first) {
+      const note = document.createElement('p');
+      note.className = 'search-tab-note';
+      note.setAttribute('role', 'status');
+      const where = more.length === 0 ? 'these tabs' : `these tabs and ${more.length} more below`;
+      note.textContent =
+        `Showing ${first.label} in ${where}, where your search found it. ` +
+        `Your edition is still ${first.was}.`;
+      first.group.before(note);
+    }
+    // At a heading the browser has scrolled to it, and the tabs opened are below it.
+    if (first && location.hash === '') first.group.previousElementSibling?.scrollIntoView({ block: 'start' });
+    // Once the reader chooses an edition, by a tab or the sidebar's switch, the note is past.
+    const done = (event: Event) => {
+      const target = event.target as Element | null;
+      if (!target?.closest?.(`${TABS} [role="tab"], .edition-switch [data-edition]`)) return;
+      for (const note of document.querySelectorAll('.search-tab-note')) note.remove();
+    };
+    document.addEventListener('click', done);
+    document.addEventListener('keyup', done);
+  }
+</script>
+
+<style is:global>
+  .search-tab-note {
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-inline-start: 3px solid var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-white);
+  }
+</style>
