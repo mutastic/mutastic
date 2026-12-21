@@ -75,6 +75,34 @@ class FailOnNewTest {
     assertThat(new FailOnNew(Set.of(known, added)).passes(report)).isTrue();
   }
 
+  /// A mutant that timed out when the baseline was taken and is missed now isn't new: it's said,
+  /// and the run passes (decision 85).
+  @Test
+  void aTimeoutInTheBaselineMissedNowIsSaidAndDoesntFail() {
+    var judged = new FailOnNew(Set.of(known), Set.of(added), java.util.OptionalInt.empty());
+
+    assertThat(judged.newMisses(report)).isEmpty();
+    assertThat(judged.timeoutsMissed(report)).containsExactly(added);
+    assertThat(judged.inBaseline(report)).isEqualTo(1);
+    assertThat(judged.passes(report)).isTrue();
+    assertThat(judged.verdict(report))
+        .isEqualTo(
+            "PASS · no new misses, 1 in the baseline; 1 timed out in the baseline and is missed"
+                + " now: %s".formatted(added));
+    assertThat(human().failingOnNew(judged).render(report, none(), run()))
+        .contains(
+            "[PASS] No new misses: 1 in the baseline; 1 timed out in the baseline and is missed"
+                + " now: %s.".formatted(added));
+
+    var failing = new FailOnNew(Set.of(), Set.of(added), java.util.OptionalInt.empty());
+    assertThat(failing.verdict(report))
+        .isEqualTo(
+            "FAIL · 1 new miss, not in the baseline (0 in it): "
+                + known
+                + "; 1 timed out in the baseline and is missed now: "
+                + added);
+  }
+
   /// With a threshold given too, both must hold, and a FAIL names each that didn't (decision 72).
   @Test
   void aThresholdGivenTooMustHoldAsWell() {

@@ -727,7 +727,11 @@ public final class Main {
   /// whole.
   private static Optional<FailOnNew> judgedOnNew(Command command, Prepared prepared) {
     return command.failOnNew()
-        ? Optional.of(new FailOnNew(Baseline.ids(prepared.directory()), command.floor()))
+        ? Optional.of(
+            new FailOnNew(
+                Baseline.ids(prepared.directory()),
+                Baseline.timeouts(prepared.directory()),
+                command.floor()))
         : Optional.empty();
   }
 
@@ -803,6 +807,7 @@ public final class Main {
   /// were listed, under another name.
   private static boolean heldAlready(Path directory, Report report) {
     var held = Baseline.ids(directory);
+    held.addAll(Baseline.timeouts(directory));
     return report.results().stream().anyMatch(result -> held.contains(result.mutant().id()));
   }
 
@@ -845,8 +850,10 @@ public final class Main {
   private static String baselined(
       Prepared prepared, String operators, String module, Report report) {
     boolean adding = Baseline.exists(prepared.directory());
-    var entries = Baseline.entries(report.results(), prepared.sources());
-    Baseline.write(prepared.directory(), operators, module, entries);
+    // The mutants that timed out too, which a faster machine may finish uncaught (decision 85).
+    var taken = Baseline.Taken.of(report.results(), prepared.sources());
+    var entries = taken.missed();
+    Baseline.write(prepared.directory(), operators, module, taken);
     int size = entries.size();
     var mutants = size == 1 ? "mutant" : "mutants";
     var verb = size == 1 ? "is" : "are";
