@@ -103,6 +103,41 @@ class FailOnNewTest {
                 + added);
   }
 
+  /// Two timeouts missed now are counted as two, each named in the run's order, and both lists are
+  /// what the baseline knows.
+  @Test
+  void timeoutsMissedNowAreCountedAndNamed() {
+    var judged = new FailOnNew(Set.of(), Set.of(known, added), java.util.OptionalInt.empty());
+
+    assertThat(judged.timeoutsSaid(report))
+        .isEqualTo("; 2 timed out in the baseline and are missed now: " + known + ", " + added);
+    assertThat(new FailOnNew(Set.of(known), Set.of(added), java.util.OptionalInt.empty()).known())
+        .containsExactlyInAnyOrder(known, added);
+  }
+
+  /// A twin in the timeouts holds the mutant that runs for it, as a twin in the misses does; a twin
+  /// not in them holds nothing.
+  @Test
+  void aTwinInTheTimeoutsHoldsTheMutantThatRunsForIt() {
+    var runs = boundary(4);
+    var other = boundary(6);
+    var twin = boundary(3).sameAs(runs.id());
+    var otherTwin = boundary(5).sameAs(other.id());
+    var twins =
+        report(
+            List.of(
+                result(twin, Status.SKIPPED),
+                result(runs, Status.MISSED),
+                result(otherTwin, Status.SKIPPED),
+                result(other, Status.MISSED)),
+            List.of(),
+            List.of());
+    var judged = new FailOnNew(Set.of(), Set.of(twin.id()), java.util.OptionalInt.empty());
+
+    assertThat(judged.timeoutsMissed(twins)).containsExactly(runs.id());
+    assertThat(judged.newMisses(twins)).containsExactly(other.id());
+  }
+
   /// With a threshold given too, both must hold, and a FAIL names each that didn't (decision 72).
   @Test
   void aThresholdGivenTooMustHoldAsWell() {
