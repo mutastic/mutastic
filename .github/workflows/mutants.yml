@@ -1,0 +1,165 @@
+# mutastic on the lines a pull request changes: the tool held, on every change, to what it asks of
+# everyone else's. The build keeps a baseline of the mutants its tests missed when it was taken,
+# in .mutastic/baseline.yaml, a part for each module the Nightly runs (the engine, the report and
+# the api), and the gate is that no miss is new:
+#
+# - A pull request, or a merge queue entry, mutates only the lines it changed, in each of those
+#   modules, and fails on a miss that isn't in the baseline (`--since` with `--fail-on-new`). A
+#   change with no mutant on its lines runs no test and passes. A module with many mutants on its
+#   changed lines runs them in shares (`--shard`), each held to the baseline, and one job,
+#   `mutants`, passes only when every share did: that's the check a pull request needs.
+# - Every mutant of each module runs every night, in nightly.yml, held to the module's floor.
+#
+# A new miss is fixed with a test, or for a case that can't happen, `mutastic ignore` with a reason.
+# The baseline is never rewritten to take one in. As tests catch its mutants, a whole run says how
+# many, and `mutastic baseline :<module> --prune` drops them.
+#
+# The mutastic that judges is the released one, installed by its installer at the versions below,
+# not the one this checkout builds, as the Nightly's is: a change to how mutastic finds or runs
+# mutants is judged by a mutastic that doesn't have it, so it can't pass itself. The baseline was
+# taken by these versions. Move them forward on purpose, and prune or take the baseline again with
+# the new version in the same pull request, as a newer mutastic may find what an older one didn't.
+# Actions are pinned to a commit: a tag can be moved.
+name: Mutants
+
+on:
+  pull_request:
+  # The merge queue: each pull request merged with main and those ahead of it, before it lands.
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+env:
+  # The native command, and the Java edition it runs in a Gradle build.
+  MUTASTIC_NATIVE_VERSION: 1.5.4
+  MUTASTIC_VERSION: 1.5.3
+
+# A pull request's new push cancels the run for its last one, which no one will read. A merge
+# queue entry has a group of its own, so it is never cancelled nor kept waiting.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The shares the change's mutants run in, a module at a time: none for a module whose main
+  # sources the change doesn't touch, and for one it does, a share for every 500 mutants on its
+  # changed lines, from 1 to 6, so each ends inside its job's 30 minutes (scripts/mutant-shards.sh
+  # says how it counts).
+  modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      shards: ${{ steps.counted.outputs.shards || steps.touched.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history back to where the change left main, which the changed lines are read from.
+          fetch-depth: 0
+      # A change to none of the modules' main sources has no mutant to count, and needs no build.
+      - id: touched
+        run: |
+          if git diff --quiet "$(git merge-base HEAD "$BASE")" -- \
+            mutastic-engine/src/main/ mutastic-report/src/main/ mutastic-api/src/main/; then
+            echo "shards=[]" >> "$GITHUB_OUTPUT"
+            echo "no module's main sources changed"
+          else
+            echo "count=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+      # mutastic runs on 25; the build compiles for 17, as the Nightly has them.
+      - if: steps.touched.outputs.count
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - if: steps.touched.outputs.count
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - if: steps.touched.outputs.count
+        run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - id: counted
+        if: steps.touched.outputs.count
+        run: sh scripts/mutant-shards.sh "$BASE" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+
+  # The lines a pull request or a merge queue entry changed, one job a share of a module's mutants,
+  # side by side, each judged on the module's part of the baseline, so one module's new miss
+  # doesn't hide another's. The api's run takes both tiers of its tests, as one suite, and the
+  # engine's and the report's tests too, as the Nightly's does.
+  changed:
+    needs: modules
+    if: needs.modules.outputs.shards != '[]'
+    name: mutants (${{ matrix.module }} ${{ matrix.shard }}/${{ matrix.shards }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.modules.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The history back to where the change left main, which --since diffs against.
+          fetch-depth: 0
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - run: |
+          curl -fsSL https://mutastic.io/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # No new miss in this share: --fail-on-new judges each share on the baseline, so a miss
+      # fails the share that ran it. A module in one share runs as a whole --since run does.
+      - run: >-
+          mutastic run . ":${{ matrix.module }}" --since="$BASE"
+          ${SHARD:+"--shard=$SHARD"} --fail-on-new $ARGS
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || format('origin/{0}', github.base_ref) }}
+          SHARD: ${{ matrix.shards > 1 && format('{0}/{1}', matrix.shard, matrix.shards) || '' }}
+          ARGS: ${{ matrix.module == 'mutastic-api' && '--suite=allTests --tests-from=:mutastic-engine --tests-from=:mutastic-report' || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: mutation-report-${{ matrix.module }}-${{ matrix.shard }}-of-${{ matrix.shards }}-${{ github.run_attempt }}
+          path: |
+            build/mutastic/${{ matrix.module }}/mutation.*
+            build/mutastic/${{ matrix.module }}/suites/*/mutation.*
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The check a pull request needs: it passes when every share passed, or when the change has no
+  # module to run. A share that failed, was cut at its time or was cancelled fails it, as does a
+  # modules job that didn't finish. It runs whatever came before, so it's never skipped, which a
+  # required check would count as passing.
+  mutants:
+    needs: [modules, changed]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "modules: $MODULES; shares: $CHANGED; $SHARDS"
+          if [ "$MODULES" != success ]; then
+            echo "the modules job didn't finish ($MODULES), so no share was run" >&2
+            exit 1
+          fi
+          if [ "$SHARDS" = '[]' ]; then
+            echo "no module has a changed line to mutate"
+          elif [ "$CHANGED" != success ]; then
+            echo "a share of the change's mutants didn't pass ($CHANGED): see its job" >&2
+            exit 1
+          fi
+        env:
+          MODULES: ${{ needs.modules.result }}
+          CHANGED: ${{ needs.changed.result }}
+          SHARDS: ${{ needs.modules.outputs.shards }}
