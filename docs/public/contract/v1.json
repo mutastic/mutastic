@@ -2327,6 +2327,10 @@
     {
       "id": 84,
       "rule": "Every edition's docs owe the same things, held as its behaviour is (19 Dec 2026, Brian, from proptastic's docs-parity pass, its decision 184: the editions' pages on docs.mutastic.io line up because the site's build fails a page one edition lacks, but nothing read the repositories around them, so the Swift edition had no SECURITY.md, CODE_OF_CONDUCT.md, RELEASING.md or issue templates, no README section saying what it looks like or how far it is, and the Java edition's README showed a card older than the one mutastic prints). The contract's `docs` section lists what every edition's docs owe, D1 to D8: the repository's files, the README's headings and links, the README's output held to what mutastic prints, CONTRIBUTING's headings, the latest release in main's changelog, a doc comment on every public declaration with the reference built, the reference published for each release, and the site's editions lining up. Each edition's binding has a `docs` block saying what the checks read, and keeps a deviation for a requirement it doesn't meet, as for a difference: `pending` with an issue and a target, which `contract.mjs release` holds a release to, or `engine` where it can't apply (the Swift edition publishes no library, so it has no API to document). `docs/scripts/docs-check.mjs`, which every edition fetches at its pin as it fetches `contract.mjs`, checks D1 to D6 against the edition's checkout in its CI, and fails on one the edition keeps no deviation for that doesn't hold."
+    },
+    {
+      "id": 85,
+      "rule": "A baseline keeps the mutants that timed out when it was taken, and `--fail-on-new` doesn't call one new when it's missed now (21 Dec 2026, Brian, #517: mutastic-rs's pull request mutants job failed every run of its check on misses that weren't new, as the Self run its baseline came from counted 861 of 6,004 mutants as timeouts, and on the faster pull request runner some of those finished with no test failing). A timeout counts as caught, so a baseline, as decisions 72 and 73 had it, left it out. `baseline`, from a run of its own or `--from-shards`, now also writes every mutant that timed out, in a `timeouts:` list after the `baseline:` one, each entry as a miss's is (`id`, `at`, `change`, and in a Java build of modules `module`), in the same order, under the comment line `# These timed out when the baseline was taken, which counts as caught: one missed now isn't new.`; a baseline with none has no list. `--fail-on-new` fails only on a mutant no test catches that's in neither list: one caught outright then, or new. One in `timeouts:` that no test catches now doesn't fail the run, and is said: the human formats' Score row and the agent format's verdict line end, PASS or FAIL, with `; 1 timed out in the baseline and is missed now: m1` or `; 2 timed out in the baseline and are missed now: m1, m2`, in the run's order. `newMisses` doesn't name it and `inBaseline` doesn't count it. Everything else is as it was: the score and the threshold, `gate` and `next`, which read `baseline:` alone, and `baseline --prune`, which drops only `baseline:`'s entries, so the timeouts stay until the baseline is taken again. baseline.yaml gains a key, as a v1 format may, so its version doesn't move: a baseline without `timeouts:` reads as before, and an older mutastic reading one with it takes each timeout for a miss, as Java's and Rust's take every `- id:` line, so it passes what the newer one passes."
     }
   ],
   "docs": {
@@ -3406,6 +3410,33 @@
       "summary": "A catching test is named beside the display name its code gives it, quoted and escaped as the edition's string literal, and `mutant-finished` carries it as `caughtByDisplayName` (decision 83)",
       "reason": "Each edition reads display names from its own frameworks: Java from JUnit's `@DisplayName` and TestNG's `description` in its worker, Swift from Swift Testing's `displayName`, which its run records already. Rust's libtest has none.",
       "decision": 83
+    },
+    {
+      "id": "N113",
+      "editions": {
+        "java": {
+          "kind": "pending",
+          "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
+          "issue": "https://github.com/mutastic/mutastic/issues/517",
+          "target": "1.6.0"
+        },
+        "rust": {
+          "kind": "pending",
+          "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
+          "issue": "https://github.com/mutastic/mutastic/issues/517",
+          "target": "1.6.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
+          "issue": "https://github.com/mutastic/mutastic/issues/517",
+          "target": "1.6.0"
+        }
+      },
+      "surface": "files",
+      "summary": "A baseline keeps the mutants that timed out when it was taken, and `--fail-on-new` says one missed now without failing (decision 85)",
+      "reason": "Each edition reads and writes baseline.yaml, and judges `--fail-on-new`, in its own code.",
+      "decision": 85
     }
   ]
 }
