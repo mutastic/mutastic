@@ -552,7 +552,7 @@
         "N45": "has no library/reverse-ordering",
         "N46": "swaps `first`, `removeFirst`, `popFirst`, `dropFirst` and `prefix` with their other ends",
         "N47": "has no library/plain-division",
-        "N48": "a `true` or `false` argument",
+        "N48": "a `true` or `false` argument, default argument, or stored property's or global's value",
         "N51": "a test that ends its test process, a test past its limit, no `@Test` or `test…` method that ran",
         "N50": "a test, or a type or module of tests",
         "A6": "`a count`",
@@ -3108,25 +3108,6 @@
       ]
     },
     {
-      "id": "C5",
-      "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "orders a card's lines otherwise, and its refactor fixture has no arid mutant",
-          "issue": "https://github.com/mutastic/mutastic-rs/issues/196",
-          "target": "1.6.0"
-        }
-      },
-      "surface": "docs",
-      "summary": "The test-first walk-through's cards and summaries read alike",
-      "reason": "The walk-through's captures differ in a card's lines and in what the fixtures hold; the issue sorts the drift from the fixture.",
-      "items": [
-        "capture:test-first-run",
-        "capture:test-first-agent-run",
-        "capture:test-first-refactor-after"
-      ]
-    },
-    {
       "id": "C7",
       "editions": {
         "rust": {
@@ -3289,13 +3270,16 @@
     {
       "id": "S15",
       "editions": {
+        "rust": {
+          "kind": "engine"
+        },
         "swift": {
           "kind": "engine"
         }
       },
       "surface": "docs",
       "summary": "The test-first refactor's table holds its tiers as tuples, so the run after it has no arid mutant to skip",
-      "reason": "Java's guide makes each tier a record, whose generated accessors `from()` and `credit()` give two mutants mutastic skips as arid; Swift's holds them as named tuples, which have no accessors, so nothing is skipped. The mutants on the loop are the same.",
+      "reason": "Java's guide makes each tier a record, whose generated accessors `from()` and `credit()` give two mutants mutastic skips as arid; Rust's holds them as a constant array of tuples, and Swift's as named tuples, which have no accessors, so nothing is skipped. The mutants on the loop are the same.",
       "items": [
         "capture:test-first-refactor-after"
       ]
@@ -3374,7 +3358,8 @@
           "kind": "pending",
           "does": "makes no mutant in a stored property's or a global's value or a default argument, and doesn't say so",
           "issue": "https://github.com/mutastic/mutastic/issues/487",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "human output",
@@ -3385,12 +3370,6 @@
     {
       "id": "N112",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "has no `caughtByDisplayName` in its events schema; libtest gives a test no display name, so nothing more is shown",
-          "issue": "https://github.com/mutastic/mutastic/issues/502",
-          "target": "1.6.0"
-        },
         "swift": {
           "kind": "pending",
           "does": "records Swift Testing's `displayName` for each test, but names a catching test without it in every format, and its events have no `caughtByDisplayName`",
