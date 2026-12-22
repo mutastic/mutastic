@@ -14,6 +14,7 @@ import org.eclipse.aether.RepositorySystem;
 @Mojo(name = "ignore", requiresDependencyResolution = ResolutionScope.TEST)
 @Execute(phase = LifecyclePhase.TEST_COMPILE)
 public class IgnoreMojo extends MutasticMojo {
+  /// Made by Maven, with the services the module's setup is written with.
   @Inject
   public IgnoreMojo(
       LifecycleExecutor lifecycle, ToolchainManager toolchains, RepositorySystem repositories) {

@@ -15,6 +15,7 @@ public record FlakyHistory(Map<String, RunRecord.Entry> sameCode, Set<String> wa
   /// Nothing known from earlier runs: the first run, or one that keeps no record.
   public static final FlakyHistory NONE = new FlakyHistory(Map.of(), Set.of());
 
+  /// Copies `sameCode` and `watched`, so a map or set changed later doesn't change the history.
   public FlakyHistory {
     sameCode = Map.copyOf(sameCode);
     watched = Set.copyOf(watched);

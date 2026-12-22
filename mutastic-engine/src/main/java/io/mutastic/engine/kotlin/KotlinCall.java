@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
 /// @param property whether it's read as a property, with no brackets
 /// @param extension whether the first argument goes before the dot
 public record KotlinCall(Kind kind, String name, boolean property, boolean extension) {
+  /// What a Kotlin call is made on.
   public enum Kind {
     /// A file's top-level function: on nothing.
     TOP_LEVEL,

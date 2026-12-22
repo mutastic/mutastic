@@ -56,6 +56,8 @@ public record TestTimes(
   /// @param every what every test took between them
   public record Measured(
       Set<String> classes, Map<String, Duration> lines, Set<String> methods, Duration every) {
+    /// Copies `classes`, `lines` and `methods`, so a collection changed later doesn't change what
+    /// was measured.
     public Measured {
       classes = Set.copyOf(classes);
       lines = Map.copyOf(lines);
@@ -166,6 +168,8 @@ public record TestTimes(
     return value;
   }
 
+  /// Writes the record to `file`, a line for each field and each thing measured, making its
+  /// directory if it isn't there.
   public void write(Path file) {
     try {
       Files.createDirectories(file.getParent());

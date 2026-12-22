@@ -11,6 +11,8 @@ import java.util.Set;
 /// @param lines each changed source file, absolute, and its changed lines, from 1
 @Internal
 public record ChangedLines(String since, Map<Path, Set<Integer>> lines) {
+  /// Copies the map `lines`, so a map changed later doesn't change this one; each file's set of
+  /// lines is kept as given.
   public ChangedLines {
     lines = Map.copyOf(lines);
   }
@@ -32,10 +34,12 @@ public record ChangedLines(String since, Map<Path, Set<Integer>> lines) {
     return new ChangedLines(since, kept);
   }
 
+  /// How many files the change touched.
   public int files() {
     return lines.size();
   }
 
+  /// How many lines the change touched, across all its files.
   public int lineCount() {
     return lines.values().stream().mapToInt(Set::size).sum();
   }

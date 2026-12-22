@@ -11,10 +11,16 @@ public record Skip(Kind kind, String reason) {
   /// (an unviable change wouldn't load, or would never finish); `ARID` is a judgement that the
   /// mutant isn't worth a test; `USER` is the project's own decision.
   public enum Kind {
+    /// Code a compiler or a tool wrote, not the source: a try-with-resources close, code marked
+    /// `@Generated`.
     GENERATED,
+    /// The change can't be told apart from the original.
     EQUIVALENT,
+    /// The change wouldn't load, or would never finish.
     UNVIABLE,
+    /// Code a test could check but shouldn't have to.
     ARID,
+    /// The project's own decision.
     USER
   }
 

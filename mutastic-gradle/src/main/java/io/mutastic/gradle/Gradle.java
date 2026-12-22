@@ -11,6 +11,7 @@ import java.util.List;
 public final class Gradle implements BuildTool {
   private final BuildArguments arguments;
 
+  /// Gradle with no arguments for the build.
   public Gradle() {
     this(BuildArguments.NONE);
   }

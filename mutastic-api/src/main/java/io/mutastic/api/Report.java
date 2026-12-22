@@ -59,6 +59,7 @@ public record Report(
     List<OrderDependent> orderDependent,
     List<LeftFiles> leftFiles) {
 
+  /// Copies every list, and the list in `ghosts`, so ones changed later don't change the report.
   public Report {
     leftFiles = List.copyOf(leftFiles);
     orderDependent = List.copyOf(orderDependent);
@@ -571,6 +572,7 @@ public record Report(
     return Math.max(0, started - workers);
   }
 
+  /// How many results have `status`.
   public long count(Status status) {
     return results.stream().filter(result -> result.status() == status).count();
   }

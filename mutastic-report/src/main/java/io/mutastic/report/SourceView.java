@@ -70,6 +70,8 @@ public final class SourceView {
     return new SourceView(root, sources, testSources, invocation, classSources, shown);
   }
 
+  /// How the person runs mutastic on this run's project: every command the output offers is written
+  /// by it.
   public Invocation invocation() {
     return invocation;
   }

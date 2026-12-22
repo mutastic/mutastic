@@ -53,6 +53,7 @@ public final class Coroutines {
   private static final Set<Operator> WHOLE_METHOD =
       Set.of(BuiltIn.REPLACE_BODY, BuiltIn.NULL_PARAMETER);
 
+  /// Why: shown with each mutant skipped as kotlinc's coroutine state.
   public static final String REASON =
       "generated: kotlinc's coroutine state, not this function's logic";
 

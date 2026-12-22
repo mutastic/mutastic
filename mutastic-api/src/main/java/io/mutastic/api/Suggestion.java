@@ -30,6 +30,7 @@ public record Suggestion(
     java.util.Optional<Named> named,
     java.util.Optional<String> builtBy) {
 
+  /// Copies `parameters`, `inputs` and `receiver`, so lists changed later don't change it.
   public Suggestion {
     parameters = List.copyOf(parameters);
     inputs = List.copyOf(inputs);
@@ -68,6 +69,7 @@ public record Suggestion(
   /// An instance a suggestion makes: its class's simple name, its constructor arguments and the
   /// constructor's names for them, `Window`, `[5, 10]` and `[start, end]`.
   public record Instance(String type, List<Long> arguments, List<String> parameters) {
+    /// Copies `arguments` and `parameters`, so lists changed later don't change it.
     public Instance {
       arguments = List.copyOf(arguments);
       parameters = List.copyOf(parameters);

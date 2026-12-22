@@ -28,6 +28,7 @@ public final class KotlinDefaults {
   private static final String MARKER = "Lkotlin/jvm/internal/DefaultConstructorMarker;";
   private static final String OBJECT = "Ljava/lang/Object;";
 
+  /// Why: shown with each mutant skipped as a stand-in for an argument left to its default.
   public static final String REASON =
       "generated: kotlinc's stand-in for an argument left to its default";
 

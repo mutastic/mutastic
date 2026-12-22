@@ -75,22 +75,27 @@ public non-sealed interface ClassMutator extends Operator {
       return new Member("<class>", "");
     }
 
+    /// The field `name`, with its descriptor.
     public static Member ofField(String name, String descriptor) {
       return new Member(FIELD_PREFIX + name + ">", descriptor);
     }
 
+    /// `method`, by its name and descriptor.
     public static Member ofMethod(MethodModel method) {
       return new Member(method.methodName().stringValue(), method.methodType().stringValue());
     }
 
+    /// Whether it's the class itself.
     public boolean isClass() {
       return name.equals("<class>");
     }
 
+    /// Whether it's a field.
     public boolean isField() {
       return name.startsWith(FIELD_PREFIX);
     }
 
+    /// Whether it's a method: neither the class nor a field.
     public boolean isMethod() {
       return !isClass() && !isField();
     }
@@ -114,6 +119,7 @@ public non-sealed interface ClassMutator extends Operator {
   /// @param skipped why it shouldn't run, if it shouldn't, kind first: `equivalent: …`
   record Change(
       Member member, String label, String original, String sourceText, Optional<String> skipped) {
+    /// A change that runs: nothing says to skip it.
     public static Change of(Member member, String label, String original, String sourceText) {
       return new Change(member, label, original, sourceText, Optional.empty());
     }

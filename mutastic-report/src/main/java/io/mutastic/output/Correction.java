@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 /// @param typed the arguments as typed: one, or an option and the value after it
 /// @param instead the one argument to write in their place
 public record Correction(List<String> typed, String instead) {
+  /// Copies `typed`, so a list changed later doesn't change the correction.
   public Correction {
     typed = List.copyOf(typed);
   }

@@ -24,6 +24,7 @@ public record TestSelection(
   public static final TestSelection ALL =
       new TestSelection(List.of(), List.of(), List.of(), List.of());
 
+  /// Copies the patterns and tags, so lists changed later don't change the selection.
   public TestSelection {
     includes = List.copyOf(includes);
     excludes = List.copyOf(excludes);

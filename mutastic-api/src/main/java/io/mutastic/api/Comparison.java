@@ -32,10 +32,12 @@ public record Comparison(
   /// @param caughtBy the test that caught it, in whichever run it was caught; empty for a timeout
   public record Flip(String id, Status before, Status after, Optional<String> caughtBy) {}
 
+  /// Copies `flips`, so a list changed later doesn't change the comparison.
   public Comparison {
     flips = List.copyOf(flips);
   }
 
+  /// A comparison with a last run that used this run's operators.
   public Comparison(
       OptionalDouble previousScore, boolean sameCode, boolean sameTool, List<Flip> flips) {
     this(previousScore, sameCode, sameTool, flips, Optional.empty());

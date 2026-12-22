@@ -28,6 +28,7 @@ public final class Wrappers {
   /// @param file the wrapper, or the tool's file on the PATH
   /// @param onPath whether it's the tool on the PATH, as the build has no wrapper
   public record Tool(List<String> command, Path file, boolean onPath) {
+    /// Copies `command`, so a list changed later doesn't change the tool.
     public Tool {
       command = List.copyOf(command);
     }

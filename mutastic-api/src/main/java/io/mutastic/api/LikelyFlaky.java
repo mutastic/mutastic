@@ -15,13 +15,18 @@ import java.util.TreeSet;
 /// @param rerun the mutants it reached that ran again without it
 @Internal
 public record LikelyFlaky(String test, Map<String, List<String>> byReason, List<String> rerun) {
+  /// A catch whose result changed since the last run with the same code.
   public static final String CHANGED = "changed-since-last-run";
+  /// A catch that didn't repeat.
   public static final String NOT_REPEATED = "catch-not-repeated";
+  /// The test failed on its own, with no mutant in.
   public static final String FAILS_ALONE = "fails-alone";
 
   /// The reasons, in the order the events list them.
   private static final List<String> ORDER = List.of(CHANGED, NOT_REPEATED, FAILS_ALONE);
 
+  /// Keeps the three reasons above, in that order, and drops any other; sorts and copies each
+  /// reason's mutants and `rerun`.
   public LikelyFlaky {
     var ordered = new LinkedHashMap<String, List<String>>();
     for (String reason : ORDER) {
