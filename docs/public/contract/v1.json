@@ -3368,7 +3368,8 @@
           "kind": "pending",
           "does": "records Swift Testing's `displayName` for each test, but names a catching test without it in every format, and its events have no `caughtByDisplayName`",
           "issue": "https://github.com/mutastic/mutastic/issues/502",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "events",
