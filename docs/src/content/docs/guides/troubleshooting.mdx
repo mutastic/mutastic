@@ -304,7 +304,7 @@ by its own name, makes another test fail. Leave it out with
 ```yaml
 exclude-tests:
   - test: CacheTest#startsEmpty
-    reason: needs its static cache empty in each run, as a copy's is (mutastic#411)
+    reason: needs its static cache empty in each run (mutastic#411)
 ```
 
 The run then checks its mutants with the rest of the tests.
