@@ -47,6 +47,7 @@ public final class StackProducers {
     return Optional.empty();
   }
 
+  /// What `instruction` takes off the stack and puts on: empty for one this doesn't follow.
   public static Optional<Effect> effect(Instruction instruction) {
     return switch (instruction) {
       case LoadInstruction _, ConstantInstruction _, NewObjectInstruction _ ->

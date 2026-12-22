@@ -68,6 +68,7 @@ public final class HumanText {
       Duration slept,
       Duration writing,
       List<Hint> hints) {
+    /// Copies `reports`, `leftOut` and `hints`, so a list changed later doesn't change the run.
     public Run {
       reports = List.copyOf(reports);
       leftOut = List.copyOf(leftOut);
@@ -146,10 +147,12 @@ public final class HumanText {
       this(startedAt, setup, reports, oneMutant, leftOut, Duration.ZERO);
     }
 
+    /// A run that left no tests out.
     public Run(LocalTime startedAt, Duration setup, List<Path> reports, boolean oneMutant) {
       this(startedAt, setup, reports, oneMutant, List.of());
     }
 
+    /// A run that left no tests out, and wasn't one mutant asked for by id.
     public Run(LocalTime startedAt, Duration setup, List<Path> reports) {
       this(startedAt, setup, reports, false);
     }
@@ -177,6 +180,8 @@ public final class HumanText {
   /// `lines 17–20 of Pricing.java`; empty for any other run.
   private final Optional<String> at;
 
+  /// Text with a card for each line's missed mutants, the latest operator docs, and a run passing
+  /// on its score.
   public HumanText(
       SourceView sources, int threshold, Style style, Detail detail, Vocabulary words) {
     this(
@@ -242,6 +247,8 @@ public final class HumanText {
     return failOnNew.map(judged -> judged.passes(report)).orElseGet(() -> report.passes(threshold));
   }
 
+  /// The run's text: the missed mutants as `detail` lays them out, then what else the run found,
+  /// and last the summary, compared with the last run when `comparison` is there.
   public String render(Report report, Optional<Comparison> comparison, Run run) {
     var out = new StringBuilder();
     var missed =

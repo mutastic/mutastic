@@ -32,6 +32,7 @@ public record Queue(List<Finding> findings, Set<String> legacy, int waiting) {
   static final int PER_METHOD = 1;
   static final int PER_FILE = 2;
 
+  /// Copies `findings` and `legacy`, so a list or set changed later doesn't change the queue.
   public Queue {
     findings = List.copyOf(findings);
     legacy = Set.copyOf(legacy);

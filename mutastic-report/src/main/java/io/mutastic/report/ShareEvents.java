@@ -182,6 +182,7 @@ public final class ShareEvents {
     return (int) number(end(), "tests");
   }
 
+  /// How many workers ran its mutants side by side.
   public int workers() {
     return (int) number(end(), "workers");
   }
@@ -191,10 +192,12 @@ public final class ShareEvents {
     return (int) number(end(), "workersStarted");
   }
 
+  /// How long its coverage pass took, which is part of [#took].
   public Duration coverage() {
     return Duration.ofMillis(number(end(), "coverageMs"));
   }
 
+  /// How long its run took.
   public Duration took() {
     return Duration.ofMillis(number(end(), "durationMs"));
   }

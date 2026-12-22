@@ -13,6 +13,7 @@ import java.util.List;
 ///   the order found
 @Internal
 public record OrderDependent(String test, List<String> after, List<String> mutants) {
+  /// Copies `after` and `mutants`, so lists changed later don't change it.
   public OrderDependent {
     after = List.copyOf(after);
     mutants = List.copyOf(mutants);

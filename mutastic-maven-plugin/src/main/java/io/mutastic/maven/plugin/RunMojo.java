@@ -16,6 +16,7 @@ import org.eclipse.aether.RepositorySystem;
 @Mojo(name = "run", requiresDependencyResolution = ResolutionScope.TEST)
 @Execute(phase = LifecyclePhase.TEST_COMPILE)
 public class RunMojo extends MutasticMojo {
+  /// Made by Maven, with the services the module's setup is written with.
   @Inject
   public RunMojo(
       LifecycleExecutor lifecycle, ToolchainManager toolchains, RepositorySystem repositories) {

@@ -116,6 +116,8 @@ public final class Main {
 
   private Main() {}
 
+  /// Runs `mutastic` with `args`, the command line after its name, and exits with the status the
+  /// command returns. Output for a pipe or a file is written in UTF-8.
   public static void main(String[] args) {
     var terminal = Terminal.current();
     System.exit(run(args, utf8(System.out, terminal), utf8(System.err, terminal), terminal));

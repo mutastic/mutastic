@@ -52,15 +52,18 @@ public record RunRecord(
   ///   gives one (decision 83)
   public record Entry(
       Status status, Optional<String> caughtBy, Optional<String> caughtByDisplayName) {
+    /// A result whose catcher has no display name.
     public Entry(Status status, Optional<String> caughtBy) {
       this(status, caughtBy, Optional.empty());
     }
   }
 
+  /// Copies `results`, so a map changed later doesn't change the record.
   public RunRecord {
     results = Map.copyOf(results);
   }
 
+  /// The record of `report`, a run of `project` and its own tests alone.
   public static RunRecord of(Project project, String tool, Report report) {
     return of(project, List.of(), tool, report);
   }
@@ -199,6 +202,8 @@ public record RunRecord(
         parts.length > 3 ? Optional.of(OneLine.unescaped(parts[3])) : Optional.empty());
   }
 
+  /// Writes the record to `file`, a line for each header and then one for each mutant, making its
+  /// directory if it isn't there.
   public void write(Path file) {
     try {
       Files.createDirectories(file.getParent());
@@ -259,6 +264,8 @@ public record RunRecord(
         .collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator));
   }
 
+  /// What changed since `previous`: the score it had, whether the code and mutastic are the same,
+  /// and each mutant caught in one run and not the other. A mutant skipped in either run isn't one.
   public Comparison against(RunRecord previous) {
     boolean sameCode = previous.code.equals(code);
     boolean sameTool = previous.tool.equals(tool);

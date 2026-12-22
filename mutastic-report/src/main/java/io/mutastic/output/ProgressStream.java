@@ -16,12 +16,14 @@ public final class ProgressStream {
   /// than wrapped onto a line the next redraw wouldn't clear; and on again after it.
   public static final String NO_WRAP = "\u001b[?7l";
 
+  /// Wrapping on again, after [#NO_WRAP].
   public static final String WRAP = "\u001b[?7h";
 
   /// Synchronized output (mode 2026): a terminal that knows it paints what's between at once; one
   /// that doesn't ignores both.
   public static final String BEGIN_FRAME = "\u001b[?2026h";
 
+  /// The end of a synchronized frame that [#BEGIN_FRAME] began.
   public static final String END_FRAME = "\u001b[?2026l";
 
   /// The longest a log goes without a line, unless it's told otherwise: then a heartbeat.

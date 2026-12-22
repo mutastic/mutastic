@@ -60,6 +60,7 @@ public final class Compose {
   private static final Set<String> MASK_FIELDS =
       Set.of("$changed", "$default", "$changed1", "$default1");
 
+  /// Why: shown with each mutant skipped as the Compose compiler's bookkeeping.
   public static final String REASON =
       "generated: the Compose compiler's bookkeeping, not this function's logic";
 

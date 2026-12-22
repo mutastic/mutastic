@@ -108,6 +108,7 @@ public record Project(
     return RealPath.of(path).startsWith(root);
   }
 
+  /// Copies every list and `environment`, so ones changed later don't change the project.
   public Project {
     jvmArgs = List.copyOf(jvmArgs);
     classes = List.copyOf(classes);

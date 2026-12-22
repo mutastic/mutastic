@@ -7,6 +7,7 @@ import java.util.Locale;
 /// plugin names an operator by its [#id], as rules and `--operators` do.
 @Internal
 public enum BuiltIn implements Operator {
+  /// `<` to `<=` and back: the off-by-one at the edge of a range.
   BOUNDARY(
       "`<` becomes `<=` and the other way round: the off-by-one at the edge of a range, which tests"
           + " that only check values far from the edge never notice."),
@@ -33,6 +34,7 @@ public enum BuiltIn implements Operator {
           + " what happens on one side of an `if`.",
       Tier.STRONGER),
 
+  /// `+` to `-`, `*` to `/`, and back, on `int` and `long`.
   MATH("`+` becomes `-`, `*` becomes `/`, and back, on `int` and `long`."),
 
   /// Replaced `mutastic/return-default` (6 Nov 2026), which returned each type's default: a `return
@@ -43,6 +45,7 @@ public enum BuiltIn implements Operator {
           + " collection or stream an empty one, anything else `null`. It goes unnoticed when"
           + " tests call the method but never look at what it returns."),
 
+  /// A call that returns nothing, removed.
   REMOVE_VOID_CALL(
       "A call that returns nothing is removed. It goes unnoticed when no test checks what the call"
           + " does."),
@@ -99,6 +102,7 @@ public enum BuiltIn implements Operator {
           + " depends on that value.",
       Tier.STRONGER),
 
+  /// A condition that stops deciding: the code it guards always runs, or never does.
   REMOVE_CONDITIONAL(
       "A condition stops deciding: the code it guards always runs, or never does. It goes"
           + " unnoticed when no test needs the condition to be true one time and false another."),
@@ -109,6 +113,7 @@ public enum BuiltIn implements Operator {
       "`&&` becomes `||`, and `||` becomes `&&`, in a condition of two tests. It goes unnoticed"
           + " when no test has one of them true and the other false."),
 
+  /// In `stronger`: `+` to `*`, on `int` and `long`.
   ARITHMETIC_REPLACEMENT(
       "`+` becomes `*`, on `int` and `long`. It goes unnoticed when tests only add numbers whose"
           + " sum and product agree, `2 + 2` say.",

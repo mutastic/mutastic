@@ -49,6 +49,7 @@ import org.gradle.jvm.tasks.Jar;
 public abstract class WriteSetup extends DefaultTask {
   private static final String SEPARATOR = File.pathSeparator;
 
+  /// The setup file it writes: `build/mutastic/setup.properties`.
   @OutputFile
   public abstract RegularFileProperty getSetup();
 
@@ -72,18 +73,24 @@ public abstract class WriteSetup extends DefaultTask {
   @Internal
   public abstract ConfigurableFileCollection getClasses();
 
+  /// The module's main resources, as the setup file's `resources`.
   @Internal
   public abstract ConfigurableFileCollection getResources();
 
+  /// The test source set's classes, as the setup file's `testClasses`.
   @Internal
   public abstract ConfigurableFileCollection getTestClasses();
 
+  /// The test source set's resources, as the setup file's `testResources`.
   @Internal
   public abstract ConfigurableFileCollection getTestResources();
 
+  /// The module's main source directories, Java and Kotlin, and where javac's annotation processors
+  /// write theirs: the setup file's `sources`.
   @Internal
   public abstract ConfigurableFileCollection getSources();
 
+  /// The test source set's source directories, as the setup file's `testSources`.
   @Internal
   public abstract ConfigurableFileCollection getTestSources();
 
@@ -260,6 +267,7 @@ public abstract class WriteSetup extends DefaultTask {
     return values;
   }
 
+  /// Writes the setup file to [#getSetup], from what was captured as the build was configured.
   @TaskAction
   public void write() {
     var setup = new Properties();

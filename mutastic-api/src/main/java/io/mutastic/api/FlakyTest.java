@@ -36,12 +36,14 @@ public record FlakyTest(
           "java.nio.channels.",
           "java.nio.file.");
 
+  /// Copies `failure`, `reaches` and `reachesInTest`, so lists changed later don't change the test.
   public FlakyTest {
     failure = List.copyOf(failure);
     reaches = List.copyOf(reaches);
     reachesInTest = List.copyOf(reachesInTest);
   }
 
+  /// A test not known to fail on its own.
   public FlakyTest(
       String test, List<String> failure, List<String> reaches, List<String> reachesInTest) {
     this(test, failure, reaches, reachesInTest, false);

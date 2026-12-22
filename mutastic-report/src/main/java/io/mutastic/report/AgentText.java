@@ -30,10 +30,12 @@ public final class AgentText {
   private final boolean eachMutant;
   private final Optional<FailOnNew> failOnNew;
 
+  /// Text in the [Vocabulary#PLAIN] words, caught and missed.
   public AgentText(SourceView sources, int threshold) {
     this(sources, threshold, Vocabulary.PLAIN);
   }
 
+  /// Text with an entry for each line's missed mutants, and a run passing on its score.
   public AgentText(SourceView sources, int threshold, Vocabulary words) {
     this(sources, threshold, words, false, Optional.empty());
   }
@@ -62,6 +64,7 @@ public final class AgentText {
     return new AgentText(sources, threshold, words, eachMutant, Optional.of(judged));
   }
 
+  /// The whole run for an agent, with no last run to compare with.
   public String render(Report report) {
     return render(report, Optional.empty());
   }
@@ -952,6 +955,8 @@ public final class AgentText {
         .formatted(HumanText.seconds(ceiling));
   }
 
+  /// The case of the catching test that failed ([#inCase]), then `` with `Arg 0: 18` `` when the
+  /// test names the input it failed on, [Untrusted#value]d.
   public static String evidence(MutantResult result) {
     return inCase(result)
         + result.caughtInput().map(input -> " with `" + Untrusted.value(input) + "`").orElse("");
