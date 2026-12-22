@@ -78,6 +78,8 @@ public record CallRule(
   private static final Set<String> DUPLICATE_FREE =
       Set.of("anyMatch", "allMatch", "noneMatch", "min", "max", "findAny");
 
+  /// Copies `owners`, `methods`, `descriptors` and `templates`, so a set or map changed later
+  /// doesn't change the rule.
   public CallRule {
     owners = Set.copyOf(owners);
     methods = Set.copyOf(methods);

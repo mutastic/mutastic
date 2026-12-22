@@ -24,6 +24,7 @@ public final class MutantList {
 
   private final SourceView sources;
 
+  /// Lists mutants with their files, places and changes as `sources` finds them.
   public MutantList(SourceView sources) {
     this.sources = sources;
   }

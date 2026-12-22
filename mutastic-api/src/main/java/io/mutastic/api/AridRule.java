@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 /// A rule is known by the reasons it gives, as a skipped mutant shows them: `arid: only waits`.
 @Internal
 public enum AridRule {
+  /// `mutastic:trivial-accessors`: skips a getter or setter that only reads or writes one field.
   TRIVIAL_ACCESSORS(
       "mutastic:trivial-accessors",
       Scope.METHOD,
@@ -21,6 +22,7 @@ public enum AridRule {
       "String getName() { return name; }",
       "arid: trivial getter of <field>",
       "arid: trivial setter of <field>"),
+  /// `mutastic:debug-representations`: skips `toString()` and `hashCode()`, and what only they use.
   DEBUG_REPRESENTATIONS(
       "mutastic:debug-representations",
       Scope.METHOD,
@@ -31,6 +33,7 @@ public enum AridRule {
       "arid: `hashCode()` may return any value consistent with `equals()`",
       "arid: a lambda in `<method>()`",
       "arid: `<helper>()` only serves `<method>()`"),
+  /// `mutastic:output`: skips code that only writes output, a log line or text on the console.
   OUTPUT(
       "mutastic:output",
       Scope.SITE,
@@ -44,6 +47,7 @@ public enum AridRule {
       "arid: only feeds <call> (<reason>)",
       "arid: only calls a method that only writes output",
       "arid: only feeds a method that only writes output"),
+  /// `mutastic:messages`: skips the text of an exception's message, or a failed check's.
   MESSAGES(
       "mutastic:messages",
       Scope.SITE,
@@ -51,12 +55,15 @@ public enum AridRule {
       "throw new IllegalArgumentException(\"amount must be positive\");",
       "arid: only an exception's message",
       "arid: only a failed check's message"),
+  /// `mutastic:failed-asserts`: skips the `throw` of an `assert` that fails.
   FAILED_ASSERTS(
       "mutastic:failed-asserts",
       Scope.SITE,
       "The `throw` of an `assert` that fails.",
       "assert total >= 0 : \"negative total\";",
       "arid: only says an assert failed"),
+  /// `mutastic:capacity`: skips the room a collection or a buffer starts with, and how full a hash
+  /// table gets before it grows.
   CAPACITY(
       "mutastic:capacity",
       Scope.SITE,
@@ -65,6 +72,8 @@ public enum AridRule {
       "new ArrayList<>(orders.size() * 2)",
       "arid: only sizes a collection's first allocation",
       "arid: only sets when a hash table grows"),
+  /// `mutastic:wait-times`: skips changes to how long a sleep waits. A timeout's length still
+  /// counts.
   WAIT_TIMES(
       "mutastic:wait-times",
       Scope.SITE,
@@ -72,6 +81,7 @@ public enum AridRule {
           + " or a backoff's stays counted.",
       "Thread.sleep(seconds * 1000L);",
       "arid: only sets how long to wait"),
+  /// `mutastic:waits`: skips removing a sleep, which only changes how long the code waits.
   WAITS(
       "mutastic:waits",
       Scope.SITE,
@@ -79,6 +89,7 @@ public enum AridRule {
           + " `sleep` in Rust.",
       "Thread.sleep(100);",
       "arid: only waits"),
+  /// `mutastic:null-checks`: skips removing a call that only checks a value is there.
   NULL_CHECKS(
       "mutastic:null-checks",
       Scope.SITE,
@@ -87,18 +98,21 @@ public enum AridRule {
           + " `x.expect(…)` in Rust.",
       "Objects.requireNonNull(order);",
       "arid: only checks the value isn't null"),
+  /// `mutastic:array-sizes`: skips the size of a new array, where it's written as a number.
   ARRAY_SIZES(
       "mutastic:array-sizes",
       Scope.SITE,
       "The size of a new array, written as a number.",
       "byte[] buffer = new byte[8192];",
       "arid: only sizes an array"),
+  /// `mutastic:split-limits`: skips the limit of a `String.split`.
   SPLIT_LIMITS(
       "mutastic:split-limits",
       Scope.SITE,
       "The limit of a `String.split`.",
       "line.split(\",\", 2)",
       "arid: only limits a split"),
+  /// `mutastic:thread-names`: skips a thread's or a pool's name.
   THREAD_NAMES(
       "mutastic:thread-names",
       Scope.SITE,
@@ -106,6 +120,7 @@ public enum AridRule {
           + " profiler, a log pattern.",
       "thread.setName(\"background-task\");",
       "arid: only names a thread"),
+  /// `mutastic:thread-priorities`: skips a thread's priority, which is only a hint.
   THREAD_PRIORITIES(
       "mutastic:thread-priorities",
       Scope.SITE,
@@ -113,18 +128,21 @@ public enum AridRule {
           + " thread always does.",
       "thread.setPriority(Thread.MAX_PRIORITY);",
       "arid: only sets a priority hint"),
+  /// `mutastic:keep-alive`: skips how long a pool's idle threads live.
   KEEP_ALIVE(
       "mutastic:keep-alive",
       Scope.SITE,
       "How long a pool's idle threads live before they stop, while it stays above zero.",
       "pool.setKeepAliveTime(30, TimeUnit.SECONDS);",
       "arid: only sets how long idle threads live"),
+  /// `mutastic:stack-sizes`: skips the size of a thread's stack.
   STACK_SIZES(
       "mutastic:stack-sizes",
       Scope.SITE,
       "The size of a thread's stack, while it stays above zero.",
       "Thread.ofPlatform().stackSize(1 << 20).unstarted(task);",
       "arid: only sizes a thread's stack"),
+  /// `mutastic:gatherer-sizes`: skips how many calls `Gatherers.mapConcurrent` runs at once.
   GATHERER_SIZES(
       "mutastic:gatherer-sizes",
       Scope.SITE,
@@ -134,7 +152,9 @@ public enum AridRule {
 
   /// What a rule judges: a whole method, every mutant in it, or one site, a call or a value.
   public enum Scope {
+    /// A whole method: every mutant in it.
     METHOD,
+    /// One site: a call or a value.
     SITE;
 
     /// `method`, `site`: as the contract and the docs' data say it.

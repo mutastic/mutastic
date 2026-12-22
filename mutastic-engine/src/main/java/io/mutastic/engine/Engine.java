@@ -537,6 +537,7 @@ public final class Engine {
           .formatted(String.join(" and ", services));
     }
 
+    /// The tests that failed without any mutant.
     public List<String> failing() {
       return failing;
     }
@@ -836,6 +837,8 @@ public final class Engine {
           timeoutCeiling);
     }
 
+    /// Copies `only`, `testsLeftOut` and `among`, so a list or set changed later doesn't change the
+    /// options. Throws when `workers` is less than 1.
     public Options {
       only = List.copyOf(only);
       testsLeftOut = List.copyOf(testsLeftOut);

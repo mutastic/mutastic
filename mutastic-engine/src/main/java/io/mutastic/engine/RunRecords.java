@@ -32,6 +32,7 @@ public final class RunRecords {
   private final Path latest;
   private final Path others;
 
+  /// The records kept in `work`: `last-run.tsv` and the `last-runs` directory beside it.
   public RunRecords(Path work) {
     latest = work.resolve("last-run.tsv");
     others = work.resolve("last-runs");

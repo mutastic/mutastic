@@ -19,6 +19,7 @@ import java.util.Optional;
 /// @param outcomes `today 10 · with this mutant 0`
 public record SuggestedTest(String testClass, String name, List<String> lines, String outcomes) {
 
+  /// Copies `lines`, so a list changed later doesn't change the test.
   public SuggestedTest {
     lines = List.copyOf(lines);
   }

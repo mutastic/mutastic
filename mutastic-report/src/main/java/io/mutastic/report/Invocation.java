@@ -50,6 +50,7 @@ public record Invocation(
   /// How Gradle does: `-Pmutastic.only=m855c8e3c`.
   private static final String GRADLE_PROPERTY = "-Pmutastic.";
 
+  /// Copies `target` and `build`'s list, so a list changed later doesn't change the invocation.
   public Invocation {
     target = List.copyOf(target);
     build = build.map(List::copyOf);

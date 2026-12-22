@@ -316,9 +316,8 @@ class CardTruthTest {
     }
 
     assertThat(failures).as("fixes that name what isn't an input, or can't tell").isEmpty();
-    // An equivalent mutant no rule skips yet: `a > 0 || a > 2`, whose `>=` differs only at 2,
-    // where `a > 0` already holds (#429).
-    assertThat(equivalent).as("boundary mutants no input tells").containsExactly("notImplied");
+    // `a > 0 || a > 2`'s `>=` differs only at 2, where `a > 0` already holds: skipped (#429).
+    assertThat(equivalent).as("boundary mutants no input tells").isEmpty();
     assertThat(named).as("fixes that name an input").hasSizeGreaterThan(10);
     // A local (`long wide = a`), a parameter the method assigns, and two parameters compared.
     assertThat(compared)

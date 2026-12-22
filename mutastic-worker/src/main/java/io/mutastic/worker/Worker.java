@@ -195,6 +195,8 @@ public final class Worker {
         framework ? new Framework(productionRoots, classNamesIn(productionRoots)) : null;
   }
 
+  /// Starts a worker on `args`, the arguments above: it says `READY` and its Java release, then
+  /// handles each command from stdin until `EXIT`, and halts.
   public static void main(String[] args) throws Exception {
     var protocol = new PrintStream(new FileOutputStream(FileDescriptor.out), true, UTF_8);
     System.setOut(System.err);

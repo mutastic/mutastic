@@ -24,6 +24,7 @@ import java.util.Set;
 /// @param floor the threshold given with `--fail-on-new`, which the score must reach too; empty
 ///   when none was given, and the score isn't judged
 public record FailOnNew(Set<String> baseline, Set<String> timeouts, OptionalInt floor) {
+  /// Copies `baseline` and `timeouts`, so a set changed later doesn't change the judgement.
   public FailOnNew {
     baseline = Set.copyOf(baseline);
     timeouts = Set.copyOf(timeouts);

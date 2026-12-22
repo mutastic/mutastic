@@ -1,12 +1,12 @@
 // Compares each edition's captured output with the reference edition's, scenario by scenario,
 // after masking what each run and each language says its own way: ids, directories, paths, file
-// locations, the edition's section in a docs link, timings, source lines, suggested tests' code,
-// test and function names, the phases a run may or may not time, and the summary's engine rows
-// (the unit, Build, the toolchain). What's left is labels, order, punctuation and fixed text,
-// which should be the same. The scenarios are paired in public/contract/captures.json; the
-// contract (public/contract/v1.json) names the reference, and each edition's binding gives where
-// its captures are and the words its masks take (`masks`, `sources`), so an edition joins with its
-// binding, not an edit here.
+// locations, the edition's section in a docs link, timings, source lines, suggested tests' code
+// and a card's starting assertion, test and function names, the phases a run may or may not time,
+// and the summary's engine rows (the unit, Build, the toolchain). What's left is labels, order,
+// punctuation and fixed text, which should be the same. The scenarios are paired in
+// public/contract/captures.json; the contract (public/contract/v1.json) names the reference, and
+// each edition's binding gives where its captures are and the words its masks take (`masks`,
+// `sources`), so an edition joins with its binding, not an edit here.
 //
 // A pair that differs fails unless a difference in the contract names that edition (or is a slot,
 // `each`) and has the item `capture:<scenario>`; a registered one that now matches fails too, so
@@ -108,6 +108,8 @@ export function mask(line, m = masks()) {
     .replace(/\b\d\d:\d\d:\d\d\b/g, '<clock>')
     .replace(m.toolchain, 'on <toolchain>')
     .replace(m.failed, '$1It failed: <failure>')
+    // A card's starting assertion, and the agent format's, is code in the edition's language.
+    .replace(/^(\s*)(try|start with): .*/, '$1$2: <code>')
     .replace(m.tests, 'in <tests>')
     .replace(/\b[A-Z]\w*(\.|::)\w+\(\)/g, '<name>()')
     .replace(/[\w.]+#\w+|\w+(::\w+)+/g, '<name>')

@@ -63,6 +63,7 @@ public record Report(
     List<LeftFiles> leftFiles,
     List<FoldedConstant> folded) {
 
+  /// Copies every list, and the list in `ghosts`, so ones changed later don't change the report.
   public Report {
     folded = List.copyOf(folded);
     leftFiles = List.copyOf(leftFiles);
@@ -654,6 +655,7 @@ public record Report(
     return Math.max(0, started - workers);
   }
 
+  /// How many results have `status`.
   public long count(Status status) {
     return results.stream().filter(result -> result.status() == status).count();
   }

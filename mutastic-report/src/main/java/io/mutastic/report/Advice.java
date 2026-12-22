@@ -35,6 +35,7 @@ public record Advice(
     List<String> notes,
     String fix) {
 
+  /// Copies `notes`, so a list changed later doesn't change the advice.
   public Advice {
     notes = List.copyOf(notes);
   }
