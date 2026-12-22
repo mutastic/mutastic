@@ -47,6 +47,7 @@ public non-sealed interface Mutator extends Operator {
   /// @param label what the instruction becomes, short: `allMatch`, `stage removed`
   /// @param skipped why it shouldn't run, if it shouldn't, kind first: `equivalent: …`
   record Change(String label, Optional<String> skipped) {
+    /// A change that runs: nothing says to skip it.
     public static Change of(String label) {
       return new Change(label, Optional.empty());
     }

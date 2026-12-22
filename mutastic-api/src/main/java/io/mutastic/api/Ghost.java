@@ -22,6 +22,7 @@ import java.util.List;
 public record Ghost(
     MutantResult result, String field, String property, Rule rule, List<Peer> peers, int writes) {
 
+  /// Copies `peers`, so a list changed later doesn't change the ghost.
   public Ghost {
     peers = List.copyOf(peers);
   }

@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 /// an editor or agent can follow the run. Statuses are the mutation-testing report schema's, so the
 /// stream folds into tools that read that schema. Nothing else goes to stdout.
 public final class JsonEvents {
+  /// The schema and version every event names.
   public static final String SCHEMA = "mutastic.events/v1";
 
   /// Which mutastic writes the events: this one, for the JVM. Rust's writes `rust`.
@@ -46,6 +47,7 @@ public final class JsonEvents {
   /// that has something to say.
   private final List<Hint> hints;
 
+  /// The events of a whole run, not a share of one, written to `out`.
   public JsonEvents(PrintStream out, SourceView sources, int threshold) {
     this(out, sources, threshold, Optional.empty());
   }
@@ -143,6 +145,7 @@ public final class JsonEvents {
   /// @param code the hash of the module's compiled code and tests
   public record Share(int number, int of, String version, String code) {}
 
+  /// The run's start, with no property tests' frameworks to name.
   public void runStarted(String project) {
     runStarted(project, Optional.empty());
   }
@@ -186,6 +189,7 @@ public final class JsonEvents {
     return fields;
   }
 
+  /// One mutant's result, as it finishes.
   public void mutantFinished(MutantResult result) {
     emit("mutant-finished", mutantFields(result));
   }
@@ -385,6 +389,7 @@ public final class JsonEvents {
     fields.put("rendered", text.entry(0, result));
   }
 
+  /// The last event, with no last run to compare with.
   public void runFinished(Report report) {
     runFinished(report, Optional.empty());
   }
@@ -494,6 +499,8 @@ public final class JsonEvents {
     return fields;
   }
 
+  /// The last event, with no report files written, for a run that wasn't of mutants asked for by id
+  /// or on some lines.
   public void runFinished(Report report, Optional<Comparison> comparison) {
     runFinished(report, comparison, List.of(), false);
   }
@@ -510,6 +517,7 @@ public final class JsonEvents {
     fields.put("toolchain", toolchain(report));
     fields.put("mutants", report.results().size());
     putCounts(fields, report);
+    putNotMutated(fields, report);
     putVerdict(fields, report, oneMutant);
     putTests(fields, report);
     putTestsLeftOut(fields, report);
@@ -554,6 +562,34 @@ public final class JsonEvents {
       fields.put("leftFiles", leftFiles(report));
     }
     fields.put("unrelatedCatches", unrelatedCatches(report));
+  }
+
+  private static void putNotMutated(Map<String, Object> fields, Report report) {
+    if (!report.folded().isEmpty()) {
+      fields.put("notMutated", notMutated(report));
+    }
+  }
+
+  /// `{"const": 5, "constIn": [{"item": "Pricing.secondsInADay()", "mutants": 2}, …]}`: the mutants
+  /// javac's constant expressions would have had, by the method each is in, in order of item, as
+  /// the Rust edition gives its const code's (decision 82).
+  static Map<String, Object> notMutated(Report report) {
+    var fields = new LinkedHashMap<String, Object>();
+    fields.put("const", io.mutastic.api.FoldedConstant.total(report.folded()));
+    fields.put(
+        "constIn",
+        report.folded().stream()
+            .sorted(java.util.Comparator.comparing(io.mutastic.api.FoldedConstant::item))
+            .map(JsonEvents::constIn)
+            .toList());
+    return fields;
+  }
+
+  private static Map<String, Object> constIn(io.mutastic.api.FoldedConstant item) {
+    var fields = new LinkedHashMap<String, Object>();
+    fields.put("item", item.item());
+    fields.put("mutants", item.mutants());
+    return fields;
   }
 
   /// The tests named order-dependent, as `run-finished` and mutation.json give them (decision 39).

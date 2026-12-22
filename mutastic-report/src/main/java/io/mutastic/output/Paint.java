@@ -23,6 +23,7 @@ public final class Paint {
   /// A name to copy, an id say.
   public static final String CYAN = "36";
 
+  /// Bold, with no colour of its own.
   public static final String BOLD = "1";
 
   /// What's said by the way.

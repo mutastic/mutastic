@@ -19,6 +19,7 @@ public record Diff(int first, List<String> before, Optional<List<String>> after,
   /// What a card shows for lines it leaves out of a long statement.
   static final String ELLIPSIS = "…";
 
+  /// Copies `before` and `after`'s lines, so a list changed later doesn't change the diff.
   public Diff {
     before = List.copyOf(before);
     after = after.map(List::copyOf);

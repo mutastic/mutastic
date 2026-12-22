@@ -76,7 +76,7 @@
               "name": "TRIVIAL_ACCESSORS",
               "anchor": "trivial_accessors",
               "signature": "TRIVIAL_ACCESSORS",
-              "doc": "",
+              "doc": "`mutastic:trivial-accessors`: skips a getter or setter that only reads or writes one field.",
               "params": [],
               "returns": "",
               "throws": []
@@ -86,7 +86,7 @@
               "name": "DEBUG_REPRESENTATIONS",
               "anchor": "debug_representations",
               "signature": "DEBUG_REPRESENTATIONS",
-              "doc": "",
+              "doc": "`mutastic:debug-representations`: skips `toString()` and `hashCode()`, and what only they use.",
               "params": [],
               "returns": "",
               "throws": []
@@ -96,7 +96,7 @@
               "name": "OUTPUT",
               "anchor": "output",
               "signature": "OUTPUT",
-              "doc": "",
+              "doc": "`mutastic:output`: skips code that only writes output, a log line or text on the console.",
               "params": [],
               "returns": "",
               "throws": []
@@ -106,7 +106,7 @@
               "name": "MESSAGES",
               "anchor": "messages",
               "signature": "MESSAGES",
-              "doc": "",
+              "doc": "`mutastic:messages`: skips the text of an exception's message, or a failed check's.",
               "params": [],
               "returns": "",
               "throws": []
@@ -116,7 +116,7 @@
               "name": "FAILED_ASSERTS",
               "anchor": "failed_asserts",
               "signature": "FAILED_ASSERTS",
-              "doc": "",
+              "doc": "`mutastic:failed-asserts`: skips the `throw` of an `assert` that fails.",
               "params": [],
               "returns": "",
               "throws": []
@@ -126,7 +126,7 @@
               "name": "CAPACITY",
               "anchor": "capacity",
               "signature": "CAPACITY",
-              "doc": "",
+              "doc": "`mutastic:capacity`: skips the room a collection or a buffer starts with, and how full a hash\ntable gets before it grows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -136,7 +136,7 @@
               "name": "WAIT_TIMES",
               "anchor": "wait_times",
               "signature": "WAIT_TIMES",
-              "doc": "",
+              "doc": "`mutastic:wait-times`: skips changes to how long a sleep waits. A timeout's length still\ncounts.",
               "params": [],
               "returns": "",
               "throws": []
@@ -146,7 +146,7 @@
               "name": "WAITS",
               "anchor": "waits",
               "signature": "WAITS",
-              "doc": "",
+              "doc": "`mutastic:waits`: skips removing a sleep, which only changes how long the code waits.",
               "params": [],
               "returns": "",
               "throws": []
@@ -156,7 +156,7 @@
               "name": "NULL_CHECKS",
               "anchor": "null_checks",
               "signature": "NULL_CHECKS",
-              "doc": "",
+              "doc": "`mutastic:null-checks`: skips removing a call that only checks a value is there.",
               "params": [],
               "returns": "",
               "throws": []
@@ -166,7 +166,7 @@
               "name": "ARRAY_SIZES",
               "anchor": "array_sizes",
               "signature": "ARRAY_SIZES",
-              "doc": "",
+              "doc": "`mutastic:array-sizes`: skips the size of a new array, where it's written as a number.",
               "params": [],
               "returns": "",
               "throws": []
@@ -176,7 +176,7 @@
               "name": "SPLIT_LIMITS",
               "anchor": "split_limits",
               "signature": "SPLIT_LIMITS",
-              "doc": "",
+              "doc": "`mutastic:split-limits`: skips the limit of a `String.split`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -186,7 +186,7 @@
               "name": "THREAD_NAMES",
               "anchor": "thread_names",
               "signature": "THREAD_NAMES",
-              "doc": "",
+              "doc": "`mutastic:thread-names`: skips a thread's or a pool's name.",
               "params": [],
               "returns": "",
               "throws": []
@@ -196,7 +196,7 @@
               "name": "THREAD_PRIORITIES",
               "anchor": "thread_priorities",
               "signature": "THREAD_PRIORITIES",
-              "doc": "",
+              "doc": "`mutastic:thread-priorities`: skips a thread's priority, which is only a hint.",
               "params": [],
               "returns": "",
               "throws": []
@@ -206,7 +206,7 @@
               "name": "KEEP_ALIVE",
               "anchor": "keep_alive",
               "signature": "KEEP_ALIVE",
-              "doc": "",
+              "doc": "`mutastic:keep-alive`: skips how long a pool's idle threads live.",
               "params": [],
               "returns": "",
               "throws": []
@@ -216,7 +216,7 @@
               "name": "STACK_SIZES",
               "anchor": "stack_sizes",
               "signature": "STACK_SIZES",
-              "doc": "",
+              "doc": "`mutastic:stack-sizes`: skips the size of a thread's stack.",
               "params": [],
               "returns": "",
               "throws": []
@@ -226,7 +226,7 @@
               "name": "GATHERER_SIZES",
               "anchor": "gatherer_sizes",
               "signature": "GATHERER_SIZES",
-              "doc": "",
+              "doc": "`mutastic:gatherer-sizes`: skips how many calls `Gatherers.mapConcurrent` runs at once.",
               "params": [],
               "returns": "",
               "throws": []
@@ -357,7 +357,7 @@
               "name": "METHOD",
               "anchor": "method",
               "signature": "METHOD",
-              "doc": "",
+              "doc": "A whole method: every mutant in it.",
               "params": [],
               "returns": "",
               "throws": []
@@ -367,7 +367,7 @@
               "name": "SITE",
               "anchor": "site",
               "signature": "SITE",
-              "doc": "",
+              "doc": "One site: a call or a value.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1059,7 +1059,7 @@
               "name": "Building",
               "anchor": "building",
               "signature": "Building(String task, Path log)",
-              "doc": "",
+              "doc": "A build with nothing to say first, as when the project's own wrapper runs it.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1191,7 +1191,7 @@
               "name": "SetupFailed",
               "anchor": "setupfailed",
               "signature": "SetupFailed(String message)",
-              "doc": "",
+              "doc": "`message`, under the code `setup`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1216,7 +1216,7 @@
               "name": "code",
               "anchor": "code",
               "signature": "String code()",
-              "doc": "",
+              "doc": "What went wrong, as the `run-failed` event names it: `build-fails`, `module-missing`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1237,7 +1237,7 @@
               "name": "BOUNDARY",
               "anchor": "boundary",
               "signature": "BOUNDARY",
-              "doc": "",
+              "doc": "`<` to `<=` and back: the off-by-one at the edge of a range.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1267,7 +1267,7 @@
               "name": "MATH",
               "anchor": "math",
               "signature": "MATH",
-              "doc": "",
+              "doc": "`+` to `-`, `*` to `/`, and back, on `int` and `long`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1287,7 +1287,7 @@
               "name": "REMOVE_VOID_CALL",
               "anchor": "remove_void_call",
               "signature": "REMOVE_VOID_CALL",
-              "doc": "",
+              "doc": "A call that returns nothing, removed.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1367,7 +1367,7 @@
               "name": "REMOVE_CONDITIONAL",
               "anchor": "remove_conditional",
               "signature": "REMOVE_CONDITIONAL",
-              "doc": "",
+              "doc": "A condition that stops deciding: the code it guards always runs, or never does.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1387,7 +1387,7 @@
               "name": "ARITHMETIC_REPLACEMENT",
               "anchor": "arithmetic_replacement",
               "signature": "ARITHMETIC_REPLACEMENT",
-              "doc": "",
+              "doc": "In `stronger`: `+` to `*`, on `int` and `long`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1617,7 +1617,7 @@
               "name": "files",
               "anchor": "files",
               "signature": "int files()",
-              "doc": "",
+              "doc": "How many source files have changed lines to mutate. A file with only deletions isn't counted.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1627,7 +1627,7 @@
               "name": "lineCount",
               "anchor": "linecount",
               "signature": "int lineCount()",
-              "doc": "",
+              "doc": "How many changed lines there are to mutate, across all the files. Deleted lines aren't\ncounted.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1750,7 +1750,7 @@
               "name": "of",
               "anchor": "of",
               "signature": "static ClassMutator.Change of(ClassMutator.Member member, String label, String original, String sourceText)",
-              "doc": "",
+              "doc": "A change that runs: nothing says to skip it.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1790,7 +1790,7 @@
               "name": "ofField",
               "anchor": "offield",
               "signature": "static ClassMutator.Member ofField(String name, String descriptor)",
-              "doc": "",
+              "doc": "The field `name`, with its descriptor.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1800,7 +1800,7 @@
               "name": "ofMethod",
               "anchor": "ofmethod",
               "signature": "static ClassMutator.Member ofMethod(MethodModel method)",
-              "doc": "",
+              "doc": "`method`, by its name and descriptor.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1810,7 +1810,7 @@
               "name": "isClass",
               "anchor": "isclass",
               "signature": "boolean isClass()",
-              "doc": "",
+              "doc": "Whether it's the class itself.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1820,7 +1820,7 @@
               "name": "isField",
               "anchor": "isfield",
               "signature": "boolean isField()",
-              "doc": "",
+              "doc": "Whether the change is on a field, whose `name` is written `<field total>`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1830,7 +1830,7 @@
               "name": "isMethod",
               "anchor": "ismethod",
               "signature": "boolean isMethod()",
-              "doc": "",
+              "doc": "Whether the change is in a method, so `name` is the method's own.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1913,7 +1913,7 @@
               "name": "Comparison",
               "anchor": "comparison",
               "signature": "Comparison(OptionalDouble previousScore, boolean sameCode, boolean sameTool, List<Comparison.Flip> flips)",
-              "doc": "",
+              "doc": "A comparison with a last run that used this run's operators.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2193,7 +2193,7 @@
               "name": "FlakyTest",
               "anchor": "flakytest",
               "signature": "FlakyTest(String test, List<String> failure, List<String> reaches, List<String> reachesInTest)",
-              "doc": "",
+              "doc": "A test not known to fail on its own.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2234,6 +2234,56 @@
               "anchor": "outsidecause",
               "signature": "Optional<String> outsideCause()",
               "doc": "The innermost cause from outside the code, by simple name: `HttpTimeoutException`.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "FoldedConstant",
+          "slug": "foldedconstant",
+          "kind": "record",
+          "signature": "@Internal record FoldedConstant(String item, int mutants)",
+          "summary": "A method with code javac works out as it compiles, a constant expression such as `60 * 60 * 24`, so the class file has its value and no operator to change: how many mutants the run's operators would have made of it, which aren't made (decision 82).",
+          "doc": "A method with code javac works out as it compiles, a constant expression such as `60 * 60 * 24`,\nso the class file has its value and no operator to change: how many mutants the run's operators\nwould have made of it, which aren't made (decision 82). They're out of the score.",
+          "params": [
+            {
+              "name": "item",
+              "doc": "the method, as mutastic names one: `Pricing.discount()`; for a lambda in other code, the field whose value it's in (`Pricing.RULE`), the constructor (`new Pricing()`), or the class, for an initialiser block"
+            },
+            {
+              "name": "mutants",
+              "doc": "how many mutants it would have had, at least 1"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "NAMED",
+              "anchor": "named",
+              "signature": "static final int NAMED",
+              "doc": "How many items the text formats name before they count the rest.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "byMost",
+              "anchor": "bymost",
+              "signature": "static List<FoldedConstant> byMost(Map<String, Integer> counts)",
+              "doc": "Each item of `counts` with mutants, the most first, then by name.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "total",
+              "anchor": "total",
+              "signature": "static int total(List<FoldedConstant> folded)",
+              "doc": "How many mutants `folded` would have had in all.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2469,7 +2519,7 @@
               "name": "CHANGED",
               "anchor": "changed",
               "signature": "static final String CHANGED",
-              "doc": "",
+              "doc": "A catch whose result changed since the last run with the same code.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2479,7 +2529,7 @@
               "name": "NOT_REPEATED",
               "anchor": "not_repeated",
               "signature": "static final String NOT_REPEATED",
-              "doc": "",
+              "doc": "A catch that didn't repeat.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2489,7 +2539,7 @@
               "name": "FAILS_ALONE",
               "anchor": "fails_alone",
               "signature": "static final String FAILS_ALONE",
-              "doc": "",
+              "doc": "The test failed on its own, with no mutant in.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3132,7 +3182,7 @@
               "name": "notCovered",
               "anchor": "notcovered",
               "signature": "static MutantResult notCovered(Mutant mutant)",
-              "doc": "",
+              "doc": "`mutant`, which no test reaches: no tests ran.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3142,7 +3192,7 @@
               "name": "skipped",
               "anchor": "skipped",
               "signature": "static MutantResult skipped(Mutant mutant)",
-              "doc": "",
+              "doc": "`mutant`, skipped: it never ran.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3353,7 +3403,7 @@
               "name": "of",
               "anchor": "of",
               "signature": "static Mutator.Change of(String label)",
-              "doc": "",
+              "doc": "A change that runs: nothing says to skip it.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3539,7 +3589,7 @@
               "name": "DEFAULTS",
               "anchor": "defaults",
               "signature": "DEFAULTS",
-              "doc": "",
+              "doc": "`defaults`: the operators a run takes unless told otherwise.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3549,7 +3599,7 @@
               "name": "STRONGER",
               "anchor": "stronger",
               "signature": "STRONGER",
-              "doc": "",
+              "doc": "`stronger`: operators that find more but cost more, or need more care to read.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3559,7 +3609,7 @@
               "name": "EXTENDED",
               "anchor": "extended",
               "signature": "EXTENDED",
-              "doc": "",
+              "doc": "`extended`: operators on modern APIs, chosen on top of another set.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3875,7 +3925,7 @@
           "name": "Report",
           "slug": "report",
           "kind": "record",
-          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent,\n    List<LeftFiles> leftFiles)",
+          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent,\n    List<LeftFiles> leftFiles,\n    List<FoldedConstant> folded)",
           "summary": "A finished run: every mutant's result, in the order they were found.",
           "doc": "A finished run: every mutant's result, in the order they were found.",
           "params": [
@@ -3942,6 +3992,10 @@
             {
               "name": "leftFiles",
               "doc": "the tests that failed on their own after the mutants only for the files earlier runs left in the working directory, as a clean copy of it showed (decision 79)"
+            },
+            {
+              "name": "folded",
+              "doc": "the methods with code javac works out as it compiles, a constant expression, each with the mutants the run's operators would have made of it, which aren't made, the most first (decision 82): out of the score"
             }
           ],
           "members": [
@@ -3949,6 +4003,16 @@
               "kind": "constructor",
               "name": "Report",
               "anchor": "report",
+              "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched, List<OrderDependent> orderDependent, List<LeftFiles> leftFiles)",
+              "doc": "A run that found nothing javac works out in the code it mutates.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "constructor",
+              "name": "Report",
+              "anchor": "report-2",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched, List<OrderDependent> orderDependent)",
               "doc": "A run that found no test failing only for the files earlier runs left.",
               "params": [],
@@ -3958,7 +4022,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-2",
+              "anchor": "report-3",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched)",
               "doc": "A run that named no test order-dependent.",
               "params": [],
@@ -3968,7 +4032,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-3",
+              "anchor": "report-4",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched)",
               "doc": "A run where every test it was told to leave out named one of its tests.",
               "params": [],
@@ -3978,7 +4042,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-4",
+              "anchor": "report-5",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking)",
               "doc": "A run that named no test likely flaky and watched none.",
               "params": [],
@@ -3988,7 +4052,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-5",
+              "anchor": "report-6",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts)",
               "doc": "A run whose checking after the mutants wasn't timed: one put together from shares, say.",
               "params": [],
@@ -3998,7 +4062,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-6",
+              "anchor": "report-7",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence)",
               "doc": "A run without ghosts.",
               "params": [],
@@ -4008,7 +4072,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-7",
+              "anchor": "report-8",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores)",
               "doc": "A run with nothing known of why its flaky tests are flaky.",
               "params": [],
@@ -4018,7 +4082,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-8",
+              "anchor": "report-9",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took)",
               "doc": "A run without an audit.",
               "params": [],
@@ -4071,6 +4135,16 @@
               "anchor": "withleftfiles",
               "signature": "Report withLeftFiles(List<LeftFiles> named)",
               "doc": "The same run, naming these tests as failing only for the files earlier runs left.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "withFolded",
+              "anchor": "withfolded",
+              "signature": "Report withFolded(List<FoldedConstant> found)",
+              "doc": "The same run, with what javac worked out in the code it mutates.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4140,7 +4214,7 @@
               "name": "count",
               "anchor": "count",
               "signature": "long count(Status status)",
-              "doc": "",
+              "doc": "How many results have `status`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4382,7 +4456,7 @@
               "name": "GENERATED",
               "anchor": "generated",
               "signature": "GENERATED",
-              "doc": "",
+              "doc": "Code a compiler or a tool wrote, not the source: a try-with-resources close, code marked\n`@Generated`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4392,7 +4466,7 @@
               "name": "EQUIVALENT",
               "anchor": "equivalent",
               "signature": "EQUIVALENT",
-              "doc": "",
+              "doc": "The change can't be told apart from the original.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4402,7 +4476,7 @@
               "name": "UNVIABLE",
               "anchor": "unviable",
               "signature": "UNVIABLE",
-              "doc": "",
+              "doc": "The change wouldn't load, or would never finish.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4412,7 +4486,7 @@
               "name": "ARID",
               "anchor": "arid",
               "signature": "ARID",
-              "doc": "",
+              "doc": "Code a test could check but shouldn't have to.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4422,7 +4496,7 @@
               "name": "USER",
               "anchor": "user",
               "signature": "USER",
-              "doc": "",
+              "doc": "The project's own decision.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4503,7 +4577,7 @@
               "name": "schemaName",
               "anchor": "schemaname",
               "signature": "String schemaName()",
-              "doc": "",
+              "doc": "The mutation-testing report schema's name for it, `Killed`: what the JSONL stream writes.",
               "params": [],
               "returns": "",
               "throws": []

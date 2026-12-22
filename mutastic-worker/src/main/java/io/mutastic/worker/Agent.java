@@ -18,6 +18,8 @@ public final class Agent {
 
   private Agent() {}
 
+  /// Where the JVM starts the agent, before the worker's `main`: keeps `inst` to swap mutants in
+  /// with. `arguments` isn't used.
   public static void premain(String arguments, Instrumentation inst) {
     instrumentation = inst;
   }

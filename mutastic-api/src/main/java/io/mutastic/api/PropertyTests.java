@@ -20,6 +20,7 @@ public record PropertyTests(
   /// results stay as they were.
   public static final String SEED = "0";
 
+  /// Copies `frameworks`, `seeded` and `unseeded`, so lists changed later don't change these.
   public PropertyTests {
     frameworks = List.copyOf(frameworks);
     seeded = List.copyOf(seeded);

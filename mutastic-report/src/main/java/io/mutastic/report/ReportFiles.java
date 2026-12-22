@@ -32,6 +32,7 @@ import java.util.regex.Pattern;
 /// - `xml`: the `mutations.xml` format many build-server and code-quality plugins read.
 /// - `sarif`: SARIF 2.1.0, which code scanning reads ([Sarif]).
 public final class ReportFiles {
+  /// The report files a run can write, one for each format above.
   public static final List<String> KINDS = List.of("json", "html", "xml", "sarif");
 
   private final Path root;

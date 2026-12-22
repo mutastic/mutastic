@@ -24,8 +24,11 @@ public sealed interface Operator permits BuiltIn, Mutator, ClassMutator {
   /// operators on modern APIs (streams, `Optional`, switch arms, regular expressions, exceptions),
   /// chosen on top of another set: `--operators=defaults,extended`.
   enum Tier {
+    /// `defaults`: the operators a run takes unless told otherwise.
     DEFAULTS,
+    /// `stronger`: operators that find more but cost more, or need more care to read.
     STRONGER,
+    /// `extended`: operators on modern APIs, chosen on top of another set.
     EXTENDED;
 
     /// `defaults`, `stronger`, `extended`: as `--operators` and a rules file's `tier:` take it.

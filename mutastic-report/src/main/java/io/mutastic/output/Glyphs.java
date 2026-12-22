@@ -23,6 +23,7 @@ public final class Glyphs {
   /// Up and down since the last time.
   public static final String UP = "▲";
 
+  /// Down since the last time.
   public static final String DOWN = "▼";
 
   /// A rule across a section, repeated.

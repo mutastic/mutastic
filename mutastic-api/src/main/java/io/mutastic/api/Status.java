@@ -25,6 +25,7 @@ public enum Status {
     this.schemaName = schemaName;
   }
 
+  /// The mutation-testing report schema's name for it, `Killed`: what the JSONL stream writes.
   public String schemaName() {
     return schemaName;
   }

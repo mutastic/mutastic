@@ -17,6 +17,7 @@ public record LeftFiles(String test, List<String> files, String failure, List<St
   /// The most files named.
   public static final int MOST_FILES = 10;
 
+  /// Sorts `files` and keeps the first [#MOST_FILES]; copies `rerun`.
   public LeftFiles {
     files = List.copyOf(files.stream().sorted().limit(MOST_FILES).toList());
     rerun = List.copyOf(rerun);

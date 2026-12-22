@@ -7,15 +7,21 @@ package io.mutastic.output;
 /// Watermelon colours, used sparingly ([Paint] has the roles): green for what passed, red only on a
 /// failure's glyph, label and caret, never a whole block.
 public final class Style {
+  /// No colour: a label is its words in brackets, `[MISSED]`.
   public static final Style PLAIN = new Style(false, false, Labels.SQUARE);
+
+  /// Colour, with labels as blocks with square ends, and no links.
   public static final Style COLOUR = new Style(true, false, Labels.SQUARE);
 
   /// How a label such as `MISSED` is drawn in colour (`MUTASTIC_PILLS`): a block with square ends,
   /// the default; with rounded ends, which need a Nerd Font, or the ends show as boxes; or `OFF`,
   /// no block at all, only the label's words in its colour.
   public enum Labels {
+    /// A block with square ends: the default.
     SQUARE,
+    /// A block with rounded ends, which need a Nerd Font.
     ROUNDED,
+    /// No block: only the label's words, in its colour.
     OFF
   }
 
@@ -27,7 +33,10 @@ public final class Style {
   /// Label backgrounds.
   public static final String RED = "41";
 
+  /// For a label of what passed or was caught.
   public static final String GREEN = "42";
+
+  /// For a label of what no test covers or reaches, or was skipped, and for a project's name.
   public static final String CYAN = "46";
 
   private final boolean colour;
@@ -87,30 +96,37 @@ public final class Style {
     return links ? "\u001b]8;;" + url + "\u001b\\" + text + "\u001b]8;;\u001b\\" : text;
   }
 
+  /// `text` in [Paint#RED], for what failed, when colour is on.
   public String red(String text) {
     return paint(Paint.RED, text);
   }
 
+  /// `text` in [Paint#GREEN], for what passed, when colour is on.
   public String green(String text) {
     return paint(Paint.GREEN, text);
   }
 
+  /// `text` in [Paint#AMBER], for what wasn't reached or needs a look, when colour is on.
   public String amber(String text) {
     return paint(Paint.AMBER, text);
   }
 
+  /// `text` in [Paint#BLUE], for a heading or what to do next, when colour is on.
   public String blue(String text) {
     return paint(Paint.BLUE, text);
   }
 
+  /// `text` in [Paint#CYAN], for a name to copy, when colour is on.
   public String cyan(String text) {
     return paint(Paint.CYAN, text);
   }
 
+  /// `text` in bold, when colour is on.
   public String bold(String text) {
     return paint(Paint.BOLD, text);
   }
 
+  /// `text` dimmed, for what's said by the way, when colour is on.
   public String dim(String text) {
     return paint(Paint.DIM, text);
   }

@@ -30,10 +30,12 @@ public final class AgentText {
   private final boolean eachMutant;
   private final Optional<FailOnNew> failOnNew;
 
+  /// Text in the [Vocabulary#PLAIN] words, caught and missed.
   public AgentText(SourceView sources, int threshold) {
     this(sources, threshold, Vocabulary.PLAIN);
   }
 
+  /// Text with an entry for each line's missed mutants, and a run passing on its score.
   public AgentText(SourceView sources, int threshold, Vocabulary words) {
     this(sources, threshold, words, false, Optional.empty());
   }
@@ -62,6 +64,7 @@ public final class AgentText {
     return new AgentText(sources, threshold, words, eachMutant, Optional.of(judged));
   }
 
+  /// The whole run for an agent, with no last run to compare with.
   public String render(Report report) {
     return render(report, Optional.empty());
   }
@@ -100,6 +103,8 @@ public final class AgentText {
     appendUnrelatedCatches(out, report);
     if (!missed.isEmpty() || !notCovered.isEmpty()) {
       appendGaps(out, report, missed, notCovered);
+    } else {
+      notMutated(report).ifPresent(code -> out.append(Untrusted.fence(code)));
     }
     appendGhosts(out, report);
     return out.toString();
@@ -197,7 +202,8 @@ public final class AgentText {
   }
 
   /// The missed mutants' entries, then the cards of those only tests failing without the mutant
-  /// reached, numbered on from them (decision 80), then the lines no test reaches.
+  /// reached, numbered on from them (decision 80), then the lines no test reaches, then the code
+  /// not mutated.
   private String quotedGaps(
       Report report, List<MutantResult> missed, List<MutantResult> notCovered) {
     var quoted = new StringBuilder();
@@ -212,7 +218,14 @@ public final class AgentText {
     if (!unreached.isEmpty()) {
       appendNotCovered(quoted, report, unreached, missed.isEmpty());
     }
+    notMutated(report).ifPresent(quoted::append);
     return quoted.toString();
+  }
+
+  /// The code the run found and didn't mutate (decision 82), after a blank line: the project's
+  /// names, so inside the fence, which opens for it alone when nothing was missed.
+  private static Optional<String> notMutated(Report report) {
+    return NotMutated.constants(report.folded()).map(line -> "\n" + line + "\n");
   }
 
   /// With two or more mutants to write a test for, how an agent takes them: a task list, then one
@@ -952,6 +965,8 @@ public final class AgentText {
         .formatted(HumanText.seconds(ceiling));
   }
 
+  /// The case of the catching test that failed ([#inCase]), then `` with `Arg 0: 18` `` when the
+  /// test names the input it failed on, [Untrusted#value]d.
   public static String evidence(MutantResult result) {
     return inCase(result)
         + result.caughtInput().map(input -> " with `" + Untrusted.value(input) + "`").orElse("");

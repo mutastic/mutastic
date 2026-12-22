@@ -4,7 +4,9 @@ package io.mutastic.report;
 /// "your tests missed this" needs no metaphor explained; `classic` (killed, survived) is the
 /// literature's. Machine formats always use the standard statuses, whatever this says.
 public enum Vocabulary {
+  /// Caught and missed: the default.
   PLAIN("caught", "missed", "Missed", "with misses", "Every mutant was caught.", "not covered"),
+  /// Killed and survived, as the literature says.
   CLASSIC(
       "killed",
       "survived",

@@ -38,6 +38,19 @@ class ReportTest {
     assertThat(report(Status.NOT_COVERED, Status.SKIPPED).coveredScore()).isEmpty();
   }
 
+  /// What javac worked out is kept by every other change to the run, and isn't scored.
+  @Test
+  void whatJavacWorkedOutStaysWithTheRunAndOutOfItsScore() {
+    var folded = List.of(new FoldedConstant("Timeouts.week()", 1));
+    var report = report(Status.CAUGHT, Status.MISSED).withFolded(folded);
+
+    assertThat(report.folded()).isEqualTo(folded);
+    assertThat(report.score()).hasValue(50.0);
+    assertThat(report.withLeftFiles(List.of()).withWatched(List.of()).folded()).isEqualTo(folded);
+    assertThat(report.merge(report(Status.CAUGHT, Status.MISSED)).folded()).isEqualTo(folded);
+    assertThat(report(Status.CAUGHT).folded()).isEmpty();
+  }
+
   @Test
   void exactlyTheThresholdPasses() {
     var report = report(Status.CAUGHT, Status.MISSED);

@@ -838,6 +838,26 @@ class AgentTextTest {
     assertThat(fate).contains("is caught by a.PricingTest#a\\x1b[2J");
   }
 
+  /// What javac worked out is the project's text, so it's inside the fence: after the gaps, or in a
+  /// fence of its own when nothing was missed (decision 82).
+  @Test
+  void whatJavacWorkedOutIsInsideTheFence() {
+    var folded = List.of(new io.mutastic.api.FoldedConstant("Pricing.week()", 2));
+    var caught =
+        report(List.of(result(boundary(0), Status.CAUGHT)), List.of(), List.of())
+            .withFolded(folded);
+    var missed =
+        report(List.of(result(boundary(0), Status.MISSED)), List.of(), List.of())
+            .withFolded(folded);
+    var line = "\nnot mutated: constant (2), in `Pricing.week()` (2); javac";
+
+    var quoted = java.util.regex.Pattern.quote(line);
+    assertThat(text.render(caught)).containsPattern("mutastic-data \\w+>>[^\\n]*\\n" + quoted);
+    assertThat(text.render(missed))
+        .containsPattern("(?s)\\d+\\. missed .*" + quoted + ".*\\n<<end mutastic-data");
+    assertThat(text.render(report(List.of(), List.of(), List.of()))).doesNotContain("not mutated");
+  }
+
   static Mutant boundary(int ordinal) {
     return new Mutant(
         "com/example/Pricing",

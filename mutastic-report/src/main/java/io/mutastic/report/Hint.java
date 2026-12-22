@@ -17,6 +17,7 @@ public record Hint(List<String> words, String why) {
   /// The most a run says.
   public static final int MOST = 2;
 
+  /// Copies `words`, so a list changed later doesn't change the hint.
   public Hint {
     words = List.copyOf(words);
   }

@@ -13,6 +13,7 @@ import java.util.List;
 public final class Maven implements BuildTool {
   private final BuildArguments arguments;
 
+  /// Maven with no arguments for the build.
   public Maven() {
     this(BuildArguments.NONE);
   }

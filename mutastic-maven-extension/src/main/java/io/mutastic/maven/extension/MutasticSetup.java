@@ -29,6 +29,7 @@ public class MutasticSetup extends AbstractMavenLifecycleParticipant {
   private final ToolchainManager toolchains;
   private final RepositorySystem repositories;
 
+  /// Made by Maven, with the services a module's setup is worked out with.
   @Inject
   public MutasticSetup(
       LifecycleExecutor lifecycle, ToolchainManager toolchains, RepositorySystem repositories) {

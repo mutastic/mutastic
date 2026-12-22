@@ -52,10 +52,12 @@ public abstract class MutasticTask extends DefaultTask {
   @Input
   public abstract Property<String> getCommand();
 
+  /// The setup file [WriteSetup] wrote, passed to the command as `--setup`.
   @InputFile
   @PathSensitive(PathSensitivity.ABSOLUTE)
   public abstract RegularFileProperty getSetup();
 
+  /// The JDK the command runs on: [MutasticExtension#getJavaLauncher].
   @Nested
   public abstract Property<JavaLauncher> getJavaLauncher();
 
@@ -64,48 +66,61 @@ public abstract class MutasticTask extends DefaultTask {
   @Optional
   public abstract Property<Integer> getThreshold();
 
+  /// Other modules whose tests run too: [MutasticExtension#getTestsFrom].
   @Input
   public abstract ListProperty<String> getTestsFrom();
 
+  /// Which `Test` task's tests run: [MutasticExtension#getSuite].
   @Input
   @Optional
   public abstract Property<String> getSuite();
 
+  /// How many mutants run side by side: [MutasticExtension#getWorkers].
   @Input
   @Optional
   public abstract Property<Integer> getWorkers();
 
+  /// The report files a full run writes: [MutasticExtension#getReports].
   @Input
   public abstract ListProperty<String> getReports();
 
+  /// How the output reads: [MutasticExtension#getFormat].
   @Input
   @Optional
   public abstract Property<String> getFormat();
 
+  /// The ref whose changes since are mutated: [MutasticExtension#getSince].
   @Input
   @Optional
   public abstract Property<String> getSince();
 
+  /// Whether a catching test runs again to confirm the catch:
+  /// [MutasticExtension#getConfirmCatches].
   @Input
   @Optional
   public abstract Property<Boolean> getConfirmCatches();
 
+  /// Whether a run fails on a new miss, not its score: [MutasticExtension#getFailOnNew].
   @Input
   @Optional
   public abstract Property<Boolean> getFailOnNew();
 
+  /// Whether every test runs even with no mutant to run: [MutasticExtension#getForceCoverage].
   @Input
   @Optional
   public abstract Property<Boolean> getForceCoverage();
 
+  /// Whether a test is suggested for each missed mutant: [MutasticExtension#getSuggestions].
   @Input
   @Optional
   public abstract Property<Boolean> getSuggestions();
 
+  /// Whether each missed mutant gets a card of its own: [MutasticExtension#getEachMutant].
   @Input
   @Optional
   public abstract Property<Boolean> getEachMutant();
 
+  /// The classpath the command runs on, with `io.mutastic.cli.Main` as its main class.
   @Classpath
   public abstract ConfigurableFileCollection getCommandJars();
 
@@ -113,6 +128,7 @@ public abstract class MutasticTask extends DefaultTask {
   @Input
   public abstract Property<String> getRoot();
 
+  /// The module, as Gradle names it: `:` or `:core`. Passed to the command unless it's `:`.
   @Input
   public abstract Property<String> getModule();
 
@@ -148,6 +164,8 @@ public abstract class MutasticTask extends DefaultTask {
   @Inject
   protected abstract ObjectFactory getObjects();
 
+  /// Runs the command, and fails the build when it does: exit 1 for a check that doesn't hold, any
+  /// other exit but 0 for a command that stopped.
   @TaskAction
   public void run() {
     int exit = exitOfCommand();

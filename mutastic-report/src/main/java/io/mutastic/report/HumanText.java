@@ -68,6 +68,7 @@ public final class HumanText {
       Duration slept,
       Duration writing,
       List<Hint> hints) {
+    /// Copies `reports`, `leftOut` and `hints`, so a list changed later doesn't change the run.
     public Run {
       reports = List.copyOf(reports);
       leftOut = List.copyOf(leftOut);
@@ -146,10 +147,12 @@ public final class HumanText {
       this(startedAt, setup, reports, oneMutant, leftOut, Duration.ZERO);
     }
 
+    /// A run that left no tests out.
     public Run(LocalTime startedAt, Duration setup, List<Path> reports, boolean oneMutant) {
       this(startedAt, setup, reports, oneMutant, List.of());
     }
 
+    /// A run that left no tests out, and wasn't one mutant asked for by id.
     public Run(LocalTime startedAt, Duration setup, List<Path> reports) {
       this(startedAt, setup, reports, false);
     }
@@ -177,6 +180,8 @@ public final class HumanText {
   /// `lines 17–20 of Pricing.java`; empty for any other run.
   private final Optional<String> at;
 
+  /// Text with a card for each line's missed mutants, the latest operator docs, and a run passing
+  /// on its score.
   public HumanText(
       SourceView sources, int threshold, Style style, Detail detail, Vocabulary words) {
     this(
@@ -242,6 +247,8 @@ public final class HumanText {
     return failOnNew.map(judged -> judged.passes(report)).orElseGet(() -> report.passes(threshold));
   }
 
+  /// The run's text: the missed mutants as `detail` lays them out, then what else the run found,
+  /// and last the summary, compared with the last run when `comparison` is there.
   public String render(Report report, Optional<Comparison> comparison, Run run) {
     var out = new StringBuilder();
     var missed =
@@ -1267,8 +1274,9 @@ public final class HumanText {
     if (!run.reports().isEmpty()) {
       rows.put("Reports", String.join(style.dim(" · "), reports(run)));
     }
-    if (!run.leftOut().isEmpty()) {
-      rows.put("Left out", leftOutRow(run.leftOut()));
+    var leftOut = leftOutRow(run.leftOut(), report);
+    if (!leftOut.isEmpty()) {
+      rows.put("Left out", leftOut);
     }
     if (!run.oneMutant()) { // one mutant has a fate, not a score
       rows.put("Score", scoreRow(report, comparison) + testsLeftOut(report, run));
@@ -1277,14 +1285,17 @@ public final class HumanText {
   }
 
   /// Each test left out on a line of its own: one from `mutastic.yaml` with its reason, as a test
-  /// left out may be a broken one hidden, and one given for this run marked so.
-  private String leftOutRow(List<LeftOut> leftOut) {
-    return leftOut.stream()
-        .map(test ->
-            test.reason()
-                .map(reason -> Untrusted.value(test.test()) + ": " + Untrusted.value(reason))
-                .orElse(Untrusted.value(test.test()) + style.dim(" (--exclude-tests)")))
-        .collect(Collectors.joining("\n"));
+  /// left out may be a broken one hidden, and one given for this run marked so. Then the code the
+  /// run found and didn't mutate (decision 82).
+  private String leftOutRow(List<LeftOut> leftOut, Report report) {
+    var tests =
+        leftOut.stream()
+            .map(test ->
+                test.reason()
+                    .map(reason -> Untrusted.value(test.test()) + ": " + Untrusted.value(reason))
+                    .orElse(Untrusted.value(test.test()) + style.dim(" (--exclude-tests)")));
+    var code = NotMutated.constants(report.folded()).map(style::dim).stream();
+    return Stream.concat(tests, code).collect(Collectors.joining("\n"));
   }
 
   /// ` · 2 tests left out`, after a score over fewer tests than the build runs: their mutants can
