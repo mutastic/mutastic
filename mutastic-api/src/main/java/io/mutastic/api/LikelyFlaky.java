@@ -17,8 +17,10 @@ import java.util.TreeSet;
 public record LikelyFlaky(String test, Map<String, List<String>> byReason, List<String> rerun) {
   /// A catch whose result changed since the last run with the same code.
   public static final String CHANGED = "changed-since-last-run";
+
   /// A catch that didn't repeat.
   public static final String NOT_REPEATED = "catch-not-repeated";
+
   /// The test failed on its own, with no mutant in.
   public static final String FAILS_ALONE = "fails-alone";
 

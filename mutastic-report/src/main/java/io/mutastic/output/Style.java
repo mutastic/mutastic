@@ -9,6 +9,7 @@ package io.mutastic.output;
 public final class Style {
   /// No colour: a label is its words in brackets, `[MISSED]`.
   public static final Style PLAIN = new Style(false, false, Labels.SQUARE);
+
   /// Colour, with labels as blocks with square ends, and no links.
   public static final Style COLOUR = new Style(true, false, Labels.SQUARE);
 
@@ -34,6 +35,7 @@ public final class Style {
 
   /// For a label of what passed or was caught.
   public static final String GREEN = "42";
+
   /// For a label of what no test covers or reaches, or was skipped, and for a project's name.
   public static final String CYAN = "46";
 
