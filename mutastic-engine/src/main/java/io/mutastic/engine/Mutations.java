@@ -832,9 +832,7 @@ final class Mutations {
               () -> outputs.reason(at),
               () -> KotlinChecks.reason(code, at),
               () -> aroundTheSite(found, at),
-              () ->
-                  ImpliedOr.reason(
-                      found.operator(), found.label(), new ImpliedOr.Site(model, code, at)),
+              () -> decidedBefore(found, at),
               () -> GuardedEdge.reason(found.operator(), found.label(), code, at),
               () -> claimed(found, at, workedOn),
               () -> filteredHere(at))
@@ -842,6 +840,14 @@ final class Mutations {
           .flatMap(Optional::stream)
           .filter(reason -> !kept.keeps(reason))
           .findFirst();
+    }
+
+    /// What the test before the site decides: a case the next test of an `||` covers, or an edge
+    /// the test before it settles.
+    private Optional<String> decidedBefore(Found found, int at) {
+      var site = new ImpliedOr.Site(model, code, at);
+      return ImpliedOr.reason(found.operator(), found.label(), site)
+          .or(() -> DecidedEdge.reason(found.operator(), site));
     }
 
     /// What the code around the site shows: a capacity, a wait, a thread's settings, a gatherer's

@@ -40,6 +40,10 @@ final class ImpliedOr {
     boolean within(Range other) {
       return low >= other.low && high <= other.high;
     }
+
+    boolean has(long value) {
+      return low <= value && value <= high;
+    }
   }
 
   /// A test of a local: the values of slot `slot` it holds for.
@@ -81,7 +85,7 @@ final class ImpliedOr {
 
   /// What the jump tests when it jumps into the body: `x > 5` from `load x; push 5; IF_ICMPGT`, `x
   /// > 0` from `load x; IFGT`, or the comparison a called `inCredit(x)` makes, for `IFNE` after it.
-  private static Optional<Test> firstTest(Site site, BranchInstruction first) {
+  static Optional<Test> firstTest(Site site, BranchInstruction first) {
     var before = instructionsBefore(site.code(), site.at(), 2);
     var opcode = first.opcode().name();
     if (opcode.startsWith("IF_ICMP")) {
