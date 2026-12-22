@@ -26,6 +26,11 @@ final class Reruns {
     this.wholePass = wholePass;
   }
 
+  /// The worker the tests run again on.
+  TestWorker worker() {
+    return worker;
+  }
+
   /// The failures a rerun would show: each class that failed as a whole, and each test of no class
   /// among them. A class's tests that failed with it (TestNG says its tests failed when the class's
   /// setup does) failed because it did.

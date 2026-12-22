@@ -1275,7 +1275,8 @@ public final class Engine {
             project,
             options.killMatrix(),
             StaleState.in(project.testClasses()),
-            new OrderChecks());
+            new OrderChecks(),
+            java.util.concurrent.ConcurrentHashMap.newKeySet());
     return new Plan(mutants, mutantRun, instrumented, found.stale(), ghosts, options);
   }
 
@@ -1396,12 +1397,14 @@ public final class Engine {
       Project project, int wanted, int mutantCount, List<String> methodsLeftOut) {
     var workers = new ArrayList<TestWorker>();
     var toWarm = new ClassesToWarm();
+    var names = new SharedNames();
     var resources = ResourceCopy.of(project, resourcesBeside(log));
     for (int number = 1; number <= Math.min(wanted, Math.max(1, mutantCount)); number++) {
       var numberedLog = number == 1 ? log : numbered(log, number);
       workers.add(
           new TestWorker(project, workerJar, numberedLog, toWarm, resources)
-              .leavingOut(methodsLeftOut));
+              .leavingOut(methodsLeftOut)
+              .sharing(names));
     }
     return workers;
   }
@@ -1442,7 +1445,7 @@ public final class Engine {
       return noTests(plan);
     }
     var reruns = new Reruns(coverage, first, Duration.ofNanos(System.nanoTime() - coverageStart));
-    var flaky = baseline.passed() ? List.<String>of() : flakyOrFail(baseline, reruns, project);
+    var flaky = flakyOrFail(baseline, reruns, project, plan);
     boolean recordedNothing = coverage.recordedNothing();
     var evidence = flakyEvidence(project, plan, flaky, baseline);
     leaveOut(flaky, coverage, baseline);
@@ -1721,9 +1724,26 @@ public final class Engine {
   ///
   /// A flaky test left in would fail at random against mutants too, and its failures would count as
   /// catches it never made.
-  private List<String> flakyOrFail(TestWorker.Baseline baseline, Reruns reruns, Project project) {
+  ///
+  /// A test that fails every try as a renamed copy is run by its class's own name ([OwnNameRetry]):
+  /// one that passes then was broken by the copy, not red, and stays in, its class run by its own
+  /// name from then on (#411).
+  private List<String> flakyOrFail(
+      TestWorker.Baseline baseline, Reruns reruns, Project project, Plan plan) {
+    if (baseline.passed()) {
+      return List.of();
+    }
     var failing = Reruns.withoutTheirClasses(baseline.failing());
-    var stillFailing = failing.stream().filter(test -> !reruns.passesAgain(test)).toList();
+    var failingAsCopies = failing.stream().filter(test -> !reruns.passesAgain(test)).toList();
+    var retry =
+        new OwnNameRetry(
+            reruns.worker(),
+            plan.instrumented(),
+            plan.mutantRun().coverage(),
+            plan.mutantRun().sharedByRetry());
+    var byOwnName =
+        failingAsCopies.isEmpty() ? List.<String>of() : retry.passingByOwnName(failingAsCopies);
+    var stillFailing = failingAsCopies.stream().filter(test -> !byOwnName.contains(test)).toList();
     if (!stillFailing.isEmpty()) {
       throw new BaselineFailed(
           stillFailing,
@@ -1731,7 +1751,7 @@ public final class Engine {
           new ByteBuddyJdk.Written(log, logFrom),
           SystemServices.providedBy(project));
     }
-    return failing;
+    return failing.stream().filter(test -> !byOwnName.contains(test)).toList();
   }
 
   /// How long tests that took `normal` in the coverage pass may take when run again with no mutant
@@ -1793,6 +1813,8 @@ public final class Engine {
   ///   their run can see state an earlier run left
   /// @param orderChecks what each selection of tests that caught a mutant does with no mutant in
   ///   (decision 39)
+  /// @param sharedByRetry the top-level test classes run by their own names since the coverage pass
+  ///   saw a copy break them ([OwnNameRetry]): a miss their tests cover is run again fresh
   private record MutantRun(
       Map<String, ClassModel> models,
       Mutations mutations,
@@ -1804,7 +1826,8 @@ public final class Engine {
       Project project,
       boolean killMatrix,
       StaleState staleState,
-      OrderChecks orderChecks) {
+      OrderChecks orderChecks,
+      java.util.Set<String> sharedByRetry) {
     /// The tests' own times, and what each reaches.
     Coverage coverage() {
       return limits.coverage();
@@ -1898,7 +1921,7 @@ public final class Engine {
     /// The mutant run against the tests that reach it.
     private Outcome tested(Mutant mutant, byte[] bytes, TestWorker worker, List<String> covering) {
       var trial = new Trial(worker, mutant, probed(bytes, mutant), limits);
-      var tested = testConfirmed(trial, covering);
+      var tested = missedFresh(trial, mutant, covering, testConfirmed(trial, covering));
       var inputs = coverage().inputs(mutant, covering);
       var result =
           resultOf(trial, covering, tested, inputs)
@@ -2027,6 +2050,54 @@ public final class Engine {
     private Optional<String> failingWithout(Trial trial, List<String> tests, String catcher) {
       return orderChecks.failingBy(
           tests, catcher, upTo -> trial.worker().unmutatedRun(upTo, limits.forTests(upTo)));
+    }
+
+    /// Whether a test of `covering` is of a class [OwnNameRetry] runs by its own name.
+    private boolean reachedByARetriedClass(List<String> covering) {
+      return covering.stream().map(OwnNameRetry::topLevel).anyMatch(sharedByRetry::contains);
+    }
+
+    /// A miss by tests of which one is of a class [OwnNameRetry] runs by its own name, run again in
+    /// a fresh loader: that class's static initialiser ran once in the worker, before any mutant,
+    /// so a mutant only it reaches is never seen there, as `LifecycleTest` shows. A catch there
+    /// counts.
+    private Tested missedFresh(Trial trial, Mutant mutant, List<String> covering, Tested tested) {
+      protoFreshCheck(trial, mutant, covering, tested.run().status());
+      if (tested.run().status() != Status.MISSED
+          || Boolean.getBoolean("mutastic.proto.noMissedFresh")
+          || !reachedByARetriedClass(covering)) {
+        return tested;
+      }
+      var fresh = trial.runFresh(covering);
+      var catcher = fresh.failedTest().filter(test -> fresh.status() == Status.CAUGHT);
+      return catcher.isPresent() && passesFresh(trial, catcher.get())
+          ? new Tested(fresh, Optional.empty())
+          : tested;
+    }
+
+    /// Whether `test` passes in a fresh loader with no mutant in: a catch there is the mutant's,
+    /// not the fresh loader's.
+    private boolean passesFresh(Trial trial, String test) {
+      var timeout = limits.forTests(List.of(test));
+      return trial.worker().unmutatedFresh(test, timeout).status() == Status.MISSED;
+    }
+
+    /// Prototype measurement only (#411), with `-Dmutastic.proto.freshCheck=true`: for a mutant a
+    /// test of a class [OwnNameRetry] shared covers, its covering tests again in a fresh loader,
+    /// and both verdicts said on standard error.
+    private void protoFreshCheck(Trial trial, Mutant mutant, List<String> covering, Status status) {
+      if (!Boolean.getBoolean("mutastic.proto.freshCheck") || !reachedByARetriedClass(covering)) {
+        return;
+      }
+      var fresh = trial.runFresh(covering).status();
+      System.err.println(
+          "PROTO-FRESH\t"
+              + mutant.id()
+              + "\t"
+              + status
+              + "\t"
+              + fresh
+              + (status == fresh ? "\tsame" : "\tDIFFERS"));
     }
 
     /// Whether `catcher`, a test whose run can see state an earlier run left ([StaleState]), passes

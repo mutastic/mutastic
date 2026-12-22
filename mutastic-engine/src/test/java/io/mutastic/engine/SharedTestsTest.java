@@ -54,6 +54,9 @@ class SharedTestsTest {
                     "demo.Draws",
                     "package demo; class Draws { @Mark Object drawn() { return Shape.class; } }"),
                 source(
+                    "demo.Prints",
+                    "package demo; class Prints { Object nested() { return new Plain(); } }"),
+                source(
                     "demo.Logs",
                     "package demo; class Logs { static final Object LOG = Logs.class; }")),
             List.of(),
@@ -114,5 +117,19 @@ class SharedTestsTest {
   void butATestThatNamesOnlyItselfIsStillACopy() {
     assertThat(sharedWhereTheCodeReadsNames())
         .doesNotContain("demo.Draws", "demo.Logs", "demo.Plain", "demo.Reads", "demo.Configured");
+  }
+
+  @Test
+  void aCopiedClassSeenToNeedItsNameRunsByItWithWhatItRefersTo() {
+    assertThat(SharedTests.alsoSharing(PRODUCTION_PACKAGES, tests, Set.of(), Set.of("demo.Prints")))
+        .containsExactly("demo.Plain", "demo.Prints");
+  }
+
+  @Test
+  void aClassNoCopyWouldBeAddsNothing() {
+    assertThat(
+            SharedTests.alsoSharing(
+                PRODUCTION_PACKAGES, tests, Set.of("demo.Point"), Set.of("demo.args.Holder")))
+        .containsExactly("demo.Point");
   }
 }
