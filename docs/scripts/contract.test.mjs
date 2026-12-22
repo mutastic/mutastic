@@ -257,6 +257,15 @@ test("a docs link is masked to its edition's section, as each edition links its 
   assert.notEqual(mask(line('guides'), m), mask(line('java'), m));
 });
 
+test("a card's starting assertion is masked, as each edition writes it in its own language", () => {
+  const m = masks(shipped);
+  const java = mask('      try: assertEquals(0, new Pricing().loyaltyCredit(29));', m);
+  assert.equal(java, ' try: <code>');
+  assert.equal(mask('      try: assert_eq!(Pricing::new().loyalty_credit(29), 0);', m), java);
+  assert.equal(mask('  start with: #expect(Pricing().loyaltyCredit(total: 29) == 0)', m), ' start with: <code>');
+  assert.notEqual(mask('      then: assertEquals(0, new Pricing().loyaltyCredit(29));', m), java);
+});
+
 test('a missing capture is registered only by a pending entry with a target, naming that edition', () => {
   const contract = withZig();
   const docs = mkdtempSync(join(tmpdir(), 'zig-docs-'));

@@ -12,6 +12,7 @@ import java.util.Map;
 public final class LiveEvents {
   private final PrintStream out;
 
+  /// The events written to `out`.
   public LiveEvents(PrintStream out) {
     this.out = out;
   }

@@ -32,6 +32,7 @@ public record Rule(Kind kind, String target, String reason, List<String> arid) {
     }
   }
 
+  /// Copies `arid`, so a list changed later doesn't change the rule.
   public Rule {
     arid = List.copyOf(arid);
   }

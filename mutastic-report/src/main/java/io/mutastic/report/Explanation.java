@@ -23,6 +23,7 @@ public final class Explanation {
   private final Style style;
   private final OperatorDocs docs;
 
+  /// With each operator's place in the latest docs.
   public Explanation(SourceView sources, Style style) {
     this(sources, style, OperatorDocs.LATEST);
   }
@@ -77,11 +78,14 @@ public final class Explanation {
   ///   gives one (decision 83)
   public record LastRun(
       Status status, Optional<String> caughtBy, Optional<String> caughtByDisplayName) {
+    /// A last run whose catcher has no display name.
     public LastRun(Status status, Optional<String> caughtBy) {
       this(status, caughtBy, Optional.empty());
     }
   }
 
+  /// The rows `explain` shows for `mutant`: bytecode, operator, the arid rule that skipped it if
+  /// one did, id, site and last run, `none yet` when `lastRun` is empty.
   public String render(Mutant mutant, Optional<LastRun> lastRun) {
     var rows = new ArrayList<String>();
     rows.add(heading());

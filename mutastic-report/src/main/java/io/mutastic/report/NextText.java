@@ -16,6 +16,8 @@ public final class NextText {
   private final Style style;
   private final Vocabulary words;
 
+  /// Text with each card drawn by `human`, and each command written as `sources`'s
+  /// [SourceView#invocation] writes it.
   public NextText(SourceView sources, HumanText human, Style style, Vocabulary words) {
     this.sources = sources.shown();
     this.human = human;

@@ -84,6 +84,7 @@ public interface BuildTool {
   ///   `confirmCatches`, `suggestions=false`
   record PluginCommand(
       String command, String module, String directory, String mutant, List<String> properties) {
+    /// Copies `properties`, so a list changed later doesn't change the command.
     public PluginCommand {
       properties = List.copyOf(properties);
     }
@@ -137,6 +138,7 @@ public interface BuildTool {
   ///
   /// @param note said before it builds: which tool runs, when it isn't the build's own wrapper
   record Building(String task, Path log, java.util.Optional<String> note) {
+    /// A build with nothing to say first, as when the project's own wrapper runs it.
     public Building(String task, Path log) {
       this(task, log, java.util.Optional.empty());
     }
@@ -193,6 +195,7 @@ public interface BuildTool {
     /// What went wrong, as the `run-failed` event names it: `build-fails`, `module-missing`.
     private final String code;
 
+    /// `message`, under the code `setup`.
     public SetupFailed(String message) {
       this("setup", message);
     }
@@ -203,6 +206,7 @@ public interface BuildTool {
       this.code = code;
     }
 
+    /// What went wrong, as the `run-failed` event names it: `build-fails`, `module-missing`.
     public String code() {
       return code;
     }

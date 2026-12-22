@@ -31,6 +31,8 @@ public record CoveragePass(
     int skippedCases,
     List<String> separateJvms,
     List<UnmatchedExclusion> unmatched) {
+  /// Copies `flaky`, `flakyEvidence`, `separateJvms` and `unmatched`, so lists changed later don't
+  /// change the pass.
   public CoveragePass {
     unmatched = List.copyOf(unmatched);
     flaky = List.copyOf(flaky);

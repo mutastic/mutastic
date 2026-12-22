@@ -77,6 +77,8 @@ public record MutantResult(
     List<String> coveredOnlyBy,
     Optional<String> caughtByDisplayName) {
 
+  /// Lists `coveredBy` with the mutant's own test class's tests first, then by name; copies
+  /// `inputs` in its order and `caughtByAll`; sorts `coveredOnlyBy`.
   public MutantResult {
     coveredBy = listed(mutant, coveredBy);
     inputs = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(inputs));
@@ -454,6 +456,7 @@ public record MutantResult(
         Optional.empty());
   }
 
+  /// `mutant`, which no test reaches: no tests ran.
   public static MutantResult notCovered(Mutant mutant) {
     return new MutantResult(
         mutant,
@@ -469,6 +472,7 @@ public record MutantResult(
         Duration.ZERO);
   }
 
+  /// `mutant`, skipped: it never ran.
   public static MutantResult skipped(Mutant mutant) {
     return new MutantResult(
         mutant,

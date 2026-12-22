@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 /// an editor or agent can follow the run. Statuses are the mutation-testing report schema's, so the
 /// stream folds into tools that read that schema. Nothing else goes to stdout.
 public final class JsonEvents {
+  /// The schema and version every event names.
   public static final String SCHEMA = "mutastic.events/v1";
 
   /// Which mutastic writes the events: this one, for the JVM. Rust's writes `rust`.
@@ -46,6 +47,7 @@ public final class JsonEvents {
   /// that has something to say.
   private final List<Hint> hints;
 
+  /// The events of a whole run, not a share of one, written to `out`.
   public JsonEvents(PrintStream out, SourceView sources, int threshold) {
     this(out, sources, threshold, Optional.empty());
   }
@@ -143,6 +145,7 @@ public final class JsonEvents {
   /// @param code the hash of the module's compiled code and tests
   public record Share(int number, int of, String version, String code) {}
 
+  /// The run's start, with no property tests' frameworks to name.
   public void runStarted(String project) {
     runStarted(project, Optional.empty());
   }
@@ -186,6 +189,7 @@ public final class JsonEvents {
     return fields;
   }
 
+  /// One mutant's result, as it finishes.
   public void mutantFinished(MutantResult result) {
     emit("mutant-finished", mutantFields(result));
   }
@@ -385,6 +389,7 @@ public final class JsonEvents {
     fields.put("rendered", text.entry(0, result));
   }
 
+  /// The last event, with no last run to compare with.
   public void runFinished(Report report) {
     runFinished(report, Optional.empty());
   }
@@ -494,6 +499,8 @@ public final class JsonEvents {
     return fields;
   }
 
+  /// The last event, with no report files written, for a run that wasn't of mutants asked for by id
+  /// or on some lines.
   public void runFinished(Report report, Optional<Comparison> comparison) {
     runFinished(report, comparison, List.of(), false);
   }

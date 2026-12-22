@@ -23,6 +23,7 @@ public record Policy(
   /// No rules, no filters and no ignores of the project's own, and the default operators.
   public static final Policy NONE = new Policy(List.of(), List.of(), List.of());
 
+  /// Copies every list, so ones changed later don't change the policy.
   public Policy {
     rules = List.copyOf(rules);
     filters = List.copyOf(filters);

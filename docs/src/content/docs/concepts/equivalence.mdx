@@ -234,6 +234,17 @@ if (inCredit(balance) || balance > -1000) { … }   // every balance ≥ 1
 mutastic reads through a static method of the same class whose whole body is one comparison, like
 `inCredit` here. A boundary of the first test is skipped too, when its new edge is still covered.
 
+**The test before it already decides the edge.** A boundary mutant moves a comparison's edge, so it
+differs only at that one value. Where the test just before it in an `||` or `&&` already decides
+that value, the changed test is never asked there:
+
+```java
+if (a > 0 || a > 2) { … }   // `a >= 2` differs only at 2,
+                            // where `a > 0` already holds
+```
+
+The test before compares the same `int` local, or calls a method like `inCredit` above.
+
 **A stream step the next step doesn't care about.** Removing `.sorted()` before a result that
 ignores order (`count()`, `anyMatch(…)`, `min(…)`, `sum()`), or `.distinct()` before one that
 ignores duplicates.

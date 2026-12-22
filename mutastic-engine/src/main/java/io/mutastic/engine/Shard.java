@@ -13,6 +13,7 @@ public record Shard(int number, int of) {
   /// The most shares a run is split into: more machines than this each start a build for little.
   public static final int MOST = 64;
 
+  /// Throws when there's no such share: `of` from 1 to [#MOST], and `number` from 1 to `of`.
   public Shard {
     if (of < 1 || of > MOST || number < 1 || number > of) {
       throw new IllegalArgumentException("no share " + number + " of " + of);

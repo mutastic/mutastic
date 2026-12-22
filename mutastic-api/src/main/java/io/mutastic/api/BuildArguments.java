@@ -19,6 +19,7 @@ public record BuildArguments(List<String> words, Optional<List<String>> typed) {
   /// A word a shell reads as it is.
   private static final Pattern PLAIN = Pattern.compile("[\\w./:=,@%+-]+");
 
+  /// Copies `words` and the `typed` list, so lists changed later don't change these arguments.
   public BuildArguments {
     words = List.copyOf(words);
     typed = typed.map(List::copyOf);

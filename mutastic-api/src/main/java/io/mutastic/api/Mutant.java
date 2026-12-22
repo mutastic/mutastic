@@ -44,6 +44,7 @@ public record Mutant(
     Optional<String> inlinedFrom,
     List<String> inputs) {
 
+  /// Copies `copies`, `operands` and `inputs`, so lists changed later don't change the mutant.
   public Mutant {
     copies = List.copyOf(copies);
     operands = List.copyOf(operands);
