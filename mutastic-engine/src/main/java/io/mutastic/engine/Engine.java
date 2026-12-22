@@ -1279,7 +1279,7 @@ public final class Engine {
             options.killMatrix(),
             StaleState.in(project.testClasses()),
             new OrderChecks(),
-            new SharedByRetry());
+            new SharedByRetry(coverage));
     return new Plan(mutants, mutantRun, instrumented, found.stale(), ghosts, options);
   }
 
@@ -1733,20 +1733,15 @@ public final class Engine {
   /// name from then on (#411).
   private List<String> flakyOrFail(
       TestWorker.Baseline baseline, Reruns reruns, Project project, Plan plan) {
-    if (baseline.passed()) {
-      return List.of();
-    }
-    var failing = Reruns.withoutTheirClasses(baseline.failing());
-    var failingAsCopies = failing.stream().filter(test -> !reruns.passesAgain(test)).toList();
     var retry =
         new OwnNameRetry(
             reruns.worker(),
             plan.instrumented(),
             plan.mutantRun().coverage(),
-            plan.mutantRun().sharedByRetry());
-    var byOwnName =
-        failingAsCopies.isEmpty() ? List.<String>of() : retry.passingByOwnName(failingAsCopies);
-    var stillFailing = failingAsCopies.stream().filter(test -> !byOwnName.contains(test)).toList();
+            plan.mutantRun().retried());
+    var judged = retry.judged(baseline, reruns::passesAgain);
+    var failing = judged.flaky();
+    var stillFailing = judged.stillFailing();
     if (!stillFailing.isEmpty()) {
       throw new BaselineFailed(
           stillFailing,
@@ -1754,7 +1749,7 @@ public final class Engine {
           new ByteBuddyJdk.Written(log, logFrom),
           SystemServices.providedBy(project));
     }
-    return failing.stream().filter(test -> !byOwnName.contains(test)).toList();
+    return failing;
   }
 
   /// How long tests that took `normal` in the coverage pass may take when run again with no mutant
@@ -1816,8 +1811,8 @@ public final class Engine {
   ///   their run can see state an earlier run left
   /// @param orderChecks what each selection of tests that caught a mutant does with no mutant in
   ///   (decision 39)
-  /// @param sharedByRetry the top-level test classes run by their own names since the coverage pass
-  ///   saw a copy break them ([OwnNameRetry]): a miss their tests cover is run again fresh
+  /// @param retried the top-level test classes run by their own names since the coverage pass saw a
+  ///   copy break them ([OwnNameRetry]): a miss their tests cover is run again fresh
   private record MutantRun(
       Map<String, ClassModel> models,
       Mutations mutations,
@@ -1830,7 +1825,7 @@ public final class Engine {
       boolean killMatrix,
       StaleState staleState,
       OrderChecks orderChecks,
-      SharedByRetry sharedByRetry) {
+      SharedByRetry retried) {
     /// The tests' own times, and what each reaches.
     Coverage coverage() {
       return limits.coverage();
@@ -1924,7 +1919,8 @@ public final class Engine {
     /// The mutant run against the tests that reach it.
     private Outcome tested(Mutant mutant, byte[] bytes, TestWorker worker, List<String> covering) {
       var trial = new Trial(worker, mutant, probed(bytes, mutant), limits);
-      var tested = missedFresh(trial, covering, testConfirmed(trial, covering));
+      var confirmed = testConfirmed(trial, covering);
+      var tested = retried.judged(confirmed, covering, trial::runFresh, worker::unmutatedFresh);
       var inputs = coverage().inputs(mutant, covering);
       var result =
           resultOf(trial, covering, tested, inputs)
@@ -1978,15 +1974,6 @@ public final class Engine {
     private static boolean isOnAnInstruction(Mutant mutant) {
       return !(mutant.operator() instanceof ClassMutator)
           && !(mutant.operator() instanceof MissingNotification);
-    }
-
-    /// The covering tests' run, and the catcher whose catch didn't repeat, if one didn't.
-    private record Tested(TestWorker.Run run, Optional<String> unconfirmed) {
-      /// The same, with `unconfirmed` as the catcher whose catch didn't repeat, unless one after it
-      /// didn't either.
-      Tested withUnconfirmed(Optional<String> earlier) {
-        return new Tested(run, unconfirmed.or(() -> earlier));
-      }
     }
 
     private Tested testConfirmed(Trial trial, List<String> covering) {
@@ -2053,25 +2040,6 @@ public final class Engine {
     private Optional<String> failingWithout(Trial trial, List<String> tests, String catcher) {
       return orderChecks.failingBy(
           tests, catcher, upTo -> trial.worker().unmutatedRun(upTo, limits.forTests(upTo)));
-    }
-
-    /// `tested`, or for a miss by tests that reach a class [OwnNameRetry] runs by its own name, the
-    /// catch a fresh loader shows ([SharedByRetry]).
-    private Tested missedFresh(Trial trial, List<String> covering, Tested tested) {
-      if (tested.run().status() != Status.MISSED) {
-        return tested;
-      }
-      return sharedByRetry
-          .caughtFresh(covering, () -> trial.runFresh(covering), test -> passesFresh(trial, test))
-          .map(fresh -> new Tested(fresh, Optional.<String>empty()))
-          .orElse(tested);
-    }
-
-    /// Whether `test` passes in a fresh loader with no mutant in: a catch there is the mutant's,
-    /// not the fresh loader's.
-    private boolean passesFresh(Trial trial, String test) {
-      var timeout = limits.forTests(List.of(test));
-      return trial.worker().unmutatedFresh(test, timeout).status() == Status.MISSED;
     }
 
     /// Whether `catcher`, a test whose run can see state an earlier run left ([StaleState]), passes

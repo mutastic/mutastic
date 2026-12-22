@@ -44,7 +44,7 @@ import org.jspecify.annotations.Nullable;
 /// Each worker has a temporary directory of its own ([WorkerTemp]): what one mutant's tests leave
 /// there is deleted before the next mutant runs, the directory is deleted once the worker has gone,
 /// and what its tests started goes with it.
-final class TestWorker implements AutoCloseable {
+final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   private static final Duration STARTUP = Duration.ofSeconds(30);
   static final Duration COVERAGE_LIMIT = Duration.ofMinutes(10);
 
@@ -128,29 +128,14 @@ final class TestWorker implements AutoCloseable {
     return this;
   }
 
-  /// Runs the test classes of `topLevels` that are copies by their own names from now on, with the
-  /// copied classes they refer to, here and in every worker that shares these names; the running
-  /// worker ends, so the next command starts one told so. That's no kill, so it isn't counted as
-  /// another. The classes newly shared, by binary name.
-  Set<String> shareByOwnName(Set<String> topLevels) {
-    var added = sharedNames.add(project, topLevels);
-    if (!added.isEmpty() && running != null) {
-      close();
-      workersStarted--;
-    }
-    return added;
+  @Override
+  public Project project() {
+    return project;
   }
 
-  /// The coverage pass again, of `testClasses` only, adding to what `coverage` recorded; what the
-  /// first pass loaded is kept as what later workers warm.
-  Baseline coverAgain(
-      Map<String, byte[]> instrumented, List<String> testClasses, Coverage coverage) {
-    var warm = toWarm.classes();
-    try {
-      return cover(instrumented, testClasses, coverage, result -> {});
-    } finally {
-      toWarm.coverageLoaded(warm);
-    }
+  @Override
+  public SharedNames sharedNames() {
+    return sharedNames;
   }
 
   /// A worker for the same project, not yet started, that writes its tests' output to `log` and
@@ -256,7 +241,8 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// @param listener hears how many tests have run of how many there are, as they run
-  Baseline cover(
+  @Override
+  public Baseline cover(
       Map<String, byte[]> instrumented,
       List<String> testClasses,
       Coverage coverage,
@@ -747,7 +733,8 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// Whether `test` passes on its own with no mutant in, within `timeout`.
-  boolean passes(String test, Duration timeout) {
+  @Override
+  public boolean passes(String test, Duration timeout) {
     var answer = testsRun("RUN\t" + test, timeout);
     if (answer.isEmpty()) {
       kill();
@@ -1246,7 +1233,7 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// The test classes the worker runs by their own names, not as copies ([SharedNames]).
-  private Set<String> sharedTests() {
+  Set<String> sharedTests() {
     return sharedNames.of(project);
   }
 

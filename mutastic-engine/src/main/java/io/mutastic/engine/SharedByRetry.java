@@ -1,13 +1,13 @@
 package io.mutastic.engine;
 
 import io.mutastic.api.Status;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Predicate;
-import java.util.function.Supplier;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /// The top-level test classes [OwnNameRetry] runs by their own names since the coverage pass saw a
 /// copy break them, and what a miss their tests cover takes to count as caught.
@@ -21,6 +21,13 @@ final class SharedByRetry {
   /// By binary name, added to by the run's first worker and read by them all.
   private final Set<String> classes = ConcurrentHashMap.newKeySet();
 
+  /// The tests' own times, which say how long a test may take.
+  private final Coverage coverage;
+
+  SharedByRetry(Coverage coverage) {
+    this.coverage = coverage;
+  }
+
   /// Adds `topLevels`, by binary name.
   void add(Collection<String> topLevels) {
     classes.addAll(topLevels);
@@ -31,17 +38,29 @@ final class SharedByRetry {
     return covering.stream().map(OwnNameRetry::topLevel).anyMatch(classes::contains);
   }
 
-  /// For a mutant `covering` missed in the worker: the run of `covering` in a fresh loader
-  /// (`fresh`), when they reach one of the classes and it catches the mutant, and its catcher
-  /// passes in a fresh loader with no mutant in (`passesWithout`). Empty when the miss stands.
-  Optional<TestWorker.Run> caughtFresh(
-      List<String> covering, Supplier<TestWorker.Run> fresh, Predicate<String> passesWithout) {
-    if (!reaches(covering)) {
-      return Optional.empty();
+  /// What a mutant is judged by: `tested`, its covering tests' run in the worker, unless that
+  /// missed it, `covering` reach one of the classes, and their run in a fresh loader (`fresh`)
+  /// catches it with a test that passes there with no mutant in (`unmutated`, within a time). Then
+  /// that run.
+  Tested judged(
+      Tested tested,
+      List<String> covering,
+      Function<List<String>, TestWorker.Run> fresh,
+      BiFunction<String, Duration, TestWorker.Run> unmutated) {
+    if (tested.run().status() != Status.MISSED || !reaches(covering)) {
+      return tested;
     }
-    var run = fresh.get();
-    return run.status() == Status.CAUGHT && run.failedTest().filter(passesWithout).isPresent()
-        ? Optional.of(run)
-        : Optional.empty();
+    var again = fresh.apply(covering);
+    var catcher = again.failedTest().filter(test -> again.status() == Status.CAUGHT);
+    return catcher.isPresent() && passesWithout(catcher.get(), unmutated)
+        ? new Tested(again, tested.unconfirmed())
+        : tested;
+  }
+
+  /// Whether `test` passes in a fresh loader with no mutant in.
+  private boolean passesWithout(
+      String test, BiFunction<String, Duration, TestWorker.Run> unmutated) {
+    var timeout = Limits.of(List.of(coverage.timeOf(test)));
+    return unmutated.apply(test, timeout).status() == Status.MISSED;
   }
 }
