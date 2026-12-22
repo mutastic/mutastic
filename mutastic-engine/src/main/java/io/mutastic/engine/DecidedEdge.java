@@ -4,9 +4,7 @@ import io.mutastic.api.BuiltIn;
 import io.mutastic.api.Operator;
 import java.lang.classfile.CodeElement;
 import java.lang.classfile.Instruction;
-import java.lang.classfile.TypeKind;
 import java.lang.classfile.instruction.BranchInstruction;
-import java.lang.classfile.instruction.ConstantInstruction;
 import java.lang.classfile.instruction.LabelTarget;
 import java.lang.classfile.instruction.LoadInstruction;
 import java.util.List;
@@ -35,10 +33,9 @@ final class DecidedEdge {
   private record Edge(int slot, int value, int start) {}
 
   /// Why the mutant `operator` makes at the site shouldn't run, if it only moves an edge that the
-  /// test before it decides.
+  /// test before it decides. A boundary mutant is always of a jump.
   static Optional<String> reason(Operator operator, ImpliedOr.Site site) {
-    if (operator != BuiltIn.BOUNDARY
-        || !(site.code().get(site.at()) instanceof BranchInstruction)) {
+    if (operator != BuiltIn.BOUNDARY) {
       return Optional.empty();
     }
     return edgeOf(site.code(), site.at()).filter(edge -> decidedBefore(site, edge)).map(_ -> WHY);
@@ -57,39 +54,39 @@ final class DecidedEdge {
         .isPresent();
   }
 
-  /// The test at `code[at]`: `load x; push c; IF_ICMPxx`, or `load x; IFxx` against zero.
+  /// The test at `code[at]`: `load x; push c; IF_ICMPxx`, or `load x; IFxx` against zero. The
+  /// verifier holds what comes before a jump to `int`s, so a load there is of an `int`.
   private static Optional<Edge> edgeOf(List<CodeElement> code, int at) {
     var opcode = ((Instruction) code.get(at)).opcode().name();
-    var before = indexBefore(code, at);
-    if (before.isEmpty()) {
-      return Optional.empty();
+    if (opcode.startsWith("IF_ICMP")) {
+      return ImpliedOr.constantBefore(code, at)
+          .flatMap(value ->
+              indexBefore(code, at)
+                  .flatMap(constant -> indexBefore(code, constant))
+                  .flatMap(start -> loaded(code, start).map(slot -> new Edge(slot, value, start))));
     }
-    if (opcode.startsWith("IF_ICMP")
-        && code.get(before.get()) instanceof ConstantInstruction constant
-        && constant.constantValue() instanceof Integer value) {
-      return indexBefore(code, before.get())
-          .flatMap(start -> intLoaded(code, start).map(slot -> new Edge(slot, value, start)));
-    }
-    return opcode.length() == 4 && opcode.startsWith("IF")
-        ? intLoaded(code, before.get()).map(slot -> new Edge(slot, 0, before.get()))
-        : Optional.empty();
+    return indexBefore(code, at)
+        .flatMap(start -> loaded(code, start).map(slot -> new Edge(slot, 0, start)));
   }
 
-  /// The slot `code[at]` loads, if it loads an `int`.
-  private static Optional<Integer> intLoaded(List<CodeElement> code, int at) {
-    return code.get(at) instanceof LoadInstruction load && load.typeKind() == TypeKind.INT
+  /// The slot `code[at]` loads, if it's a load.
+  private static Optional<Integer> loaded(List<CodeElement> code, int at) {
+    return code.get(at) instanceof LoadInstruction load
         ? Optional.of(load.slot())
         : Optional.empty();
   }
 
-  /// Where the instruction before `code[at]` is; none at a label, where other code can jump in.
+  /// Where the instruction before `code[at]` is, past a line number; none at a label, where other
+  /// code can jump in.
   private static Optional<Integer> indexBefore(List<CodeElement> code, int at) {
-    for (int index = at - 1; index >= 0; index--) {
-      if (code.get(index) instanceof LabelTarget) {
+    var elements = code.listIterator(at);
+    while (elements.hasPrevious()) {
+      var element = elements.previous();
+      if (element instanceof LabelTarget) {
         return Optional.empty();
       }
-      if (code.get(index) instanceof Instruction) {
-        return Optional.of(index);
+      if (element instanceof Instruction) {
+        return Optional.of(elements.nextIndex());
       }
     }
     return Optional.empty();

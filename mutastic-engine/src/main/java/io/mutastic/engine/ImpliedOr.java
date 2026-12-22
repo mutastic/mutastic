@@ -154,7 +154,7 @@ final class ImpliedOr {
   }
 
   /// The `int` constant pushed just before `code[at]`.
-  private static Optional<Integer> constantBefore(List<CodeElement> code, int at) {
+  static Optional<Integer> constantBefore(List<CodeElement> code, int at) {
     var before = instructionsBefore(code, at, 1);
     return before.size() == 1
             && before.getFirst() instanceof ConstantInstruction constant

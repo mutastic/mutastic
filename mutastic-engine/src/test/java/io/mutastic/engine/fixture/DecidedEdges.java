@@ -56,6 +56,22 @@ public final class DecidedEdges {
     return 2;
   }
 
+  /// Not decided: `a < 1` doesn't hold at 2, above its range.
+  static int aboveTheRange(int a) {
+    if (a < 1 || a > 2) {
+      return 1;
+    }
+    return 2;
+  }
+
+  /// A label between: where `b > 0` fails, `a > 2` is asked whatever `a` is.
+  static int afterALabel(int a, int b) {
+    if ((b > 0 && a > 0) || a > 2) {
+      return 1;
+    }
+    return 2;
+  }
+
   /// A label between: code reaches `a > 2` from elsewhere too, so it isn't judged.
   static int afterAnIf(int a) {
     if (a > 0) {
