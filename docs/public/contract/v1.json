@@ -3303,12 +3303,13 @@
           "kind": "pending",
           "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
           "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "events",
       "summary": "A test that fails on its own after the mutants runs again in a clean copy of the working directory, and one that passes there is named `left files` and doesn't fail the run (decision 79)",
-      "reason": "Each edition adds the clean copy to its own false-catch guard: Rust and Swift in the package copy their tests run in.",
+      "reason": "Each edition adds the clean copy to its own false-catch guard: Rust and Swift in the package copy their tests run in. Swift does so for SwiftPM packages only: Xcode runs tests in a directory it picks, whatever xcodebuild was started in, so in an Xcode project such a test still fails on its own.",
       "decision": 79
     },
     {
@@ -3318,7 +3319,8 @@
           "kind": "pending",
           "does": "says a mutant left not covered by the false-catch guard is a line no test reaches, with no `statusReason`, `coveredOnlyBy` or `rendered`; its events schema has no `coveredOnlyBy`",
           "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "events",
