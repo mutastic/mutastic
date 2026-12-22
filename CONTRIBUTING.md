@@ -31,9 +31,9 @@ just check
 
 `just setup` turns on the commit message hook and installs the docs site's packages, once per
 clone. `just check` runs everything a pull request needs to pass: compilation with every warning
-an error, Error Prone and NullAway, the formatter, Checkstyle, the tests (end-to-end ones included,
-which run real Gradle and Maven builds), the architecture rules and the coverage floor. It takes a
-few minutes.
+an error, Error Prone and NullAway, the formatter, Checkstyle, a doc comment on every public
+declaration, the tests (end-to-end ones included, which run real Gradle and Maven builds), the
+architecture rules and the coverage floor. It takes a few minutes.
 
 Useful along the way:
 

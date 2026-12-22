@@ -17,8 +17,9 @@ run `release-prepare`, `release-check`, `release-verify`, `release-hold` and `ca
 
 ```sh
 just setup        # once per clone: the commit message hook, and the docs site's packages
-just check        # compile, Error Prone and NullAway, format, Checkstyle, tests, ArchUnit,
-                  # and the branch-coverage floor (65%, target 85%)
+just check        # compile, Error Prone and NullAway, format, Checkstyle, a doc comment on every
+                  # public declaration, tests, ArchUnit, and the branch-coverage floor (65%,
+                  # target 85%)
 just fmt          # format the code
 just test -p mutastic-cli --tests '*CommandTest'  # one module's unit tests, or one class's
 just integration  # the integration tests: workers, builds, the samples end to end
