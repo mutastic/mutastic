@@ -100,6 +100,8 @@ public final class AgentText {
     appendUnrelatedCatches(out, report);
     if (!missed.isEmpty() || !notCovered.isEmpty()) {
       appendGaps(out, report, missed, notCovered);
+    } else {
+      notMutated(report).ifPresent(code -> out.append(Untrusted.fence(code)));
     }
     appendGhosts(out, report);
     return out.toString();
@@ -197,7 +199,8 @@ public final class AgentText {
   }
 
   /// The missed mutants' entries, then the cards of those only tests failing without the mutant
-  /// reached, numbered on from them (decision 80), then the lines no test reaches.
+  /// reached, numbered on from them (decision 80), then the lines no test reaches, then the code
+  /// not mutated.
   private String quotedGaps(
       Report report, List<MutantResult> missed, List<MutantResult> notCovered) {
     var quoted = new StringBuilder();
@@ -212,7 +215,14 @@ public final class AgentText {
     if (!unreached.isEmpty()) {
       appendNotCovered(quoted, report, unreached, missed.isEmpty());
     }
+    notMutated(report).ifPresent(quoted::append);
     return quoted.toString();
+  }
+
+  /// The code the run found and didn't mutate (decision 82), after a blank line: the project's
+  /// names, so inside the fence, which opens for it alone when nothing was missed.
+  private static Optional<String> notMutated(Report report) {
+    return NotMutated.constants(report.folded()).map(line -> "\n" + line + "\n");
   }
 
   /// With two or more mutants to write a test for, how an agent takes them: a task list, then one

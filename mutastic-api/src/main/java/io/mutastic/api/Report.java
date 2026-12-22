@@ -36,6 +36,9 @@ import org.jspecify.annotations.Nullable;
 ///   order, so the mutant was judged on the full suite (decision 39)
 /// @param leftFiles the tests that failed on their own after the mutants only for the files earlier
 ///   runs left in the working directory, as a clean copy of it showed (decision 79)
+/// @param folded the methods with code javac works out as it compiles, a constant expression, each
+///   with the mutants the run's operators would have made of it, which aren't made, the most first
+///   (decision 82): out of the score
 @Internal
 public record Report(
     String project,
@@ -57,9 +60,11 @@ public record Report(
     List<WatchedTest> watched,
     List<UnmatchedExclusion> unmatched,
     List<OrderDependent> orderDependent,
-    List<LeftFiles> leftFiles) {
+    List<LeftFiles> leftFiles,
+    List<FoldedConstant> folded) {
 
   public Report {
+    folded = List.copyOf(folded);
     leftFiles = List.copyOf(leftFiles);
     orderDependent = List.copyOf(orderDependent);
     unmatched = List.copyOf(unmatched);
@@ -71,6 +76,52 @@ public record Report(
     results = List.copyOf(results);
     flaky = List.copyOf(flaky);
     audited = List.copyOf(audited);
+  }
+
+  /// A run that found nothing javac works out in the code it mutates.
+  public Report(
+      String project,
+      int jdk,
+      List<MutantResult> results,
+      int tests,
+      List<String> flaky,
+      Duration coverage,
+      int workers,
+      int started,
+      Duration took,
+      List<MutantResult> audited,
+      Optional<ChangedLines> scope,
+      List<Ignore> staleIgnores,
+      List<FlakyTest> flakyEvidence,
+      Optional<List<Ghost>> ghosts,
+      Duration checking,
+      List<LikelyFlaky> likelyFlaky,
+      List<WatchedTest> watched,
+      List<UnmatchedExclusion> unmatched,
+      List<OrderDependent> orderDependent,
+      List<LeftFiles> leftFiles) {
+    this(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        orderDependent,
+        leftFiles,
+        List.of());
   }
 
   /// A run that found no test failing only for the files earlier runs left.
@@ -385,7 +436,8 @@ public record Report(
         watched,
         unmatched,
         orderDependent,
-        leftFiles);
+        leftFiles,
+        folded);
   }
 
   /// The same run, naming these tests likely flaky.
@@ -410,7 +462,8 @@ public record Report(
         watched,
         unmatched,
         orderDependent,
-        leftFiles);
+        leftFiles,
+        folded);
   }
 
   /// The same run, naming these tests order-dependent.
@@ -435,7 +488,8 @@ public record Report(
         watched,
         unmatched,
         named,
-        leftFiles);
+        leftFiles,
+        folded);
   }
 
   /// The same run, naming these tests as failing only for the files earlier runs left.
@@ -460,7 +514,34 @@ public record Report(
         watched,
         unmatched,
         orderDependent,
-        named);
+        named,
+        folded);
+  }
+
+  /// The same run, with what javac worked out in the code it mutates.
+  public Report withFolded(List<FoldedConstant> found) {
+    return new Report(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        orderDependent,
+        leftFiles,
+        found);
   }
 
   /// The same run, saying what became of the tests it watched.
@@ -485,7 +566,8 @@ public record Report(
         watching,
         unmatched,
         orderDependent,
-        leftFiles);
+        leftFiles,
+        folded);
   }
 
   /// The tests named likely flaky that reached the mutant `id` and were left out of its run again.
@@ -525,7 +607,8 @@ public record Report(
         both(watched, other.watched()),
         unmatchedByBoth(other),
         both(orderDependent, other.orderDependent()),
-        both(leftFiles, other.leftFiles()));
+        both(leftFiles, other.leftFiles()),
+        folded);
   }
 
   /// Each of this run's results combined with `other`'s for the same mutant.

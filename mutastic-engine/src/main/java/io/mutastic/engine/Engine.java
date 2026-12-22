@@ -6,6 +6,7 @@ import io.mutastic.api.ChangedLines;
 import io.mutastic.api.ClassMutator;
 import io.mutastic.api.CoveragePass;
 import io.mutastic.api.FlakyTest;
+import io.mutastic.api.FoldedConstant;
 import io.mutastic.api.Ghost;
 import io.mutastic.api.Ignore;
 import io.mutastic.api.LikelyFlaky;
@@ -855,13 +856,18 @@ public final class Engine {
     if (nothingToRun(plan, options)) {
       var skipped = skippedAll(plan.mutants(), listener);
       return unrun(
-          project, plan, options, new Told(skipped, Duration.ofNanos(System.nanoTime() - start)));
+              project,
+              plan,
+              options,
+              new Told(skipped, Duration.ofNanos(System.nanoTime() - start)))
+          .withFolded(folded(project, options, plan.mutantRun().models()));
     }
     var workers = workersFor(project, options.workers(), plan.mutants().size(), methods(options));
     try {
       var ran = ran(project, plan, workers, listener);
       keepTimes(project, plan, options);
-      return ran.report(project, plan, options, Duration.ofNanos(System.nanoTime() - start));
+      return ran.report(project, plan, options, Duration.ofNanos(System.nanoTime() - start))
+          .withFolded(folded(project, options, plan.mutantRun().models()));
     } finally {
       workers.forEach(TestWorker::close);
     }
@@ -1201,6 +1207,19 @@ public final class Engine {
     var context = contextFor(project);
     var found = found(project, options, context, classesIn(project.classes(), context));
     return new Mutants(found.mutants(), found.stale());
+  }
+
+  /// What javac works out in the project's code, which has no mutants for it, by the method it's in
+  /// and the mutants `options`' operators would have made of it (decision 82): for `mutants`, and
+  /// for shares put back together.
+  public List<FoldedConstant> folded(Project project, Options options) {
+    var context = contextFor(project);
+    return folded(project, options, classesIn(project.classes(), context));
+  }
+
+  private static List<FoldedConstant> folded(
+      Project project, Options options, Map<String, ClassModel> models) {
+    return FoldedConstants.in(models.values(), project.sources(), options.policy());
   }
 
   /// The mutants found, the filters that judged them, and the ignores that no longer hold.

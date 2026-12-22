@@ -1267,8 +1267,9 @@ public final class HumanText {
     if (!run.reports().isEmpty()) {
       rows.put("Reports", String.join(style.dim(" · "), reports(run)));
     }
-    if (!run.leftOut().isEmpty()) {
-      rows.put("Left out", leftOutRow(run.leftOut()));
+    var leftOut = leftOutRow(run.leftOut(), report);
+    if (!leftOut.isEmpty()) {
+      rows.put("Left out", leftOut);
     }
     if (!run.oneMutant()) { // one mutant has a fate, not a score
       rows.put("Score", scoreRow(report, comparison) + testsLeftOut(report, run));
@@ -1277,14 +1278,17 @@ public final class HumanText {
   }
 
   /// Each test left out on a line of its own: one from `mutastic.yaml` with its reason, as a test
-  /// left out may be a broken one hidden, and one given for this run marked so.
-  private String leftOutRow(List<LeftOut> leftOut) {
-    return leftOut.stream()
-        .map(test ->
-            test.reason()
-                .map(reason -> Untrusted.value(test.test()) + ": " + Untrusted.value(reason))
-                .orElse(Untrusted.value(test.test()) + style.dim(" (--exclude-tests)")))
-        .collect(Collectors.joining("\n"));
+  /// left out may be a broken one hidden, and one given for this run marked so. Then the code the
+  /// run found and didn't mutate (decision 82).
+  private String leftOutRow(List<LeftOut> leftOut, Report report) {
+    var tests =
+        leftOut.stream()
+            .map(test ->
+                test.reason()
+                    .map(reason -> Untrusted.value(test.test()) + ": " + Untrusted.value(reason))
+                    .orElse(Untrusted.value(test.test()) + style.dim(" (--exclude-tests)")));
+    var code = NotMutated.constants(report.folded()).map(style::dim).stream();
+    return Stream.concat(tests, code).collect(Collectors.joining("\n"));
   }
 
   /// ` · 2 tests left out`, after a score over fewer tests than the build runs: their mutants can
