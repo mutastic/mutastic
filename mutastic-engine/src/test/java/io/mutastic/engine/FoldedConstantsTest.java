@@ -29,7 +29,11 @@ class FoldedConstantsTest {
                 "Limits.bucket()", 1,
                 "Limits.within()", 1,
                 "Limits.TWICE", 1,
-                "Limits.Inner.later()", 1));
+                "Limits.Inner.later()", 1,
+                "new Limits()", 1,
+                "Limits", 1,
+                "Limits.Shapes.doubled()", 1,
+                "Limits.Speed.FAST", 1));
   }
 
   /// The run's operators say how many: under every one, each `*` has six mutants.
@@ -39,7 +43,7 @@ class FoldedConstantsTest {
         FoldedConstants.counted(
             List.of(LIMITS), name -> true, Policy.NONE.withOperators(List.of("all"), List.of()));
 
-    assertThat(counted).containsEntry("Limits.secondsInADay()", 12).hasSize(5);
+    assertThat(counted).containsEntry("Limits.secondsInADay()", 12).hasSize(9);
   }
 
   @Test

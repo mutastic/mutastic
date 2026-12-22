@@ -106,8 +106,9 @@ final class FoldedCount {
 
   private record Compiled(Source source, ClassModel model) {}
 
-  /// The classes that compile: a file whose expression javac won't take, as a type this read
-  /// differently from javac's, is left out, so it's counted as nothing rather than guessed at.
+  /// The classes that compile: a class with an expression javac won't take, as a type this read
+  /// differently from javac's, is left out, so it's counted as nothing rather than guessed at. As
+  /// javac writes no class when any has an error, the rest are compiled again without it.
   private static List<Compiled> compiled(List<Source> sources) {
     var compiler = ToolProvider.getSystemJavaCompiler();
     var first = compile(compiler, sources);
@@ -115,8 +116,7 @@ final class FoldedCount {
       return first.compiled();
     }
     var kept = sources.stream().filter(source -> !first.failed().contains(source.name())).toList();
-    var again = compile(compiler, kept);
-    return again.failed().isEmpty() ? again.compiled() : List.of();
+    return compile(compiler, kept).compiled();
   }
 
   private record Outcome(List<Compiled> compiled, Set<String> failed) {}
@@ -129,34 +129,29 @@ final class FoldedCount {
     var output = new HashMap<String, ByteArrayOutputStream>();
     var standard = compiler.getStandardFileManager(diagnostics, java.util.Locale.ROOT, null);
     var units = sources.stream().map(FoldedCount::unit).toList();
-    boolean ok =
-        compiler
-            .getTask(
-                null,
-                new InMemory(standard, output),
-                diagnostics,
-                List.of("-g", "-proc:none"),
-                null,
-                units)
-            .call();
-    var failed = failed(diagnostics, ok, sources);
+    compiler
+        .getTask(
+            null,
+            new InMemory(standard, output),
+            diagnostics,
+            List.of("-g", "-proc:none"),
+            null,
+            units)
+        .call();
+    var failed = failed(diagnostics);
     return new Outcome(kept(sources, output, failed), failed);
   }
 
-  /// The classes javac found an error in; all of them when it failed without naming one.
-  private static Set<String> failed(
-      DiagnosticCollector<JavaFileObject> diagnostics, boolean ok, List<Source> sources) {
-    var failed = new java.util.HashSet<String>();
-    diagnostics.getDiagnostics().stream()
+  /// The classes javac found an error in.
+  private static Set<String> failed(DiagnosticCollector<JavaFileObject> diagnostics) {
+    return diagnostics.getDiagnostics().stream()
         .filter(diagnostic -> diagnostic.getKind() == javax.tools.Diagnostic.Kind.ERROR)
         .filter(diagnostic -> diagnostic.getSource() != null)
-        .forEach(diagnostic -> failed.add(nameOf(diagnostic.getSource())));
-    if (!ok && failed.isEmpty()) {
-      sources.forEach(source -> failed.add(source.name()));
-    }
-    return failed;
+        .map(diagnostic -> nameOf(diagnostic.getSource()))
+        .collect(java.util.stream.Collectors.toSet());
   }
 
+  /// Each class javac wrote, but for those with an error.
   private static List<Compiled> kept(
       List<Source> sources, Map<String, ByteArrayOutputStream> output, Set<String> failed) {
     var compiled = new ArrayList<Compiled>();

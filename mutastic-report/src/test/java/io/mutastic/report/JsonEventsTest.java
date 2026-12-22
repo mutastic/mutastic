@@ -85,6 +85,27 @@ class JsonEventsTest {
     assertThat(bytes.toString(StandardCharsets.UTF_8)).doesNotContain("noTestReached");
   }
 
+  /// `run-finished`'s `notMutated` counts what javac worked out, by item in order of name, and is
+  /// there only when there's something (decision 82).
+  @Test
+  void runFinishedCountsWhatJavacWorkedOut() {
+    var report = report(List.of(result(boundary(0), Status.CAUGHT)), List.of(), List.of());
+
+    events.runFinished(
+        report.withFolded(
+            List.of(
+                new io.mutastic.api.FoldedConstant("Timeouts.week()", 3),
+                new io.mutastic.api.FoldedConstant("Timeouts.day()", 1))));
+    events.runFinished(report);
+
+    var finished = bytes.toString(StandardCharsets.UTF_8).lines().toList();
+    assertThat(finished.get(0))
+        .contains(
+            "\"notMutated\":{\"const\":4,\"constIn\":[{\"item\":\"Timeouts.day()\",\"mutants\":1},"
+                + "{\"item\":\"Timeouts.week()\",\"mutants\":3}]}");
+    assertThat(finished.get(1)).doesNotContain("notMutated");
+  }
+
   /// With `--experimental=ghosts`, a run that found none has an empty list; one that didn't look,
   /// none at all.
   @Test

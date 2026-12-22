@@ -823,6 +823,31 @@ class HumanTextTest {
         ghosts);
   }
 
+  /// The Left out row names what javac worked out, after the tests left out, dim; a run with
+  /// neither has no row (decision 82).
+  @Test
+  void theLeftOutRowNamesWhatJavacWorkedOut() {
+    var folded = List.of(new io.mutastic.api.FoldedConstant("Pricing.week()", 2));
+    var report = report(missed(boundary(), Map.of())).withFolded(folded);
+    var leftOut =
+        new HumanText.Run(
+            LocalTime.of(9, 30, 5),
+            Duration.ofMillis(500),
+            List.of(),
+            false,
+            List.of(new LeftOut("PricingTest", Optional.empty())),
+            Duration.ZERO);
+    var text = text(HumanText.Detail.FULL, Vocabulary.PLAIN);
+
+    assertThat(text.render(report, Optional.empty(), RUN))
+        .contains("  Left out  not mutated: constant (2), in `Pricing.week()` (2); javac");
+    assertThat(text.render(report, Optional.empty(), leftOut))
+        .contains(
+            "  Left out  PricingTest (--exclude-tests)\n            not mutated: constant (2)");
+    assertThat(text.render(report(missed(boundary(), Map.of())), Optional.empty(), RUN))
+        .doesNotContain("Left out");
+  }
+
   private HumanText text(HumanText.Detail detail, Vocabulary words) {
     return new HumanText(sources, 80, Style.PLAIN, detail, words);
   }

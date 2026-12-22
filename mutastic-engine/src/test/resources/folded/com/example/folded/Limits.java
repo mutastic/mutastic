@@ -12,6 +12,13 @@ public class Limits {
 
   public Limits(int size) {
     this.size = size * (1 + 1);
+    IntUnaryOperator halve = x -> x / (1 + 1);
+    halve.applyAsInt(size);
+  }
+
+  static {
+    IntUnaryOperator inStatic = x -> x - (2 - 1);
+    inStatic.applyAsInt(LIMIT);
   }
 
   /// `60 * 60 * 24`: two `*`, worked out.
@@ -47,6 +54,25 @@ public class Limits {
 
   interface Shapes {
     int MAX = 10;
+
+    int sides();
+
+    /// An interface's own method is mutated.
+    default int doubled() {
+      return sides() * (1 + 1);
+    }
+  }
+
+  /// A constant's body is an anonymous class: its methods count in the constant.
+  enum Speed {
+    FAST {
+      @Override
+      int factor() {
+        return 2 + 2;
+      }
+    };
+
+    abstract int factor();
   }
 
   @SuppressWarnings("unused")
