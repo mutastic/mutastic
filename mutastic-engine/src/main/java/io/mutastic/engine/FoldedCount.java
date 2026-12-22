@@ -50,6 +50,11 @@ final class FoldedCount {
           BuiltIn.KEEP_OPERAND,
           BuiltIn.REMOVE_NEGATION);
 
+  /// What javac checks, writing nothing, and what it writes.
+  private static final List<String> CHECK = List.of("-proc:none", "-XDshould-stop.ifNoError=FLOW");
+
+  private static final List<String> WRITE = List.of("-g", "-proc:none");
+
   /// The types a value can be handed to `keep` as, each with an overload of its own.
   private static final List<String> KEPT =
       List.of("boolean", "char", "int", "long", "float", "double", "String");
@@ -115,25 +120,21 @@ final class FoldedCount {
   private record Compiled(Source source, ClassModel model) {}
 
   /// The classes javac compiled without an error. One with an expression javac won't take, as a
-  /// type this read differently from javac's, is counted as nothing rather than guessed at. javac
-  /// is told to work on every class before it writes any, so it writes none when one has an error,
-  /// whichever comes first; the others are then compiled again without it.
+  /// type this read differently from javac's, is counted as nothing rather than guessed at: javac
+  /// first only checks them all, then writes those it found no error in.
   private static List<Compiled> compiled(List<Source> sources) {
     var compiler = ToolProvider.getSystemJavaCompiler();
     var units = new java.util.LinkedHashMap<JavaFileObject, Source>();
     sources.forEach(source -> units.put(unit(source), source));
-    var first = compile(compiler, units);
-    if (first.failed().isEmpty()) {
-      return first.written();
-    }
-    units.keySet().removeAll(first.failed());
-    return compile(compiler, units).written();
+    units.keySet().removeAll(compile(compiler, units, CHECK).failed());
+    return compile(compiler, units, WRITE).written();
   }
 
   /// What javac wrote, and the files it found an error in.
   private record Outcome(List<Compiled> written, Set<@Nullable JavaFileObject> failed) {}
 
-  private static Outcome compile(JavaCompiler compiler, Map<JavaFileObject, Source> units) {
+  private static Outcome compile(
+      JavaCompiler compiler, Map<JavaFileObject, Source> units, List<String> options) {
     if (units.isEmpty()) {
       return new Outcome(List.of(), Set.of());
     }
@@ -146,7 +147,6 @@ final class FoldedCount {
             failed.add(diagnostic.getSource());
           }
         };
-    var options = List.of("-g", "-proc:none", "-XDcompilePolicy=simple");
     var files = new InMemory(standard, output);
     compiler.getTask(Writer.nullWriter(), files, errors, options, null, units.keySet()).call();
     return new Outcome(written(units.values(), output), failed);
