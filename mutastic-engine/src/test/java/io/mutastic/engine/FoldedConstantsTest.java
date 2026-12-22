@@ -118,8 +118,8 @@ class FoldedConstantsTest {
     assertThat(counted).isEqualTo(Map.of("Fine.sum()", 1));
   }
 
-  /// A project's Java sources, in the classes its build wrote: a source with no class, a file that
-  /// isn't Java and a source folder that isn't there are left out.
+  /// A project's Java sources, in the classes its build wrote to any of its class folders: a source
+  /// with no class, a file that isn't Java and a source folder that isn't there are left out.
   @Test
   void readsAProjectsSourcesThatWereBuilt(@TempDir Path folder) throws Exception {
     var sources = folder.resolve("src");
@@ -136,7 +136,9 @@ class FoldedConstantsTest {
     Files.writeString(classes.resolve("a/Built.class"), "");
     Files.writeString(classes.resolve("Top.class"), "");
 
-    var project = project(List.of(sources, folder.resolve("missing")), List.of(classes));
+    var project =
+        project(
+            List.of(sources, folder.resolve("missing")), List.of(folder.resolve("other"), classes));
 
     assertThat(FoldedConstants.in(project, Policy.NONE))
         .containsExactly(new FoldedConstant("Built.f()", 1), new FoldedConstant("Top.f()", 1));

@@ -115,8 +115,9 @@ final class FoldedCount {
   private record Compiled(Source source, ClassModel model) {}
 
   /// The classes javac compiled without an error. One with an expression javac won't take, as a
-  /// type this read differently from javac's, is counted as nothing rather than guessed at; as
-  /// javac then writes none, the others are compiled again without it.
+  /// type this read differently from javac's, is counted as nothing rather than guessed at. javac
+  /// is told to work on every class before it writes any, so it writes none when one has an error,
+  /// whichever comes first; the others are then compiled again without it.
   private static List<Compiled> compiled(List<Source> sources) {
     var compiler = ToolProvider.getSystemJavaCompiler();
     var units = new java.util.LinkedHashMap<JavaFileObject, Source>();
@@ -145,7 +146,7 @@ final class FoldedCount {
             failed.add(diagnostic.getSource());
           }
         };
-    var options = List.of("-g", "-proc:none");
+    var options = List.of("-g", "-proc:none", "-XDcompilePolicy=simple");
     var files = new InMemory(standard, output);
     compiler.getTask(Writer.nullWriter(), files, errors, options, null, units.keySet()).call();
     return new Outcome(written(units.values(), output), failed);
