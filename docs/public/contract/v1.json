@@ -231,7 +231,8 @@
             "addBooleanOption(\"Xwerror\", true)"
           ]
         },
-        "reference": "https://docs.mutastic.io/reference/api/"
+        "reference": "https://docs.mutastic.io/reference/api/",
+        "deviations": {}
       }
     },
     "rust": {
