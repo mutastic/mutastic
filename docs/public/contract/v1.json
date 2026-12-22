@@ -3327,7 +3327,8 @@
           "kind": "pending",
           "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
           "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
