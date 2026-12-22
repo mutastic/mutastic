@@ -138,7 +138,7 @@ public interface BuildTool {
   ///
   /// @param note said before it builds: which tool runs, when it isn't the build's own wrapper
   record Building(String task, Path log, java.util.Optional<String> note) {
-    /// A build with no note.
+    /// A build with nothing to say first, as when the project's own wrapper runs it.
     public Building(String task, Path log) {
       this(task, log, java.util.Optional.empty());
     }

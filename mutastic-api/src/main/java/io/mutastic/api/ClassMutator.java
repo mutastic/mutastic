@@ -90,12 +90,12 @@ public non-sealed interface ClassMutator extends Operator {
       return name.equals("<class>");
     }
 
-    /// Whether it's a field.
+    /// Whether the change is on a field, whose `name` is written `<field total>`.
     public boolean isField() {
       return name.startsWith(FIELD_PREFIX);
     }
 
-    /// Whether it's a method: neither the class nor a field.
+    /// Whether the change is in a method, so `name` is the method's own.
     public boolean isMethod() {
       return !isClass() && !isField();
     }

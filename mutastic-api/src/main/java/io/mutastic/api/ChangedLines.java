@@ -34,12 +34,13 @@ public record ChangedLines(String since, Map<Path, Set<Integer>> lines) {
     return new ChangedLines(since, kept);
   }
 
-  /// How many files the change touched.
+  /// How many source files have changed lines to mutate. A file with only deletions isn't counted.
   public int files() {
     return lines.size();
   }
 
-  /// How many lines the change touched, across all its files.
+  /// How many changed lines there are to mutate, across all the files. Deleted lines aren't
+  /// counted.
   public int lineCount() {
     return lines.values().stream().mapToInt(Set::size).sum();
   }

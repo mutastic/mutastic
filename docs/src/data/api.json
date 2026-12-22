@@ -76,7 +76,7 @@
               "name": "TRIVIAL_ACCESSORS",
               "anchor": "trivial_accessors",
               "signature": "TRIVIAL_ACCESSORS",
-              "doc": "`mutastic:trivial-accessors`: a getter or setter that only reads or writes one field.",
+              "doc": "`mutastic:trivial-accessors`: skips a getter or setter that only reads or writes one field.",
               "params": [],
               "returns": "",
               "throws": []
@@ -86,7 +86,7 @@
               "name": "DEBUG_REPRESENTATIONS",
               "anchor": "debug_representations",
               "signature": "DEBUG_REPRESENTATIONS",
-              "doc": "`mutastic:debug-representations`: `toString()` and `hashCode()`, and what only they use.",
+              "doc": "`mutastic:debug-representations`: skips `toString()` and `hashCode()`, and what only they use.",
               "params": [],
               "returns": "",
               "throws": []
@@ -96,7 +96,7 @@
               "name": "OUTPUT",
               "anchor": "output",
               "signature": "OUTPUT",
-              "doc": "`mutastic:output`: code that only writes output, a log line or text on the console.",
+              "doc": "`mutastic:output`: skips code that only writes output, a log line or text on the console.",
               "params": [],
               "returns": "",
               "throws": []
@@ -106,7 +106,7 @@
               "name": "MESSAGES",
               "anchor": "messages",
               "signature": "MESSAGES",
-              "doc": "`mutastic:messages`: the text of an exception's message, or a failed check's.",
+              "doc": "`mutastic:messages`: skips the text of an exception's message, or a failed check's.",
               "params": [],
               "returns": "",
               "throws": []
@@ -116,7 +116,7 @@
               "name": "FAILED_ASSERTS",
               "anchor": "failed_asserts",
               "signature": "FAILED_ASSERTS",
-              "doc": "`mutastic:failed-asserts`: the `throw` of an `assert` that fails.",
+              "doc": "`mutastic:failed-asserts`: skips the `throw` of an `assert` that fails.",
               "params": [],
               "returns": "",
               "throws": []
@@ -126,7 +126,7 @@
               "name": "CAPACITY",
               "anchor": "capacity",
               "signature": "CAPACITY",
-              "doc": "`mutastic:capacity`: the room a collection or a buffer starts with, and how full a hash table\ngets before it grows.",
+              "doc": "`mutastic:capacity`: skips the room a collection or a buffer starts with, and how full a hash\ntable gets before it grows.",
               "params": [],
               "returns": "",
               "throws": []
@@ -136,7 +136,7 @@
               "name": "WAIT_TIMES",
               "anchor": "wait_times",
               "signature": "WAIT_TIMES",
-              "doc": "`mutastic:wait-times`: how long a sleep waits.",
+              "doc": "`mutastic:wait-times`: skips changes to how long a sleep waits. A timeout's length still\ncounts.",
               "params": [],
               "returns": "",
               "throws": []
@@ -146,7 +146,7 @@
               "name": "WAITS",
               "anchor": "waits",
               "signature": "WAITS",
-              "doc": "`mutastic:waits`: a sleep, removed.",
+              "doc": "`mutastic:waits`: skips removing a sleep, which only changes how long the code waits.",
               "params": [],
               "returns": "",
               "throws": []
@@ -156,7 +156,7 @@
               "name": "NULL_CHECKS",
               "anchor": "null_checks",
               "signature": "NULL_CHECKS",
-              "doc": "`mutastic:null-checks`: a call that only checks a value is there, removed.",
+              "doc": "`mutastic:null-checks`: skips removing a call that only checks a value is there.",
               "params": [],
               "returns": "",
               "throws": []
@@ -166,7 +166,7 @@
               "name": "ARRAY_SIZES",
               "anchor": "array_sizes",
               "signature": "ARRAY_SIZES",
-              "doc": "`mutastic:array-sizes`: the size of a new array, written as a number.",
+              "doc": "`mutastic:array-sizes`: skips the size of a new array, where it's written as a number.",
               "params": [],
               "returns": "",
               "throws": []
@@ -176,7 +176,7 @@
               "name": "SPLIT_LIMITS",
               "anchor": "split_limits",
               "signature": "SPLIT_LIMITS",
-              "doc": "`mutastic:split-limits`: the limit of a `String.split`.",
+              "doc": "`mutastic:split-limits`: skips the limit of a `String.split`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -186,7 +186,7 @@
               "name": "THREAD_NAMES",
               "anchor": "thread_names",
               "signature": "THREAD_NAMES",
-              "doc": "`mutastic:thread-names`: a thread's or a pool's name.",
+              "doc": "`mutastic:thread-names`: skips a thread's or a pool's name.",
               "params": [],
               "returns": "",
               "throws": []
@@ -196,7 +196,7 @@
               "name": "THREAD_PRIORITIES",
               "anchor": "thread_priorities",
               "signature": "THREAD_PRIORITIES",
-              "doc": "`mutastic:thread-priorities`: a thread's priority, a hint.",
+              "doc": "`mutastic:thread-priorities`: skips a thread's priority, which is only a hint.",
               "params": [],
               "returns": "",
               "throws": []
@@ -206,7 +206,7 @@
               "name": "KEEP_ALIVE",
               "anchor": "keep_alive",
               "signature": "KEEP_ALIVE",
-              "doc": "`mutastic:keep-alive`: how long a pool's idle threads live.",
+              "doc": "`mutastic:keep-alive`: skips how long a pool's idle threads live.",
               "params": [],
               "returns": "",
               "throws": []
@@ -216,7 +216,7 @@
               "name": "STACK_SIZES",
               "anchor": "stack_sizes",
               "signature": "STACK_SIZES",
-              "doc": "`mutastic:stack-sizes`: the size of a thread's stack.",
+              "doc": "`mutastic:stack-sizes`: skips the size of a thread's stack.",
               "params": [],
               "returns": "",
               "throws": []
@@ -226,7 +226,7 @@
               "name": "GATHERER_SIZES",
               "anchor": "gatherer_sizes",
               "signature": "GATHERER_SIZES",
-              "doc": "`mutastic:gatherer-sizes`: how many calls `Gatherers.mapConcurrent` runs at once.",
+              "doc": "`mutastic:gatherer-sizes`: skips how many calls `Gatherers.mapConcurrent` runs at once.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1059,7 +1059,7 @@
               "name": "Building",
               "anchor": "building",
               "signature": "Building(String task, Path log)",
-              "doc": "A build with no note.",
+              "doc": "A build with nothing to say first, as when the project's own wrapper runs it.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1617,7 +1617,7 @@
               "name": "files",
               "anchor": "files",
               "signature": "int files()",
-              "doc": "How many files the change touched.",
+              "doc": "How many source files have changed lines to mutate. A file with only deletions isn't counted.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1627,7 +1627,7 @@
               "name": "lineCount",
               "anchor": "linecount",
               "signature": "int lineCount()",
-              "doc": "How many lines the change touched, across all its files.",
+              "doc": "How many changed lines there are to mutate, across all the files. Deleted lines aren't\ncounted.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1820,7 +1820,7 @@
               "name": "isField",
               "anchor": "isfield",
               "signature": "boolean isField()",
-              "doc": "Whether it's a field.",
+              "doc": "Whether the change is on a field, whose `name` is written `<field total>`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -1830,7 +1830,7 @@
               "name": "isMethod",
               "anchor": "ismethod",
               "signature": "boolean isMethod()",
-              "doc": "Whether it's a method: neither the class nor a field.",
+              "doc": "Whether the change is in a method, so `name` is the method's own.",
               "params": [],
               "returns": "",
               "throws": []
