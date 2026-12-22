@@ -219,11 +219,10 @@
       "docs": {
         "site": "https://docs.mutastic.io/",
         "lint": {
-          "file": "config/checkstyle/checkstyle.xml",
+          "file": "build.gradle.kts",
           "has": [
-            "MissingJavadocType",
-            "MissingJavadocMethod",
-            "JavadocVariable"
+            "config/doc-comments/DocComments.java",
+            "dependsOn(checkCentralFiles, checkDocComments)"
           ]
         },
         "referenceBuild": {
@@ -233,14 +232,7 @@
           ]
         },
         "reference": "https://docs.mutastic.io/reference/api/",
-        "deviations": {
-          "D6": {
-            "kind": "pending",
-            "does": "doclint leaves out its `missing` group, and nothing fails a public declaration without a doc comment",
-            "issue": "https://github.com/mutastic/mutastic/issues/506",
-            "target": "1.6.0"
-          }
-        }
+        "deviations": {}
       }
     },
     "rust": {

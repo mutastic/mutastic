@@ -7,6 +7,8 @@ plugins {
     id("net.ltgt.errorprone") version "4.1.0" apply false
     base
     jacoco
+    // The JDK checkDocComments runs on.
+    `jvm-toolchains`
     // A bill of materials for what mutastic ships, for whoever installs it to check.
     id("org.cyclonedx.bom") version "3.5.1"
     // Maven Central: signing, the POM it requires, and the Central Portal's upload.
@@ -87,8 +89,8 @@ subprojects {
         options.compilerArgs.addAll(listOf("-Werror", "-Xlint:all"))
     }
     // Javadoc too, for the jars published beside the code. Except doclint's "missing" group, which
-    // wants a comment, @param and @return on everything public: comments here are sparse on purpose
-    // (AGENTS.md), and a sentence that repeats the signature is noise.
+    // wants @param and @return on everything public too: a sentence that repeats the signature is
+    // noise. checkDocComments asks for the comment alone.
     tasks.withType<Javadoc>().configureEach {
         (options as StandardJavadocDocletOptions).apply {
             addBooleanOption("Xdoclint:all,-missing", true)
@@ -291,15 +293,28 @@ fun filesOf(
     val hasMetadata = module.tasks.findByName(metadata)?.enabled == true && publication.artifacts.isNotEmpty()
     return 4 * (publication.artifacts.size + 1 + if (hasMetadata) 1 else 0)
 }
+
+// Every public declaration has a doc comment, tags aside: the contract's D6 (decision 84). It's a
+// source file of its own, run on javac's parser, as Checkstyle's checks don't read `///` comments
+// yet (checkstyle/checkstyle#16100): once they do, use them and delete it.
+val checkDocComments by tasks.registering(JavaExec::class) {
+    description = "Fails when a public declaration has no doc comment."
+    group = "verification"
+    val sources = subprojects.map { it.file("src/main/java") }.filter { it.isDirectory }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    mainClass = file("config/doc-comments/DocComments.java").path
+    args(sources.map { it.path })
+}
 tasks.check {
-    dependsOn(checkCentralFiles)
+    dependsOn(checkCentralFiles, checkDocComments)
 }
 
 // The samples are their own builds, but their code is quoted in the README and the tests: it's
-// held to the same layout. So is config/tiers, which every module's unit suite compiles.
+// held to the same layout. So are config/tiers, which every module's unit suite compiles, and
+// config/doc-comments, which checkDocComments runs.
 spotless {
     java {
-        target("samples/*/src/**/*.java", "config/tiers/**/*.java")
+        target("samples/*/src/**/*.java", "config/tiers/**/*.java", "config/doc-comments/*.java")
         googleJavaFormat("2.0.0")
         removeUnusedImports()
         trimTrailingWhitespace()
