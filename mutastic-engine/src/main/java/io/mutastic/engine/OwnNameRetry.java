@@ -3,7 +3,6 @@ package io.mutastic.engine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeSet;
 
 /// Tests that fail the coverage pass every time as renamed copies, run again by their classes' own
@@ -23,11 +22,14 @@ final class OwnNameRetry {
   private final Map<String, byte[]> instrumented;
   private final Coverage coverage;
 
-  /// The top-level test classes a retry shared, by binary name, for the mutants' runs.
-  private final Set<String> shared;
+  /// The top-level test classes a retry shared, for the mutants' runs.
+  private final SharedByRetry shared;
 
   OwnNameRetry(
-      TestWorker worker, Map<String, byte[]> instrumented, Coverage coverage, Set<String> shared) {
+      TestWorker worker,
+      Map<String, byte[]> instrumented,
+      Coverage coverage,
+      SharedByRetry shared) {
     this.worker = worker;
     this.instrumented = instrumented;
     this.coverage = coverage;
@@ -38,17 +40,6 @@ final class OwnNameRetry {
   /// and what [SharedTests] adds with them, run so from then on; coverage of the classes shared is
   /// taken again, by their own names.
   List<String> passingByOwnName(List<String> failing) {
-    long started = System.nanoTime();
-    var passing = tried(failing);
-    if (Boolean.getBoolean("mutastic.proto")) {
-      System.err.printf(
-          "PROTO-RETRY\tshared=%s\tpassing=%s\tof=%s\ttook=%dms%n",
-          shared, passing, failing, (System.nanoTime() - started) / 1_000_000);
-    }
-    return passing;
-  }
-
-  private List<String> tried(List<String> failing) {
     var tops = new TreeSet<String>();
     failing.stream().filter(TestIds::canRunAgain).map(OwnNameRetry::topLevel).forEach(tops::add);
     var added = worker.shareByOwnName(tops);
@@ -70,7 +61,7 @@ final class OwnNameRetry {
         passing.add(test);
       }
     }
-    shared.addAll(added);
+    shared.add(added);
     return passing;
   }
 

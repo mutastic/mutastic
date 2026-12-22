@@ -1279,7 +1279,7 @@ public final class Engine {
             options.killMatrix(),
             StaleState.in(project.testClasses()),
             new OrderChecks(),
-            java.util.concurrent.ConcurrentHashMap.newKeySet());
+            new SharedByRetry());
     return new Plan(mutants, mutantRun, instrumented, found.stale(), ghosts, options);
   }
 
@@ -1830,7 +1830,7 @@ public final class Engine {
       boolean killMatrix,
       StaleState staleState,
       OrderChecks orderChecks,
-      java.util.Set<String> sharedByRetry) {
+      SharedByRetry sharedByRetry) {
     /// The tests' own times, and what each reaches.
     Coverage coverage() {
       return limits.coverage();
@@ -1924,7 +1924,7 @@ public final class Engine {
     /// The mutant run against the tests that reach it.
     private Outcome tested(Mutant mutant, byte[] bytes, TestWorker worker, List<String> covering) {
       var trial = new Trial(worker, mutant, probed(bytes, mutant), limits);
-      var tested = missedFresh(trial, mutant, covering, testConfirmed(trial, covering));
+      var tested = missedFresh(trial, covering, testConfirmed(trial, covering));
       var inputs = coverage().inputs(mutant, covering);
       var result =
           resultOf(trial, covering, tested, inputs)
@@ -2055,27 +2055,16 @@ public final class Engine {
           tests, catcher, upTo -> trial.worker().unmutatedRun(upTo, limits.forTests(upTo)));
     }
 
-    /// Whether a test of `covering` is of a class [OwnNameRetry] runs by its own name.
-    private boolean reachedByARetriedClass(List<String> covering) {
-      return covering.stream().map(OwnNameRetry::topLevel).anyMatch(sharedByRetry::contains);
-    }
-
-    /// A miss by tests of which one is of a class [OwnNameRetry] runs by its own name, run again in
-    /// a fresh loader: that class's static initialiser ran once in the worker, before any mutant,
-    /// so a mutant only it reaches is never seen there, as `LifecycleTest` shows. A catch there
-    /// counts.
-    private Tested missedFresh(Trial trial, Mutant mutant, List<String> covering, Tested tested) {
-      protoFreshCheck(trial, mutant, covering, tested.run().status());
-      if (tested.run().status() != Status.MISSED
-          || Boolean.getBoolean("mutastic.proto.noMissedFresh")
-          || !reachedByARetriedClass(covering)) {
+    /// `tested`, or for a miss by tests that reach a class [OwnNameRetry] runs by its own name, the
+    /// catch a fresh loader shows ([SharedByRetry]).
+    private Tested missedFresh(Trial trial, List<String> covering, Tested tested) {
+      if (tested.run().status() != Status.MISSED) {
         return tested;
       }
-      var fresh = trial.runFresh(covering);
-      var catcher = fresh.failedTest().filter(test -> fresh.status() == Status.CAUGHT);
-      return catcher.isPresent() && passesFresh(trial, catcher.get())
-          ? new Tested(fresh, Optional.empty())
-          : tested;
+      return sharedByRetry
+          .caughtFresh(covering, () -> trial.runFresh(covering), test -> passesFresh(trial, test))
+          .map(fresh -> new Tested(fresh, Optional.<String>empty()))
+          .orElse(tested);
     }
 
     /// Whether `test` passes in a fresh loader with no mutant in: a catch there is the mutant's,
@@ -2083,24 +2072,6 @@ public final class Engine {
     private boolean passesFresh(Trial trial, String test) {
       var timeout = limits.forTests(List.of(test));
       return trial.worker().unmutatedFresh(test, timeout).status() == Status.MISSED;
-    }
-
-    /// Prototype measurement only (#411), with `-Dmutastic.proto.freshCheck=true`: for a mutant a
-    /// test of a class [OwnNameRetry] shared covers, its covering tests again in a fresh loader,
-    /// and both verdicts said on standard error.
-    private void protoFreshCheck(Trial trial, Mutant mutant, List<String> covering, Status status) {
-      if (!Boolean.getBoolean("mutastic.proto.freshCheck") || !reachedByARetriedClass(covering)) {
-        return;
-      }
-      var fresh = trial.runFresh(covering).status();
-      System.err.println(
-          "PROTO-FRESH\t"
-              + mutant.id()
-              + "\t"
-              + status
-              + "\t"
-              + fresh
-              + (status == fresh ? "\tsame" : "\tDIFFERS"));
     }
 
     /// Whether `catcher`, a test whose run can see state an earlier run left ([StaleState]), passes

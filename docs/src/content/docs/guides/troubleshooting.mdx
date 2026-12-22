@@ -269,33 +269,41 @@ the test can still call that code's package-private methods, and its statics sta
 run. mutastic reports it, its failures and their stack lines under the name your build gave it.
 
 A test that checks its own class's name sees the copy's: `getClass().getName()`, `getSimpleName()`,
-or the name of a type nested in the test class, as a record of its cases prints it. It fails
-without any mutant. Check the name it ends with or begins with, or move what it names out of the
-test class: a test class is renamed with the types nested in it, and so is any other class of the
-tests in a package your code also uses.
+or the name of a type nested in the test class, as a record of its cases prints it, or as code that
+prints a value with its class's name shows one the test hands it (`DiffResultTest__m1.EmptyClass`).
+So does a test that starts another JVM on one of its own classes (`java -cp … ServerTest__m7`, which
+the child can't find), or writes a test class's name anywhere another process reads it.
 
-Where your code reads a class's name anywhere, a class of the tests that a test hands it as a
-literal, `Order.class`, runs by its own name, as does an annotation of the tests, so code that
-prints a type or knows a mark by its simple name sees the name your build gave it. A test's
-literal of its own class, as for a logger, leaves it a copy.
+Where the class files show it, the class runs by its own name from the start: where your code reads
+a class's name anywhere, a class of the tests that a test hands it as a literal, `Order.class`, runs
+by its own name, as does an annotation of the tests, so code that prints a type or knows a mark by
+its simple name sees the name your build gave it. A test's literal of its own class, as for a
+logger, leaves it a copy.
 
-Its message shows the copy's name as the test saw it, where the test compared it with the name your
-build gives: `expected: <PricingTest.Order[...]> but was: <PricingTest__m7.Order[...]>`. That's the
-difference it failed on, so mutastic leaves it as it is. A message that names only the copy names
-it as your build does.
+Where they don't, the coverage pass finds out. A test that fails there, and fails each of its
+reruns as a copy, runs once more with its class by its own name, and with the copied classes of the
+tests it refers to. If it passes, and twice more after that, and the classes newly run by their own
+names pass too, it stays in, and its class runs by its own name for the rest of the run. You don't
+need to do anything. Such a class's statics are set once in each worker, not in every run, so a
+mutant its tests miss runs again in a class loader of its own, where its static initialiser runs
+again; it counts as caught there only if the test that catches it passes there with no mutant in.
 
-A test that starts another JVM on one of its own classes fails too, before any mutant, so the run
-stops on a red baseline. It hands the child the class's name as `getName()` gives it, `java -cp …
-ServerTest__m7`, and that copy is only in mutastic's worker: the child says `Could not find or load
-main class ServerTest__m7`, and the test fails with no mutant in. The same goes for a test that
-writes a test class's name anywhere another process reads it. Until mutastic keeps such a class's
-own name ([mutastic#411](https://github.com/mutastic/mutastic/issues/411)), leave that test out
-with [`exclude-tests:`](/guides/configuration/#leaving-a-test-out), saying why:
+A test that still fails by its own name stops the run on a red baseline, as any test that fails
+without a mutant does. Its message shows the copy's name as the test saw it, where the test compared
+it with the name your build gives: `expected: <PricingTest.Order[...]> but was:
+<PricingTest__m7.Order[...]>`. That's the difference it failed on, so mutastic leaves it as it is. A
+message that names only the copy names it as your build does.
+
+That leaves `exclude-tests:` for a test that fails by its own name too, which may be failing in your
+build as well; one that needs its class's statics to start clean in each run, which a class run by
+its own name keeps; one that doesn't pass 3 times in a row by its own name; and one whose class, run
+by its own name, makes another test fail. Leave it out with
+[`exclude-tests:`](/guides/configuration/#leaving-a-test-out), saying why:
 
 ```yaml
 exclude-tests:
-  - test: ServerTest#startsInItsOwnJvm
-    reason: starts a JVM on a test class, which mutastic renames (mutastic#411)
+  - test: CacheTest#startsEmpty
+    reason: needs its static cache empty in each run, as a copy's is (mutastic#411)
 ```
 
 The run then checks its mutants with the rest of the tests.
