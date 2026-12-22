@@ -27,6 +27,23 @@ class FoldedConstantTest {
             new FoldedConstant("Timeouts.week()", 1));
   }
 
+  /// Each compiler's items, merged, still the most first, then by name; javac's unless said.
+  @Test
+  void itemsKeepTheCompilerThatWorkedThemOut() {
+    var kotlin =
+        FoldedConstant.byMost(Map.of("TimeoutsKt.week()", 2), FoldedConstant.Compiler.KOTLINC);
+    var java = FoldedConstant.byMost(Map.of("Limits.bucket()", 3, "Limits.c()", 2));
+
+    assertThat(FoldedConstant.byMost(java.reversed().stream().toList()))
+        .containsExactly(java.toArray(FoldedConstant[]::new));
+    assertThat(kotlin)
+        .containsExactly(
+            new FoldedConstant("TimeoutsKt.week()", 2, FoldedConstant.Compiler.KOTLINC));
+    assertThat(java.getFirst().compiler()).isEqualTo(FoldedConstant.Compiler.JAVAC);
+    assertThat(FoldedConstant.Compiler.KOTLINC.named()).isEqualTo("kotlinc");
+    assertThat(FoldedConstant.Compiler.JAVAC.named()).isEqualTo("javac");
+  }
+
   @Test
   void theTotalIsEveryItemsMutants() {
     assertThat(

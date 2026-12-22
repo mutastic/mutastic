@@ -577,7 +577,8 @@ public final class Main {
       return engine.find(prepared.project(), options(under, terminal, prepared)).all();
     }
 
-    /// What javac works out in the module's code, by the command's operators (decision 82).
+    /// What javac and kotlinc work out in the module's code, by the command's operators (decision
+    /// 82).
     List<FoldedConstant> folded() {
       return FoldedConstants.in(prepared.project(), options(command, terminal, prepared).policy());
     }
@@ -1978,7 +1979,7 @@ public final class Main {
       return new Tested(merged, otherTests);
     }
 
-    /// The run of the module's own tests, saying what javac worked out (decision 82).
+    /// The run of the module's own tests, saying what javac and kotlinc worked out (decision 82).
     private Report ownTests(Project project, Listener listener) {
       return engine
           .run(project, options, listener)

@@ -36,9 +36,9 @@ import org.jspecify.annotations.Nullable;
 ///   order, so the mutant was judged on the full suite (decision 39)
 /// @param leftFiles the tests that failed on their own after the mutants only for the files earlier
 ///   runs left in the working directory, as a clean copy of it showed (decision 79)
-/// @param folded the methods with code javac works out as it compiles, a constant expression, each
-///   with the mutants the run's operators would have made of it, which aren't made, the most first
-///   (decision 82): out of the score
+/// @param folded the methods with code javac or kotlinc works out as it compiles, a constant
+///   expression, each with the mutants the run's operators would have made of it, which aren't
+///   made, the most first (decision 82): out of the score
 @Internal
 public record Report(
     String project,
@@ -79,7 +79,7 @@ public record Report(
     audited = List.copyOf(audited);
   }
 
-  /// A run that found nothing javac works out in the code it mutates.
+  /// A run that found nothing javac or kotlinc works out in the code it mutates.
   public Report(
       String project,
       int jdk,
@@ -519,7 +519,7 @@ public record Report(
         folded);
   }
 
-  /// The same run, with what javac worked out in the code it mutates.
+  /// The same run, with what javac and kotlinc worked out in the code it mutates.
   public Report withFolded(List<FoldedConstant> found) {
     return new Report(
         project,

@@ -148,6 +148,36 @@ class FoldedConstantsTest {
         .isEmpty();
   }
 
+  /// A Kotlin source is read too, in the class its file's functions are in, and its items say
+  /// kotlinc worked them out; a Kotlin source with nothing built, or not UTF-8, is left out.
+  @Test
+  void readsAProjectsKotlinSources(@TempDir Path folder) throws Exception {
+    var sources = folder.resolve("src");
+    Files.createDirectories(sources.resolve("a"));
+    Files.writeString(sources.resolve("a/Timeouts.kt"), "package a\nfun week() = 7 * 24\n");
+    Files.writeString(sources.resolve("a/Unbuilt.kt"), "package a\nfun f() = 7 * 24\n");
+    Files.write(sources.resolve("a/Latin.kt"), new byte[] {'/', '/', (byte) 0xE9});
+    Files.writeString(
+        sources.resolve("a/Built.java"), "package a; class Built { int f() { return 1 + 2; } }");
+    var classes = folder.resolve("classes");
+    Files.createDirectories(classes.resolve("a"));
+    Files.writeString(classes.resolve("a/TimeoutsKt.class"), "");
+    Files.writeString(classes.resolve("a/LatinKt.class"), "");
+    Files.writeString(classes.resolve("a/Built.class"), "");
+
+    var both = FoldedConstants.in(project(List.of(sources), List.of(classes)), Policy.NONE);
+    Files.delete(sources.resolve("a/Built.java"));
+    var kotlin = FoldedConstants.in(project(List.of(sources), List.of(classes)), Policy.NONE);
+
+    assertThat(both)
+        .containsExactly(
+            new FoldedConstant("Built.f()", 1, FoldedConstant.Compiler.JAVAC),
+            new FoldedConstant("TimeoutsKt.week()", 1, FoldedConstant.Compiler.KOTLINC));
+    assertThat(kotlin)
+        .containsExactly(
+            new FoldedConstant("TimeoutsKt.week()", 1, FoldedConstant.Compiler.KOTLINC));
+  }
+
   private static Project project(List<Path> sources, List<Path> classes) {
     return new Project(
         "folded",

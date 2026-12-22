@@ -22,6 +22,25 @@ class NotMutatedTest {
                 + " file has no operator to change");
   }
 
+  /// kotlinc's are said to be kotlinc's; when each compiler worked some out, both are named.
+  @Test
+  void namesTheCompilerThatWorkedThemOut() {
+    var kotlin = new FoldedConstant("Timeouts.week()", 1, FoldedConstant.Compiler.KOTLINC);
+    var java = new FoldedConstant("Limits.bucket()", 2, FoldedConstant.Compiler.JAVAC);
+
+    assertThat(NotMutated.constants(List.of(kotlin)))
+        .hasValue(
+            "not mutated: constant (1), in `Timeouts.week()` (1); kotlinc works out a constant"
+                + " expression when the class compiles, so the class file has no operator to"
+                + " change");
+    assertThat(NotMutated.constants(List.of(java, kotlin)))
+        .hasValueSatisfying(line ->
+            assertThat(line)
+                .endsWith(
+                    "`Timeouts.week()` (1); javac and kotlinc work out constant expressions when"
+                        + " the classes compile, so the class files have no operator to change"));
+  }
+
   /// Five are named, then how many more.
   @Test
   void namesFiveThenCountsTheRest() {
