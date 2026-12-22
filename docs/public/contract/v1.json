@@ -3393,12 +3393,6 @@
     {
       "id": "N112",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "has no `caughtByDisplayName` in its events schema; libtest gives a test no display name, so nothing more is shown",
-          "issue": "https://github.com/mutastic/mutastic/issues/502",
-          "target": "1.6.0"
-        },
         "swift": {
           "kind": "pending",
           "does": "records Swift Testing's `displayName` for each test, but names a catching test without it in every format, and its events have no `caughtByDisplayName`",
