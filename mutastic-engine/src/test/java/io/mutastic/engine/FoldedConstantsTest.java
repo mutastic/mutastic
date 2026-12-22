@@ -2,7 +2,10 @@ package io.mutastic.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.mutastic.api.FoldedConstant;
 import io.mutastic.api.Policy;
+import io.mutastic.api.Project;
+import io.mutastic.api.TestSelection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -74,11 +77,91 @@ class FoldedConstantsTest {
     assertThat(counted).isEqualTo(Map.of("Shadow.sum()", 1));
   }
 
+  /// A local class is counted in the method it's in, as mutastic names it: its methods' code, not
+  /// its constructor's or its fields' but in their lambdas, and an interface's abstract method has
+  /// none.
+  @Test
+  void countsALocalClassInTheMethodItsIn(@TempDir Path folder) throws Exception {
+    var file = folder.resolve("Outer.java");
+    Files.writeString(
+        file,
+        """
+        class Outer {
+          void run() {
+            class Local {
+              int field = 1 + 2;
+              java.util.function.IntSupplier later = () -> 3 * 4;
+              Local() { int unused = 5 - 6; }
+              int f() { return 7 / 8; }
+            }
+            interface Shape { int sides(); }
+          }
+        }
+        """);
+
+    var counted = FoldedConstants.counted(List.of(file), name -> true, Policy.NONE);
+
+    assertThat(counted).isEqualTo(Map.of("Outer.run()", 2));
+  }
+
+  /// A file javac can't parse is left out whole, even what it could read of it; the others are
+  /// counted.
   @Test
   void leavesOutAFileJavacCantParse(@TempDir Path folder) throws Exception {
-    var file = folder.resolve("Broken.java");
-    Files.writeString(file, "class Broken { int sum() { return 1 + ; } }");
+    var broken = folder.resolve("Broken.java");
+    Files.writeString(broken, "class Broken { int sum() { return 1 + 2; } int bad( { } }");
+    var fine = folder.resolve("Fine.java");
+    Files.writeString(fine, "class Fine { int sum() { return 1 + 2; } }");
 
-    assertThat(FoldedConstants.counted(List.of(file), name -> true, Policy.NONE)).isEmpty();
+    var counted = FoldedConstants.counted(List.of(broken, fine), name -> true, Policy.NONE);
+
+    assertThat(counted).isEqualTo(Map.of("Fine.sum()", 1));
+  }
+
+  /// A project's Java sources, in the classes its build wrote: a source with no class, a file that
+  /// isn't Java and a source folder that isn't there are left out.
+  @Test
+  void readsAProjectsSourcesThatWereBuilt(@TempDir Path folder) throws Exception {
+    var sources = folder.resolve("src");
+    Files.createDirectories(sources.resolve("a"));
+    Files.writeString(
+        sources.resolve("a/Built.java"), "package a; class Built { int f() { return 1 + 2; } }");
+    Files.writeString(
+        sources.resolve("a/Unbuilt.java"),
+        "package a; class Unbuilt { int f() { return 1 + 2; } }");
+    Files.writeString(sources.resolve("a/notes.txt"), "1 + 2");
+    Files.writeString(sources.resolve("Top.java"), "class Top { int f() { return 2 * 3; } };");
+    var classes = folder.resolve("classes");
+    Files.createDirectories(classes.resolve("a"));
+    Files.writeString(classes.resolve("a/Built.class"), "");
+    Files.writeString(classes.resolve("Top.class"), "");
+
+    var project = project(List.of(sources, folder.resolve("missing")), List.of(classes));
+
+    assertThat(FoldedConstants.in(project, Policy.NONE))
+        .containsExactly(new FoldedConstant("Built.f()", 1), new FoldedConstant("Top.f()", 1));
+    assertThat(
+            FoldedConstants.in(
+                project(List.of(folder.resolve("missing")), List.of(classes)), Policy.NONE))
+        .isEmpty();
+  }
+
+  private static Project project(List<Path> sources, List<Path> classes) {
+    return new Project(
+        "folded",
+        Path.of("java"),
+        List.of(),
+        Path.of("."),
+        classes,
+        List.of(),
+        List.of(),
+        List.of(),
+        sources,
+        List.of(),
+        List.of(),
+        List.of(),
+        List.of(),
+        TestSelection.ALL,
+        Map.of());
   }
 }

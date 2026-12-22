@@ -73,8 +73,8 @@ final class FoldedSources {
   private void members(ClassTree type, String named) {
     for (Tree member : type.getMembers()) {
       switch (member) {
-        case MethodTree method when method.getBody() != null -> body(method, named);
-        case VariableTree field when field.getInitializer() != null ->
+        case MethodTree method -> body(method, named);
+        case VariableTree field ->
             new Lambdas(named + "." + field.getName()).scan(field.getInitializer(), null);
         case ClassTree nested -> members(nested, named + "." + nested.getSimpleName());
         default -> new Lambdas(named).scan(member, null);
@@ -83,11 +83,10 @@ final class FoldedSources {
   }
 
   private void body(MethodTree method, String named) {
-    var name = method.getName().toString();
-    if (name.equals("<init>")) {
+    if (isConstructor(method)) {
       new Lambdas("new " + named + "()").scan(method.getBody(), null);
     } else {
-      new Code(named + "." + name + "()").scan(method.getBody(), null);
+      new Code(named + "." + method.getName() + "()").scan(method.getBody(), null);
     }
   }
 
@@ -95,7 +94,7 @@ final class FoldedSources {
   private void unnamed(ClassTree type, String item) {
     for (Tree member : type.getMembers()) {
       switch (member) {
-        case MethodTree method when method.getBody() != null && !isConstructor(method) ->
+        case MethodTree method when !isConstructor(method) ->
             new Code(item).scan(method.getBody(), null);
         default -> new Lambdas(item).scan(member, null);
       }
@@ -134,9 +133,10 @@ final class FoldedSources {
     public Void scan(Tree tree, Void unused) {
       if (tree instanceof ExpressionTree expression && constants.folds(expression)) {
         fold(expression, item);
-        return null;
+      } else {
+        super.scan(tree, null);
       }
-      return super.scan(tree, null);
+      return null;
     }
 
     @Override

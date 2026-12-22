@@ -89,7 +89,8 @@ final class ConstantVariables {
     @Override
     public Void visitClass(ClassTree type, Void unused) {
       variables.classes.add(type.getSimpleName().toString());
-      return super.visitClass(type, null);
+      super.visitClass(type, null);
+      return null;
     }
 
     @Override
@@ -100,7 +101,8 @@ final class ConstantVariables {
               && (type.getKind() == Tree.Kind.INTERFACE
                   || type.getKind() == Tree.Kind.ANNOTATION_TYPE);
       variables.declared(variable, interfaceField);
-      return super.visitVariable(variable, null);
+      super.visitVariable(variable, null);
+      return null;
     }
   }
 }

@@ -7,7 +7,6 @@ import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.MemberSelectTree;
 import com.sun.source.tree.ParenthesizedTree;
-import com.sun.source.tree.PrimitiveTypeTree;
 import com.sun.source.tree.Tree;
 import com.sun.source.tree.TypeCastTree;
 import com.sun.source.tree.UnaryTree;
@@ -41,10 +40,7 @@ final class ConstantExpressions {
 
   /// `int` for `int`, `String` for `String` or `java.lang.String`: a type a constant can have.
   static Optional<String> constantType(Tree type) {
-    var written =
-        type instanceof PrimitiveTypeTree primitive
-            ? primitive.getPrimitiveTypeKind().name().toLowerCase(java.util.Locale.ROOT)
-            : type.toString();
+    var written = type.toString();
     var simple = written.equals("java.lang.String") ? "String" : written;
     return TYPES.contains(simple) ? Optional.of(simple) : Optional.empty();
   }

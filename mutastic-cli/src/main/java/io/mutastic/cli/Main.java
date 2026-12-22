@@ -15,6 +15,7 @@ import io.mutastic.engine.ClassSources;
 import io.mutastic.engine.Engine;
 import io.mutastic.engine.FlakyHistory;
 import io.mutastic.engine.FlakyWatch;
+import io.mutastic.engine.FoldedConstants;
 import io.mutastic.engine.OperatorSet;
 import io.mutastic.engine.RunRecord;
 import io.mutastic.engine.RunRecords;
@@ -576,7 +577,7 @@ public final class Main {
 
     /// What javac works out in the module's code, by the command's operators (decision 82).
     List<FoldedConstant> folded() {
-      return engine.folded(prepared.project(), options(command, terminal, prepared));
+      return FoldedConstants.in(prepared.project(), options(command, terminal, prepared).policy());
     }
 
     /// The command under the project's own operators, as a run without `--operators` has them.
@@ -1954,7 +1955,7 @@ public final class Main {
       if (shares.isPresent()) {
         return new Tested(fromShards(shares.get(), prepared, listener), List.of());
       }
-      var merged = engine.run(prepared.project(), options, listener);
+      var merged = ownTests(prepared.project(), listener);
       var otherTests = new ArrayList<Path>();
       for (String module : modules(command, prepared)) {
         var uncaught = uncaught(merged);
@@ -1975,12 +1976,19 @@ public final class Main {
       return new Tested(merged, otherTests);
     }
 
+    /// The run of the module's own tests, saying what javac worked out (decision 82).
+    private Report ownTests(Project project, Listener listener) {
+      return engine
+          .run(project, options, listener)
+          .withFolded(FoldedConstants.in(project, options.policy()));
+    }
+
     /// The whole run, of the shares' results: the mutants found as a run finds them, none run.
     private Report fromShards(Shares from, Prepared prepared, Listener listener) {
       progress.note(from.summary());
       var project = prepared.project();
       return from.whole(project, RunRecord.codeOf(project), engine.find(project, options), listener)
-          .withFolded(engine.folded(project, options));
+          .withFolded(FoldedConstants.in(project, options.policy()));
     }
 
     /// The `--tests-from` modules, with `dependents` as the modules that depend on this one.

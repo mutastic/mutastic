@@ -2,9 +2,11 @@ package io.mutastic.engine;
 
 import io.mutastic.api.BuiltIn;
 import io.mutastic.api.Mutant;
+import io.mutastic.api.Operator;
 import io.mutastic.api.Policy;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
+import java.io.Writer;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
 import java.net.URI;
@@ -14,7 +16,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import javax.tools.DiagnosticCollector;
+import java.util.stream.Collectors;
+import javax.tools.Diagnostic;
+import javax.tools.DiagnosticListener;
 import javax.tools.FileObject;
 import javax.tools.ForwardingJavaFileManager;
 import javax.tools.JavaCompiler;
@@ -22,6 +26,7 @@ import javax.tools.JavaFileManager;
 import javax.tools.JavaFileObject;
 import javax.tools.SimpleJavaFileObject;
 import javax.tools.ToolProvider;
+import org.jspecify.annotations.Nullable;
 
 /// How many mutants a run's operators would make of what javac works out, had it not: each folded
 /// expression is written again as a method over parameters, which javac can't work out, compiled,
@@ -31,7 +36,7 @@ import javax.tools.ToolProvider;
 /// change a constant find it.
 final class FoldedCount {
   /// The operators that change what an operator does.
-  private static final Set<BuiltIn> OPERATORS =
+  private static final Set<Operator> OPERATORS =
       Set.of(
           BuiltIn.BOUNDARY,
           BuiltIn.COMPARISON,
@@ -61,22 +66,25 @@ final class FoldedCount {
     var mutations = new Mutations(ClassFile.of(), policy);
     var counts = new TreeMap<String, Integer>();
     for (var compiled : compiled(sources)) {
-      var model = compiled.model();
-      mutations.prepare(List.of(model));
-      for (Mutant mutant : mutations.find(model)) {
-        var item = compiled.source().items().get(mutant.methodName());
-        if (item != null && counts(mutant)) {
-          counts.merge(item, 1, Integer::sum);
-        }
-      }
+      var made = made(mutations, compiled.model());
+      compiled
+          .source()
+          .items()
+          .forEach((method, item) -> {
+            var mutants = made.get(method);
+            if (mutants != null) {
+              counts.merge(item, mutants, Integer::sum);
+            }
+          });
     }
     return counts;
   }
 
-  private static boolean counts(Mutant mutant) {
-    return mutant.operator() instanceof BuiltIn builtIn
-        && OPERATORS.contains(builtIn)
-        && mutant.skipped().isEmpty();
+  /// How many mutants the operators that change an operator make in each of `model`'s methods.
+  private static Map<String, Integer> made(Mutations mutations, ClassModel model) {
+    return mutations.find(model).stream()
+        .filter(mutant -> OPERATORS.contains(mutant.operator()))
+        .collect(Collectors.groupingBy(Mutant::methodName, Collectors.summingInt(mutant -> 1)));
   }
 
   /// One class to compile, `Folded0`, with a method `f0` for each expression, and the item each
@@ -106,67 +114,54 @@ final class FoldedCount {
 
   private record Compiled(Source source, ClassModel model) {}
 
-  /// The classes that compile: a class with an expression javac won't take, as a type this read
-  /// differently from javac's, is left out, so it's counted as nothing rather than guessed at. As
-  /// javac writes no class when any has an error, the rest are compiled again without it.
+  /// The classes javac compiled without an error. One with an expression javac won't take, as a
+  /// type this read differently from javac's, is counted as nothing rather than guessed at; as
+  /// javac then writes none, the others are compiled again without it.
   private static List<Compiled> compiled(List<Source> sources) {
     var compiler = ToolProvider.getSystemJavaCompiler();
-    var first = compile(compiler, sources);
+    var units = new java.util.LinkedHashMap<JavaFileObject, Source>();
+    sources.forEach(source -> units.put(unit(source), source));
+    var first = compile(compiler, units);
     if (first.failed().isEmpty()) {
-      return first.compiled();
+      return first.written();
     }
-    var kept = sources.stream().filter(source -> !first.failed().contains(source.name())).toList();
-    return compile(compiler, kept).compiled();
+    units.keySet().removeAll(first.failed());
+    return compile(compiler, units).written();
   }
 
-  private record Outcome(List<Compiled> compiled, Set<String> failed) {}
+  /// What javac wrote, and the files it found an error in.
+  private record Outcome(List<Compiled> written, Set<@Nullable JavaFileObject> failed) {}
 
-  private static Outcome compile(JavaCompiler compiler, List<Source> sources) {
-    if (sources.isEmpty()) {
+  private static Outcome compile(JavaCompiler compiler, Map<JavaFileObject, Source> units) {
+    if (units.isEmpty()) {
       return new Outcome(List.of(), Set.of());
     }
-    var diagnostics = new DiagnosticCollector<JavaFileObject>();
     var output = new HashMap<String, ByteArrayOutputStream>();
-    var standard = compiler.getStandardFileManager(diagnostics, java.util.Locale.ROOT, null);
-    var units = sources.stream().map(FoldedCount::unit).toList();
-    compiler
-        .getTask(
-            null,
-            new InMemory(standard, output),
-            diagnostics,
-            List.of("-g", "-proc:none"),
-            null,
-            units)
-        .call();
-    var failed = failed(diagnostics);
-    return new Outcome(kept(sources, output, failed), failed);
+    var standard = compiler.getStandardFileManager(null, java.util.Locale.ROOT, null);
+    var failed = new java.util.HashSet<@Nullable JavaFileObject>();
+    DiagnosticListener<JavaFileObject> errors =
+        diagnostic -> {
+          if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
+            failed.add(diagnostic.getSource());
+          }
+        };
+    var options = List.of("-g", "-proc:none");
+    var files = new InMemory(standard, output);
+    compiler.getTask(Writer.nullWriter(), files, errors, options, null, units.keySet()).call();
+    return new Outcome(written(units.values(), output), failed);
   }
 
-  /// The classes javac found an error in.
-  private static Set<String> failed(DiagnosticCollector<JavaFileObject> diagnostics) {
-    return diagnostics.getDiagnostics().stream()
-        .filter(diagnostic -> diagnostic.getKind() == javax.tools.Diagnostic.Kind.ERROR)
-        .filter(diagnostic -> diagnostic.getSource() != null)
-        .map(diagnostic -> nameOf(diagnostic.getSource()))
-        .collect(java.util.stream.Collectors.toSet());
-  }
-
-  /// Each class javac wrote, but for those with an error.
-  private static List<Compiled> kept(
-      List<Source> sources, Map<String, ByteArrayOutputStream> output, Set<String> failed) {
+  /// Each of `sources` javac wrote.
+  private static List<Compiled> written(
+      java.util.Collection<Source> sources, Map<String, ByteArrayOutputStream> output) {
     var compiled = new ArrayList<Compiled>();
     for (var source : sources) {
       var bytes = output.get(source.name());
-      if (bytes != null && !failed.contains(source.name())) {
+      if (bytes != null) {
         compiled.add(new Compiled(source, ClassFile.of().parse(bytes.toByteArray())));
       }
     }
     return compiled;
-  }
-
-  private static String nameOf(JavaFileObject file) {
-    var path = file.toUri().getPath();
-    return path.substring(path.lastIndexOf('/') + 1).replace(".java", "");
   }
 
   private static JavaFileObject unit(Source source) {

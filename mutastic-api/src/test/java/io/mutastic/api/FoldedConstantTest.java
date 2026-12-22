@@ -4,19 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 class FoldedConstantTest {
-  /// The most first, then by name; an item with none isn't one.
+  /// The most first, then by name, whatever order they come in; an item with none isn't one.
   @Test
   void itemsComeWithTheMostFirstThenByName() {
     var folded =
         FoldedConstant.byMost(
-            Map.of(
-                "Timeouts.week()", 1,
-                "Timeouts.forConnection()", 3,
-                "Limits.bucket()", 1,
-                "Limits.none()", 0));
+            new TreeMap<>(
+                Map.of(
+                    "Timeouts.week()", 1,
+                    "Timeouts.forConnection()", 3,
+                    "Limits.bucket()", 1,
+                    "Limits.none()", 0)));
 
     assertThat(folded)
         .containsExactly(

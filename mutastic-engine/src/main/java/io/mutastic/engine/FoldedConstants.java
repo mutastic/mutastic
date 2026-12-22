@@ -4,19 +4,16 @@ import com.sun.source.util.JavacTask;
 import com.sun.source.util.Trees;
 import io.mutastic.api.FoldedConstant;
 import io.mutastic.api.Policy;
-import io.mutastic.engine.code.SourcePaths;
+import io.mutastic.api.Project;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.lang.classfile.ClassModel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
-import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaFileObject;
 import javax.tools.ToolProvider;
@@ -28,22 +25,37 @@ import javax.tools.ToolProvider;
 public final class FoldedConstants {
   private FoldedConstants() {}
 
-  /// What javac worked out in `models`' Java sources under `roots`, by item, the most first.
-  public static List<FoldedConstant> in(
-      Collection<ClassModel> models, List<Path> roots, Policy policy) {
-    var files =
-        models.stream()
-            .flatMap(model -> SourcePaths.of(model, roots).stream())
-            .filter(file -> file.toString().endsWith(".java"))
-            .collect(Collectors.toCollection(java.util.TreeSet::new));
+  /// What javac worked out in `project`'s Java sources, in its classes that are built, by item, the
+  /// most first, counted by `policy`'s operators.
+  public static List<FoldedConstant> in(Project project, Policy policy) {
+    var files = javaFiles(project.sources());
     if (files.isEmpty()) {
       return List.of();
     }
-    Set<String> classes =
-        models.stream()
-            .map(model -> model.thisClass().asInternalName().replace('/', '.'))
-            .collect(Collectors.toSet());
-    return FoldedConstant.byMost(counted(List.copyOf(files), classes::contains, policy));
+    return FoldedConstant.byMost(counted(files, built(project.classes()), policy));
+  }
+
+  /// The `.java` files under `roots`, in order.
+  private static List<Path> javaFiles(List<Path> roots) {
+    var files = new java.util.TreeSet<Path>();
+    for (var root : roots) {
+      if (Files.isDirectory(root)) {
+        try (var walk = Files.walk(root)) {
+          walk.filter(file -> file.toString().endsWith(".java")).forEach(files::add);
+        } catch (IOException e) {
+          throw new UncheckedIOException(e);
+        }
+      }
+    }
+    return List.copyOf(files);
+  }
+
+  /// Whether a top-level class, by binary name, was built into one of `roots`: a source the build
+  /// left out, or one of another module's, isn't counted.
+  private static Predicate<String> built(List<Path> roots) {
+    return name ->
+        roots.stream()
+            .anyMatch(root -> Files.isRegularFile(root.resolve(name.replace('.', '/') + ".class")));
   }
 
   /// For each item in `files`' top-level classes that `counted` takes, how many mutants `policy`'s
@@ -84,18 +96,18 @@ public final class FoldedConstants {
     var positions = Trees.instance(task).getSourcePositions();
     var found = new ArrayList<FoldedSources.Folded>();
     for (var unit : units) {
-      if (!broken.contains(unit.getSourceFile().toUri())) {
+      if (!broken.contains(unit.getSourceFile())) {
         found.addAll(FoldedSources.in(unit, positions, counted));
       }
     }
     return found;
   }
 
-  private static Set<java.net.URI> broken(DiagnosticCollector<JavaFileObject> diagnostics) {
-    return diagnostics.getDiagnostics().stream()
-        .filter(diagnostic -> diagnostic.getKind() == Diagnostic.Kind.ERROR)
-        .filter(diagnostic -> diagnostic.getSource() != null)
-        .map(diagnostic -> diagnostic.getSource().toUri())
-        .collect(Collectors.toSet());
+  /// The files javac said anything of as it parsed them: parsing says only what's wrong, and a file
+  /// with something wrong is left out rather than read for what it may not mean.
+  private static Set<JavaFileObject> broken(DiagnosticCollector<JavaFileObject> diagnostics) {
+    var files = new java.util.HashSet<JavaFileObject>();
+    diagnostics.getDiagnostics().forEach(diagnostic -> files.add(diagnostic.getSource()));
+    return files;
   }
 }
