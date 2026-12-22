@@ -290,9 +290,10 @@ again; it counts as caught there only if the test that catches it passes there w
 
 A test that still fails by its own name stops the run on a red baseline, as any test that fails
 without a mutant does. Its message shows the copy's name as the test saw it, where the test compared
-it with the name your build gives: `expected: <PricingTest.Order[...]> but was:
-<PricingTest__m7.Order[...]>`. That's the difference it failed on, so mutastic leaves it as it is. A
-message that names only the copy names it as your build does.
+it with the name your build gives:
+`expected: <PricingTest.Order[...]> but was: <PricingTest__m7.Order[...]>`. That's the difference
+it failed on, so mutastic leaves it as it is. A message that names only the copy names it as your
+build does.
 
 That leaves `exclude-tests:` for a test that fails by its own name too, which may be failing in your
 build as well; one that needs its class's statics to start clean in each run, which a class run by
