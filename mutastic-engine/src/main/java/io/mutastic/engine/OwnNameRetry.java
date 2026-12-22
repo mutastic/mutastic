@@ -79,9 +79,9 @@ final class OwnNameRetry {
 
   /// `com.example.FooTest$Inner#bar()` → `com.example.FooTest`.
   static String topLevel(String test) {
-    int hash = test.indexOf('#');
-    var className = hash < 0 ? test : test.substring(0, hash);
-    int dollar = className.indexOf('$', className.lastIndexOf('.') + 1);
-    return dollar < 0 ? className : className.substring(0, dollar);
+    var className = test.split("#", 2)[0];
+    int simpleNameStart = className.lastIndexOf('.') + 1;
+    return className.substring(0, simpleNameStart)
+        + className.substring(simpleNameStart).split("\\$", 2)[0];
   }
 }

@@ -87,6 +87,26 @@ class SharedByRetryTest {
     assertThat(runs).hasValue(1);
   }
 
+  /// A fresh run that ends otherwise than in a catch, as one that times out naming its test, is no
+  /// catch here: the worker's miss stands.
+  @Test
+  void aFreshRunThatTimesOutCatchesNothing() {
+    var timedOut =
+        new TestWorker.Run(
+            Status.TIMED_OUT,
+            Optional.of("demo.StyleTest$Nested#prints"),
+            Optional.empty(),
+            Optional.empty(),
+            1,
+            false,
+            Optional.empty(),
+            Optional.empty());
+    assertThat(
+            sharing("demo.StyleTest")
+                .caughtFresh(COVERING, counted(new AtomicInteger(), timedOut), test -> true))
+        .isEmpty();
+  }
+
   /// Only a shared class's static initialiser runs once in a worker: a miss no such class covers
   /// costs nothing more.
   @Test
