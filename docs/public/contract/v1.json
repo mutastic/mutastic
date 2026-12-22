@@ -433,14 +433,7 @@
           ]
         },
         "reference": "https://docs.rs/cargo-mutastic/{version}/mutastic/",
-        "deviations": {
-          "D6": {
-            "kind": "pending",
-            "does": "has no `missing_docs` lint: about 490 public items in its five published crates have no doc comment",
-            "issue": "https://github.com/mutastic/mutastic/issues/507",
-            "target": "1.6.0"
-          }
-        }
+        "deviations": {}
       }
     },
     "swift": {
