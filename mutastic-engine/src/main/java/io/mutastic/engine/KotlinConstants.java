@@ -95,7 +95,7 @@ final class KotlinConstants {
     }
     for (KotlinScope at = scope; at != null; at = at.outer()) {
       var found = inScope(name, at);
-      if (found.isPresent() || (!at.isFile() && inherits(at))) {
+      if (found.isPresent() || inherits(at)) {
         return found.flatMap(this::typeOf);
       }
       var companion = at.companionObject();
@@ -131,13 +131,11 @@ final class KotlinConstants {
     return member(scope, path.getLast());
   }
 
+  /// A class's constants are its companion's; an object's are its own.
   private Optional<String> member(KotlinScope scope, String name) {
     var companion = scope.companionObject();
-    var found = scope.declared(name);
-    if (found.isEmpty() && companion != null) {
-      found = companion.declared(name);
-    }
-    return found.flatMap(this::typeOf);
+    var owner = companion == null ? scope : companion;
+    return owner.declared(name).flatMap(this::typeOf);
   }
 
   private Optional<String> typeOf(Declared constant) {

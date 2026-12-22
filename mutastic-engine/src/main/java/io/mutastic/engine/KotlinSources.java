@@ -85,7 +85,7 @@ final class KotlinSources {
 
   private KotlinSources(Text text, Predicate<String> counted) {
     this.text = text;
-    this.constants = new KotlinConstants(KotlinNames.of(text.tokens()));
+    this.constants = new KotlinConstants(KotlinSourceNames.of(text));
     this.counted = counted;
   }
 
@@ -429,11 +429,12 @@ final class KotlinSources {
     boolean extension = false;
     while (at < head.end() && text.at(at).kind() == Kind.WORD) {
       name = text.at(at).text();
-      if (!text.at(at + 1).is(".")) {
+      int after = text.at(at + 1).is("<") ? KotlinTokens.angles(text.tokens(), at + 1) : at + 1;
+      if (!text.at(after).is(".")) {
         break;
       }
       extension = true;
-      at += 2;
+      at = after + 1;
     }
     return name == null ? null : new Named(name, extension, at + 1);
   }

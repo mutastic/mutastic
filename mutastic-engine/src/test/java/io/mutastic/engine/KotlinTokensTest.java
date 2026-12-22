@@ -74,4 +74,66 @@ class KotlinTokensTest {
     assertThat(KotlinTokens.angles(KotlinTokens.of("< { >"), 0)).isEqualTo(1);
     assertThat(KotlinTokens.angles(KotlinTokens.of("< ; >"), 0)).isEqualTo(1);
   }
+
+  /// A comment to the end, with no line break after it, or one never closed, ends the tokens; a
+  /// line break in a block comment is one before the next token.
+  @Test
+  void readsCommentsToTheirEnd() {
+    assertThat(texts("a // end")).containsExactly("a");
+    assertThat(texts("a /* never closed")).containsExactly("a");
+    assertThat(KotlinTokens.of("a /* x\n */ b").get(1).lineBefore()).isTrue();
+    assertThat(KotlinTokens.of("a /* x */ b").get(1).lineBefore()).isFalse();
+  }
+
+  /// A template's braces nest; a raw string has no escapes, and ends at its last `"`.
+  @Test
+  void readsWhatsInStringsAsKotlinDoes() {
+    var template = KotlinTokens.of("\"${ run { 1 } }\" x").getFirst().templates().getFirst();
+    assertThat(template).extracting(Token::text).containsExactly("run", "{", "1", "}");
+    assertThat(texts("\"\"\"a\\\"\"\" b")).containsExactly("\"\"\"a\\\"\"\"", "b");
+    assertThat(texts("\"a\\\"\" b")).containsExactly("\"a\\\"\"", "b");
+    assertThat(texts("\"\"\"\"a\"\"\"\" b")).containsExactly("\"\"\"\"a\"\"\"\"", "b");
+    assertThat(texts("\"\"\"a\"\"\"")).containsExactly("\"\"\"a\"\"\"");
+    assertThat(texts("\"a\"\"b\"")).containsExactly("\"a\"", "\"b\"");
+    assertThat(texts("\"${ a { b } c }\" d").getLast()).isEqualTo("d");
+  }
+
+  /// An operator Kotlin doesn't have is a character of its own; a `.` after a word, with nothing
+  /// after it, is no number.
+  @Test
+  void readsWhatItDoesntKnowACharacterAtATime() {
+    assertThat(texts("a ^~ b")).containsExactly("a", "^", "~", "b");
+    assertThat(texts("a.")).containsExactly("a", ".");
+    assertThat(texts("a.b")).containsExactly("a", ".", "b");
+  }
+
+  /// A word is no operator, and an operator no word, though their text is the same.
+  @Test
+  void tellsAWordFromAnOperator() {
+    var word = KotlinTokens.of("`+`").getFirst();
+    var operator = KotlinTokens.of("+").getFirst();
+
+    assertThat(word.is("+")).isFalse();
+    assertThat(word.isWord("+")).isTrue();
+    assertThat(operator.isWord("+")).isFalse();
+    assertThat(operator.is("+")).isTrue();
+  }
+
+  /// `<` that no `>` closes before the end, a `{`, a `=` or a `;` is no type's.
+  @Test
+  void takesAnglesOnlyWhereATypesAre() {
+    assertThat(KotlinTokens.angles(KotlinTokens.of("< A"), 0)).isEqualTo(1);
+    assertThat(KotlinTokens.angles(KotlinTokens.of("< a = b >"), 0)).isEqualTo(1);
+    assertThat(KotlinTokens.angles(KotlinTokens.of("x < y"), 1)).isEqualTo(2);
+  }
+
+  @Test
+  void findsWhereABracketOpens() {
+    var text = Text.of(KotlinTokens.of("f(a[b]) }"));
+
+    assertThat(text.open(6)).isEqualTo(1);
+    assertThat(text.open(5)).isEqualTo(3);
+    assertThat(text.open(7)).isEqualTo(-1);
+    assertThat(text.open(0)).isEqualTo(-1);
+  }
 }

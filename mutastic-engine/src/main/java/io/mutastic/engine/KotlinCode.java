@@ -170,7 +170,7 @@ final class KotlinCode {
         body();
       }
       case "val", "var" -> at++;
-      case "fun" -> function(false);
+      case "fun" -> function(text.at(at + 1).is("("));
       case "class", "interface" -> at = where.file().local(text, at, end, where);
       case "object" -> {
         return !text.at(at + 1).is(":") && local();

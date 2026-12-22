@@ -1,6 +1,5 @@
 package io.mutastic.engine;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,10 +81,6 @@ final class KotlinScope {
     return Optional.ofNullable(item);
   }
 
-  boolean isFile() {
-    return outer == null;
-  }
-
   @Nullable KotlinScope outer() {
     return outer;
   }
@@ -112,13 +107,5 @@ final class KotlinScope {
 
   Optional<KotlinConstants.Declared> declared(String constant) {
     return Optional.ofNullable(constants.get(constant));
-  }
-
-  /// Every scope declared here, and in them, by name.
-  List<KotlinScope> all() {
-    var found = new ArrayList<KotlinScope>();
-    found.add(this);
-    nested.values().forEach(scope -> found.addAll(scope.all()));
-    return found;
   }
 }

@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.lang.classfile.ClassFile;
+import java.lang.classfile.ClassModel;
 import java.lang.classfile.Instruction;
 import java.lang.classfile.MethodModel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -16,9 +18,9 @@ import java.util.stream.Collectors;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
-/// What kotlinc works out, read from a Kotlin source and held to kotlinc's own class files:
-/// `src/test/resources/folded-kotlin` has `Limits.kt` and its classes, compiled by kotlinc 2.2.21
-/// with `-jvm-target 17`. After changing the source, compile it again and copy the classes.
+/// What kotlinc works out, read from a Kotlin source and held to kotlinc's own class files: each
+/// folder of `src/test/resources/folded-kotlin` has a source and its classes, compiled by kotlinc
+/// 2.2.21 with `-jvm-target 17`. After changing a source, compile it again and copy the classes.
 class KotlinSourcesTest {
   private static final Path FIXTURE = Path.of("src/test/resources/folded-kotlin");
 
@@ -28,26 +30,102 @@ class KotlinSourcesTest {
           "[ILFD](ADD|SUB|MUL|DIV|REM|NEG|SHL|SHR|USHR|AND|OR|XOR)"
               + "|LCMP|[FD]CMP[GL]|IF_.*|IF(EQ|NE|LT|GE|GT|LE)");
 
-  /// A `folds` function's every operator is worked out, and each is counted, in the method's item;
-  /// a `keeps` function's none are worked out, and a `misses` function's are, but none is counted.
+  /// What a case's name says of it: `folds3Try`, `mixed1Loop`, `keepsCall` or
+  /// `missesStringEquality`.
+  private static final Pattern CASE =
+      Pattern.compile("(?<kind>folds|mixed|keeps|misses)(?<count>\\d*)[A-Z]\\w*");
+
+  /// A `folds` case's every operator is worked out, and each expression is counted, as many as its
+  /// name says if it says; a `mixed` case keeps some, and has as many counted as it says; a `keeps`
+  /// case's none are worked out, and a `misses` case's are, but none is counted. Each counted
+  /// method is one its class file has.
   @Test
   void countsWhatKotlincWorksOutAndNothingElse() throws IOException {
-    var counted = items();
-    var cases = cases();
-
-    cases.forEach((method, operations) -> {
-      if (method.startsWith("folds")) {
-        assertThat(operations).as(method).isZero();
-        assertThat(counted).as(method).containsKey(method);
-      } else if (method.startsWith("keeps")) {
-        assertThat(operations).as(method).isPositive();
-        assertThat(counted).as(method).doesNotContainKey(method);
-      } else if (method.startsWith("misses")) {
-        assertThat(operations).as(method).isZero();
-        assertThat(counted).as(method).doesNotContainKey(method);
+    var wrong = new ArrayList<String>();
+    try (var folders = Files.list(FIXTURE)) {
+      for (var folder : folders.sorted().toList()) {
+        wrong.addAll(wrong(folder));
       }
-    });
-    assertThat(cases.keySet()).containsAll(counted.keySet());
+    }
+
+    assertThat(wrong).isEmpty();
+  }
+
+  /// What one folder's source and class files disagree on.
+  private static List<String> wrong(Path folder) throws IOException {
+    var classes = classes(folder);
+    var found = found(folder);
+    var counted =
+        found.stream()
+            .collect(
+                Collectors.groupingBy(
+                    folded -> caseOf(folded.item()), TreeMap::new, Collectors.counting()));
+    var cases = cases(classes.values());
+    var wrong = new ArrayList<String>();
+    cases.forEach((name, operations) -> wrong.addAll(wrong(name, operations, counted)));
+    counted.keySet().stream()
+        .filter(name -> !cases.containsKey(name))
+        .forEach(name -> wrong.add(name + " is counted, but no method is it"));
+    found.stream()
+        .map(FoldedSources.Folded::item)
+        .filter(item -> item.endsWith("()") && !hasMethod(classes, item))
+        .forEach(item -> wrong.add(item + " is counted, but its class has no such method"));
+    return wrong;
+  }
+
+  /// What's wrong with the case `name`, with `operations` kept, by what its name says.
+  private static List<String> wrong(String name, long operations, Map<String, Long> counted) {
+    var matcher = CASE.matcher(name);
+    if (!matcher.matches()) {
+      return List.of();
+    }
+    long count = counted.getOrDefault(name, 0L);
+    var expected = matcher.group("count");
+    boolean right =
+        switch (matcher.group("kind")) {
+          case "folds" ->
+              operations == 0
+                  && count > 0
+                  && (expected.isEmpty() || count == Long.parseLong(expected));
+          case "mixed" -> operations > 0 && count == Long.parseLong(expected);
+          case "keeps" -> operations > 0 && count == 0;
+          default -> operations == 0 && count == 0;
+        };
+    return right ? List.of() : List.of(name + ": " + operations + " kept, " + count + " counted");
+  }
+
+  /// A folder's class files, by their names: `Box$Companion`.
+  private static Map<String, ClassModel> classes(Path folder) throws IOException {
+    var classes = new TreeMap<String, ClassModel>();
+    try (var files = Files.list(folder)) {
+      for (var file : files.filter(path -> path.toString().endsWith(".class")).toList()) {
+        var name = file.getFileName().toString();
+        classes.put(
+            name.substring(0, name.length() - ".class".length()), ClassFile.of().parse(file));
+      }
+    }
+    return classes;
+  }
+
+  /// What a folder's source has counted.
+  private static List<FoldedSources.Folded> found(Path folder) throws IOException {
+    try (var files = Files.list(folder)) {
+      var source = files.filter(path -> path.toString().endsWith(".kt")).findFirst().orElseThrow();
+      return KotlinSources.in(
+          source.getFileName().toString(), Files.readString(source), name -> true);
+    }
+  }
+
+  /// Whether `item`, `Outer.Nested.foldsNested()`, is a method its class has, by the name kotlinc
+  /// gives a value class's, `foldsValue-impl`, too.
+  private static boolean hasMethod(Map<String, ClassModel> classes, String item) {
+    var owner = item.substring(0, item.lastIndexOf('.')).replace('.', '$');
+    var method = item.substring(item.lastIndexOf('.') + 1, item.length() - "()".length());
+    var model = classes.get(owner);
+    return model != null
+        && model.methods().stream()
+            .map(found -> found.methodName().stringValue())
+            .anyMatch(name -> name.equals(method) || name.startsWith(method + "-"));
   }
 
   /// Each is written again in Java over parameters of its type, Kotlin's infix functions as Java's
@@ -55,7 +133,8 @@ class KotlinSourcesTest {
   @Test
   void writesEachInJavaByItsMethod() throws IOException {
     var found =
-        KotlinSources.in("Limits.kt", Files.readString(FIXTURE.resolve("Limits.kt")), name -> true);
+        KotlinSources.in(
+            "Limits.kt", Files.readString(FIXTURE.resolve("limits/Limits.kt")), name -> true);
 
     assertThat(found)
         .extracting(FoldedSources.Folded::item, FoldedSources.Folded::expression)
@@ -76,38 +155,25 @@ class KotlinSourcesTest {
         });
   }
 
-  /// The counted items, each the case it's in: `LimitsKt.foldsMinute()` is `foldsMinute`, a
-  /// getter's `getFoldsGetter()` is `foldsGetter`.
-  private static Map<String, Long> items() throws IOException {
-    var found =
-        KotlinSources.in("Limits.kt", Files.readString(FIXTURE.resolve("Limits.kt")), name -> true);
-    return found.stream()
-        .collect(
-            Collectors.groupingBy(
-                folded -> caseOf(folded.item().substring(folded.item().lastIndexOf('.') + 1)),
-                TreeMap::new,
-                Collectors.counting()));
-  }
-
   /// Each case's methods, with their lambdas', and how many of the instructions an operator leaves
   /// they have.
-  private static Map<String, Long> cases() throws IOException {
+  private static Map<String, Long> cases(Iterable<ClassModel> classes) {
     var cases = new TreeMap<String, Long>();
-    try (var files = Files.list(FIXTURE)) {
-      for (var file : files.filter(path -> path.toString().endsWith(".class")).toList()) {
-        for (var method : ClassFile.of().parse(file).methods()) {
-          cases.merge(caseOf(method.methodName().stringValue()), operations(method), Long::sum);
-        }
+    for (var model : classes) {
+      for (var method : model.methods()) {
+        cases.merge(caseOf(method.methodName().stringValue()), operations(method), Long::sum);
       }
     }
     return cases;
   }
 
+  /// The case a method or an item is: `LimitsKt.foldsMinute()` and a lambda's `foldsRule$lambda$0`
+  /// are `foldsMinute` and `foldsRule`, a getter's or a setter's `getFoldsGetter()` `foldsGetter`.
   private static String caseOf(String name) {
-    var bare = name.replace("()", "").replaceAll("\\$.*", "");
-    var getter = Pattern.compile("get(?<property>[A-Z]\\w*)").matcher(bare);
-    if (getter.matches()) {
-      var property = getter.group("property");
+    var bare = name.substring(name.lastIndexOf('.') + 1).replace("()", "").replaceAll("[$-].*", "");
+    var accessor = Pattern.compile("[gs]et(?<property>[A-Z]\\w*)").matcher(bare);
+    if (accessor.matches()) {
+      var property = accessor.group("property");
       return Character.toLowerCase(property.charAt(0)) + property.substring(1);
     }
     return bare;
@@ -186,6 +252,109 @@ class KotlinSourcesTest {
                 fun outside() = Z + 1
                 """))
         .isEqualTo(Map.of("C.f()", List.of("(p0 + p1)")));
+  }
+
+  /// A constant's type is the one written, `Long` or `kotlin.Int`, else its value's, which may name
+  /// a constant of an object declared after it.
+  @Test
+  void typesAConstantAsKotlincDoes() {
+    var found =
+        KotlinSources.in(
+            "Shapes.kt",
+            """
+            const val WIDE: Long = 1
+            const val PLAIN: kotlin.Int = 2
+            const val FIRST = Later.B + 1
+            object Later { const val B = 2 }
+            fun wide() = WIDE + 1
+            fun plain() = PLAIN + 1
+            fun first() = FIRST * 2
+            """,
+            name -> true);
+
+    assertThat(found)
+        .extracting(FoldedSources.Folded::item, folded -> folded.parameterTypes())
+        .containsExactlyInAnyOrder(
+            Tuple.tuple("ShapesKt.wide()", List.of("long", "int")),
+            Tuple.tuple("ShapesKt.plain()", List.of("int", "int")),
+            Tuple.tuple("ShapesKt.first()", List.of("int", "int")));
+  }
+
+  /// A class's own code takes the file's constants past its companion, and past a class of the file
+  /// it extends; not past a companion or a class that extends a type of another file, nor where a
+  /// class has the constant's name.
+  @Test
+  void looksPastAClassOnlyWhereNothingElseCanHaveTheName() {
+    assertThat(
+            found(
+                """
+                const val L = 1
+                class A {
+                  companion object { const val X = 1 }
+                  fun f() = L + 1
+                }
+                open class Base
+                class Sub : Base() { fun f() = L + 1 }
+                open class Far : Thread()
+                class Farther : Far() { fun f() = L + 1 }
+                class B {
+                  companion object : Thread()
+                  fun f() = L + 1
+                }
+                """))
+        .containsOnlyKeys("A.f()", "Sub.f()");
+    assertThat(found("const val Box = 1\nclass Box\nfun f() = Box + 1")).isEmpty();
+  }
+
+  /// A path through nested objects is followed; one through a class two share, or a name the file
+  /// gives a value, isn't.
+  @Test
+  void followsAPathThroughTheFilesClasses() {
+    assertThat(
+            found(
+                """
+                object Outer { object Inner { const val X = 1 } }
+                object Holder { const val Y = 1 }
+                fun f() = Outer.Inner.X + 1
+                fun g() = Outer.Missing.X + 1
+                fun h() = Holder.Z + 1
+                """))
+        .containsOnlyKeys("ShapesKt.f()");
+    assertThat(found("val Holder = 3\nobject Holder { const val X = 1 }\nfun f() = Holder.X + 1"))
+        .isEmpty();
+    assertThat(
+            found(
+                """
+                class X { open class Base }
+                class Y { open class Base }
+                const val L = 1
+                class C : X.Base() { fun f() = L + 1 }
+                """))
+        .isEmpty();
+  }
+
+  /// Classes that extend each other, which kotlinc refuses, are read without looping.
+  @Test
+  void readsClassesThatExtendEachOther() {
+    assertThat(
+            found(
+                "class A : B()\nclass B : A()\nconst val L = 1\nclass C : A() { fun f() = L + 1 }"))
+        .containsOnlyKeys("C.f()");
+  }
+
+  /// A nested class's items are in the top-level class its file compiles to.
+  @Test
+  void namesANestedClassesTopLevelClass() {
+    var found =
+        KotlinSources.in(
+            "Shapes.kt",
+            "package p\nclass Outer { class Inner { fun f() = 1 + 2 } }\nfun g() = 1 + 2",
+            name -> true);
+
+    assertThat(found)
+        .extracting(FoldedSources.Folded::item, FoldedSources.Folded::topLevel)
+        .containsExactlyInAnyOrder(
+            Tuple.tuple("Outer.Inner.f()", "p.Outer"), Tuple.tuple("ShapesKt.g()", "p.ShapesKt"));
   }
 
   /// `Holder.LIMIT`, `Box.Companion.SIDES` and `Box.SIDES` are a file's own; a name two classes

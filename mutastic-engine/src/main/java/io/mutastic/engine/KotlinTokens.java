@@ -42,29 +42,34 @@ final class KotlinTokens {
   static final Token END = new Token(Kind.OPERATOR, "", true, false, List.of());
 
   /// Tokens with where each bracket closes: for each `(`, `[` or `{`, the bracket that closes it,
-  /// or the end when none does.
+  /// or the end when none does; and for each that closes, the one it closes.
   static final class Text {
     private final List<Token> tokens;
     private final int[] closes;
+    private final int[] opens;
 
-    private Text(List<Token> tokens, int[] closes) {
+    private Text(List<Token> tokens, int[] closes, int[] opens) {
       this.tokens = tokens;
       this.closes = closes;
+      this.opens = opens;
     }
 
     static Text of(List<Token> tokens) {
       var closes = new int[tokens.size()];
+      var opens = new int[tokens.size()];
       var open = new java.util.ArrayDeque<Integer>();
       for (int at = 0; at < tokens.size(); at++) {
         var token = tokens.get(at);
         closes[at] = tokens.size();
+        opens[at] = -1;
         if (token.is("(") || token.is("[") || token.is("{")) {
           open.push(at);
         } else if ((token.is(")") || token.is("]") || token.is("}")) && !open.isEmpty()) {
-          closes[open.pop()] = at;
+          opens[at] = open.pop();
+          closes[opens[at]] = at;
         }
       }
-      return new Text(List.copyOf(tokens), closes);
+      return new Text(List.copyOf(tokens), closes, opens);
     }
 
     List<Token> tokens() {
@@ -82,6 +87,11 @@ final class KotlinTokens {
     /// Where the bracket at `open` closes.
     int close(int open) {
       return closes[open];
+    }
+
+    /// Where the bracket that `close` closes opens; -1 if it closes none.
+    int open(int close) {
+      return opens[close];
     }
   }
 
@@ -138,7 +148,11 @@ final class KotlinTokens {
         at++;
         return;
       }
-      depth += next == '{' ? 1 : next == '}' ? -1 : 0;
+      if (next == '{') {
+        depth++;
+      } else if (next == '}') {
+        depth--;
+      }
       token();
     }
   }
@@ -155,7 +169,7 @@ final class KotlinTokens {
         spaced = true;
       } else if (source.startsWith("//", at)) {
         int end = source.indexOf('\n', at);
-        at = end < 0 ? source.length() : end;
+        at = end == -1 ? source.length() : end;
       } else if (source.startsWith("/*", at)) {
         skipComment();
       } else {
@@ -208,7 +222,7 @@ final class KotlinTokens {
   /// A name in backticks, its text without them, to its closing one or the end.
   private void backticked() {
     int end = source.indexOf('`', at + 1);
-    int close = end < 0 ? source.length() : end;
+    int close = end == -1 ? source.length() : end;
     add(
         Kind.WORD,
         source.substring(at + 1, close),
@@ -260,10 +274,13 @@ final class KotlinTokens {
     add(Kind.STRING, source.substring(from, end), templates, end - from);
   }
 
-  /// Past the closing quotes, and any more `"` a raw string ends with.
+  /// Past the closing quote, or a raw string's closing quotes and any more `"` it ends with.
   private int stringEnd(boolean raw) {
-    int end = Math.min(source.length(), at + (raw ? 3 : 1));
-    while (raw && end < source.length() && source.charAt(end) == '"') {
+    if (!raw) {
+      return Math.min(source.length(), at + 1);
+    }
+    int end = at;
+    while (end < source.length() && source.charAt(end) == '"') {
       end++;
     }
     return end;
