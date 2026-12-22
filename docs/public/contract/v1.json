@@ -560,7 +560,7 @@
         "N45": "has no library/reverse-ordering",
         "N46": "swaps `first`, `removeFirst`, `popFirst`, `dropFirst` and `prefix` with their other ends",
         "N47": "has no library/plain-division",
-        "N48": "a `true` or `false` argument",
+        "N48": "a `true` or `false` argument, default argument, or stored property's or global's value",
         "N51": "a test that ends its test process, a test past its limit, no `@Test` or `test…` method that ran",
         "N50": "a test, or a type or module of tests",
         "A6": "`a count`",
@@ -3366,7 +3366,8 @@
           "kind": "pending",
           "does": "makes no mutant in a stored property's or a global's value or a default argument, and doesn't say so",
           "issue": "https://github.com/mutastic/mutastic/issues/487",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "human output",
