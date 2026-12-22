@@ -11,7 +11,10 @@ import org.junit.jupiter.api.io.TempDir;
 /// test that reads its nested class's name, and tests whose code reads the name of a class of the
 /// tests (a type it's handed, and an annotation it knows by name) all pass with no mutant in and
 /// catch what they reach. A renamed copy each run (`BinderTest__m2`, `Shapes__m2`) once failed them
-/// before any mutant (A4, and proptastic's PrettyTest and CallerTest).
+/// before any mutant (A4, and proptastic's PrettyTest and CallerTest). A test that prints a class
+/// nested in itself through code that reads its name (`DescribeTest`, commons-lang's
+/// DiffResultTest, #411) shows nothing in its class file: it fails as a copy, passes by its own
+/// name, and runs so.
 class TestClassNamesTest {
   private static final Path SAMPLE =
       Path.of(System.getProperty("mutastic.samples"), "test-class-names");

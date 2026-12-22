@@ -44,7 +44,7 @@ import org.jspecify.annotations.Nullable;
 /// Each worker has a temporary directory of its own ([WorkerTemp]): what one mutant's tests leave
 /// there is deleted before the next mutant runs, the directory is deleted once the worker has gone,
 /// and what its tests started goes with it.
-final class TestWorker implements AutoCloseable {
+final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   private static final Duration STARTUP = Duration.ofSeconds(30);
   static final Duration COVERAGE_LIMIT = Duration.ofMinutes(10);
 
@@ -66,8 +66,8 @@ final class TestWorker implements AutoCloseable {
 
   private final Project project;
 
-  /// [#sharedTests], once read.
-  private @Nullable Set<String> sharedTests;
+  /// The test classes run by their own names, shared with every worker of the run.
+  private SharedNames sharedNames = new SharedNames();
 
   /// What the project's tests need to run, and how the worker runs them.
   private final TestFrameworks frameworks;
@@ -121,10 +121,29 @@ final class TestWorker implements AutoCloseable {
     return this;
   }
 
+  /// This worker, running by their own names the test classes `names` holds, which other workers of
+  /// the run share; told before it starts.
+  TestWorker sharing(SharedNames names) {
+    sharedNames = names;
+    return this;
+  }
+
+  @Override
+  public Project project() {
+    return project;
+  }
+
+  @Override
+  public SharedNames sharedNames() {
+    return sharedNames;
+  }
+
   /// A worker for the same project, not yet started, that writes its tests' output to `log` and
   /// warms the same classes when it starts.
   TestWorker another(Path log) {
-    return new TestWorker(project, workerJar, log, toWarm, resources).leavingOut(methodsLeftOut);
+    return new TestWorker(project, workerJar, log, toWarm, resources)
+        .leavingOut(methodsLeftOut)
+        .sharing(sharedNames);
   }
 
   /// A worker like [#another], started in `directory` in place of the project's working directory:
@@ -147,7 +166,9 @@ final class TestWorker implements AutoCloseable {
             project.outputs(),
             project.tests(),
             project.environment());
-    return new TestWorker(moved, workerJar, log, toWarm, resources).leavingOut(methodsLeftOut);
+    return new TestWorker(moved, workerJar, log, toWarm, resources)
+        .leavingOut(methodsLeftOut)
+        .sharing(sharedNames);
   }
 
   /// The tests' result with every class in `instrumented` swapped for its instrumented copy.
@@ -220,7 +241,8 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// @param listener hears how many tests have run of how many there are, as they run
-  Baseline cover(
+  @Override
+  public Baseline cover(
       Map<String, byte[]> instrumented,
       List<String> testClasses,
       Coverage coverage,
@@ -711,7 +733,8 @@ final class TestWorker implements AutoCloseable {
   }
 
   /// Whether `test` passes on its own with no mutant in, within `timeout`.
-  boolean passes(String test, Duration timeout) {
+  @Override
+  public boolean passes(String test, Duration timeout) {
     var answer = testsRun("RUN\t" + test, timeout);
     if (answer.isEmpty()) {
       kill();
@@ -1209,15 +1232,9 @@ final class TestWorker implements AutoCloseable {
         "--exclude-methods=" + String.join(",", methodsLeftOut));
   }
 
-  /// The test classes the worker runs by their own names, not as copies ([SharedTests]): read from
-  /// the class files once, for every worker this starts.
-  private Set<String> sharedTests() {
-    var known = sharedTests;
-    if (known == null) {
-      known = SharedTests.in(project.classes(), project.testClasses());
-      sharedTests = known;
-    }
-    return known;
+  /// The test classes the worker runs by their own names, not as copies ([SharedNames]).
+  Set<String> sharedTests() {
+    return sharedNames.of(project);
   }
 
   private Process launch(WorkerTemp temp) {

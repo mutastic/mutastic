@@ -50,31 +50,76 @@ final class SharedTests {
   /// (`com.example.BinderTest`), sorted; `productionRoots` say which packages production code uses,
   /// and whether it reads a class's name anywhere.
   static Set<String> in(List<Path> productionRoots, List<Path> testRoots) {
-    var packages = new HashSet<String>();
-    boolean codeReadsNames = false;
-    for (var root : productionRoots) {
-      for (var file : classFiles(root)) {
-        packages.add(packageOf(root, file));
-        codeReadsNames = codeReadsNames || parse(file).map(SharedTests::readsNames).orElse(false);
+    var read = Read.of(productionRoots, testRoots);
+    return of(read.packages(), read.codeReadsNames(), read.tests());
+  }
+
+  /// `shared`, the classes already running by their own names, with those of `topLevels` that would
+  /// otherwise be copies, and every copied class one of them refers to: for test classes whose
+  /// tests were seen to fail as copies and pass by their own names ([OwnNameRetry]). Binary names
+  /// in and out, sorted.
+  static Set<String> alsoSharing(
+      List<Path> productionRoots, List<Path> testRoots, Set<String> shared, Set<String> topLevels) {
+    var read = Read.of(productionRoots, testRoots);
+    return alsoSharing(read.packages(), read.tests(), shared, topLevels);
+  }
+
+  /// The same, from the packages production code uses and the test classes by internal name.
+  static Set<String> alsoSharing(
+      Set<String> packages,
+      Map<String, ClassModel> tests,
+      Set<String> shared,
+      Set<String> topLevels) {
+    var copied = copiedIn(packages, tests);
+    var internal = new HashSet<String>();
+    shared.forEach(name -> internal.add(name.replace('.', '/')));
+    topLevels.stream()
+        .map(name -> name.replace('.', '/'))
+        .filter(copied::contains)
+        .forEach(internal::add);
+    closeOver(internal, copied, tests);
+    var names = new TreeSet<String>();
+    internal.forEach(name -> names.add(name.replace('/', '.')));
+    return names;
+  }
+
+  /// What the class files say: the packages production code uses, whether that code reads a class's
+  /// name anywhere, and the test classes by internal name.
+  private record Read(Set<String> packages, boolean codeReadsNames, Map<String, ClassModel> tests) {
+    static Read of(List<Path> productionRoots, List<Path> testRoots) {
+      var packages = new HashSet<String>();
+      boolean codeReadsNames = false;
+      for (var root : productionRoots) {
+        for (var file : classFiles(root)) {
+          packages.add(packageOf(root, file));
+          codeReadsNames = codeReadsNames || parse(file).map(SharedTests::readsNames).orElse(false);
+        }
       }
+      var tests = new HashMap<String, ClassModel>();
+      testRoots.forEach(root ->
+          classFiles(root).stream()
+              .flatMap(file -> parse(file).stream())
+              .forEach(model -> tests.put(model.thisClass().asInternalName(), model)));
+      return new Read(packages, codeReadsNames, tests);
     }
-    var tests = new HashMap<String, ClassModel>();
-    testRoots.forEach(root ->
-        classFiles(root).stream()
-            .flatMap(file -> parse(file).stream())
-            .forEach(model -> tests.put(model.thisClass().asInternalName(), model)));
-    return of(packages, codeReadsNames, tests);
+  }
+
+  /// The top-level test classes in a package production code uses, which run as copies unless
+  /// shared, by internal name.
+  private static Set<String> copiedIn(Set<String> packages, Map<String, ClassModel> tests) {
+    var copied = new HashSet<String>();
+    tests.keySet().stream()
+        .map(SharedTests::topLevel)
+        .filter(top -> packages.contains(packageOf(top)))
+        .forEach(copied::add);
+    return copied;
   }
 
   /// The same, from the packages production code uses (`com/example`), whether that code reads a
   /// class's name anywhere (`codeReadsNames`), and the test classes by internal name.
   static Set<String> of(
       Set<String> packages, boolean codeReadsNames, Map<String, ClassModel> tests) {
-    var copied = new HashSet<String>();
-    tests.keySet().stream()
-        .map(SharedTests::topLevel)
-        .filter(top -> packages.contains(packageOf(top)))
-        .forEach(copied::add);
+    var copied = copiedIn(packages, tests);
     var shared = new HashSet<String>();
     tests.forEach((name, model) -> addWhatACopyBreaks(name, model, copied, shared));
     if (codeReadsNames) {

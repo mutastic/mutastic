@@ -26,4 +26,10 @@ public final class Binder {
     }
     return false;
   }
+
+  /** A value as a printer of values shows it: its class's name past the package, then itself. */
+  public static String describe(Object value) {
+    var name = value.getClass().getName();
+    return name.substring(name.lastIndexOf('.') + 1).replace('$', '.') + "[" + value + "]";
+  }
 }
