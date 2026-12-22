@@ -2998,8 +2998,8 @@
         }
       },
       "surface": "human output",
-      "summary": "Rust's `Left out` row, after Reports, names the code it doesn't mutate: unsafe, const code, and what a `cfg` leaves out of the build",
-      "reason": "Rust doesn't mutate unsafe code unless `--unsafe` says to, nor const code, which a run can't switch (decision 82), nor code a `cfg` leaves out of the build: the row names all three. Java has no unsafe or `cfg` code; its folded constants are N111's. In both, the row starts with the tests `--exclude-tests` leaves out."
+      "summary": "Rust's `Left out` row, after Reports, names more kinds of code it doesn't mutate than Java's: unsafe, const code, and what a `cfg` leaves out of the build",
+      "reason": "Rust doesn't mutate unsafe code unless `--unsafe` says to, nor const code, which a run can't switch (decision 82), nor code a `cfg` leaves out of the build: the row names all three. Java has no unsafe or `cfg` code, and its row names only the constant expressions javac works out (decision 82, N114). In both, the row starts with the tests `--exclude-tests` leaves out."
     },
     {
       "id": "N75",
@@ -3344,7 +3344,7 @@
       "editions": {
         "java": {
           "kind": "pending",
-          "does": "makes no mutant in a compile-time constant expression, which javac folds to its value (`static final int LIMIT = 2 + 3`, a `case` label), and doesn't say so",
+          "does": "makes no mutant in a constant expression kotlinc works out in a Kotlin source (`60 * 1000` in a function, a `const val`'s uses), and doesn't say so: only Java sources are read for them",
           "issue": "https://github.com/mutastic/mutastic/issues/487",
           "target": "1.6.0"
         },
@@ -3358,7 +3358,7 @@
       },
       "surface": "human output",
       "summary": "Code the engine finds but can't mutate is counted, named with why, and kept out of the score (decision 82)",
-      "reason": "Each edition finds such code its own way: Java in the source, as the bytecode keeps only a constant's value; Swift in its site finder.",
+      "reason": "Each edition finds such code its own way: Java in the source, as the bytecode keeps only a constant's value, and it reads only Java's sources so far; Swift in its site finder.",
       "decision": 82
     },
     {

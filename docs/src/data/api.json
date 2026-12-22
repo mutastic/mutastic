@@ -2241,6 +2241,56 @@
           ]
         },
         {
+          "name": "FoldedConstant",
+          "slug": "foldedconstant",
+          "kind": "record",
+          "signature": "@Internal record FoldedConstant(String item, int mutants)",
+          "summary": "A method with code javac works out as it compiles, a constant expression such as `60 * 60 * 24`, so the class file has its value and no operator to change: how many mutants the run's operators would have made of it, which aren't made (decision 82).",
+          "doc": "A method with code javac works out as it compiles, a constant expression such as `60 * 60 * 24`,\nso the class file has its value and no operator to change: how many mutants the run's operators\nwould have made of it, which aren't made (decision 82). They're out of the score.",
+          "params": [
+            {
+              "name": "item",
+              "doc": "the method, as mutastic names one: `Pricing.discount()`; for a lambda in other code, the field whose value it's in (`Pricing.RULE`), the constructor (`new Pricing()`), or the class, for an initialiser block"
+            },
+            {
+              "name": "mutants",
+              "doc": "how many mutants it would have had, at least 1"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "NAMED",
+              "anchor": "named",
+              "signature": "static final int NAMED",
+              "doc": "How many items the text formats name before they count the rest.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "byMost",
+              "anchor": "bymost",
+              "signature": "static List<FoldedConstant> byMost(Map<String, Integer> counts)",
+              "doc": "Each item of `counts` with mutants, the most first, then by name.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "total",
+              "anchor": "total",
+              "signature": "static int total(List<FoldedConstant> folded)",
+              "doc": "How many mutants `folded` would have had in all.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
           "name": "Ghost",
           "slug": "ghost",
           "kind": "record",
@@ -3875,7 +3925,7 @@
           "name": "Report",
           "slug": "report",
           "kind": "record",
-          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent,\n    List<LeftFiles> leftFiles)",
+          "signature": "@Internal record Report(\n    String project,\n    int jdk,\n    List<MutantResult> results,\n    int tests,\n    List<String> flaky,\n    Duration coverage,\n    int workers,\n    int started,\n    Duration took,\n    List<MutantResult> audited,\n    Optional<ChangedLines> scope,\n    List<Ignore> staleIgnores,\n    List<FlakyTest> flakyEvidence,\n    Optional<List<Ghost>> ghosts,\n    Duration checking,\n    List<LikelyFlaky> likelyFlaky,\n    List<WatchedTest> watched,\n    List<UnmatchedExclusion> unmatched,\n    List<OrderDependent> orderDependent,\n    List<LeftFiles> leftFiles,\n    List<FoldedConstant> folded)",
           "summary": "A finished run: every mutant's result, in the order they were found.",
           "doc": "A finished run: every mutant's result, in the order they were found.",
           "params": [
@@ -3942,6 +3992,10 @@
             {
               "name": "leftFiles",
               "doc": "the tests that failed on their own after the mutants only for the files earlier runs left in the working directory, as a clean copy of it showed (decision 79)"
+            },
+            {
+              "name": "folded",
+              "doc": "the methods with code javac works out as it compiles, a constant expression, each with the mutants the run's operators would have made of it, which aren't made, the most first (decision 82): out of the score"
             }
           ],
           "members": [
@@ -3949,6 +4003,16 @@
               "kind": "constructor",
               "name": "Report",
               "anchor": "report",
+              "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched, List<OrderDependent> orderDependent, List<LeftFiles> leftFiles)",
+              "doc": "A run that found nothing javac works out in the code it mutates.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "constructor",
+              "name": "Report",
+              "anchor": "report-2",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched, List<OrderDependent> orderDependent)",
               "doc": "A run that found no test failing only for the files earlier runs left.",
               "params": [],
@@ -3958,7 +4022,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-2",
+              "anchor": "report-3",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched)",
               "doc": "A run that named no test order-dependent.",
               "params": [],
@@ -3968,7 +4032,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-3",
+              "anchor": "report-4",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched)",
               "doc": "A run where every test it was told to leave out named one of its tests.",
               "params": [],
@@ -3978,7 +4042,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-4",
+              "anchor": "report-5",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking)",
               "doc": "A run that named no test likely flaky and watched none.",
               "params": [],
@@ -3988,7 +4052,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-5",
+              "anchor": "report-6",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts)",
               "doc": "A run whose checking after the mutants wasn't timed: one put together from shares, say.",
               "params": [],
@@ -3998,7 +4062,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-6",
+              "anchor": "report-7",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence)",
               "doc": "A run without ghosts.",
               "params": [],
@@ -4008,7 +4072,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-7",
+              "anchor": "report-8",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores)",
               "doc": "A run with nothing known of why its flaky tests are flaky.",
               "params": [],
@@ -4018,7 +4082,7 @@
             {
               "kind": "constructor",
               "name": "Report",
-              "anchor": "report-8",
+              "anchor": "report-9",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took)",
               "doc": "A run without an audit.",
               "params": [],
@@ -4071,6 +4135,16 @@
               "anchor": "withleftfiles",
               "signature": "Report withLeftFiles(List<LeftFiles> named)",
               "doc": "The same run, naming these tests as failing only for the files earlier runs left.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "withFolded",
+              "anchor": "withfolded",
+              "signature": "Report withFolded(List<FoldedConstant> found)",
+              "doc": "The same run, with what javac worked out in the code it mutates.",
               "params": [],
               "returns": "",
               "throws": []

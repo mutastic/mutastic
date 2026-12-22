@@ -2,6 +2,7 @@ package io.mutastic.cli;
 
 import io.mutastic.api.BuildTool;
 import io.mutastic.api.Comparison;
+import io.mutastic.api.FoldedConstant;
 import io.mutastic.api.Listener;
 import io.mutastic.api.MutantResult;
 import io.mutastic.api.Policy;
@@ -14,6 +15,7 @@ import io.mutastic.engine.ClassSources;
 import io.mutastic.engine.Engine;
 import io.mutastic.engine.FlakyHistory;
 import io.mutastic.engine.FlakyWatch;
+import io.mutastic.engine.FoldedConstants;
 import io.mutastic.engine.OperatorSet;
 import io.mutastic.engine.RunRecord;
 import io.mutastic.engine.RunRecords;
@@ -36,6 +38,7 @@ import io.mutastic.report.LiveEvents;
 import io.mutastic.report.MutantCommand;
 import io.mutastic.report.MutantList;
 import io.mutastic.report.NextText;
+import io.mutastic.report.NotMutated;
 import io.mutastic.report.OperatorDocs;
 import io.mutastic.report.Queue;
 import io.mutastic.report.ReportFiles;
@@ -543,8 +546,11 @@ public final class Main {
     var every = listing.find(command);
     var found =
         prepared.at().isEmpty() ? every : AtMutants.on(prepared.at(), every, prepared.sources());
+    var folded = prepared.at().isEmpty() ? listing.folded() : List.<FoldedConstant>of();
     output.progress().finished();
     output.out().print(new MutantList(prepared.sources()).of(found, notes));
+    // What wasn't mutated is counted over the module, not the lines `--at` asked for.
+    NotMutated.constants(folded).ifPresent(line -> output.out().print(line + "\n"));
     return PASSED;
   }
 
@@ -569,6 +575,11 @@ public final class Main {
     /// The mutants `under` finds: its operators, or the project's.
     List<io.mutastic.api.Mutant> find(Command under) {
       return engine.find(prepared.project(), options(under, terminal, prepared)).all();
+    }
+
+    /// What javac works out in the module's code, by the command's operators (decision 82).
+    List<FoldedConstant> folded() {
+      return FoldedConstants.in(prepared.project(), options(command, terminal, prepared).policy());
     }
 
     /// The command under the project's own operators, as a run without `--operators` has them.
@@ -1946,7 +1957,7 @@ public final class Main {
       if (shares.isPresent()) {
         return new Tested(fromShards(shares.get(), prepared, listener), List.of());
       }
-      var merged = engine.run(prepared.project(), options, listener);
+      var merged = ownTests(prepared.project(), listener);
       var otherTests = new ArrayList<Path>();
       for (String module : modules(command, prepared)) {
         var uncaught = uncaught(merged);
@@ -1967,12 +1978,19 @@ public final class Main {
       return new Tested(merged, otherTests);
     }
 
+    /// The run of the module's own tests, saying what javac worked out (decision 82).
+    private Report ownTests(Project project, Listener listener) {
+      return engine
+          .run(project, options, listener)
+          .withFolded(FoldedConstants.in(project, options.policy()));
+    }
+
     /// The whole run, of the shares' results: the mutants found as a run finds them, none run.
     private Report fromShards(Shares from, Prepared prepared, Listener listener) {
       progress.note(from.summary());
       var project = prepared.project();
-      return from.whole(
-          project, RunRecord.codeOf(project), engine.find(project, options), listener);
+      return from.whole(project, RunRecord.codeOf(project), engine.find(project, options), listener)
+          .withFolded(FoldedConstants.in(project, options.policy()));
     }
 
     /// The `--tests-from` modules, with `dependents` as the modules that depend on this one.

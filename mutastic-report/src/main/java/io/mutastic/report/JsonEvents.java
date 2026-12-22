@@ -517,6 +517,7 @@ public final class JsonEvents {
     fields.put("toolchain", toolchain(report));
     fields.put("mutants", report.results().size());
     putCounts(fields, report);
+    putNotMutated(fields, report);
     putVerdict(fields, report, oneMutant);
     putTests(fields, report);
     putTestsLeftOut(fields, report);
@@ -561,6 +562,34 @@ public final class JsonEvents {
       fields.put("leftFiles", leftFiles(report));
     }
     fields.put("unrelatedCatches", unrelatedCatches(report));
+  }
+
+  private static void putNotMutated(Map<String, Object> fields, Report report) {
+    if (!report.folded().isEmpty()) {
+      fields.put("notMutated", notMutated(report));
+    }
+  }
+
+  /// `{"const": 5, "constIn": [{"item": "Pricing.secondsInADay()", "mutants": 2}, …]}`: the mutants
+  /// javac's constant expressions would have had, by the method each is in, in order of item, as
+  /// the Rust edition gives its const code's (decision 82).
+  static Map<String, Object> notMutated(Report report) {
+    var fields = new LinkedHashMap<String, Object>();
+    fields.put("const", io.mutastic.api.FoldedConstant.total(report.folded()));
+    fields.put(
+        "constIn",
+        report.folded().stream()
+            .sorted(java.util.Comparator.comparing(io.mutastic.api.FoldedConstant::item))
+            .map(JsonEvents::constIn)
+            .toList());
+    return fields;
+  }
+
+  private static Map<String, Object> constIn(io.mutastic.api.FoldedConstant item) {
+    var fields = new LinkedHashMap<String, Object>();
+    fields.put("item", item.item());
+    fields.put("mutants", item.mutants());
+    return fields;
   }
 
   /// The tests named order-dependent, as `run-finished` and mutation.json give them (decision 39).

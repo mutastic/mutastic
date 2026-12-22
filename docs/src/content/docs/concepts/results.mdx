@@ -654,6 +654,13 @@ mutastic never mutates constructors, static initialisers, an enum's `values()`, 
 generated `equals`, `hashCode` and `toString`. The `defaults` set also leaves `float` and `double`
 arithmetic alone.
 
+javac works out a constant expression as it compiles, so `return 60 * 1000;` is `return 60000;` in
+the class file, with no `*` left to change. mutastic reads your Java sources for them, and the
+summary's Left out row names how many mutants they would have had and the methods they're in
+(`` not mutated: constant (4), in `Timeouts.forConnection()` (3), `Timeouts.week()` (1) ``), kept
+out of the score. A constant from another file (`Long.MAX_VALUE - 1`) isn't counted, so the count
+is never too high.
+
 </div>
 <div slot="rust">
 
