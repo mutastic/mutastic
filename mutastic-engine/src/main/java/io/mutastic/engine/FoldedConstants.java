@@ -3,6 +3,7 @@ package io.mutastic.engine;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.Trees;
 import io.mutastic.api.FoldedConstant;
+import io.mutastic.api.FoldedConstant.Compiler;
 import io.mutastic.api.Policy;
 import io.mutastic.api.Project;
 import java.io.IOException;
@@ -20,34 +21,56 @@ import javax.tools.ToolProvider;
 
 /// The mutants a run doesn't make because javac works out a constant expression before mutastic
 /// sees the class (decision 82): `60 * 60 * 24` is `86400` in the class file, with no `*` to
-/// change. Found in the classes' Java sources, parsed and never compiled, and counted by the run's
-/// operators, by the method each is in. Kotlin's sources aren't read.
+/// change. kotlinc does the same in a Kotlin source. Found in the classes' sources, parsed and
+/// never compiled, and counted by the run's operators, by the method each is in.
 public final class FoldedConstants {
   private FoldedConstants() {}
 
-  /// What javac worked out in `project`'s Java sources, in its classes that are built, by item, the
-  /// most first, counted by `policy`'s operators.
+  /// What javac and kotlinc worked out in `project`'s Java and Kotlin sources, in its classes that
+  /// are built, by item, the most first, counted by `policy`'s operators.
   public static List<FoldedConstant> in(Project project, Policy policy) {
-    var files = javaFiles(project.sources());
-    if (files.isEmpty()) {
-      return List.of();
+    var java = files(project.sources(), ".java");
+    var kotlin = files(project.sources(), ".kt");
+    var built = built(project.classes());
+    var found = new ArrayList<FoldedConstant>();
+    if (!java.isEmpty()) {
+      found.addAll(FoldedConstant.byMost(counted(java, built, policy), Compiler.JAVAC));
     }
-    return FoldedConstant.byMost(counted(files, built(project.classes()), policy));
+    var counts = FoldedCount.of(kotlin(kotlin, built), policy);
+    found.addAll(FoldedConstant.byMost(counts, Compiler.KOTLINC));
+    return FoldedConstant.byMost(found);
   }
 
-  /// The `.java` files under `roots`, in order.
-  private static List<Path> javaFiles(List<Path> roots) {
+  /// The files under `roots` whose names end with `suffix`, in order.
+  private static List<Path> files(List<Path> roots, String suffix) {
     var files = new java.util.TreeSet<Path>();
     for (var root : roots) {
       if (Files.isDirectory(root)) {
         try (var walk = Files.walk(root)) {
-          walk.filter(file -> file.toString().endsWith(".java")).forEach(files::add);
+          walk.filter(file -> file.toString().endsWith(suffix)).forEach(files::add);
         } catch (IOException e) {
           throw new UncheckedIOException(e);
         }
       }
     }
     return List.copyOf(files);
+  }
+
+  /// What kotlinc works out in `files`, in the classes `counted` takes. A file that can't be read
+  /// as UTF-8 is left out.
+  static List<FoldedSources.Folded> kotlin(List<Path> files, Predicate<String> counted) {
+    var found = new ArrayList<FoldedSources.Folded>();
+    for (var file : files) {
+      try {
+        var source = Files.readString(file, StandardCharsets.UTF_8);
+        found.addAll(KotlinSources.in(file.getFileName().toString(), source, counted));
+      } catch (java.nio.charset.MalformedInputException e) {
+        // Not UTF-8: left out, as a Java file javac can't parse is.
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
+    return found;
   }
 
   /// Whether a top-level class, by binary name, was built into one of `roots`: a source the build

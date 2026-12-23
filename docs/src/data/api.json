@@ -2244,20 +2244,34 @@
           "name": "FoldedConstant",
           "slug": "foldedconstant",
           "kind": "record",
-          "signature": "@Internal record FoldedConstant(String item, int mutants)",
-          "summary": "A method with code javac works out as it compiles, a constant expression such as `60 * 60 * 24`, so the class file has its value and no operator to change: how many mutants the run's operators would have made of it, which aren't made (decision 82).",
-          "doc": "A method with code javac works out as it compiles, a constant expression such as `60 * 60 * 24`,\nso the class file has its value and no operator to change: how many mutants the run's operators\nwould have made of it, which aren't made (decision 82). They're out of the score.",
+          "signature": "@Internal record FoldedConstant(String item, int mutants, FoldedConstant.Compiler compiler)",
+          "summary": "A method with code javac or kotlinc works out as it compiles, a constant expression such as `60 * 60 * 24`, so the class file has its value and no operator to change: how many mutants the   run's operators would have made of it, which aren't made (decision 82).",
+          "doc": "A method with code javac or kotlinc works out as it compiles, a constant expression such as `60\n* 60 * 24`, so the class file has its value and no operator to change: how many mutants the\n  run's operators would have made of it, which aren't made (decision 82). They're out of the\n  score.",
           "params": [
             {
               "name": "item",
-              "doc": "the method, as mutastic names one: `Pricing.discount()`; for a lambda in other code, the field whose value it's in (`Pricing.RULE`), the constructor (`new Pricing()`), or the class, for an initialiser block"
+              "doc": "the method, as mutastic names one: `Pricing.discount()`; for a lambda in other code, the field or property whose value it's in (`Pricing.RULE`), the constructor (`new Pricing()`), or the class, for an initialiser block"
             },
             {
               "name": "mutants",
               "doc": "how many mutants it would have had, at least 1"
+            },
+            {
+              "name": "compiler",
+              "doc": "the compiler that worked it out"
             }
           ],
           "members": [
+            {
+              "kind": "constructor",
+              "name": "FoldedConstant",
+              "anchor": "foldedconstant",
+              "signature": "FoldedConstant(String item, int mutants)",
+              "doc": "One javac worked out.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
             {
               "kind": "field",
               "name": "NAMED",
@@ -2273,7 +2287,27 @@
               "name": "byMost",
               "anchor": "bymost",
               "signature": "static List<FoldedConstant> byMost(Map<String, Integer> counts)",
-              "doc": "Each item of `counts` with mutants, the most first, then by name.",
+              "doc": "Each item of `counts` with mutants, javac's, the most first, then by name.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "byMost",
+              "anchor": "bymost-2",
+              "signature": "static List<FoldedConstant> byMost(Map<String, Integer> counts, FoldedConstant.Compiler compiler)",
+              "doc": "Each item of `counts` with mutants, worked out by `compiler`, the most first, then by name.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "byMost",
+              "anchor": "bymost-3",
+              "signature": "static List<FoldedConstant> byMost(List<FoldedConstant> folded)",
+              "doc": "`folded`, the most first, then by name.",
               "params": [],
               "returns": "",
               "throws": []
@@ -2284,6 +2318,47 @@
               "anchor": "total",
               "signature": "static int total(List<FoldedConstant> folded)",
               "doc": "How many mutants `folded` would have had in all.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            }
+          ]
+        },
+        {
+          "name": "FoldedConstant.Compiler",
+          "slug": "foldedconstant-compiler",
+          "kind": "enum",
+          "signature": "enum Compiler",
+          "summary": "The compiler that works out a constant expression, as the text formats name it.",
+          "doc": "The compiler that works out a constant expression, as the text formats name it.",
+          "params": [],
+          "members": [
+            {
+              "kind": "enum constant",
+              "name": "JAVAC",
+              "anchor": "javac",
+              "signature": "JAVAC",
+              "doc": "javac, in a Java source.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "enum constant",
+              "name": "KOTLINC",
+              "anchor": "kotlinc",
+              "signature": "KOTLINC",
+              "doc": "kotlinc, in a Kotlin source.",
+              "params": [],
+              "returns": "",
+              "throws": []
+            },
+            {
+              "kind": "method",
+              "name": "named",
+              "anchor": "named",
+              "signature": "String named()",
+              "doc": "How the text formats name it: `javac`.",
               "params": [],
               "returns": "",
               "throws": []
@@ -3995,7 +4070,7 @@
             },
             {
               "name": "folded",
-              "doc": "the methods with code javac works out as it compiles, a constant expression, each with the mutants the run's operators would have made of it, which aren't made, the most first (decision 82): out of the score"
+              "doc": "the methods with code javac or kotlinc works out as it compiles, a constant expression, each with the mutants the run's operators would have made of it, which aren't made, the most first (decision 82): out of the score"
             }
           ],
           "members": [
@@ -4004,7 +4079,7 @@
               "name": "Report",
               "anchor": "report",
               "signature": "Report(String project, int jdk, List<MutantResult> results, int tests, List<String> flaky, Duration coverage, int workers, int started, Duration took, List<MutantResult> audited, Optional<ChangedLines> scope, List<Ignore> staleIgnores, List<FlakyTest> flakyEvidence, Optional<List<Ghost>> ghosts, Duration checking, List<LikelyFlaky> likelyFlaky, List<WatchedTest> watched, List<UnmatchedExclusion> unmatched, List<OrderDependent> orderDependent, List<LeftFiles> leftFiles)",
-              "doc": "A run that found nothing javac works out in the code it mutates.",
+              "doc": "A run that found nothing javac or kotlinc works out in the code it mutates.",
               "params": [],
               "returns": "",
               "throws": []
@@ -4144,7 +4219,7 @@
               "name": "withFolded",
               "anchor": "withfolded",
               "signature": "Report withFolded(List<FoldedConstant> found)",
-              "doc": "The same run, with what javac worked out in the code it mutates.",
+              "doc": "The same run, with what javac and kotlinc worked out in the code it mutates.",
               "params": [],
               "returns": "",
               "throws": []

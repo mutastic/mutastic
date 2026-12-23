@@ -571,8 +571,8 @@ public final class JsonEvents {
   }
 
   /// `{"const": 5, "constIn": [{"item": "Pricing.secondsInADay()", "mutants": 2}, …]}`: the mutants
-  /// javac's constant expressions would have had, by the method each is in, in order of item, as
-  /// the Rust edition gives its const code's (decision 82).
+  /// javac's and kotlinc's constant expressions would have had, by the method each is in, in order
+  /// of item, as the Rust edition gives its const code's (decision 82).
   static Map<String, Object> notMutated(Report report) {
     var fields = new LinkedHashMap<String, Object>();
     fields.put("const", io.mutastic.api.FoldedConstant.total(report.folded()));

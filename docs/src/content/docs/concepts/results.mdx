@@ -655,11 +655,14 @@ generated `equals`, `hashCode` and `toString`. The `defaults` set also leaves `f
 arithmetic alone.
 
 javac works out a constant expression as it compiles, so `return 60 * 1000;` is `return 60000;` in
-the class file, with no `*` left to change. mutastic reads your Java sources for them, and the
-summary's Left out row names how many mutants they would have had and the methods they're in
+the class file, with no `*` left to change. kotlinc does the same in a Kotlin source, with
+`60 * 1000` in a function, or `LIMIT + 1` where `LIMIT` is a `const val`. mutastic reads your Java
+and Kotlin sources for them, and the summary's Left out row names how many mutants they would have
+had and the methods they're in
 (`` not mutated: constant (4), in `Timeouts.forConnection()` (3), `Timeouts.week()` (1) ``), kept
 out of the score. A constant from another file (`Long.MAX_VALUE - 1`) isn't counted, so the count
-is never too high.
+is never too high. Nor, in Kotlin, is a constant named inside a lambda, in a function with a
+receiver, or in a class that extends one from another file, where the name could be a member's.
 
 </div>
 <div slot="rust">
