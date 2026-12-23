@@ -362,30 +362,33 @@ final class KotlinSources {
   /// An `init` block or a constructor's: not mutated, though a lambda in it is.
   private void blockOf(Head head, String item) {
     int open = find(head.at(), head.end(), "{");
-    if (open < head.end()) {
+    if (text.at(open).is("{")) {
       region(open + 1, text.close(open), new Where(this, head.scope(), item, false, false));
     }
   }
 
   /// The first `operator` at the depth of `from`, before `end`; `end` if there's none.
   private int find(int from, int end, String operator) {
+    var member = text.upTo(end);
     int at = from;
-    while (at < end && !text.at(at).is(operator)) {
-      at = opens(text.at(at)) ? text.close(at) + 1 : at + 1;
+    while (!member.at(at).is(operator) && member.at(at).kind() != Kind.END) {
+      at = opens(member.at(at)) ? text.close(at) + 1 : at + 1;
     }
-    return Math.min(at, end);
+    return at;
   }
 
   /// `fun name(…) { … }` or `fun Receiver.name(…) = …`: its body, never its default values.
   private void function(Head head) {
+    var member = text.upTo(head.end());
     int at = head.at();
     boolean extension = false;
-    while (!text.at(at).is("(") && at < head.end()) {
-      var token = text.at(at);
+    while (!member.at(at).is("(") && member.at(at).kind() != Kind.END) {
+      var token = member.at(at);
       extension |= token.is(".");
       at = token.is("<") ? KotlinTokens.angles(text.tokens(), at) : at + 1;
     }
-    if (at >= head.end()) {
+    // kotlinc takes no function without `(`, but a misreading mustn't loop or read past the end.
+    if (member.at(at).kind() == Kind.END) {
       return;
     }
     var name = text.at(at - 1).text();
@@ -398,8 +401,9 @@ final class KotlinSources {
   /// A function's or an accessor's body from `from`, past its return type: a block, or what follows
   /// `=`. One with neither has none.
   private void body(int from, int end, Where where) {
+    var member = text.upTo(end);
     int at = from;
-    while (!text.at(at).is("{") && !text.at(at).is("=") && at < end) {
+    while (!member.at(at).is("{") && !member.at(at).is("=") && member.at(at).kind() != Kind.END) {
       at++;
     }
     region(at + 1, end, where);
@@ -445,26 +449,34 @@ final class KotlinSources {
 
   /// Where a property's value starts, after `=` or `by`; `end` if it has none.
   private int valueStart(int from, int end) {
-    for (int at = from; at < end; at++) {
-      if (text.at(at).is("=") || text.at(at).isWord("by")) {
-        return at + 1;
+    var member = text.upTo(end);
+    int at = from;
+    while (!member.at(at).is("=") && !member.at(at).isWord("by")) {
+      if (member.at(at).kind() == Kind.END) {
+        return at;
       }
+      at++;
     }
-    return end;
+    return at + 1;
   }
 
   /// Where a property's getter starts: `get(`, but not a member's call, `map.get(1)`. One on a line
   /// of its own is a member of its own, and Kotlin reads `set(` after a value as an infix call, so
   /// a setter is too.
   private int accessorStart(int from, int end) {
-    for (int at = from; at < end; at = opens(text.at(at)) ? text.close(at) + 1 : at + 1) {
-      var token = text.at(at);
-      boolean accessor = token.isWord("get") && !CALLED.contains(text.at(at - 1).text());
-      if (accessor && text.at(at + 1).is("(")) {
-        return at;
-      }
+    var member = text.upTo(end);
+    int at = from;
+    while (member.at(at).kind() != Kind.END && !getter(member, at)) {
+      at = opens(member.at(at)) ? text.close(at) + 1 : at + 1;
     }
-    return end;
+    return at;
+  }
+
+  /// Whether a getter starts at `at` in `member`: `get(`, but not `map.get(`.
+  private static boolean getter(Text member, int at) {
+    return member.at(at).isWord("get")
+        && member.at(at + 1).is("(")
+        && !CALLED.contains(member.at(at - 1).text());
   }
 
   private void declareConstant(Head head, String name, int typeAt, int end) {
@@ -486,11 +498,9 @@ final class KotlinSources {
     while (property != null && at < end) {
       int next = accessorStart(at + 1, end);
       var token = text.at(at);
-      if (text.at(at + 1).is("(")) {
-        var method = accessorMethod(property, token.isWord("get"));
-        var item = scope.item().orElse(scope.owner() + "." + method + "()");
-        body(text.close(at + 1), next, new Where(this, scope, item, property.extension(), true));
-      }
+      var method = accessorMethod(property, token.isWord("get"));
+      var item = scope.item().orElse(scope.owner() + "." + method + "()");
+      body(at, next, new Where(this, scope, item, property.extension(), true));
       at = next;
     }
   }
@@ -527,7 +537,7 @@ final class KotlinSources {
     var supertypes = new ArrayList<String>();
     int open = header(at, end, supertypes);
     var scope = create.apply(name, supertypes);
-    if (open >= end) {
+    if (!text.at(open).is("{")) {
       return end;
     }
     int close = text.close(open);
@@ -542,8 +552,9 @@ final class KotlinSources {
   /// A class's header from `from`, past its type parameters and constructor: its supertypes, by
   /// their simple names, go in `supertypes`. Where its body starts; `end` if it has none.
   private int header(int from, int end, List<String> supertypes) {
+    var member = text.upTo(end);
     int at = from;
-    while (!text.at(at).is("{") && !text.at(at).is(":") && at < end) {
+    while (!member.at(at).is("{") && !member.at(at).is(":") && member.at(at).kind() != Kind.END) {
       at = skipped(at);
     }
     return find(supertypes(at, end, supertypes), end, "{");

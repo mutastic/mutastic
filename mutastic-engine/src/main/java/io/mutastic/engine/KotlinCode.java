@@ -308,10 +308,9 @@ final class KotlinCode {
 
   private static KotlinValue unaryOf(String kotlin, KotlinValue operand) {
     if (operand instanceof Constant constant) {
-      var type = KotlinOperators.unary(kotlin, constant.type());
-      if (type.isPresent()) {
-        return constant.unary(kotlin, type.get());
-      }
+      return KotlinOperators.unary(kotlin, constant.type())
+          .<KotlinValue>map(type -> constant.unary(kotlin, type))
+          .orElse(KotlinValue.other(operand));
     }
     return KotlinValue.other(operand);
   }

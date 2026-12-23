@@ -86,6 +86,11 @@ final class KotlinTokens {
       return tokens.size();
     }
 
+    /// The tokens before `end`, where they are: past them is the end.
+    Text upTo(int end) {
+      return new Text(tokens.subList(0, end), closes, opens);
+    }
+
     /// Where the bracket at `open` closes.
     int close(int open) {
       return closes[open];
