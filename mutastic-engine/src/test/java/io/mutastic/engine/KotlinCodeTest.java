@@ -30,7 +30,7 @@ class KotlinCodeTest {
     expected.put("qualifiedAnnotation()", List.of("((p0 * p1) + p2)"));
     expected.put("anonymousArgument()", TIMES);
     expected.put("inverted()", List.of("((~p0) + p1)"));
-    expected.put("receivers()", TIMES);
+    expected.put("receivers()", List.of("(p0 * p1)", "(p0 * p1)"));
     expected.put("self()", TIMES);
     expected.put("invertedParameter()", TIMES);
     expected.put("ifCompare()", List.of("(p0 < p1)", "(p0 > p1)"));

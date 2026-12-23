@@ -33,9 +33,9 @@ class W<T, U> : Base() where T : Any, U : Any { fun f() = LIMIT + 2 }
 enum class E { A { override fun g() = LIMIT }; open fun g() = 0; fun k() = 2 * 3 }
 fun usesLimit() = LIMIT * 5
 fun template2() = "${1 + object { fun g() = 2 }.g()}"
+fun outer2() { class L { inner class Holder } }
 object Holder { const val C = 1 }
 fun usesHolder() = Holder.C * 2
-fun outer2() { class L { inner class Holder } }
 enum class G { X, Y }
 fun afterEnum() = 2 * 3
 @JvmName("y${1}") fun byTemplate() = 2 * 3

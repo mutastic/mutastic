@@ -83,7 +83,7 @@ fun receivers() {
   fun Int.n(): ((Int) -> Int)? = (LIMIT * 7)::plus
   fun Int.t(): @Mark Int = LIMIT * 8
   fun <T : () -> Unit> T.r() = LIMIT * 9
-  fun Int.p(x: List<Int>) = LIMIT * 2
+  fun Int.p(x: List<Int>) = LIMIT * 2 + listOf(2 * 3).size
   fun Int.h() {
     println(1)
     println(LIMIT * 10)
