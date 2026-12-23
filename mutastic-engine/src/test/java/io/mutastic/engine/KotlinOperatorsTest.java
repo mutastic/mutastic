@@ -88,6 +88,7 @@ class KotlinOperatorsTest {
   @Test
   void typesUnaryOperators() {
     assertThat(KotlinOperators.unary("-", "short")).hasValue("int");
+    assertThat(KotlinOperators.unary("-", "byte")).hasValue("int");
     assertThat(KotlinOperators.unary("+", "double")).hasValue("double");
     assertThat(KotlinOperators.unary("-", "char")).isEmpty();
     assertThat(KotlinOperators.unary("!", "boolean")).hasValue("boolean");
