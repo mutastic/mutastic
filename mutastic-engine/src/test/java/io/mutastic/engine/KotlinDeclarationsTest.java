@@ -167,6 +167,7 @@ class KotlinDeclarationsTest {
     assertThat(KotlinSources.accessorName("isx", true)).isEqualTo("getIsx");
     assertThat(KotlinSources.accessorName("island", false)).isEqualTo("setIsland");
     assertThat(KotlinSources.accessorName("limit", false)).isEqualTo("setLimit");
+    assertThat(KotlinSources.accessorName("abC", true)).isEqualTo("getAbC");
     assertThat(KotlinSources.fileClass(".kt")).isEqualTo("Kt");
   }
 

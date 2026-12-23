@@ -25,6 +25,13 @@ class KotlinCodeTest {
     var expected = new TreeMap<String, List<String>>();
     expected.put("loops()", java.util.Collections.nCopies(10, "(p0 * p1)"));
     expected.put("annotated()", PLUS);
+    expected.put("annotationArguments()", List.of("((p0 * p1) + p2)"));
+    expected.put("bracketedAnnotation()", List.of("((p0 * p1) + p2)"));
+    expected.put("qualifiedAnnotation()", List.of("((p0 * p1) + p2)"));
+    expected.put("anonymousArgument()", TIMES);
+    expected.put("inverted()", List.of("((~p0) + p1)"));
+    expected.put("receivers()", TIMES);
+    expected.put("returnedSum()", List.of("(p0 + (p1 * p2))"));
     expected.put("annotatedArguments()", TIMES);
     expected.put("annotatedLocal()", List.of("(p0 * p1)", "(p0 * p1)"));
     expected.put("anonymous()", TIMES);
@@ -50,19 +57,51 @@ class KotlinCodeTest {
     expected.put("strings()", PLUS);
     expected.put("template()", TIMES);
     expected.put("typeArguments()", TIMES);
-    assertThat(found()).isEqualTo(expected);
+    assertThat(found("Shapes.kt")).isEqualTo(expected);
   }
 
-  /// Each method of `ShapesKt` and what's written for what kotlinc worked out in it.
-  private static Map<String, List<String>> found() throws IOException {
+  /// Members, Members.kt: which of them a function, getter or setter is, and where each ends.
+  /// `byConstant()` is the one item named otherwise than kotlinc does: a name `@JvmName` gives by a
+  /// constant isn't followed.
+  @Test
+  void readsEachMemberAsKotlincDoes() throws IOException {
+    var expected = new TreeMap<String, List<String>>();
+    for (var item :
+        List.of(
+            "Action.h()",
+            "blockBody()",
+            "byConstant()",
+            "dotted()",
+            "ext()",
+            "getQ()",
+            "getY()",
+            "getZ()",
+            "new P()",
+            "outer()",
+            "renamed()",
+            "second()",
+            "setQ()",
+            "size()",
+            "twice()",
+            "usesLimit()")) {
+      expected.put(item, TIMES);
+    }
+    expected.put("D.f()", PLUS);
+    expected.put("W.f()", PLUS);
+    assertThat(found("Members.kt")).isEqualTo(expected);
+  }
+
+  /// Each item of the file `name` and what's written for what kotlinc worked out in it, its file
+  /// class's name left out.
+  private static Map<String, List<String>> found(String name) throws IOException {
     try (InputStream in =
-        Objects.requireNonNull(
-            KotlinCodeTest.class.getResourceAsStream("/kotlin-code/Shapes.kt"))) {
+        Objects.requireNonNull(KotlinCodeTest.class.getResourceAsStream("/kotlin-code/" + name))) {
       var source = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-      return KotlinSources.in("Shapes.kt", source, name -> true).stream()
+      var fileClass = KotlinSources.fileClass(name) + ".";
+      return KotlinSources.in(name, source, any -> true).stream()
           .collect(
               Collectors.groupingBy(
-                  folded -> folded.item().substring("ShapesKt.".length()),
+                  folded -> folded.item().replace(fileClass, ""),
                   TreeMap::new,
                   Collectors.mapping(FoldedSources.Folded::expression, Collectors.toList())));
     }

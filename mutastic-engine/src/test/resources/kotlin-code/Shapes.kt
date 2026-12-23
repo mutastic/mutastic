@@ -2,7 +2,7 @@ package t
 
 const val LIMIT = 3
 
-@Target(AnnotationTarget.EXPRESSION, AnnotationTarget.LOCAL_VARIABLE)
+@Target(AnnotationTarget.EXPRESSION, AnnotationTarget.LOCAL_VARIABLE, AnnotationTarget.TYPE)
 @Retention(AnnotationRetention.SOURCE)
 annotation class Mark
 
@@ -76,6 +76,15 @@ fun receivers() {
   fun Int.c(): () -> Int = { LIMIT * 4 }
   fun Int.d(): suspend () -> Int = { LIMIT * 5 }
   fun Int.e(): Int.() -> Int = { LIMIT * 6 }
+  fun Int.f(): Int = LIMIT * 2
+  fun Int.q(): kotlin.Int = LIMIT * 3
+  fun Int.c2(): () -> Int = (LIMIT * 4)::toInt
+  fun Int.e2(): Int.() -> Int = (LIMIT * 6)::plus
+  fun Int.n(): ((Int) -> Int)? = (LIMIT * 7)::plus
+  fun Int.t(): @Mark Int = LIMIT * 8
+  fun <T : () -> Unit> T.r() = LIMIT * 9
+  fun Int.p(x: List<Int>) = LIMIT * 2
+  println(2 * 3)
   println(1.a())
 }
 fun anonymous() = fun(x: Int) = LIMIT * 2 + x
@@ -84,3 +93,19 @@ fun branches(x: Any) = when (x) {
   is Int -> LIMIT * 2
   else -> 0
 }
+fun inLambda() = run {
+  fun g() = LIMIT * 2
+  g()
+}
+fun indexed() = "ab"[0] + 1
+fun bang() = LIMIT!! + 1
+fun safeInverted() = LIMIT?.inv()
+fun inverted() = LIMIT.inv() + 1
+fun returnedSum(): Int { return 1 + 2 * 3 }
+fun anonymousArgument() = listOf(1).map(fun(x: Int) = x + 2 * 3)
+fun generic() = listOf<Int>(1) + 2
+fun nested() = listOf<Comparable<Int>>(1) + 2
+fun nullable() = listOf<Int?>(1) + 2
+fun bracketedAnnotation() = 3 * @[Mark] 1 + 2
+fun qualifiedAnnotation() = 3 * @t.Mark 1 + 2
+fun annotationArguments() = 3 * @Suppress("x") 1 + 2

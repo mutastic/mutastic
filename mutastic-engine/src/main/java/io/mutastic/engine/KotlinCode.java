@@ -72,9 +72,6 @@ final class KotlinCode {
   /// What a type's written with besides names: `Map<K, V>?`, `Box<*>`, `(@A Int) -> Unit`.
   private static final Set<String> IN_TYPES = Set.of(".", ",", "?", "*", "->", "@", ":");
 
-  /// What can start an operand besides a word or a literal, as after an infix function's name.
-  private static final Set<String> STARTS = Set.of("(", "-", "+", "!");
-
   /// What a line can start with and go on the line before.
   private static final Set<String> GOES_ON = Set.of("&&", "||", "?:");
 
@@ -216,9 +213,9 @@ final class KotlinCode {
     if (precedence > 0) {
       return Optional.of(new Operator(token.text(), precedence, 1));
     }
-    var next = token(at + 1);
-    boolean negated = token.is("!") && (next.isWord("in") || next.isWord("is"));
-    return negated ? Optional.of(new Operator("!" + next.text(), 5, 2)) : Optional.empty();
+    return token.is("!")
+        ? Optional.of(new Operator("!" + token(at + 1).text(), 5, 2))
+        : Optional.empty();
   }
 
   private Optional<Operator> word(Token token) {
@@ -226,19 +223,9 @@ final class KotlinCode {
       case "in", "is" -> Optional.of(new Operator(token.text(), 5, 1));
       case "as" -> Optional.of(new Operator("as", TYPED, 1));
       default ->
-          !KEYWORDS.contains(token.text()) && starts(token(at + 1))
-              ? Optional.of(new Operator(token.text(), INFIX, 1))
-              : Optional.empty();
-    };
-  }
-
-  /// Whether `token` can start an operand, as after an infix function's name.
-  private static boolean starts(Token token) {
-    return switch (token.kind()) {
-      case WORD -> !KEYWORDS.contains(token.text());
-      case OPERATOR -> STARTS.contains(token.text());
-      case END -> false;
-      default -> true;
+          KEYWORDS.contains(token.text())
+              ? Optional.empty()
+              : Optional.of(new Operator(token.text(), INFIX, 1));
     };
   }
 
@@ -286,10 +273,7 @@ final class KotlinCode {
         yield KotlinValue.other(prefix());
       }
       case "(" -> postfix(parenthesis());
-      case "{" -> {
-        block(where.inLambda());
-        yield postfix(KotlinValue.NONE);
-      }
+      case "{" -> postfix(KotlinValue.NONE);
       default -> marked(token);
     };
   }
@@ -334,18 +318,17 @@ final class KotlinCode {
     return KotlinValue.other(operand);
   }
 
-  /// `(…)`: the expression in it, or if it isn't one, nothing, with what's in it kept.
+  /// `(…)`: the expression in it, or if it isn't one, nothing, with what's in it read as code.
   private KotlinValue parenthesis() {
     int close = text.close(at);
     var inner = new KotlinCode(text, at + 1, close, false, where);
     var value = inner.expression(0);
-    at = close + 1;
-    if (inner.at == inner.end) {
-      return value;
+    if (inner.at != inner.end) {
+      bracketed(text, at + 1, close, where);
+      value = KotlinValue.NONE;
     }
-    inner.keep(value);
-    inner.statements();
-    return KotlinValue.NONE;
+    at = close + 1;
+    return value;
   }
 
   private KotlinValue word() {
@@ -377,7 +360,7 @@ final class KotlinCode {
   /// Past a keyword and the `@label` after it, if it has one.
   private void labelled() {
     at++;
-    if (token(at).is("@") && token(at).joined()) {
+    if (token(at).is("@")) {
       at += 2;
     }
   }
@@ -387,7 +370,7 @@ final class KotlinCode {
     return switch (token.text()) {
       case "return", "throw", "break", "continue" -> {
         labelled();
-        yield starts(token(at)) ? KotlinValue.other(expression(0)) : KotlinValue.NONE;
+        yield KotlinValue.other(expression(0));
       }
       case "class", "interface", "object" -> {
         at = where.file().local(text, at, where);
@@ -397,16 +380,13 @@ final class KotlinCode {
         function();
         yield KotlinValue.NONE;
       }
-      default -> named(token);
+      default -> named();
     };
   }
 
-  /// A name, a label, or a keyword that starts nothing.
-  private KotlinValue named(Token token) {
-    if (KEYWORDS.contains(token.text())) {
-      return KotlinValue.NONE;
-    }
-    if (token(at + 1).is("@") && token(at + 1).joined()) {
+  /// A name, or a label, `outer@`.
+  private KotlinValue named() {
+    if (token(at + 1).is("@")) {
       at += 2;
       return prefix();
     }
@@ -454,11 +434,7 @@ final class KotlinCode {
   }
 
   private KotlinValue member(KotlinValue value, Token dot) {
-    boolean inverted =
-        dot.is(".")
-            && token(at + 1).isWord("inv")
-            && token(at + 2).is("(")
-            && token(at + 3).is(")");
+    boolean inverted = dot.is(".") && token(at + 1).isWord("inv");
     if (inverted && value instanceof Constant constant) {
       at += 4;
       return unaryOf("inv", constant);
@@ -509,24 +485,20 @@ final class KotlinCode {
         || (token.kind() == Kind.OPERATOR && IN_TYPES.contains(token.text()));
   }
 
-  /// A function's return type, after `:`: `Map<String, Int>?`, or `suspend (Int) -> Unit`.
+  /// A function's return type, after `:`: `Map<String, Int>?`, or `suspend (Int) -> Unit`, whose
+  /// `suspend` is read as a name.
   private void skipType() {
-    while (token(at).is("@") || token(at).isWord("suspend")) {
-      if (token(at).is("@")) {
-        skipAnnotation();
-      } else {
-        at++;
-      }
+    while (token(at).is("@")) {
+      skipAnnotation();
     }
     skipName();
-    boolean function = token(at).is("(");
-    if (function) {
+    if (token(at).is("(")) {
       at = text.close(at) + 1;
     }
     while (token(at).is("?")) {
       at++;
     }
-    if (function && token(at).is("->")) {
+    if (token(at).is("->")) {
       at++;
       skipType();
     }
@@ -546,14 +518,14 @@ final class KotlinCode {
     }
   }
 
-  /// `@Name`, `@a.Name(…)`, `@get:Name` or `@[A B]`.
+  /// `@Name`, `@a.Name(…)` or `@[A B]`.
   private void skipAnnotation() {
     at++;
     if (token(at).is("[")) {
       at = text.close(at) + 1;
       return;
     }
-    while (token(at + 1).is(".") || token(at + 1).is(":")) {
+    while (token(at + 1).is(".")) {
       at += 2;
     }
     at++;
@@ -582,11 +554,11 @@ final class KotlinCode {
     functionBody(where.function(extension));
   }
 
-  /// A function's body, a block or `= expression`, at `at`.
+  /// A function's body at `at`, a block or `= expression`.
   private void functionBody(Where inner) {
     if (token(at).is("{")) {
       block(inner);
-    } else if (token(at).is("=")) {
+    } else {
       var body = new KotlinCode(text, at + 1, end, lines, inner);
       body.keep(body.expression(0));
       at = body.at;

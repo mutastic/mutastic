@@ -66,6 +66,9 @@ final class KotlinSources {
           "get",
           "set");
 
+  /// What comes before a member's name when it's called.
+  private static final Set<String> CALLED = Set.of(".", "?.", "::");
+
   /// What a line can end with and still go on to the next: any operator but these.
   private static final Set<String> ENDS_A_LINE = Set.of(")", "]", "}", ">", "?", "!!", "++", "--");
 
@@ -80,10 +83,13 @@ final class KotlinSources {
 
     Renamed with(Annotation annotation) {
       var name = annotation.jvmName();
+      if (name == null) {
+        return this;
+      }
       return switch (annotation.target()) {
-        case "" -> new Renamed(name == null ? function : name, getter, setter);
-        case "get" -> new Renamed(function, name == null ? getter : name, setter);
-        case "set" -> new Renamed(function, getter, name == null ? setter : name);
+        case "" -> new Renamed(name, getter, setter);
+        case "get" -> new Renamed(function, name, setter);
+        case "set" -> new Renamed(function, getter, name);
         default -> this;
       };
     }
@@ -139,10 +145,10 @@ final class KotlinSources {
   }
 
   /// A class or an object declared in code at `at`, whose code is counted in `where`'s item: where
-  /// it ends. One in a string's template is passed over.
+  /// it ends. One in a string's template is read as code: where it is.
   int local(Text code, int at, Where where) {
     if (code != text) {
-      return at + 1;
+      return at;
     }
     return declared(
         at,
@@ -185,7 +191,7 @@ final class KotlinSources {
       }
     }
     var owner = jvmName == null ? fileClass(fileName) : jvmName;
-    members(at, text.size(), KotlinScope.file(owner, packagePrefix + owner));
+    members(at, KotlinScope.file(owner, packagePrefix + owner));
   }
 
   /// `TimeoutsKt` for `Timeouts.kt`: the class kotlinc puts a file's functions in.
@@ -222,11 +228,12 @@ final class KotlinSources {
     return at;
   }
 
-  /// The members from `from` to `to` of `scope`, each ended by a line that starts another.
-  private void members(int from, int to, KotlinScope scope) {
+  /// The members from `from` of `scope`, up to the `}` that ends them or the file's end, each ended
+  /// by a line that starts another.
+  private void members(int from, KotlinScope scope) {
     int at = from;
     @Nullable Property last = null;
-    while (at < to) {
+    while (!text.at(at).is("}") && text.at(at).kind() != Kind.END) {
       if (text.at(at).is(";")) {
         at++;
       } else {
@@ -374,51 +381,44 @@ final class KotlinSources {
 
   /// `fun name(…) { … }` or `fun Receiver.name(…) = …`: its body, never its default values.
   private void function(Head head) {
-    int at = head.at() + 1;
-    @Nullable String name = null;
+    int at = head.at();
     boolean extension = false;
     while (!text.at(at).is("(") && at < head.end()) {
       var token = text.at(at);
       extension |= token.is(".");
-      name = token.kind() == Kind.WORD ? token.text() : name;
       at = token.is("<") ? KotlinTokens.angles(text.tokens(), at) : at + 1;
     }
-    if (name == null || at >= head.end()) {
+    if (at >= head.end()) {
       return;
     }
+    var name = text.at(at - 1).text();
     var scope = head.scope();
     var called = head.renamed().function() == null ? name : head.renamed().function();
     var item = scope.item().orElse(scope.owner() + "." + called + "()");
     body(text.close(at) + 1, head.end(), new Where(this, scope, item, extension, true));
   }
 
-  /// A function's or an accessor's body from `from`: a block, or what follows `=`.
+  /// A function's or an accessor's body from `from`, past its return type: a block, or what follows
+  /// `=`. One with neither has none.
   private void body(int from, int end, Where where) {
     int at = from;
     while (!text.at(at).is("{") && !text.at(at).is("=") && at < end) {
-      at = text.at(at).is("(") ? text.close(at) + 1 : at + 1;
+      at++;
     }
-    if (text.at(at).is("{")) {
-      region(at + 1, text.close(at), where);
-    } else if (at < end) {
-      region(at + 1, end, where);
-    }
+    region(at + 1, end, where);
   }
 
   /// A property: a constant's value is kept to work out its type; another's value isn't mutated,
   /// though a lambda in it is; its getter and setter are.
-  private @Nullable Property property(Head head) {
+  private Property property(Head head) {
     var named = named(head);
-    if (named == null) {
-      return null;
-    }
     var name = named.name();
     var property = new Property(name, named.extension(), head.renamed());
     int accessor = accessorStart(named.after(), head.end());
     int value = valueStart(named.after(), accessor);
     if (head.isConst()) {
       declareConstant(head, name, named.after(), accessor);
-    } else if (value < accessor) {
+    } else {
       var scope = head.scope();
       var item = scope.item().orElse(scope.owner() + "." + name);
       region(value, accessor, new Where(this, scope, item, false, false));
@@ -427,20 +427,18 @@ final class KotlinSources {
     return property;
   }
 
-  /// A property's name, past its type parameters and any receiver's type; null if it has none.
-  private @Nullable Named named(Head head) {
+  /// A property's name, past its type parameters and any receiver's type.
+  private Named named(Head head) {
     int at = head.at() + 1;
     if (text.at(at).is("<")) {
       at = KotlinTokens.angles(text.tokens(), at);
     }
     boolean extension = false;
-    while (text.at(at).kind() == Kind.WORD && text.at(pastArguments(at + 1)).is(".")) {
+    while (text.at(pastArguments(at + 1)).is(".")) {
       extension = true;
       at = pastArguments(at + 1) + 1;
     }
-    return text.at(at).kind() == Kind.WORD
-        ? new Named(text.at(at).text(), extension, at + 1)
-        : null;
+    return new Named(text.at(at).text(), extension, at + 1);
   }
 
   /// Past a type's arguments at `at`, `List<T>`, if there are.
@@ -450,7 +448,7 @@ final class KotlinSources {
 
   /// Where a property's value starts, after `=` or `by`; `end` if it has none.
   private int valueStart(int from, int end) {
-    for (int at = from; at < end; at = opens(text.at(at)) ? text.close(at) + 1 : at + 1) {
+    for (int at = from; at < end; at++) {
       if (text.at(at).is("=") || text.at(at).isWord("by")) {
         return at + 1;
       }
@@ -458,11 +456,13 @@ final class KotlinSources {
     return end;
   }
 
-  /// Where a property's getter or setter starts: `get(` or `set(`, or either on a line of its own.
+  /// Where a property's getter starts: `get(`, but not a member's call, `map.get(1)`, or `get` on a
+  /// line of its own. Kotlin reads `set(` after a value as an infix call, so a setter's on a line
+  /// of its own, a member of its own.
   private int accessorStart(int from, int end) {
     for (int at = from; at < end; at = opens(text.at(at)) ? text.close(at) + 1 : at + 1) {
       var token = text.at(at);
-      boolean accessor = token.isWord("get") || token.isWord("set");
+      boolean accessor = token.isWord("get") && !CALLED.contains(text.at(at - 1).text());
       if (accessor && (text.at(at + 1).is("(") || token.lineBefore())) {
         return at;
       }
@@ -538,7 +538,7 @@ final class KotlinSources {
     if (text.at(from - 1).isWord("enum")) {
       entries(open + 1, close, scope);
     } else {
-      members(open + 1, close, scope);
+      members(open + 1, scope);
     }
     return close + 1;
   }
@@ -581,17 +581,10 @@ final class KotlinSources {
   private void entries(int from, int to, KotlinScope scope) {
     int at = from;
     while (!text.at(at).is(";") && at < to) {
-      var token = text.at(at);
-      if (token.is("@")) {
-        at = annotation(at).end();
-      } else if (token.kind() == Kind.WORD) {
-        constants.other(token.text());
-        at = entry(at, scope);
-      } else {
-        at++;
-      }
+      constants.other(text.at(at).text());
+      at = entry(at, scope);
     }
-    members(at + 1, to, scope);
+    members(at + 1, scope);
   }
 
   /// The entry named at `name`, past its arguments and its body, if it has them: where it ends.
@@ -601,7 +594,7 @@ final class KotlinSources {
       return at;
     }
     var item = scope.item().orElse(scope.owner() + "." + text.at(name).text());
-    members(at + 1, text.close(at), scope.unnamed(item, List.of(scope.name())));
+    members(at + 1, scope.unnamed(item, List.of(scope.name())));
     return text.close(at) + 1;
   }
 
@@ -619,17 +612,20 @@ final class KotlinSources {
     while (text.at(name + 1).is(".")) {
       name += 2;
     }
-    var open = text.at(name + 1);
-    if (!open.is("(")) {
+    if (!text.at(name + 1).is("(")) {
       return new Annotation(target, null, name + 1);
     }
+    return new Annotation(target, jvmName(name), text.close(name + 1) + 1);
+  }
+
+  /// The name `@JvmName("name")` at `name` gives, if it's a string with no template.
+  private @Nullable String jvmName(int name) {
     var argument = text.at(name + 2);
     boolean renames =
         text.at(name).isWord("JvmName")
             && argument.kind() == Kind.STRING
             && argument.templates().isEmpty()
             && text.at(name + 3).is(")");
-    var jvmName = renames ? argument.text().substring(1, argument.text().length() - 1) : null;
-    return new Annotation(target, jvmName, text.close(name + 1) + 1);
+    return renames ? argument.text().substring(1, argument.text().length() - 1) : null;
   }
 }

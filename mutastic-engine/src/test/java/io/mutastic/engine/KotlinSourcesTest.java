@@ -20,9 +20,9 @@ import org.junit.jupiter.api.Test;
 
 /// What kotlinc works out, read from a Kotlin source and held to kotlinc's own class files: each
 /// folder of `src/test/resources/folded-kotlin` has a source and its classes, compiled by kotlinc
-/// 2.2.21 with `-jvm-target 17`. After changing a source, or to check a new Kotlin,
-/// `sh scripts/kotlin-fixtures.sh` compiles every source again with the kotlinc on the PATH and
-/// runs this test; with a new Kotlin, the version here changes with the classes.
+/// 2.2.21 with `-jvm-target 17`. After changing a source, or to check a new Kotlin, `sh
+/// scripts/kotlin-fixtures.sh` compiles every source again with the kotlinc on the PATH and runs
+/// this test; with a new Kotlin, the version here changes with the classes.
 class KotlinSourcesTest {
   private static final Path FIXTURE = Path.of("src/test/resources/folded-kotlin");
 
