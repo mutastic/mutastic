@@ -276,13 +276,10 @@ final class KotlinCode {
     };
   }
 
-  /// A collection literal `[…]`, an annotated expression `@A x`, or a reference `::f`.
+  /// An annotated expression `@A x`, or a reference `::f`. A collection literal `[…]` is only an
+  /// annotation's argument, which is passed over.
   private KotlinValue marked(Token token) {
     return switch (token.text()) {
-      case "[" -> {
-        parenthesized();
-        yield KotlinValue.NONE;
-      }
       case "@" -> {
         skipAnnotation();
         yield prefix();

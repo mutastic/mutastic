@@ -256,13 +256,14 @@ final class KotlinSources {
     return at;
   }
 
-  /// Where a class declared in code at `from` ends: at a `;`, at the `}` that ends what it's in, or
-  /// at a line break the line before doesn't go on past, which a body is never before.
+  /// Where a class declared in code at `from` ends, for its header: at a `;`, a `}` or a line break
+  /// the line before doesn't go on past. Its body is where its header's next `{` is, past that end
+  /// when it starts on the next line.
   private int statementEnd(int from) {
-    int at = from + 1;
-    while (!ends(at) && !(text.at(at).lineBefore() && !goesOn(at) && !text.at(at).is("{"))) {
-      at = opens(text.at(at)) ? text.close(at) + 1 : at + 1;
-    }
+    int at = from;
+    do {
+      at++;
+    } while (!ends(at) && !(text.at(at).lineBefore() && !goesOn(at)));
     return at;
   }
 

@@ -96,8 +96,13 @@ class KotlinDeclarationsTest {
                 }
                 fun b() { class L(val x: Int); val y = 2 * 3; println(y) }
                 fun c() { class L(val x: Int) }
+                fun d() {
+                  println(1)
+                  class L(val x: Int)
+                  println(2 * 3)
+                }
                 """))
-        .isEqualTo(Map.of("ShapesKt.a()", TIMES, "ShapesKt.b()", TIMES));
+        .isEqualTo(Map.of("ShapesKt.a()", TIMES, "ShapesKt.b()", TIMES, "ShapesKt.d()", TIMES));
     assertThat(found("fun f() {\n  class L :\n    Base() { val v = 2 * 3 }\n}")).isEmpty();
     assertThat(found("fun f() {\n  class L\n  { val v = 2 * 3 }\n}")).isEmpty();
   }
@@ -181,5 +186,24 @@ class KotlinDeclarationsTest {
                 name -> true))
         .extracting(FoldedSources.Folded::item, FoldedSources.Folded::expression)
         .containsExactly(Tuple.tuple("ShapesKt.f()", "(p0 * p1)"));
+  }
+
+  /// kotlinc takes no function without `(`, but one read wrongly mustn't stop the reading: the
+  /// members after it are read still, and one cut short at a block's or a file's end is passed
+  /// over.
+  @Test
+  void passesOverAFunctionWithNoParameters() {
+    assertThat(found("class C {\n  fun f\n  fun g() = println(2 * 3)\n}"))
+        .containsOnlyKeys("C.g()");
+    assertThat(found("fun f")).isEmpty();
+    assertThat(found("fun f() { fun }")).isEmpty();
+  }
+
+  /// kotlinc takes no getter or setter but a property's, but one read wrongly mustn't stop the
+  /// reading.
+  @Test
+  void passesOverAnAccessorWithNoProperty() {
+    assertThat(found("class C {\n  fun f() = 1\n  get() = 2 * 3\n  fun g() = println(2 * 3)\n}"))
+        .containsOnlyKeys("C.g()");
   }
 }
