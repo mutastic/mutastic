@@ -31,6 +31,10 @@ class KotlinCodeTest {
     expected.put("anonymousArgument()", TIMES);
     expected.put("inverted()", List.of("((~p0) + p1)"));
     expected.put("receivers()", TIMES);
+    expected.put("self()", TIMES);
+    expected.put("invertedParameter()", TIMES);
+    expected.put("ifCompare()", List.of("(p0 < p1)", "(p0 > p1)"));
+    expected.put("lambdaDefault()", TIMES);
     expected.put("returnedSum()", List.of("(p0 + (p1 * p2))"));
     expected.put("annotatedArguments()", TIMES);
     expected.put("annotatedLocal()", List.of("(p0 * p1)", "(p0 * p1)"));
@@ -61,8 +65,8 @@ class KotlinCodeTest {
   }
 
   /// Members, Members.kt: which of them a function, getter or setter is, and where each ends.
-  /// `byConstant()` is the one item named otherwise than kotlinc does: a name `@JvmName` gives by a
-  /// constant isn't followed.
+  /// `byConstant()` and `byTemplate()` are named otherwise than kotlinc does: a name `@JvmName`
+  /// gives by a constant or a template isn't followed.
   @Test
   void readsEachMemberAsKotlincDoes() throws IOException {
     var expected = new TreeMap<String, List<String>>();
@@ -83,7 +87,12 @@ class KotlinCodeTest {
             "setQ()",
             "size()",
             "twice()",
-            "usesLimit()")) {
+            "usesLimit()",
+            "usesHolder()",
+            "afterEnum()",
+            "byTemplate()",
+            "getGetter()",
+            "E.k()")) {
       expected.put(item, TIMES);
     }
     expected.put("D.f()", PLUS);

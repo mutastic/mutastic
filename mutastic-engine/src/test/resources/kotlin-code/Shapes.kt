@@ -84,6 +84,10 @@ fun receivers() {
   fun Int.t(): @Mark Int = LIMIT * 8
   fun <T : () -> Unit> T.r() = LIMIT * 9
   fun Int.p(x: List<Int>) = LIMIT * 2
+  fun Int.h() {
+    println(1)
+    println(LIMIT * 10)
+  }
   println(2 * 3)
   println(1.a())
 }
@@ -109,3 +113,13 @@ fun nullable() = listOf<Int?>(1) + 2
 fun bracketedAnnotation() = 3 * @[Mark] 1 + 2
 fun qualifiedAnnotation() = 3 * @t.Mark 1 + 2
 fun annotationArguments() = 3 * @Suppress("x") 1 + 2
+fun Int.self() = this@self + 2 * 3
+fun widened() = LIMIT.toLong() + 1
+fun invertedParameter(x: Int) = x.inv() + 2 * 3
+fun <T> one(x: Int) = x
+fun functionArgument() = one<(Int) -> Int>(1) + 2
+fun ifCompare(c: Boolean) = if (c) LIMIT < LIMIT else LIMIT > LIMIT
+fun lambdaDefault() {
+  class L(val f: () -> Int = { 1 }) { fun g() = LIMIT * 2 }
+  println(L().g())
+}

@@ -213,9 +213,7 @@ final class KotlinCode {
     if (precedence > 0) {
       return Optional.of(new Operator(token.text(), precedence, 1));
     }
-    return token.is("!")
-        ? Optional.of(new Operator("!" + token(at + 1).text(), 5, 2))
-        : Optional.empty();
+    return token.is("!") ? Optional.of(new Operator("!in", 5, 2)) : Optional.empty();
   }
 
   private Optional<Operator> word(Token token) {
@@ -323,12 +321,13 @@ final class KotlinCode {
     int close = text.close(at);
     var inner = new KotlinCode(text, at + 1, close, false, where);
     var value = inner.expression(0);
-    if (inner.at != inner.end) {
-      bracketed(text, at + 1, close, where);
-      value = KotlinValue.NONE;
-    }
+    int from = at + 1;
     at = close + 1;
-    return value;
+    if (inner.at == inner.end) {
+      return value;
+    }
+    bracketed(text, from, close, where);
+    return KotlinValue.NONE;
   }
 
   private KotlinValue word() {
@@ -468,8 +467,10 @@ final class KotlinCode {
       var token = token(scan);
       if (token.is("(")) {
         scan = text.close(scan);
-      } else if (token.is("<") || token.is(">")) {
-        depth += token.is("<") ? 1 : -1;
+      } else if (token.is("<")) {
+        depth++;
+      } else if (token.is(">")) {
+        depth--;
         if (depth == 0) {
           at = scan + 1;
           return true;
@@ -481,8 +482,8 @@ final class KotlinCode {
   }
 
   private static boolean typePart(Token token) {
-    return (token.kind() == Kind.WORD && (!KEYWORDS.contains(token.text()) || token.isWord("in")))
-        || (token.kind() == Kind.OPERATOR && IN_TYPES.contains(token.text()));
+    return (token.kind() == Kind.WORD && !KEYWORDS.contains(token.text()))
+        || IN_TYPES.contains(token.text());
   }
 
   /// A function's return type, after `:`: `Map<String, Int>?`, or `suspend (Int) -> Unit`, whose

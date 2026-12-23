@@ -257,13 +257,10 @@ final class KotlinSources {
   }
 
   /// Where a class declared in code at `from` ends: at a `;`, at the `}` that ends what it's in, or
-  /// at a line break the line before doesn't go on past, after its body if it has one.
+  /// at a line break the line before doesn't go on past, which a body is never before.
   private int statementEnd(int from) {
     int at = from + 1;
     while (!ends(at) && !(text.at(at).lineBefore() && !goesOn(at) && !text.at(at).is("{"))) {
-      if (text.at(at).is("{")) {
-        return text.close(at) + 1;
-      }
       at = opens(text.at(at)) ? text.close(at) + 1 : at + 1;
     }
     return at;
@@ -395,7 +392,7 @@ final class KotlinSources {
     var scope = head.scope();
     var called = head.renamed().function() == null ? name : head.renamed().function();
     var item = scope.item().orElse(scope.owner() + "." + called + "()");
-    body(text.close(at) + 1, head.end(), new Where(this, scope, item, extension, true));
+    body(text.close(at), head.end(), new Where(this, scope, item, extension, true));
   }
 
   /// A function's or an accessor's body from `from`, past its return type: a block, or what follows
@@ -456,14 +453,14 @@ final class KotlinSources {
     return end;
   }
 
-  /// Where a property's getter starts: `get(`, but not a member's call, `map.get(1)`, or `get` on a
-  /// line of its own. Kotlin reads `set(` after a value as an infix call, so a setter's on a line
-  /// of its own, a member of its own.
+  /// Where a property's getter starts: `get(`, but not a member's call, `map.get(1)`. One on a line
+  /// of its own is a member of its own, and Kotlin reads `set(` after a value as an infix call, so
+  /// a setter is too.
   private int accessorStart(int from, int end) {
     for (int at = from; at < end; at = opens(text.at(at)) ? text.close(at) + 1 : at + 1) {
       var token = text.at(at);
       boolean accessor = token.isWord("get") && !CALLED.contains(text.at(at - 1).text());
-      if (accessor && (text.at(at + 1).is("(") || token.lineBefore())) {
+      if (accessor && text.at(at + 1).is("(")) {
         return at;
       }
     }
@@ -492,8 +489,7 @@ final class KotlinSources {
       if (text.at(at + 1).is("(")) {
         var method = accessorMethod(property, token.isWord("get"));
         var item = scope.item().orElse(scope.owner() + "." + method + "()");
-        body(
-            text.close(at + 1) + 1, next, new Where(this, scope, item, property.extension(), true));
+        body(text.close(at + 1), next, new Where(this, scope, item, property.extension(), true));
       }
       at = next;
     }
@@ -536,7 +532,7 @@ final class KotlinSources {
     }
     int close = text.close(open);
     if (text.at(from - 1).isWord("enum")) {
-      entries(open + 1, close, scope);
+      entries(open + 1, scope);
     } else {
       members(open + 1, scope);
     }
@@ -578,13 +574,13 @@ final class KotlinSources {
 
   /// An enum's entries from `from`, each a name other than a constant's, and its members after
   /// them. An entry's body counts in the entry, as an anonymous class's code does.
-  private void entries(int from, int to, KotlinScope scope) {
+  private void entries(int from, KotlinScope scope) {
     int at = from;
-    while (!text.at(at).is(";") && at < to) {
+    while (!text.at(at).is(";") && !text.at(at).is("}")) {
       constants.other(text.at(at).text());
       at = entry(at, scope);
     }
-    members(at + 1, scope);
+    members(at, scope);
   }
 
   /// The entry named at `name`, past its arguments and its body, if it has them: where it ends.
