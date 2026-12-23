@@ -31,18 +31,13 @@ public final class FoldedConstants {
   public static List<FoldedConstant> in(Project project, Policy policy) {
     var java = files(project.sources(), ".java");
     var kotlin = files(project.sources(), ".kt");
-    if (java.isEmpty() && kotlin.isEmpty()) {
-      return List.of();
-    }
     var built = built(project.classes());
     var found = new ArrayList<FoldedConstant>();
     if (!java.isEmpty()) {
       found.addAll(FoldedConstant.byMost(counted(java, built, policy), Compiler.JAVAC));
     }
-    if (!kotlin.isEmpty()) {
-      var counts = FoldedCount.of(kotlin(kotlin, built), policy);
-      found.addAll(FoldedConstant.byMost(counts, Compiler.KOTLINC));
-    }
+    var counts = FoldedCount.of(kotlin(kotlin, built), policy);
+    found.addAll(FoldedConstant.byMost(counts, Compiler.KOTLINC));
     return FoldedConstant.byMost(found);
   }
 

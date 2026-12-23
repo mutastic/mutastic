@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticListener;
@@ -64,13 +65,23 @@ final class FoldedCount {
   /// For each item, how many mutants `policy`'s operators would make of what javac worked out in
   /// it; an item with none isn't there.
   static Map<String, Integer> of(List<FoldedSources.Folded> folded, Policy policy) {
+    return of(folded, policy, ToolProvider::getSystemJavaCompiler);
+  }
+
+  /// As [#of(List, Policy)], by the javac `compiler` gives, which isn't started when nothing was
+  /// worked out, as it takes a run a fifth of a second to start.
+  static Map<String, Integer> of(
+      List<FoldedSources.Folded> folded, Policy policy, Supplier<JavaCompiler> compiler) {
+    if (folded.isEmpty()) {
+      return Map.of();
+    }
     var byClass = new TreeMap<String, List<FoldedSources.Folded>>();
     folded.forEach(one -> byClass.computeIfAbsent(one.topLevel(), _ -> new ArrayList<>()).add(one));
     var sources = new ArrayList<Source>();
     byClass.values().forEach(list -> sources.add(Source.of("Folded" + sources.size(), list)));
     var mutations = new Mutations(ClassFile.of(), policy);
     var counts = new TreeMap<String, Integer>();
-    for (var compiled : compiled(sources)) {
+    for (var compiled : compiled(sources, compiler.get())) {
       var made = made(mutations, compiled.model());
       compiled
           .source()
@@ -122,8 +133,7 @@ final class FoldedCount {
   /// The classes javac compiled without an error. One with an expression javac won't take, as a
   /// type this read differently from javac's, is counted as nothing rather than guessed at: javac
   /// first only checks them all, then writes those it found no error in.
-  private static List<Compiled> compiled(List<Source> sources) {
-    var compiler = ToolProvider.getSystemJavaCompiler();
+  private static List<Compiled> compiled(List<Source> sources, JavaCompiler compiler) {
     var units = new java.util.LinkedHashMap<JavaFileObject, Source>();
     sources.forEach(source -> units.put(unit(source), source));
     units.keySet().removeAll(compile(compiler, units, CHECK).failed());

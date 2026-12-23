@@ -13,7 +13,9 @@ final class KotlinTokens {
     NUMBER,
     CHARACTER,
     STRING,
-    OPERATOR
+    OPERATOR,
+    /// What's read past either end: no token at all.
+    END
   }
 
   /// One token.
@@ -39,7 +41,7 @@ final class KotlinTokens {
   }
 
   /// What's read past the last token: no token at all.
-  static final Token END = new Token(Kind.OPERATOR, "", true, false, List.of());
+  static final Token END = new Token(Kind.END, "", true, false, List.of());
 
   /// Tokens with where each bracket closes: for each `(`, `[` or `{`, the bracket that closes it,
   /// or the end when none does; and for each that closes, the one it closes.

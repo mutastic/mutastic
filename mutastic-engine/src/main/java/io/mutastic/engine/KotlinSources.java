@@ -66,11 +66,35 @@ final class KotlinSources {
           "get",
           "set");
 
+  /// What a line can end with and still go on to the next: any operator but these.
+  private static final Set<String> ENDS_A_LINE = Set.of(")", "]", "}", ">", "?", "!!", "++", "--");
+
   /// Code to read once every constant's type is known.
   private record Region(int from, int to, Where where) {}
 
+  /// The names `@JvmName` gives a member's function, getter and setter, by its use-site target:
+  /// none, `get:` or `set:`.
+  private record Renamed(
+      @Nullable String function, @Nullable String getter, @Nullable String setter) {
+    static final Renamed NONE = new Renamed(null, null, null);
+
+    Renamed with(Annotation annotation) {
+      var name = annotation.jvmName();
+      return switch (annotation.target()) {
+        case "" -> new Renamed(name == null ? function : name, getter, setter);
+        case "get" -> new Renamed(function, name == null ? getter : name, setter);
+        case "set" -> new Renamed(function, getter, name == null ? setter : name);
+        default -> this;
+      };
+    }
+  }
+
+  /// An annotation: its use-site target, `file` for `@file:`, or none; the name a `@JvmName` gives;
+  /// and where it ends.
+  private record Annotation(String target, @Nullable String jvmName, int end) {}
+
   /// A property, for the getter or setter that follows it on a line of its own.
-  private record Property(String name, boolean extension) {}
+  private record Property(String name, boolean extension, Renamed renamed) {}
 
   /// A property's name, whether it's an extension's, and the token after the name.
   private record Named(String name, boolean extension, int after) {}
@@ -105,10 +129,10 @@ final class KotlinSources {
     return constants;
   }
 
-  /// Keeps `constant`, found where `where` says, once every constant's type is known.
+  /// Keeps `constant`, found where `where` says.
   void found(Where where, Constant constant) {
     var topLevel = where.scope().topLevel();
-    if (resolved && counted.test(topLevel)) {
+    if (counted.test(topLevel)) {
       found.add(
           new FoldedSources.Folded(topLevel, where.item(), constant.leaves(), constant.written()));
     }
@@ -116,17 +140,14 @@ final class KotlinSources {
 
   /// A class or an object declared in code at `at`, whose code is counted in `where`'s item: where
   /// it ends. One in a string's template is passed over.
-  int local(Text code, int at, int end, Where where) {
-    if (code != text || !resolved) {
+  int local(Text code, int at, Where where) {
+    if (code != text) {
       return at + 1;
     }
-    int keyword = at;
-    while (keyword < end && MODIFIERS.contains(text.at(keyword).text())) {
-      keyword++;
-    }
-    int stop = statementEnd(keyword, end);
     return declared(
-        keyword, stop, (name, supertypes) -> where.scope().unnamed(where.item(), supertypes));
+        at,
+        statementEnd(at),
+        (name, supertypes) -> where.scope().unnamed(where.item(), supertypes));
   }
 
   private Optional<String> inferred(KotlinConstants.Declared constant) {
@@ -150,11 +171,11 @@ final class KotlinSources {
   private void file(String fileName) {
     int at = 0;
     @Nullable String jvmName = null;
-    while (at < text.size()) {
+    while (true) {
       var token = text.at(at);
-      if (token.is("@") && text.at(at + 1).isWord("file") && text.at(at + 2).is(":")) {
-        jvmName = jvmName(at).orElse(jvmName);
-        at = annotationEnd(at);
+      if (token.is("@") && annotation(at).target().equals("file")) {
+        jvmName = Optional.ofNullable(annotation(at).jvmName()).orElse(jvmName);
+        at = annotation(at).end();
       } else if (token.isWord("package")) {
         at = packaged(at + 1);
       } else if (token.isWord("import")) {
@@ -180,25 +201,22 @@ final class KotlinSources {
     return name + "Kt";
   }
 
+  /// The package's name, from `from` to the end of its line: where it ends.
   private int packaged(int from) {
     var name = new StringBuilder();
     int at = from;
-    while (at < text.size() && (at == from || !text.at(at).lineBefore())) {
-      var token = text.at(at);
-      if (token.kind() != Kind.WORD && !token.is(".")) {
-        break;
-      }
-      name.append(token.text());
+    while (!text.at(at).lineBefore() && (text.at(at).kind() == Kind.WORD || text.at(at).is("."))) {
+      name.append(text.at(at).text());
       at++;
     }
     packagePrefix = name.isEmpty() ? "" : name + ".";
     return at;
   }
 
-  /// Past the rest of the line from `from`.
+  /// Past the rest of the line from `from`, or its `;`.
   private int lineEnd(int from) {
     int at = from + 1;
-    while (at < text.size() && !text.at(at).lineBefore() && !text.at(at - 1).is(";")) {
+    while (!text.at(at).lineBefore() && !text.at(at - 1).is(";")) {
       at++;
     }
     return at;
@@ -211,102 +229,95 @@ final class KotlinSources {
     while (at < to) {
       if (text.at(at).is(";")) {
         at++;
-        continue;
+      } else {
+        int end = memberEnd(at);
+        last = member(at, end, scope, last);
+        at = end;
       }
-      int end = memberEnd(at, to);
-      last = member(at, end, scope, last);
-      at = Math.max(end, at + 1);
     }
   }
 
-  /// Where the member at `from` ends: at a `;`, or a line that starts a declaration, once this one
-  /// has its keyword, unless the line before goes on.
-  private int memberEnd(int from, int to) {
+  /// Where the member at `from` ends: at a `;`, at the `}` that ends what it's in, or at a line
+  /// that starts a declaration, once this one has its keyword, unless the line before goes on.
+  private int memberEnd(int from) {
     boolean declared = declares(text.at(from));
     int at = from + 1;
-    while (at < to) {
-      var token = text.at(at);
-      if (token.is(";")
-          || (token.lineBefore() && declared && startsMember(token) && !goesOn(text.at(at - 1)))) {
-        return at;
-      }
-      declared |= declares(token);
-      at = opens(token) ? text.close(at) + 1 : at + 1;
+    while (!ends(at) && !(declared && startsMember(at))) {
+      declared |= declares(text.at(at));
+      at = opens(text.at(at)) ? text.close(at) + 1 : at + 1;
     }
-    return to;
+    return at;
   }
 
-  /// Where a class declared in code at `from` ends: at a `;`, or at a line break the line before
-  /// doesn't go on past, after its body if it has one.
-  private int statementEnd(int from, int to) {
+  /// Where a class declared in code at `from` ends: at a `;`, at the `}` that ends what it's in, or
+  /// at a line break the line before doesn't go on past, after its body if it has one.
+  private int statementEnd(int from) {
     int at = from + 1;
-    while (at < to) {
-      var token = text.at(at);
-      if (token.is(";") || (token.lineBefore() && !goesOn(text.at(at - 1)) && !token.is("{"))) {
-        return at;
+    while (!ends(at) && !(text.at(at).lineBefore() && !goesOn(at) && !text.at(at).is("{"))) {
+      if (text.at(at).is("{")) {
+        return text.close(at) + 1;
       }
-      if (token.is("{")) {
-        return Math.min(to, text.close(at) + 1);
-      }
-      at = opens(token) ? text.close(at) + 1 : at + 1;
+      at = opens(text.at(at)) ? text.close(at) + 1 : at + 1;
     }
-    return to;
+    return at;
+  }
+
+  /// Whether what's at `at` ends a member or a statement: a `;`, a `}`, or the end.
+  private boolean ends(int at) {
+    var token = text.at(at);
+    return token.is(";") || token.is("}") || token.kind() == Kind.END;
   }
 
   private static boolean declares(Token token) {
-    return token.kind() == Kind.WORD && DECLARING.contains(token.text());
+    return DECLARING.contains(token.text());
   }
 
-  private static boolean startsMember(Token token) {
-    return token.is("@")
-        || token.is("}")
-        || (token.kind() == Kind.WORD
-            && (DECLARING.contains(token.text()) || MODIFIERS.contains(token.text())));
+  /// Whether a member starts on the line at `at`: it starts with an annotation, a modifier or a
+  /// declaration's keyword, and the line before doesn't go on.
+  private boolean startsMember(int at) {
+    var token = text.at(at);
+    boolean starts =
+        token.is("@") || DECLARING.contains(token.text()) || MODIFIERS.contains(token.text());
+    return starts && token.lineBefore() && !goesOn(at);
   }
 
-  /// Whether a line that ends with `token` goes on to the next: it ends with an operator.
-  private static boolean goesOn(Token token) {
-    return token.kind() == Kind.OPERATOR
-        && !Set.of(")", "]", "}", ">", "?", "!!", "++", "--").contains(token.text());
+  /// Whether the line before `at` goes on to it: it ends with an operator.
+  private boolean goesOn(int at) {
+    var token = text.at(at - 1);
+    return token.kind() == Kind.OPERATOR && !ENDS_A_LINE.contains(token.text());
   }
 
   private static boolean opens(Token token) {
-    return token.is("(") || token.is("[") || token.is("{");
+    return token.is("(") || token.is("{");
   }
 
   /// One member, from `from` to `end`: the property it is, if it's one, for a getter or setter on a
   /// line after it.
   private @Nullable Property member(int from, int end, KotlinScope scope, @Nullable Property last) {
     int at = from;
-    @Nullable String jvmName = null;
+    var renamed = Renamed.NONE;
     boolean isConst = false;
     boolean companion = false;
-    while (at < end && (text.at(at).is("@") || MODIFIERS.contains(text.at(at).text()))) {
+    while (text.at(at).is("@") || MODIFIERS.contains(text.at(at).text())) {
       if (text.at(at).is("@")) {
-        jvmName = jvmName(at).orElse(jvmName);
-        at = annotationEnd(at);
+        renamed = renamed.with(annotation(at));
+        at = annotation(at).end();
       } else {
         isConst |= text.at(at).isWord("const");
         companion |= text.at(at).isWord("companion");
         at++;
       }
     }
-    return declaration(new Head(at, end, scope, jvmName, isConst, companion), last);
+    return declaration(new Head(at, end, scope, renamed, isConst, companion), last);
   }
 
   /// A member's declaration, after its annotations and modifiers.
   private record Head(
-      int at,
-      int end,
-      KotlinScope scope,
-      @Nullable String jvmName,
-      boolean isConst,
-      boolean companion) {}
+      int at, int end, KotlinScope scope, Renamed renamed, boolean isConst, boolean companion) {}
 
   private @Nullable Property declaration(Head head, @Nullable Property last) {
-    var keyword = text.at(head.at());
     var scope = head.scope();
-    switch (keyword.text()) {
+    switch (text.at(head.at()).text()) {
       case "fun" -> {
         if (text.at(head.at() + 1).isWord("interface")) {
           declared(head.at() + 1, head.end(), named(scope, false));
@@ -366,17 +377,17 @@ final class KotlinSources {
     int at = head.at() + 1;
     @Nullable String name = null;
     boolean extension = false;
-    while (at < head.end() && !text.at(at).is("(")) {
+    while (!text.at(at).is("(") && at < head.end()) {
       var token = text.at(at);
-      extension |= (token.is(".") && name != null);
+      extension |= token.is(".");
       name = token.kind() == Kind.WORD ? token.text() : name;
       at = token.is("<") ? KotlinTokens.angles(text.tokens(), at) : at + 1;
     }
-    if (at >= head.end() || name == null) {
+    if (name == null || at >= head.end()) {
       return;
     }
     var scope = head.scope();
-    var called = head.jvmName() == null ? name : head.jvmName();
+    var called = head.renamed().function() == null ? name : head.renamed().function();
     var item = scope.item().orElse(scope.owner() + "." + called + "()");
     body(text.close(at) + 1, head.end(), new Where(this, scope, item, extension, true));
   }
@@ -384,15 +395,12 @@ final class KotlinSources {
   /// A function's or an accessor's body from `from`: a block, or what follows `=`.
   private void body(int from, int end, Where where) {
     int at = from;
-    while (at < end && !text.at(at).is("{") && !text.at(at).is("=")) {
+    while (!text.at(at).is("{") && !text.at(at).is("=") && at < end) {
       at = text.at(at).is("(") ? text.close(at) + 1 : at + 1;
-    }
-    if (at >= end) {
-      return;
     }
     if (text.at(at).is("{")) {
       region(at + 1, text.close(at), where);
-    } else {
+    } else if (at < end) {
       region(at + 1, end, where);
     }
   }
@@ -405,7 +413,7 @@ final class KotlinSources {
       return null;
     }
     var name = named.name();
-    var property = new Property(name, named.extension());
+    var property = new Property(name, named.extension(), head.renamed());
     int accessor = accessorStart(named.after(), head.end());
     int value = valueStart(named.after(), accessor);
     if (head.isConst()) {
@@ -425,18 +433,19 @@ final class KotlinSources {
     if (text.at(at).is("<")) {
       at = KotlinTokens.angles(text.tokens(), at);
     }
-    @Nullable String name = null;
     boolean extension = false;
-    while (at < head.end() && text.at(at).kind() == Kind.WORD) {
-      name = text.at(at).text();
-      int after = text.at(at + 1).is("<") ? KotlinTokens.angles(text.tokens(), at + 1) : at + 1;
-      if (!text.at(after).is(".")) {
-        break;
-      }
+    while (text.at(at).kind() == Kind.WORD && text.at(pastArguments(at + 1)).is(".")) {
       extension = true;
-      at = after + 1;
+      at = pastArguments(at + 1) + 1;
     }
-    return name == null ? null : new Named(name, extension, at + 1);
+    return text.at(at).kind() == Kind.WORD
+        ? new Named(text.at(at).text(), extension, at + 1)
+        : null;
+  }
+
+  /// Past a type's arguments at `at`, `List<T>`, if there are.
+  private int pastArguments(int at) {
+    return text.at(at).is("<") ? KotlinTokens.angles(text.tokens(), at) : at;
   }
 
   /// Where a property's value starts, after `=` or `by`; `end` if it has none.
@@ -480,19 +489,21 @@ final class KotlinSources {
     while (property != null && at < end) {
       int next = accessorStart(at + 1, end);
       var token = text.at(at);
-      if (token.isWord("get") || token.isWord("set")) {
-        var method = accessorName(property.name(), token.isWord("get"));
+      if (text.at(at + 1).is("(")) {
+        var method = accessorMethod(property, token.isWord("get"));
         var item = scope.item().orElse(scope.owner() + "." + method + "()");
-        int params = at + 1;
-        if (text.at(params).is("(")) {
-          body(
-              text.close(params) + 1,
-              next,
-              new Where(this, scope, item, property.extension(), true));
-        }
+        body(
+            text.close(at + 1) + 1, next, new Where(this, scope, item, property.extension(), true));
       }
       at = next;
     }
+  }
+
+  /// The method a property's getter or setter is: as `@get:JvmName` or `@set:JvmName` names it, or
+  /// as kotlinc does.
+  private static String accessorMethod(Property property, boolean getter) {
+    var renamed = getter ? property.renamed().getter() : property.renamed().setter();
+    return renamed == null ? accessorName(property.name(), getter) : renamed;
   }
 
   /// `getLimit` for `limit`'s getter; `isOpen` for `isOpen`'s, and `setOpen` for its setter.
@@ -511,9 +522,8 @@ final class KotlinSources {
   /// A class, interface or object from its keyword at `from`: its members, or an enum's entries and
   /// members, in the scope `create` makes of its name and supertypes. Where it ends.
   private int declared(int from, int end, BiFunction<String, List<String>, KotlinScope> create) {
-    boolean isObject = text.at(from).isWord("object");
     int at = from + 1;
-    String name = isObject ? "Companion" : "";
+    String name = "Companion";
     if (text.at(at).kind() == Kind.WORD) {
       name = text.at(at).text();
       at++;
@@ -525,126 +535,101 @@ final class KotlinSources {
       return end;
     }
     int close = text.close(open);
-    if (enumBody(from)) {
+    if (text.at(from - 1).isWord("enum")) {
       entries(open + 1, close, scope);
     } else {
       members(open + 1, close, scope);
     }
-    return Math.min(end, close + 1);
-  }
-
-  /// Whether the class at `keyword` is an enum: `enum class`.
-  private boolean enumBody(int keyword) {
-    return text.at(keyword - 1).isWord("enum");
+    return close + 1;
   }
 
   /// A class's header from `from`, past its type parameters and constructor: its supertypes, by
   /// their simple names, go in `supertypes`. Where its body starts; `end` if it has none.
   private int header(int from, int end, List<String> supertypes) {
     int at = from;
-    while (at < end && !text.at(at).is("{") && !text.at(at).is(":")) {
+    while (!text.at(at).is("{") && !text.at(at).is(":") && at < end) {
       at = skipped(at);
     }
     return find(supertypes(at, end, supertypes), end, "{");
   }
 
-  /// The supertypes from `from`, a delegate's `by` value left out, up to the body or `where`: where
-  /// they end.
+  /// The supertypes from `from`, each by the last part of its name, a delegate's `by` value left
+  /// out, up to the body or `where`: where they end.
   private int supertypes(int from, int end, List<String> supertypes) {
     int at = from;
-    @Nullable String last = null;
     boolean named = true;
-    while (at < end && !text.at(at).is("{") && !text.at(at).isWord("where")) {
+    while (!text.at(at).is("{") && !text.at(at).isWord("where") && at < end) {
       var token = text.at(at);
       if (token.is(",")) {
-        addSupertype(supertypes, last);
-        last = null;
         named = true;
-      } else if (token.isWord("by")) {
+      } else if (named && token.kind() == Kind.WORD && !text.at(at + 1).is(".")) {
+        supertypes.add(token.text());
         named = false;
-      } else if (named && token.kind() == Kind.WORD) {
-        last = token.text();
       }
       at = skipped(at);
     }
-    addSupertype(supertypes, last);
     return at;
-  }
-
-  private static void addSupertype(List<String> supertypes, @Nullable String name) {
-    if (name != null) {
-      supertypes.add(name);
-    }
   }
 
   /// Past the token at `at`: past a bracket's close, or type parameters' `>`.
   private int skipped(int at) {
-    var token = text.at(at);
-    if (token.is("<")) {
-      return KotlinTokens.angles(text.tokens(), at);
-    }
-    return token.is("(") || token.is("[") ? text.close(at) + 1 : at + 1;
+    return text.at(at).is("(") ? text.close(at) + 1 : Math.max(pastArguments(at), at + 1);
   }
 
   /// An enum's entries from `from`, each a name other than a constant's, and its members after
   /// them. An entry's body counts in the entry, as an anonymous class's code does.
   private void entries(int from, int to, KotlinScope scope) {
     int at = from;
-    while (at < to && !text.at(at).is(";")) {
+    while (!text.at(at).is(";") && at < to) {
       var token = text.at(at);
       if (token.is("@")) {
-        at = annotationEnd(at);
+        at = annotation(at).end();
       } else if (token.kind() == Kind.WORD) {
         constants.other(token.text());
-        at = entry(at, to, scope);
+        at = entry(at, scope);
       } else {
-        at = token.is("(") ? text.close(at) + 1 : at + 1;
+        at++;
       }
     }
     members(at + 1, to, scope);
   }
 
-  private int entry(int name, int to, KotlinScope scope) {
-    int at = name + 1;
-    if (text.at(at).is("(")) {
-      at = text.close(at) + 1;
+  /// The entry named at `name`, past its arguments and its body, if it has them: where it ends.
+  private int entry(int name, KotlinScope scope) {
+    int at = text.at(name + 1).is("(") ? text.close(name + 1) + 1 : name + 1;
+    if (!text.at(at).is("{")) {
+      return at;
     }
-    if (at < to && text.at(at).is("{")) {
-      var item = scope.item().orElse(scope.owner() + "." + text.at(name).text());
-      var body = scope.unnamed(item, List.of(scope.name()));
-      members(at + 1, text.close(at), body);
-      at = text.close(at) + 1;
-    }
-    return at;
+    var item = scope.item().orElse(scope.owner() + "." + text.at(name).text());
+    members(at + 1, text.close(at), scope.unnamed(item, List.of(scope.name())));
+    return text.close(at) + 1;
   }
 
-  /// `@JvmName("name")`'s name, at `at`.
-  private Optional<String> jvmName(int at) {
-    int name = at + 1;
-    while (text.at(name + 1).is(":") || text.at(name + 1).is(".")) {
-      name += 2;
-    }
-    var argument = text.at(name + 2);
-    boolean named =
-        text.at(name).isWord("JvmName")
-            && text.at(name + 1).is("(")
-            && argument.kind() == Kind.STRING
-            && argument.templates().isEmpty();
-    return named
-        ? Optional.of(argument.text().substring(1, argument.text().length() - 1))
-        : Optional.empty();
-  }
-
-  /// Past the annotation at `at`: `@Name`, `@a.Name(…)`, `@file:Name(…)` or `@[A B]`.
-  private int annotationEnd(int at) {
+  /// The annotation at `at`: `@Name`, `@a.Name(…)`, `@file:Name(…)` or `@[A B]`.
+  private Annotation annotation(int at) {
     int name = at + 1;
     if (text.at(name).is("[")) {
-      return text.close(name) + 1;
+      return new Annotation("", null, text.close(name) + 1);
     }
-    while (text.at(name + 1).is(":") || text.at(name + 1).is(".")) {
+    var target = "";
+    if (text.at(name + 1).is(":")) {
+      target = text.at(name).text();
       name += 2;
     }
-    var next = text.at(name + 1);
-    return next.is("(") && next.joined() ? text.close(name + 1) + 1 : name + 1;
+    while (text.at(name + 1).is(".")) {
+      name += 2;
+    }
+    var open = text.at(name + 1);
+    if (!open.is("(")) {
+      return new Annotation(target, null, name + 1);
+    }
+    var argument = text.at(name + 2);
+    boolean renames =
+        text.at(name).isWord("JvmName")
+            && argument.kind() == Kind.STRING
+            && argument.templates().isEmpty()
+            && text.at(name + 3).is(")");
+    var jvmName = renames ? argument.text().substring(1, argument.text().length() - 1) : null;
+    return new Annotation(target, jvmName, text.close(name + 1) + 1);
   }
 }

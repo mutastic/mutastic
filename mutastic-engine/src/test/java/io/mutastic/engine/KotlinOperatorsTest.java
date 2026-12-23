@@ -34,6 +34,7 @@ class KotlinOperatorsTest {
   void typesArithmetic() {
     assertThat(KotlinOperators.type("+", "int", "int")).hasValue("int");
     assertThat(KotlinOperators.type("+", "byte", "short")).hasValue("int");
+    assertThat(KotlinOperators.type("*", "byte", "byte")).hasValue("int");
     assertThat(KotlinOperators.type("*", "int", "long")).hasValue("long");
     assertThat(KotlinOperators.type("/", "int", "double")).hasValue("double");
     assertThat(KotlinOperators.type("%", "float", "int")).hasValue("float");
@@ -65,6 +66,7 @@ class KotlinOperatorsTest {
     assertThat(KotlinOperators.type("==", "int", "long")).hasValue("boolean");
     assertThat(KotlinOperators.type("==", "String", "String")).isEmpty();
     assertThat(KotlinOperators.type("==", "char", "int")).isEmpty();
+    assertThat(KotlinOperators.type("==", "int", "boolean")).isEmpty();
     assertThat(KotlinOperators.type("&&", "boolean", "boolean")).hasValue("boolean");
     assertThat(KotlinOperators.type("||", "boolean", "int")).isEmpty();
     assertThat(KotlinOperators.type("&&", "int", "boolean")).isEmpty();

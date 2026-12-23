@@ -17,6 +17,10 @@ class KotlinNumbersTest {
     assertThat(KotlinNumbers.end("4e", 0)).isEqualTo(2);
     assertThat(KotlinNumbers.end("5", 0)).isEqualTo(1);
     assertThat(KotlinNumbers.end("6.", 0)).isEqualTo(1);
+    assertThat(KotlinNumbers.end("0X1F)", 0)).isEqualTo(4);
+    assertThat(KotlinNumbers.end("0b11)", 0)).isEqualTo(4);
+    assertThat(KotlinNumbers.end("1+2", 0)).isEqualTo(1);
+    assertThat(KotlinNumbers.end("2ex", 0)).isEqualTo(2);
   }
 
   /// An `Int` when it fits one, else a `Long`, as kotlinc types a literal with no suffix.

@@ -136,7 +136,7 @@ fun folds1References(): Any {
 
 fun folds3Templates(): String = "$STEP ${STEP * 2} ${"inner ${3 + 4}"} ${"""raw ${1 shl 2}"""}"
 
-fun mixed1Anonymous(): (Int) -> Int =
+fun mixed2Anonymous(): (Int) -> Int =
   fun(x: Int): Int {
     return x + STEP * 2 + 0 * 1
   }

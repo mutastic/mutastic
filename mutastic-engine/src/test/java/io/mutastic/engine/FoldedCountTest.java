@@ -63,6 +63,14 @@ class FoldedCountTest {
   @Test
   void nothingFoldedHasNothingToCount() {
     assertThat(FoldedCount.of(List.of(), Policy.NONE)).isEmpty();
+    assertThat(
+            FoldedCount.of(
+                List.of(),
+                Policy.NONE,
+                () -> {
+                  throw new AssertionError("javac started with nothing to count");
+                }))
+        .isEmpty();
   }
 
   /// Only the operators that change an operator: the call that keeps the value, which a

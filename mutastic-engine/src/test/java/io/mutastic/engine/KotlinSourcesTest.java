@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Test;
 
 /// What kotlinc works out, read from a Kotlin source and held to kotlinc's own class files: each
 /// folder of `src/test/resources/folded-kotlin` has a source and its classes, compiled by kotlinc
-/// 2.2.21 with `-jvm-target 17`. After changing a source, compile it again and copy the classes.
+/// 2.2.21 with `-jvm-target 17`. After changing a source, or to check a new Kotlin,
+/// `sh scripts/kotlin-fixtures.sh` compiles every source again with the kotlinc on the PATH and
+/// runs this test; with a new Kotlin, the version here changes with the classes.
 class KotlinSourcesTest {
   private static final Path FIXTURE = Path.of("src/test/resources/folded-kotlin");
 
@@ -266,9 +268,11 @@ class KotlinSourcesTest {
             const val PLAIN: kotlin.Int = 2
             const val FIRST = Later.B + 1
             object Later { const val B = 2 }
+            const val HALF = PLAIN / FIRST
             fun wide() = WIDE + 1
             fun plain() = PLAIN + 1
             fun first() = FIRST * 2
+            fun half() = HALF - 1
             """,
             name -> true);
 
@@ -277,7 +281,8 @@ class KotlinSourcesTest {
         .containsExactlyInAnyOrder(
             Tuple.tuple("ShapesKt.wide()", List.of("long", "int")),
             Tuple.tuple("ShapesKt.plain()", List.of("int", "int")),
-            Tuple.tuple("ShapesKt.first()", List.of("int", "int")));
+            Tuple.tuple("ShapesKt.first()", List.of("int", "int")),
+            Tuple.tuple("ShapesKt.half()", List.of("int", "int")));
   }
 
   /// A class's own code takes the file's constants past its companion, and past a class of the file
@@ -486,6 +491,7 @@ class KotlinSourcesTest {
                 fun d() = 7 / -2
                 fun e() = 7.0 / 0
                 fun f() = 7L % 2L
+                fun g() = 7 / 0 + 1
                 """))
         .isEqualTo(
             Map.of(

@@ -63,7 +63,7 @@ final class KotlinNumbers {
     if (lower.endsWith("l")) {
       return Optional.of("long");
     }
-    boolean radix = lower.startsWith("0x") || lower.startsWith("0b");
+    boolean radix = lower.startsWith("0x");
     if (!radix && lower.endsWith("f")) {
       return Optional.of("float");
     }
