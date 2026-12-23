@@ -1,5 +1,6 @@
 package io.mutastic.engine;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 
 /// The production classes the coverage pass loaded, in order, which every later worker loads and
@@ -17,8 +18,12 @@ final class ClassesToWarm {
   private volatile List<String> classes = List.of();
   private volatile boolean refused;
 
+  /// Adds what a coverage pass loaded to what earlier ones did, in the order first loaded: a pass
+  /// of a few classes again ([OwnNameRetry]) keeps what the first pass loaded.
   void coverageLoaded(List<String> loaded) {
-    classes = refused ? List.of() : List.copyOf(loaded);
+    var all = new LinkedHashSet<>(classes);
+    all.addAll(loaded);
+    classes = refused ? List.of() : List.copyOf(all);
   }
 
   List<String> classes() {

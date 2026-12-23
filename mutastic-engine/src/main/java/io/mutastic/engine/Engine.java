@@ -1278,7 +1278,8 @@ public final class Engine {
             project,
             options.killMatrix(),
             StaleState.in(project.testClasses()),
-            new OrderChecks());
+            new OrderChecks(),
+            new SharedByRetry(coverage));
     return new Plan(mutants, mutantRun, instrumented, found.stale(), ghosts, options);
   }
 
@@ -1399,12 +1400,14 @@ public final class Engine {
       Project project, int wanted, int mutantCount, List<String> methodsLeftOut) {
     var workers = new ArrayList<TestWorker>();
     var toWarm = new ClassesToWarm();
+    var names = new SharedNames();
     var resources = ResourceCopy.of(project, resourcesBeside(log));
     for (int number = 1; number <= Math.min(wanted, Math.max(1, mutantCount)); number++) {
       var numberedLog = number == 1 ? log : numbered(log, number);
       workers.add(
           new TestWorker(project, workerJar, numberedLog, toWarm, resources)
-              .leavingOut(methodsLeftOut));
+              .leavingOut(methodsLeftOut)
+              .sharing(names));
     }
     return workers;
   }
@@ -1445,7 +1448,7 @@ public final class Engine {
       return noTests(plan);
     }
     var reruns = new Reruns(coverage, first, Duration.ofNanos(System.nanoTime() - coverageStart));
-    var flaky = baseline.passed() ? List.<String>of() : flakyOrFail(baseline, reruns, project);
+    var flaky = flakyOrFail(baseline, reruns, project, plan);
     boolean recordedNothing = coverage.recordedNothing();
     var evidence = flakyEvidence(project, plan, flaky, baseline);
     leaveOut(flaky, coverage, baseline);
@@ -1724,9 +1727,21 @@ public final class Engine {
   ///
   /// A flaky test left in would fail at random against mutants too, and its failures would count as
   /// catches it never made.
-  private List<String> flakyOrFail(TestWorker.Baseline baseline, Reruns reruns, Project project) {
-    var failing = Reruns.withoutTheirClasses(baseline.failing());
-    var stillFailing = failing.stream().filter(test -> !reruns.passesAgain(test)).toList();
+  ///
+  /// A test that fails every try as a renamed copy is run by its class's own name ([OwnNameRetry]):
+  /// one that passes then was broken by the copy, not red, and stays in, its class run by its own
+  /// name from then on (#411).
+  private List<String> flakyOrFail(
+      TestWorker.Baseline baseline, Reruns reruns, Project project, Plan plan) {
+    var retry =
+        new OwnNameRetry(
+            reruns.worker(),
+            plan.instrumented(),
+            plan.mutantRun().coverage(),
+            plan.mutantRun().retried());
+    var judged = retry.judged(baseline, reruns::passesAgain);
+    var failing = judged.flaky();
+    var stillFailing = judged.stillFailing();
     if (!stillFailing.isEmpty()) {
       throw new BaselineFailed(
           stillFailing,
@@ -1796,6 +1811,8 @@ public final class Engine {
   ///   their run can see state an earlier run left
   /// @param orderChecks what each selection of tests that caught a mutant does with no mutant in
   ///   (decision 39)
+  /// @param retried the top-level test classes run by their own names since the coverage pass saw a
+  ///   copy break them ([OwnNameRetry]): a miss their tests cover is run again fresh
   private record MutantRun(
       Map<String, ClassModel> models,
       Mutations mutations,
@@ -1807,7 +1824,8 @@ public final class Engine {
       Project project,
       boolean killMatrix,
       StaleState staleState,
-      OrderChecks orderChecks) {
+      OrderChecks orderChecks,
+      SharedByRetry retried) {
     /// The tests' own times, and what each reaches.
     Coverage coverage() {
       return limits.coverage();
@@ -1901,7 +1919,8 @@ public final class Engine {
     /// The mutant run against the tests that reach it.
     private Outcome tested(Mutant mutant, byte[] bytes, TestWorker worker, List<String> covering) {
       var trial = new Trial(worker, mutant, probed(bytes, mutant), limits);
-      var tested = testConfirmed(trial, covering);
+      var confirmed = testConfirmed(trial, covering);
+      var tested = retried.judged(confirmed, covering, trial::runFresh, worker::unmutatedFresh);
       var inputs = coverage().inputs(mutant, covering);
       var result =
           resultOf(trial, covering, tested, inputs)
@@ -1955,15 +1974,6 @@ public final class Engine {
     private static boolean isOnAnInstruction(Mutant mutant) {
       return !(mutant.operator() instanceof ClassMutator)
           && !(mutant.operator() instanceof MissingNotification);
-    }
-
-    /// The covering tests' run, and the catcher whose catch didn't repeat, if one didn't.
-    private record Tested(TestWorker.Run run, Optional<String> unconfirmed) {
-      /// The same, with `unconfirmed` as the catcher whose catch didn't repeat, unless one after it
-      /// didn't either.
-      Tested withUnconfirmed(Optional<String> earlier) {
-        return new Tested(run, unconfirmed.or(() -> earlier));
-      }
     }
 
     private Tested testConfirmed(Trial trial, List<String> covering) {
