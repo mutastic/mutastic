@@ -152,7 +152,14 @@ def without_hints(lines):
     return lines
 
 
-def agent_shape(path, status, finished):
+def agent_gaps(verdict):
+    """How many mutants the agent run's own verdict says were missed or not covered. The other run's
+    count won't do: a mutant a flaky test catches can go either way between the two."""
+    counts = re.search(r" · (\d+) [^,·]+, (\d+) [^,·]+, \d+ .+ of \d+ mutants?\b", verdict)
+    return int(counts.group(1)) + int(counts.group(2)) if counts else None
+
+
+def agent_shape(path, status):
     """What's wrong with the agent run's head, or "ok". The verdict first; then the head's lines,
     reports: among them; then, with a mutant missed or not covered, rules:, decline:, maybe
     tasks:, and one fence with matching tokens around the rest; last, any hints."""
@@ -167,7 +174,9 @@ def agent_shape(path, status, finished):
             return "before rules:, a line that isn't the head's: " + line[:80]
     if not any(line.startswith("reports: ") for line in lines[1:rules]):
         return "no reports: line"
-    gaps = (finished.get("survived") or 0) + (finished.get("noCoverage") or 0)
+    gaps = agent_gaps(lines[0])
+    if gaps is None:
+        return "the verdict doesn't count its mutants: " + lines[0][:80]
     if rules == len(lines):
         return "no rules: line, with mutants missed" if gaps else "ok"
     if not gaps:
@@ -252,7 +261,7 @@ def judge(name, red, status, seconds, events, log, agent, agent_status, project)
         result["score"] = last.get("score")
     got, why = what_it_did(status, last, text, project)
     if got == "score":
-        result["agent"] = agent_shape(agent, int(agent_status), last)
+        result["agent"] = agent_shape(agent, int(agent_status))
         if result["agent"] != "ok":
             got, why = "agent-head", "agent head: " + result["agent"]
     result["got"] = got

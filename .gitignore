@@ -21,3 +21,6 @@ docs/src/data/swift/
 /*/bin/
 # Claude Code's local settings and worktrees.
 .claude/
+
+# Python's compiled scripts
+__pycache__/
