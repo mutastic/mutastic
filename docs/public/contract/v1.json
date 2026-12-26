@@ -3435,7 +3435,8 @@
           "kind": "pending",
           "does": "holds against the run a test that still fails in the clean copy, though putting back the files earlier runs damaged would make it pass",
           "issue": "https://github.com/mutastic/mutastic-rs/pull/391",
-          "target": "1.6.0"
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "events",
