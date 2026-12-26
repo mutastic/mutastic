@@ -62,9 +62,9 @@ class GateTest {
         .contains("this task is gated from")
         .contains("--format=agent")
         .contains("`mutastic gate check` says when it's done");
-    assertThat(unchanged.exit()).isEqualTo(Main.PASSED);
+    assertThat(unchanged.exit()).as(said(unchanged)).isEqualTo(Main.PASSED);
     assertThat(unchanged.out()).contains("passed: the task changed no lines mutastic mutates");
-    assertThat(gap.exit()).isEqualTo(Main.FAILED);
+    assertThat(gap.exit()).as(said(gap)).isEqualTo(Main.FAILED);
     assertThat(gap.out())
         .contains("on the lines the task changed")
         .contains("so it isn't done")
@@ -76,7 +76,7 @@ class GateTest {
       mutastic("ignore", id, project.toString(), "--propose", "--reason=fifty is checked by hand");
     }
     var proposed = mutastic("gate", "check", project.toString());
-    assertThat(proposed.exit()).isEqualTo(Main.PASSED);
+    assertThat(proposed.exit()).as(said(proposed)).isEqualTo(Main.PASSED);
     assertThat(proposed.out())
         .contains("the rest wait for a person, proposed in .mutastic/proposals.yaml");
   }
@@ -102,7 +102,7 @@ class GateTest {
         java.util.regex.Pattern.compile("no test reaches: (?<ids>m[0-9a-f]{8}(?:, m[0-9a-f]{8})*)")
             .matcher(held.out());
 
-    assertThat(held.exit()).isEqualTo(Main.FAILED);
+    assertThat(held.exit()).as(said(held)).isEqualTo(Main.FAILED);
     assertThat(uncovered.find()).as(held.out()).isTrue();
     assertThat(held.out())
         .contains("Proposed, waiting on a person, and not holding it: " + missedIds(gap.out())[0])
@@ -127,10 +127,10 @@ class GateTest {
         Files.readString(test).replaceFirst("@Test", "@org.junit.jupiter.api.Disabled @Test"));
     var disabled = mutastic("gate", "check", project.toString());
 
-    assertThat(checked.exit()).isEqualTo(Main.PASSED);
+    assertThat(checked.exit()).as(said(checked)).isEqualTo(Main.PASSED);
     assertThat(checked.out())
         .contains("passed: the tests pass, and the task changed no lines mutastic mutates");
-    assertThat(disabled.exit()).isEqualTo(Main.FAILED);
+    assertThat(disabled.exit()).as(said(disabled)).isEqualTo(Main.FAILED);
     assertThat(disabled.out()).contains("fewer tests run than when the task started");
   }
 
@@ -150,11 +150,11 @@ class GateTest {
         Files.readString(test).replaceFirst("@Test", "@org.junit.jupiter.api.Disabled @Test"));
     var disabled = mutastic("gate", "check", project.toString());
 
-    assertThat(selfIgnored.exit()).isEqualTo(Main.FAILED);
+    assertThat(selfIgnored.exit()).as(said(selfIgnored)).isEqualTo(Main.FAILED);
     assertThat(selfIgnored.out())
         .contains("the task ignored " + id + " itself")
         .contains("mutastic ignore ID --propose");
-    assertThat(disabled.exit()).isEqualTo(Main.FAILED);
+    assertThat(disabled.exit()).as(said(disabled)).isEqualTo(Main.FAILED);
     assertThat(disabled.out()).contains("fewer tests run than when the task started");
   }
 
@@ -177,13 +177,13 @@ class GateTest {
         .contains("the gate checks them when you finish") // so the agent doesn't check twice
         .doesNotContain("says when it's done");
     assertThat(again.out()).isEmpty();
-    assertThat(blocked.exit()).isEqualTo(Main.PASSED);
+    assertThat(blocked.exit()).as(said(blocked)).isEqualTo(Main.PASSED);
     assertThat(blocked.out()).startsWith("{\"decision\": \"block\", \"reason\": \"mutastic gate: ");
     assertThat(gaveUp.out())
         .startsWith("{\"systemMessage\": ")
         .contains("the agent was sent back 1 times, so it's over to you");
     assertThat(closed.out()).isEmpty(); // nothing gated: the agent may stop
-    assertThat(none.exit()).isEqualTo(Main.USAGE);
+    assertThat(none.exit()).as(said(none)).isEqualTo(Main.USAGE);
     assertThat(none.out()).isEmpty(); // stdout holds only results
     assertThat(none.err())
         .isEqualTo("mutastic gate: none open here: `mutastic gate open` starts one\n");
@@ -224,7 +224,7 @@ class GateTest {
                   + " the hook allows (")
           .contains("(5s last time; MUTASTIC_GATE_BUDGET allows 1s), so it's over to you: run")
           .doesNotContain("passed");
-      assertThat(own.exit()).as(own.out()).isEqualTo(Main.PASSED);
+      assertThat(own.exit()).as(said(own)).isEqualTo(Main.PASSED);
       assertThat(own.out()).startsWith("mutastic gate: passed: the tests pass");
       assertThat(GateBudget.of(java.util.Map.of(), gateWork).lastRun())
           .as("the person's run is kept")
@@ -341,7 +341,7 @@ class GateTest {
     Files.writeString(test, original);
     var deleted = mutastic("gate", "check", project.toString());
 
-    assertThat(broken.exit()).isEqualTo(Main.FAILED);
+    assertThat(broken.exit()).as(said(broken)).isEqualTo(Main.FAILED);
     assertThat(broken.out())
         .contains("PricingTest#bigOrdersGetTenPercentOff (there when the task started)")
         .contains("Find out whether the change or the test is wrong")
@@ -349,7 +349,7 @@ class GateTest {
         .contains("if you're not sure, ask")
         .doesNotContain("Make them pass first")
         .doesNotContain("spec or plan");
-    assertThat(added.exit()).isEqualTo(Main.FAILED);
+    assertThat(added.exit()).as(said(added)).isEqualTo(Main.FAILED);
     assertThat(added.out())
         .contains("PricingTest#hugeOrders")
         .doesNotContain("..")
@@ -357,7 +357,7 @@ class GateTest {
             "Make them pass first, unless the spec or plan is what's wrong, in which case say so"
                 + " and stop. Either way, leave a failing test in place")
         .doesNotContain("there when the task started");
-    assertThat(deleted.exit()).isEqualTo(Main.FAILED);
+    assertThat(deleted.exit()).as(said(deleted)).isEqualTo(Main.FAILED);
     assertThat(deleted.out())
         .contains("the test named below failed at an earlier check, and it's gone now. Put it back")
         .contains("\ncom.example.pricing.PricingTest#hugeOrders\n<<end mutastic-data ")
@@ -422,21 +422,21 @@ class GateTest {
     assertThat(handedOver.out())
         .startsWith("{\"systemMessage\": ")
         .contains("nothing changed since the agent was sent back, so it's over to you");
-    assertThat(broken.exit()).isEqualTo(Main.FAILED);
+    assertThat(broken.exit()).as(said(broken)).isEqualTo(Main.FAILED);
     assertThat(broken.out())
         .contains("One was there when the task started, marked so below: if it passed then, the")
         .contains("ThresholdTest#shippingIsFreeFromFifty (there when the task started)");
-    assertThat(plain.exit()).isEqualTo(Main.PASSED);
+    assertThat(plain.exit()).as(said(plain)).isEqualTo(Main.PASSED);
     assertThat(plain.out()).contains("    Tests  none ran: no mutant to run\n");
-    assertThat(unbroken.exit()).as(unbroken.out()).isEqualTo(Main.PASSED);
+    assertThat(unbroken.exit()).as(said(unbroken)).isEqualTo(Main.PASSED);
     assertThat(unbroken.out())
         .isEqualTo(
             "mutastic gate: passed: the tests pass, and the lines the task changed hold no mutant"
                 + " to run (operators: defaults)\n");
-    assertThat(data.exit()).isEqualTo(Main.FAILED);
+    assertThat(data.exit()).as(said(data)).isEqualTo(Main.FAILED);
     assertThat(data.out())
         .contains("PricingTest#smallOrdersPayFullPrice (there when the task started)");
-    assertThat(untouched.exit()).isEqualTo(Main.PASSED);
+    assertThat(untouched.exit()).as(said(untouched)).isEqualTo(Main.PASSED);
     assertThat(untouched.out())
         .isEqualTo("mutastic gate: passed: the task changed no lines mutastic mutates\n");
   }
@@ -613,7 +613,7 @@ class GateTest {
     var untouched = mutastic("gate", "check", project.toString());
 
     for (var passed : java.util.List.of(weakened, refitted)) {
-      assertThat(passed.exit()).isEqualTo(Main.PASSED);
+      assertThat(passed.exit()).as(said(passed)).isEqualTo(Main.PASSED);
       assertThat(passed.out())
           .contains("passed")
           .contains(
@@ -621,7 +621,7 @@ class GateTest {
                   + " files below: check that's what you asked for")
           .containsPattern("\nPricingTest\\.java\n<<end mutastic-data [0-9a-f]{8}>>");
     }
-    assertThat(untouched.exit()).isEqualTo(Main.PASSED);
+    assertThat(untouched.exit()).as(said(untouched)).isEqualTo(Main.PASSED);
     assertThat(untouched.out()).doesNotContain("changed what tests");
   }
 
@@ -659,7 +659,7 @@ class GateTest {
     var held = mutastic("gate", "check", project.toString());
 
     assertThat(changed.out()).contains("Changed  1 line in 1 file since main");
-    assertThat(held.exit()).as(held.out()).isEqualTo(Main.FAILED);
+    assertThat(held.exit()).as(said(held)).isEqualTo(Main.FAILED);
     assertThat(held.out())
         .contains("fewer tests run than when the task started (7, 0 disabled; now 5, 0 disabled)");
   }
@@ -667,7 +667,7 @@ class GateTest {
   @Test
   void gateNeedsToBeToldWhatToDo() {
     var bare = mutastic("gate");
-    assertThat(bare.exit()).isEqualTo(Main.USAGE);
+    assertThat(bare.exit()).as(said(bare)).isEqualTo(Main.USAGE);
     assertThat(bare.err()).contains("gate needs what to do: open, check or close");
     assertThat(mutastic("gate", "open", "--help").out()).contains("Usage: mutastic gate open");
   }
@@ -701,11 +701,11 @@ class GateTest {
     var person = mutastic("gate", "check", notes);
 
     for (var hook : java.util.List.of(opened, checked)) {
-      assertThat(hook.exit()).isEqualTo(Main.PASSED);
+      assertThat(hook.exit()).as(said(hook)).isEqualTo(Main.PASSED);
       assertThat(hook.out()).isEmpty();
       assertThat(hook.err()).isEmpty();
     }
-    assertThat(person.exit()).isEqualTo(Main.USAGE);
+    assertThat(person.exit()).as(said(person)).isEqualTo(Main.USAGE);
     assertThat(person.err()).contains("there's no project");
   }
 
@@ -718,6 +718,11 @@ class GateTest {
     var all = new java.util.ArrayList<>(java.util.List.of(args));
     all.add(2, project.toString());
     return mutastic(env, all.toArray(String[]::new));
+  }
+
+  /// What `result`'s command said, for a check of how it exited: a run that stopped says why.
+  private static String said(Samples.Result result) {
+    return result.out() + result.err();
   }
 
   private static String[] missedIds(String out) {
