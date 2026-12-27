@@ -88,6 +88,12 @@ final class Help {
               "Adds an Arid audit row to the summary: how many of those mutants ran, and how many"
                   + " the tests caught."),
           new Entry(
+              "MUTASTIC_EXPERIMENTAL=ghosts",
+              "Turn on something experimental in every run, as --experimental does",
+              "By comma, beside any `--experimental` given. `ghosts` inserts the call most sites"
+                  + " like a write make and one doesn't, and says whether any test notices; a ghost"
+                  + " is never in the score, the counts or the gate."),
+          new Entry(
               "MUTASTIC_GITHUB=off",
               "No GitHub Actions annotations or job summary",
               "On GitHub Actions (`GITHUB_ACTIONS=true`), a full run annotates the line of each of"

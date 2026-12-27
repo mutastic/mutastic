@@ -2492,11 +2492,12 @@
         }
       },
       "surface": "command line",
-      "summary": "`--experimental=ghosts`",
+      "summary": "`--experimental=ghosts`, and `MUTASTIC_EXPERIMENTAL`, which turns it on in every run",
       "reason": "Ghosts are built on JVM call sites. The option's shape becomes shared once another edition has an experiment.",
       "items": [
         "option:--experimental",
-        "takes:*:--experimental"
+        "takes:*:--experimental",
+        "env:MUTASTIC_EXPERIMENTAL"
       ]
     },
     {
