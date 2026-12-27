@@ -53,7 +53,7 @@ projects the end-to-end tests run on.
 
 A job spelled in Gradle's words is spelled differently in the Rust edition, and again after a
 change of build tool. So the everyday ones are recipes in the [justfile](justfile), a word each,
-meaning the same in both editions: `just --list` shows them, `just check` runs everything a pull
+meaning the same in every edition: `just --list` shows them, `just check` runs everything a pull
 request needs to pass, and `just ci` what CI runs. Each is one line over Gradle or a script, which
 the justfile shows (`just check` is `./gradlew build`), so the work can still be done without it.
 Call `./gradlew` directly only for a job no recipe covers.
@@ -92,7 +92,7 @@ unless another is named.
   own in `changes/<section>/` ([changes/README.md](changes/README.md) has the sections and the
   shape). Don't edit `CHANGELOG.md`: a release gathers the files into it, and CI fails a pull
   request that edits it, as pull requests that all added to its end conflicted in the merge queue.
-- **The HTML report:** the page both editions embed is `report-ui/`: its markup, styles and
+- **The HTML report:** the page every edition embeds is `report-ui/`: its markup, styles and
   script in `src/`, and the fonts. After changing them, run `just report-ui` and commit `report.html`
   and its checksum with them; `node --test report-ui/test/*.test.mjs` renders it in Chrome (`just
   ci` runs it too). `just report-ui --embed mutation.json out.html` puts a run's report in it, to
@@ -153,7 +153,7 @@ contract. `just contract-check` runs `check` and its tests.
 **The checks.** Each edition runs its own binary on its own pricing fixture, as a person does, and
 compares what it does with the contract: its `commands.json`, `--help` and each command's help,
 the error cases, a full run's summary, `--format=agent` and `--format=jsonl`, and mutation.json.
-Here that's `ContractTest` (in `mutastic-cli`); in mutastic-rs it's `tests/contract.rs`. Each
+Here that's `ContractTest` (in `mutastic-cli`); in mutastic-rs it's `tests/e2e/contract.rs`. Each
 difference is found as an item, such as `takes:baseline:--operators` or `error:gate:code`. An item
 no difference for that edition names (a slot, or a deviation naming it) fails, saying what to do.
 A deviation whose `items` name nothing that was found fails too, as it now matches: take the
@@ -213,12 +213,12 @@ example to Java's binding (`editions.java.arid`), and its example to the engine'
 Another edition joins the rule by adding it to its own binding's `arid`. An id never changes once
 released.
 
-**A new edition** (Swift, say) joins without editing a shared entry
-(`docs/scripts/contract.test.mjs` proves it with a dummy Swift block):
+**A new edition** joins without editing a shared entry, as Swift's did
+(`docs/scripts/contract.test.mjs` proves it with a dummy edition's block):
 
 1. Add its binding block to `editions`, with its `says` for every slot; `contract.mjs check` names
    any it leaves out. It uses the generic error names (decision 12).
-2. Port the pricing fixture, and write its checks from mutastic-rs's `tests/contract.rs`: they
+2. Port the pricing fixture, and write its checks from mutastic-rs's `tests/e2e/contract.rs`: they
    read only the contract, the edition's `commands.json` and what its binary prints.
 3. Pin the contract from its repository, with `contract/source.json` and `contract/pins` as
    mutastic-rs has them, through `contract.mjs pin`.

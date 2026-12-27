@@ -13,7 +13,7 @@ final class Runners {
   private Runners() {}
 
   /// `mutastic run --threshold=70`, read: its command, the options with their values, the mutant's
-  /// id, the directory and the module.
+  /// id, or several by commas as a property takes them, the directory and the module.
   private record Read(
       String command, List<Setting> settings, String id, String directory, String module) {}
 
@@ -116,7 +116,7 @@ final class Runners {
     var words = words(commandLine);
     var command = words.get(1);
     var settings = new ArrayList<Setting>();
-    var id = "";
+    var ids = new ArrayList<String>();
     var directory = "";
     var module = "";
     boolean takesId = Main.Subcommand.of(command).map(each -> each.takesMutantId).orElse(false);
@@ -127,13 +127,13 @@ final class Runners {
         settings.add(new Setting(option, equals < 0 ? "" : word.substring(equals + 1)));
       } else if (word.startsWith(":")) {
         module = word;
-      } else if (takesId && id.isEmpty()) {
-        id = word;
+      } else if (takesId && word.matches("m[0-9a-f]{8}")) {
+        ids.add(word);
       } else if (!word.equals(".")) {
         directory = word;
       }
     }
-    return new Read(command, settings, id, directory, module);
+    return new Read(command, settings, String.join(",", ids), directory, module);
   }
 
   /// `line` split as a shell would: on spaces, but not inside double quotes, which stay.

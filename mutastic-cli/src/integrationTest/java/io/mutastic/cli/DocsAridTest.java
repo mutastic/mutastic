@@ -57,7 +57,8 @@ class DocsAridTest {
           Map.entry("mutastic:thread-names", "the string `\"report-worker\"` becomes `\"\"`"),
           Map.entry("mutastic:thread-priorities", "the call to `setPriority()` is removed"),
           Map.entry("mutastic:keep-alive", "the constant `30` becomes `29`"),
-          Map.entry("mutastic:stack-sizes", "the constant `67108864` becomes `1`"));
+          Map.entry("mutastic:stack-sizes", "the constant `67108864` becomes `1`"),
+          Map.entry("mutastic:gatherer-sizes", "the constant `4` becomes"));
 
   /// A second mutant a section explains, a capture of its own, `arid/<name>.ansi`, by its change.
   private static final Map<String, Map.Entry<String, String>> ALSO_SHOWN =
@@ -66,6 +67,10 @@ class DocsAridTest {
   /// The rules whose section says a test of what the code does can't see what they skip: the audit
   /// must find no catch by an assertion.
   private static final java.util.Set<String> UNSEEN = java.util.Set.of("mutastic:capacity");
+
+  /// The rules on the page that this edition hasn't got, which its own sample can't show.
+  private static final java.util.Set<String> OTHER_EDITIONS =
+      java.util.Set.of("mutastic:c-results");
 
   /// An arid audit's count of catches by an assertion, one or more.
   private static final Pattern CAUGHT_BY_AN_ASSERTION = Pattern.compile("\\([1-9]\\d* by an");
@@ -79,7 +84,13 @@ class DocsAridTest {
     var project = Samples.copy(SAMPLES.resolve("arid"), work.resolve("arid"));
     var mutants = aridMutants(project);
     var page = Files.readString(PAGES.resolve("reference/arid.mdx"));
-    var sections = SECTION.matcher(page).results().map(found -> found.group(1)).toList();
+    var sections =
+        SECTION
+            .matcher(page)
+            .results()
+            .map(found -> found.group(1))
+            .filter(id -> !OTHER_EDITIONS.contains(id))
+            .toList();
 
     assertThat(sections).as("the rules with a section on reference/arid.mdx").isNotEmpty();
     for (String id : sections) {

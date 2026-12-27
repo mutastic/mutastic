@@ -7,6 +7,7 @@ import AridRule from '../../../components/AridRule.astro';
 import AridSections from '../../../components/AridSections.astro';
 import AridTable from '../../../components/AridTable.astro';
 import EditionOnly from '../../../components/EditionOnly.astro';
+import EditionTabs from '../../../components/EditionTabs.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import { Aside, Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import trivialAccessors from '../../../data/output/arid/trivial-accessors.ansi?raw';
@@ -25,23 +26,23 @@ import threadNames from '../../../data/output/arid/thread-names.ansi?raw';
 import threadPriorities from '../../../data/output/arid/thread-priorities.ansi?raw';
 import keepAlive from '../../../data/output/arid/keep-alive.ansi?raw';
 import stackSizes from '../../../data/output/arid/stack-sizes.ansi?raw';
+import gathererSizes from '../../../data/output/arid/gatherer-sizes.ansi?raw';
 
 A mutant your tests miss asks for a test. Some ask for one nobody should write: a removed log line,
 a list's starting size. mutastic skips those on its own, as arid, and each skip names its rule and
-links to its section here. This page has a section for each rule: what it skips, why, what it can hide, when to bring
-it back, and the setting that does, ready to copy. Why mutastic skips any of them, and what it costs,
-is in [Arid mutants](/concepts/arid/).
+links to its section here. This page has a section for each rule: what it skips, why, what it can
+hide, when to bring it back, and the setting that does, ready to copy. Why mutastic skips any of
+them, and what it costs, is in [Arid mutants](/concepts/arid/).
 
 Every rule is on by default:
 
 <AridTable />
 
 <EditionOnly edition="rust">
-The Rust edition has fewer rules because it never changes what's inside a macro's arguments. Log
-lines, `println!` and `format!` text, the messages of `assert!`, `panic!` and `expect`, and
-`debug_assert!` never produce a mutant there, so there's nothing to skip and no rule is needed.
-The table lists each rule as the edition ships it, and grows as rules are added; each section says
-what the Rust edition does with that code.
+The Rust edition has fewer rules because it never changes what's inside a macro's arguments: the text
+of `println!`, `format!`, `assert!` and `panic!` gets no mutant. A whole output statement removed,
+and text given to `expect` or `Err`, do get one, and are skipped by the output and messages rules.
+Each section says what the Rust edition does with that code.
 </EditionOnly>
 
 <EditionOnly edition="swift">
@@ -54,11 +55,11 @@ code: it has no rule for it, so each mutant it makes there counts.
 
 A skipped mutant is still made and keeps its id; it isn't in the score, and the summary counts it
 (`3 skipped (3 arid)`). To see what a rule hides in your code, run the mutants it skips with
-`MUTASTIC_ARID=audit` (Java). To bring a rule back, cover the code that needs it with a `mutate:`
-rule in `mutastic.yaml`, or `@DoMutate` on it, naming the rule, as each section shows. Without
+`MUTASTIC_ARID=audit`. To bring a rule back, cover the code that needs it with a `mutate:` rule in
+`mutastic.yaml`, or in Java `@DoMutate` on it, naming the rule, as each section shows. Without
 `arid:`, either brings back every arid skip in the code it covers, whichever rule made it.
 
-Each example below is a class in `samples/arid`, with a test that checks the behaviour the skip
+Each Java example below is a class in `samples/arid`, with a test that checks the behaviour the skip
 could hide. Running the skipped mutants against those tests is how each **What it can hide** was
 found:
 
@@ -96,6 +97,8 @@ that fills the object in and reads it back, as `CustomerTest` does, catches it.
 
 **When to bring it back:** the accessors are an API others call, and you test them through it.
 
+<EditionOnly edition="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -121,6 +124,8 @@ public class Customer {
 **Check it:** what `mutastic explain` says of the skipped mutant, with its rule and the setting to copy:
 
 <Code code={trivialAccessors} lang="ansi" />
+
+</EditionOnly>
 
 <EditionOnly edition="rust">
 **In the Rust edition:** a getter whose body only hands back a field (`self.name`, `&self.name`,
@@ -164,6 +169,9 @@ test of what the code returns should notice.
 
 **When to bring it back:** the text is what someone reads, and your tests check it.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -191,6 +199,27 @@ public String toString() {
 
 <Code code={debugRepresentations} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: <Order as fmt::Debug>::fmt
+    arid: [mutastic:debug-representations]
+    reason: support reads this text in customers' reports
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** every mutant of a `Debug` impl's `fmt` and of a `Hash` impl's `hash`,
 its whole body replaced included. A `Display` impl counts: what it writes is often what people
@@ -210,28 +239,36 @@ its id; in the Rust edition, a `Debug` or `Hash` impl's mutants are made and ski
 
 <AridRule id="mutastic:output" />
 
-A removed call to a logger, or a print to the console, `System.out` or `System.err`, a stack
-trace's `e.printStackTrace()` included; every other mutant of such a call; a string that only goes
-into one, its format string included; a value worked out only for one, `arid: only feeds a log
-line`: `log.info("took {} ms", now - start)`, or the same through a local that nothing else reads;
-and a log level's check around nothing but output, `if (log.isDebugEnabled()) { log.debug(…); }`,
-as `arid: only decides whether output is written`. A flag read for the same is too: a boolean
-field, `if (verbose)`, or a Kotlin property, `if (Debug.verbose) println(s)`, when its getter only
-gives the field and can't be overridden. A getter that does more keeps the check counted. The
-loggers are SLF4J, its fluent builder included (`log.atInfo().log(…)`), Logback, Log4j 2 and its
+What it skips in Java:
+
+- **A removed call that writes output:** to a logger, or a print to the console, `System.out` or
+  `System.err`, a stack trace's `e.printStackTrace()` included. Every other mutant of such a call is
+  skipped too, and a string that only goes into one, its format string included: `arid: only writes
+  output`.
+- **A value worked out only for one,** `log.info("took {} ms", now - start)`, or the same through a
+  local that nothing else reads: `arid: only feeds a log line`.
+- **A log level's check around nothing but output,** `if (log.isDebugEnabled()) { log.debug(…); }`:
+  `arid: only decides whether output is written`. A flag read for the same is too: a boolean field,
+  `if (verbose)`, or a Kotlin property, `if (Debug.verbose) println(s)`, when its getter only gives
+  the field and can't be overridden. A getter that does more keeps the check counted.
+- **A call to a method of the code's own that only writes output:** `logRequest(r)`, whose body is
+  `log.info("got {}", r)`, and Kotlin's `log(s) { if (Debug.verbose) println(s) }`: `arid: only
+  calls a method that only writes output`.
+- **A value worked out only for such a call:** `arid: only feeds a method that only writes output`.
+
+The loggers are SLF4J, its fluent builder included (`log.atInfo().log(…)`), Logback, Log4j 2 and its
 builder, Log4j 1, `java.util.logging`, `System.Logger`, Commons Logging, JBoss Logging,
 kotlin-logging, Flogger and tinylog.
 
-A call to a method of the code's own that only writes output is too, `arid: only calls a method
-that only writes output`: `logRequest(r)`, whose body is `log.info("got {}", r)`, and Kotlin's
-`log(s) { if (Debug.verbose) println(s) }`; so is a value worked out only for such a call, `arid:
-only feeds a method that only writes output`. It's decided by the method's bytecode, never by its
-name. The method returns nothing, and does nothing but write output as above, or call another
-such method, with values worked out only for that; it stores no field, calls no other method of
-the code's, throws nothing, and has no loop, `switch` or `try`. The call can run no other method:
-it's static, private or `super.`, the method or its class is final, or no class of the module
-overrides it; a call through an interface counts. And what it's given has no side effect: a
-`logSaved(next++)` or a `logSaved(fee(id))` counts.
+Whether a method only writes output is decided by its bytecode, never by its name:
+
+- It returns nothing, and does nothing but write output as above, or call another such method, with
+  values worked out only for that.
+- It stores no field, calls no other method of the code's, throws nothing, and has no loop, `switch`
+  or `try`.
+- The call can run no other method: it's static, private or `super.`, the method or its class is
+  final, or no class of the module overrides it. A call through an interface counts.
+- What it's given has no side effect: a `logSaved(next++)` or a `logSaved(fee(id))` counts.
 
 {/* from: samples/arid/src/main/java/com/example/arid/Totals.java */}
 ```java
@@ -258,6 +295,9 @@ it, say: bring it back with the setting below.
 </Aside>
 
 **When to bring it back:** the output is what the code is for, and your tests read it.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
@@ -289,28 +329,65 @@ And of a call to a method that only writes output, `said(total)` in `Totals.sum`
 
 <Code code={outputMethods} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::totals::print
+    arid: [mutastic:output]
+    reason: the total is what the command prints, and scripts read it
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+```yaml
+rules:
+  - mutate: Orders.save
+    arid: [mutastic:output]
+    reason: the audit tool reads these lines
+```
+
+**Check it:** what `mutastic explain` says of the skipped mutant is [below](#output-in-swift).
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
-**In the Rust edition:** a removed output macro used as a statement (`println!`, `eprintln!`,
-`dbg!`, and the `log` and `tracing` macros such as `info!`) is made and skipped with the same
-reason, and a `mutate:` rule takes it back. A `write!` goes to a writer the code chose, which a test
-may read, so it counts. Nothing inside a macro's arguments gets a mutant, and a value a `let`
-works out only for output macros to read, `let took = a - b; info!("{took}");`, is skipped as
-`arid: only feeds a log line`, by syntax: every read of the name in the function is an output
-macro's argument, and no other binding has that name. An `output:` rule in `mutastic.yaml` names
-a function or a macro of your own that only writes output, `- output: crate::audit::record` with a
-`reason:`, and a statement that calls it is skipped under this rule too, as `arid: only calls
-audit::record (…)`: see [Your own output calls](/guides/configuration/#your-own-output-calls).
-A statement that calls a function of the crate's own whose body only writes output is skipped too,
-`arid: only calls a function that only writes output`, and a change to a value it's given, `arid:
-only feeds a function that only writes output`. It's decided by the source: the function returns
-`()`, isn't `async`, `unsafe` or `const`, isn't a trait's method or in a trait's impl, and each
-statement of its body is an output macro, a `let` of a plain value, an `if` on one around only
-those, or a call of another such function. It's called by a path, or on `self` as an inherent
-method, every function of the crate by that name qualifies and none is brought in by a `use`, and
-each value it's given has no side effect.
+**In the Rust edition:** the rule skips these, and a `mutate:` rule takes each back:
+
+- **A removed output macro used as a statement:** `println!`, `eprintln!`, `dbg!`, and the `log` and
+  `tracing` macros such as `info!`. Nothing inside its arguments gets a mutant. A `write!` goes to a
+  writer the code chose, which a test may read, so it counts.
+- **A value a `let` works out only for output macros to read,** `let took = a - b;
+  info!("{took}");`: `arid: only feeds a log line`. It's decided by syntax: every read of the name
+  in the function is an output macro's argument, and no other binding has that name.
+- **A call to a function or a macro you name.** An `output:` rule in `mutastic.yaml`, `- output:
+  crate::audit::record` with a `reason:`, says it only writes output: `arid: only calls
+  audit::record (…)`. See [Your own output calls](/guides/configuration/#your-own-output-calls).
+- **A call to a function of the crate's own whose body only writes output:** `arid: only calls a
+  function that only writes output`.
+- **A change to a value only such a call is given:** `arid: only feeds a function that only writes
+  output`.
+
+Whether a function only writes output is decided by its source:
+
+- It returns `()`, isn't `async`, `unsafe` or `const`, and isn't a trait's method or in a trait's
+  impl.
+- Each statement of its body is an output macro, a `let` of a plain value, an `if` on one around only
+  those, or a call of another such function.
+- It's called by a path, or on `self` as an inherent method. Every function of the crate by that
+  name qualifies, and none is brought in by a `use`.
+- Each value it's given has no side effect.
 </EditionOnly>
 
 <EditionOnly edition="swift">
+<span id="output-in-swift"></span>
+
 **In the Swift edition:** a call that only writes output, `print`, `dump`, `NSLog`, `os_log` or a
 logger's log method, is skipped as `arid: only writes output`: removing the call, and every change
 to the code in its arguments. So is a call of the package's own function whose body only writes
@@ -325,10 +402,11 @@ name does only that, and the values it's given have no side effect.
 **Changed in:** 0.1.0, the first release. 1.0.0: a string that only goes into output. 1.3.0: its id;
 `mutate:` and `@DoMutate` bring it back, by its id; a format string followed by a value worked out
 in the call (`log.info("took {} ms", now - start)`) is skipped as well; follows a value worked out
-for a log call, in both editions; a print to a stream the code is given counts, more loggers'
+for a log call, in the Java and Rust editions; a print to a stream the code is given counts, more loggers'
 calls are output, and so is a log level's check around nothing else. 1.5.0: `printStackTrace()`, a
 flag's check around nothing but output, a Kotlin property's included, and kotlinc's `println` of a
-string template; a call to a method of the code's own that only writes output, in both editions.
+string template; a call to a method of the code's own that only writes output, in every edition;
+the Swift edition has the rule, from its first release.
 
 ## Messages
 
@@ -358,6 +436,9 @@ words, catches it.
 **When to bring it back:** the message is what users see, or what callers parse, and your tests
 check it.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -384,6 +465,34 @@ public static long parse(String text) {
 
 <Code code={messages} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::amounts::parse
+    arid: [mutastic:messages]
+    reason: the message is shown on the form, word for word
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+```yaml
+rules:
+  - mutate: Totals.total
+    arid: [mutastic:messages]
+    reason: support reads the message in crash reports
+```
+
+**Check it:** what `mutastic explain` says of the skipped mutant is [below](#messages-in-swift).
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** text given to `Err`, `context`, `with_context` or `wrap_err` (`arid:
 only an error's message`), or to `expect` (`arid: only a failed check's message`), straight or
@@ -392,6 +501,8 @@ mutant; nothing counts it, and no rule brings it back.
 </EditionOnly>
 
 <EditionOnly edition="swift">
+<span id="messages-in-swift"></span>
+
 **In the Swift edition:** the message of `assert`, `precondition`, `assertionFailure`,
 `preconditionFailure` or `fatalError`, as `arid: only a failed check's message`. The check's
 condition counts.
@@ -400,7 +511,8 @@ condition counts.
 </EditionOnly>
 
 **Changed in:** 1.0.0, with `mutastic/string-constant`. 1.3.0: its id; `mutate:` and `@DoMutate`
-bring it back, by its id. The Rust edition's rule.
+bring it back, by its id; the Rust edition has the rule from this version. 1.5.0: so does the Swift
+edition.
 
 ## Failed asserts
 
@@ -428,6 +540,8 @@ check matters in production, it shouldn't be an `assert`.
 
 **When to bring it back:** your tests check the code's invariants by expecting its asserts to fail.
 
+<EditionOnly edition="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -453,6 +567,8 @@ public static long settle(long balance) {
 **Check it:** what `mutastic explain` says of the skipped mutant, with its rule and the setting to copy:
 
 <Code code={failedAsserts} lang="ansi" />
+
+</EditionOnly>
 
 <EditionOnly edition="rust">
 **In the Rust edition:** `assert!` and `debug_assert!` are macros, and nothing inside a macro gets a
@@ -495,6 +611,9 @@ something else counts.
 
 **When to bring it back:** rarely: when a benchmark, not a unit test, checks the allocation.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -522,12 +641,42 @@ public static List<Integer> doubled(List<Integer> values) {
 
 <Code code={capacity} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::pairs::doubled
+    arid: [mutastic:capacity]
+    reason: the allocation is checked by a benchmark that runs with the tests
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+```yaml
+rules:
+  - mutate: Names.doubled
+    arid: [mutastic:capacity]
+    reason: the buffer goes to a C call that fills it
+```
+
+**Check it:** what `mutastic explain` says of the skipped mutant is [below](#capacity-in-swift).
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** a number, or arithmetic, in `with_capacity`, the first argument of
 `with_capacity_and_hasher`, `reserve` or `reserve_exact`.
 </EditionOnly>
 
 <EditionOnly edition="swift">
+<span id="capacity-in-swift"></span>
+
 **In the Swift edition:** the argument of `reserveCapacity(_:)`, a `minimumCapacity:` or
 `Data(capacity:)`'s, and the arithmetic in it. Removing a `reserveCapacity` call counts.
 
@@ -536,7 +685,8 @@ public static List<Integer> doubled(List<Integer> values) {
 
 **Changed in:** 0.4.0. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by its id; a number
 in the arithmetic, the JDK's and Guava's sized factories, and a load factor are skipped, and a
-number made negative counts; the Rust edition's rule.
+number made negative counts; the Rust edition has the rule from this version. 1.5.0: so does the
+Swift edition.
 
 ## Wait times
 
@@ -568,6 +718,9 @@ and only `PacerTest`, which measures the pauses, catches it.
 **When to bring it back:** the length of the pause is part of what the code promises, and your
 tests measure it, or use a clock they control.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -595,6 +748,27 @@ public static int send(
 
 <Code code={waitTimes} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::pacer::send
+    arid: [mutastic:wait-times]
+    reason: the reader needs a tenth of a second between messages
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** a number, or arithmetic, that goes into a `sleep`, straight or through
 `Duration::from_secs`, `from_millis`, `from_micros`, `from_nanos` or `Duration::new`. A `Duration`
@@ -607,7 +781,7 @@ given to anything else, a timeout, counts.
 
 **Changed in:** 0.4.0. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by its id; only a
 sleep's time, followed through arithmetic and conversions, and a `join`'s time limit counts; the
-Rust edition's rule.
+Rust edition has the rule from this version.
 
 ## Waits
 
@@ -637,6 +811,9 @@ again at once, as often as it can, which floods what it asks. Here the tries are
 **When to bring it back:** the pause is part of what the code promises, and your tests measure it,
 or use a clock they control.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -664,6 +841,27 @@ public static int poll(BooleanSupplier ready, long pauseMillis)
 
 <Code code={waits} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::backoff::poll
+    arid: [mutastic:waits]
+    reason: the service it polls limits how often it's asked
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** a removed `thread::sleep(d);`, or an awaited `sleep(d).await;` such as
 tokio's. A removed `handle.join().unwrap();` counts.
@@ -674,7 +872,8 @@ tokio's. A removed `handle.join().unwrap();` counts.
 </EditionOnly>
 
 **Changed in:** 0.4.0. 1.3.0: its id; `mutate:` and `@DoMutate` bring it back, by its id; a removed
-`join` with a time limit counts, as one with none always did; the Rust edition's rule.
+`join` with a time limit counts, as one with none always did; the Rust edition has the rule from
+this version.
 
 ## Null checks
 
@@ -702,6 +901,9 @@ later, and `OrdersTest`, which expects `add(null)` to throw and the list to stay
 **When to bring it back:** refusing `null` is part of what the code promises, and your tests pass
 it `null`.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -728,6 +930,27 @@ public void add(String order) {
 
 <Code code={nullChecks} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::orders::add
+    arid: [mutastic:null-checks]
+    reason: callers rely on add refusing a missing order straight away
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** a removed `x.unwrap();` or `x.expect(…);` on a value the code is given,
 where only the check is thrown away, is skipped as `arid: only checks the value is there`, and a
@@ -740,7 +963,7 @@ with its call, and counts.
 </EditionOnly>
 
 **Changed in:** 1.0.0, with `mutastic/remove-discarded-call`. 1.3.0: its id; `mutate:` can name
-it; the Rust edition's rule.
+it; the Rust edition has the rule from this version.
 
 ## Array sizes
 
@@ -763,6 +986,8 @@ throws when the code fills it, which a test catches by the crash.
 </Aside>
 
 **When to bring it back:** the array's length is part of what the code returns.
+
+<EditionOnly edition="java">
 
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
@@ -789,6 +1014,8 @@ public static int[] perDay(int[] days) {
 **Check it:** what `mutastic explain` says of the skipped mutant, with its rule and the setting to copy:
 
 <Code code={arraySizes} lang="ansi" />
+
+</EditionOnly>
 
 <EditionOnly edition="rust">
 **In the Rust edition:** no such rule.
@@ -822,6 +1049,8 @@ limit of `3` cuts `http://example.com:8080` down to `http`, and `HeadersTest` ca
 **When to bring it back:** the text you split can contain the separator, and your tests have such
 text.
 
+<EditionOnly edition="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -847,6 +1076,8 @@ public static String value(String line) {
 **Check it:** what `mutastic explain` says of the skipped mutant, with its rule and the setting to copy:
 
 <Code code={splitLimits} lang="ansi" />
+
+</EditionOnly>
 
 <EditionOnly edition="rust">
 **In the Rust edition:** no such rule.
@@ -885,6 +1116,9 @@ name mutants.
 **When to bring it back:** something other than people relies on the names, and your tests check
 them.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -911,6 +1145,27 @@ public static Thread background(Runnable work) {
 
 <Code code={threadNames} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::workers::background
+    arid: [mutastic:thread-names]
+    reason: the server's health check finds its workers by name
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** a name given to `thread::Builder::name`, or to tokio's `thread_name` or
 `thread_name_fn`, is skipped the same way, on a builder the code visibly starts from
@@ -921,7 +1176,7 @@ public static Thread background(Runnable work) {
 **In the Swift edition:** no such rule.
 </EditionOnly>
 
-**Changed in:** 1.3.0, both editions.
+**Changed in:** 1.3.0, in the Java and Rust editions.
 
 ## Thread priorities
 
@@ -945,6 +1200,8 @@ on a system that honours priorities. A class that calls `getPriority()` keeps it
 
 **When to bring it back:** you ship on a system that honours priorities, and test the scheduling
 there.
+
+<EditionOnly edition="java">
 
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
@@ -971,6 +1228,8 @@ public static Thread background(Runnable work) {
 **Check it:** what `mutastic explain` says of the skipped mutant, with its rule and the setting to copy:
 
 <Code code={threadPriorities} lang="ansi" />
+
+</EditionOnly>
 
 <EditionOnly edition="rust">
 **In the Rust edition:** no such rule: the standard library has no call to set a priority.
@@ -1006,6 +1265,9 @@ program can exit, or that a test reads back, as `WorkersTest` does here.
 **When to bring it back:** the pool's threads must be gone by a time something relies on, and your
 tests check it.
 
+<EditionTabs>
+<div slot="java">
+
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
 
@@ -1032,6 +1294,27 @@ public static ThreadPoolExecutor pool() {
 
 <Code code={keepAlive} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::workers::runtime
+    arid: [mutastic:keep-alive]
+    reason: the batch job exits only once the runtime's threads are gone
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** the duration given to tokio's `thread_keep_alive` is skipped the same way,
 while it stays above zero.
@@ -1041,7 +1324,7 @@ while it stays above zero.
 **In the Swift edition:** no such rule.
 </EditionOnly>
 
-**Changed in:** 1.3.0, both editions.
+**Changed in:** 1.3.0, in the Java and Rust editions.
 
 ## Stack sizes
 
@@ -1064,6 +1347,9 @@ catches it.
 </Aside>
 
 **When to bring it back:** the thread recurses deeply on purpose, and your tests run it that deep.
+
+<EditionTabs>
+<div slot="java">
 
 <Tabs syncKey="arid-setting">
 <TabItem label="mutastic.yaml">
@@ -1091,6 +1377,27 @@ public static Thread deep(Runnable work) {
 
 <Code code={stackSizes} lang="ansi" />
 
+</div>
+<div slot="rust">
+
+```yaml
+rules:
+  - mutate: crate::workers::deep
+    arid: [mutastic:stack-sizes]
+    reason: the parser recurses once for each level of nesting
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting, filled in for
+it.
+
+</div>
+<div slot="swift">
+
+The Swift edition has no such rule, so there's nothing to bring back.
+
+</div>
+</EditionTabs>
+
 <EditionOnly edition="rust">
 **In the Rust edition:** the size given to `thread::Builder::stack_size` or tokio's
 `thread_stack_size` is skipped the same way, while it stays above zero.
@@ -1100,7 +1407,157 @@ public static Thread deep(Runnable work) {
 **In the Swift edition:** no such rule.
 </EditionOnly>
 
-**Changed in:** 1.3.0, both editions.
+**Changed in:** 1.3.0, in the Java and Rust editions.
+
+## Gatherer sizes
+
+<AridRule id="mutastic:gatherer-sizes" />
+
+How many calls `Gatherers.mapConcurrent` runs at once, a number given straight to it, while it stays
+above zero. Mutants of numbers come with `--operators=stronger`.
+
+<EditionOnly edition="java">
+
+```java
+skus.stream().gather(Gatherers.mapConcurrent(4, service::applyAsLong)).toList();
+```
+
+</EditionOnly>
+
+**Why:** `mapConcurrent` gives the same results in the same order however many calls run side by
+side. The number changes how fast they come. Changed to `0`, it always throws, so that mutant counts.
+
+<Aside type="caution" title="What it can hide">
+A limit that protects what the calls reach: a service that refuses more than a few at a time. Here
+`PricesTest`, where each call looks for a fifth beside it, catches a limit of 5.
+</Aside>
+
+**When to bring it back:** the limit is part of what the code promises, and your tests count how many
+calls run at once.
+
+<EditionOnly edition="java">
+
+<Tabs syncKey="arid-setting">
+<TabItem label="mutastic.yaml">
+
+```yaml
+rules:
+  - mutate: com.example.arid.Prices#all
+    arid: [mutastic:gatherer-sizes]
+    reason: the price service refuses more than four calls at once
+```
+
+</TabItem>
+<TabItem label="@DoMutate">
+
+```java
+@DoMutate(value = "the price service refuses more than four calls at once",
+    arid = "mutastic:gatherer-sizes")
+public static List<Long> all(
+    List<String> skus, ToLongFunction<String> service) {
+```
+
+</TabItem>
+</Tabs>
+
+**Check it:** what `mutastic explain` says of the skipped mutant, with its rule and the setting to copy:
+
+<Code code={gathererSizes} lang="ansi" />
+
+</EditionOnly>
+
+<EditionOnly edition="rust">
+**In the Rust edition:** no such rule: Rust has no gatherers.
+</EditionOnly>
+
+<EditionOnly edition="swift">
+**In the Swift edition:** no such rule: Swift has no gatherers.
+</EditionOnly>
+
+**Changed in:** 1.3.0, in the Java edition.
+
+## C results
+
+<AridRule id="mutastic:c-results" />
+
+A check that a C call succeeded, where failing only stops the program: the comparison of the call's
+result with a constant, and the code that stops the program.
+
+<EditionOnly edition="rust">
+
+```rust
+let rc = unsafe { libc::pthread_mutex_init(lock, ptr::null()) };
+if rc != 0 {
+    panic!("pthread_mutex_init failed: {rc}");
+}
+```
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+```swift
+guard pthread_mutex_init(lock, nil) == 0 else { fatalError("lock failed") }
+```
+
+</EditionOnly>
+
+**Why:** no test can make the C library fail there, so no test can tell the check from one that never
+fires.
+
+<Aside type="caution" title="What it can hide">
+A check of a call your tests can make fail, through a C function of your own that stands in for the
+library's.
+</Aside>
+
+**When to bring it back:** your tests swap in such a function, and check what happens when it fails.
+
+<EditionOnly edition="java">
+**In the Java edition:** no such rule.
+</EditionOnly>
+
+<EditionOnly edition="rust">
+
+```yaml
+rules:
+  - mutate: crate::locks::init
+    arid: [mutastic:c-results]
+    reason: the tests swap in a C stub that fails
+```
+
+**Check it:** `mutastic explain ID` on the skipped mutant names its rule and prints this setting,
+filled in for it.
+
+**In the Rust edition:** the check is an `if` with no `else` whose body only panics or aborts. It
+compares the call, or a name the statement just before sets to it, with a whole number or a constant
+such as `libc::EINTR`. A C call is one through `libc::`, a name `use libc::…` brings in, or a function
+the file declares in an `extern` block. The call's arguments, and the statement that makes it, count.
+A function holding an `unsafe` block is mutated only with `--unsafe=enclosing` or `--unsafe=all`, so
+that's where the rule skips anything.
+
+</EditionOnly>
+
+<EditionOnly edition="swift">
+
+```yaml
+rules:
+  - mutate: Counter.init
+    arid: [mutastic:c-results]
+    reason: the tests swap in a C stub that fails
+```
+
+**In the Swift edition:** the check is a `precondition`, an `assert` or a `guard` that fails, of the
+call's result against a constant, such as `err == 0` after `let err = pthread_mutex_init(…)`.
+Removing the check is skipped too. A C call is told by its shape, a free function named in lower case
+with an underscore, or one of a few POSIX names, so a check of Swift's own values counts.
+
+**Check it:** what `mutastic explain` says of the skipped mutant:
+
+<SwiftOutput name="arid/c-results" />
+
+</EditionOnly>
+
+**Changed in:** 1.5.0, in the Rust and Swift editions.
 
 <AridSections />
 
@@ -1118,4 +1575,4 @@ of numbers come with `--operators=stronger`.
 **In the Rust edition:** a `let`'s first value of `0` or `1` gets its mutants too.
 </EditionOnly>
 
-**Changed in:** 1.3.0, both editions.
+**Changed in:** 1.3.0, in the Java and Rust editions.

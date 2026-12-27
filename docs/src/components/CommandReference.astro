@@ -80,12 +80,14 @@ const WHEN: Record<string, Record<string, string>> = {
     run: 'On the pricing sample, where one mutant gets past the tests.',
     explain: 'On the pricing sample, after a run.',
     verify: 'On the pricing sample, once the test the card suggested is added.',
+    mutants: 'On the pricing sample.',
   },
   rust: {
     run: 'On the pricing fixture, where one mutant gets past the tests.',
     explain: 'On the pricing fixture, after a run.',
     verify: 'On the pricing fixture, once the test the card suggested is added.',
     mutants: 'On the pricing fixture.',
+    next: 'On the pricing fixture, after a run.',
   },
   swift: {
     run: 'On the pricing sample, where one mutant gets past the tests.',
@@ -168,8 +170,12 @@ const headings = command
               <p>
                 Inside a package, <code>{cargo}</code> runs the same command, with the same options.
               </p>
-            ) : (
+            ) : !home ? null : command.name.startsWith('gate ') ? (
               <p>A coding agent's hooks run it as the command: the build plugins don't.</p>
+            ) : (
+              <p>
+                The build plugins don't have this one: run it with the <code>mutastic</code> command.
+              </p>
             )}
           </div>
           <aside class="reference-examples" aria-label="Examples">

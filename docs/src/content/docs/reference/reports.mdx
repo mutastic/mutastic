@@ -8,8 +8,8 @@ import mutationJson from '../../../data/output/mutation-json.json?raw';
 
 Besides what it prints, a run writes its results as files, for tools and for reading later: a
 report viewer, a dashboard, a badge, a code-quality plugin. Every run writes them except a run of
-one mutant (`--only`, and so `verify` and `explain`), which says nothing about the rest: given
-`--report` as well, `--only` says on stderr that it leaves the report out. The summary's `Reports`
+some mutants (`--only` or `--at`, and so `verify` and `explain`), which says nothing about the rest:
+given `--report` as well, `--only` or `--at` says on stderr that it leaves the report out. The summary's `Reports`
 line lists the files it wrote.
 
 ## Formats
@@ -65,8 +65,8 @@ other mutants, the tests, its absolute `projectRoot` or its timings:
 
 The schema is what other tools read, and it has no place for what a card says about a miss. So
 mutastic writes that under one `mutastic` key on each mutant, and the run's own facts under one at
-the top. Tools that don't know them skip them; mutastic's own HTML report reads them. Both editions
-write the same, and [`report/v1.json`](https://docs.mutastic.io/schemas/report/v1.json) describes
+the top. Tools that don't know them skip them; mutastic's own HTML report reads them. Every edition
+writes the same, and [`report/v1.json`](https://docs.mutastic.io/schemas/report/v1.json) describes
 them.
 
 - **On a mutant:** `method`, where the change is; for a miss, the card's `evidence` lines and its
@@ -93,14 +93,15 @@ resolves them against, so a project in a folder of the repository points at the 
 
 On GitHub, upload it after the run. With `--since`, only the lines a pull request changed are
 mutated, so its alerts are its own; `--threshold=0` keeps the job green, leaving the alerts to say
-what's missed:
+what's missed. [Running in CI](/guides/ci/#only-what-a-pull-request-changed) has the steps that come
+first:
 
 {/* wide: an action's name and the commit it's pinned to don't break */}
 ```yaml
     permissions:
       security-events: write
     steps:
-      # … check out with fetch-depth: 0 and set up Java, as above
+      # … check out with fetch-depth: 0 and set up Java
       - run: >-
           ./gradlew mutasticRun -Pmutastic.since=origin/${{ github.base_ref }}
           -Pmutastic.reports=sarif -Pmutastic.threshold=0

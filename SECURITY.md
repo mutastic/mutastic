@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-Fixes ship as a patch release of the latest minor version (1.0.x today), for both editions. Older
-minor versions aren't patched: upgrade to the latest to get a fix.
+Fixes ship as a patch release of the latest minor version, for every edition. Older minor versions
+aren't patched: upgrade to the latest to get a fix.
 
 ## Reporting a vulnerability
 
@@ -44,5 +44,5 @@ See [Agent output and untrusted text](https://docs.mutastic.io/agents/#agent-out
 ## What mutastic runs
 
 mutastic runs your build and your tests, as your build does: treat running it on a project as you
-would treating running that project's tests. It runs no network services. Its build plugins run the
+would running that project's tests. It runs no network services. Its build plugins run the
 `mutastic` command from their own released dependencies on Maven Central.

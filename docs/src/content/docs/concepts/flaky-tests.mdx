@@ -33,10 +33,17 @@ A test that passes among the others but fails on its own is found after the muta
 </div>
 <div slot="rust">
 
-The Rust edition looks [before any mutant](#before-any-mutant), on every run, at no cost but a
-failing test's reruns, and with `--confirm-catches` it [confirms catches](#confirming-catches), at
-one more test run per catch. A test that caught mutants and fails on its own is found after the
-mutants: see [A test that fails on its own](#a-test-that-fails-on-its-own).
+The Rust edition looks for flaky tests in three ways. Two cost nothing and happen on their own; the
+third is a choice.
+
+| Check | When | Costs |
+|---|---|---|
+| [Before any mutant](#before-any-mutant) | Every run | Only a failing test's reruns |
+| [Between runs](/concepts/how-a-run-works/#compared-with-the-last-run) | Each full run after the first, with the same code | Nothing |
+| [Confirming catches](#confirming-catches) | With `--confirm-catches` | One more test run per catch |
+
+A test that caught mutants and fails on its own is found after the mutants: see
+[A test that fails on its own](#a-test-that-fails-on-its-own).
 
 </div>
 <div slot="swift">
@@ -57,18 +64,18 @@ mutants: see [A test that fails on its own](#a-test-that-fails-on-its-own).
 ## What you'll see
 
 The `flaky` sample in mutastic's repository has two flaky tests on purpose. On its second run,
-with `--confirm-catches`, the end of the output has every warning:
+with `--confirm-catches`, the output ends with these warnings and the summary:
 
 <Code code={flaky} lang="ansi" />
 
 - `! flaky:` names a test that failed before any mutant, then passed. It's left out of the run,
   and the `Flaky` row counts it.
-- `! likely flaky:` names a test whose catches can't be trusted: once because a mutant's result
-  changed since the last run with the code unchanged, once because its catches didn't repeat.
-  None of its catches count: what it reached ran again without it, and the run remembers it (see
+- `! likely flaky:` names a test whose catches can't be trusted: here, whether it catches a mutant
+  changed since the last run, with the code unchanged. With `--confirm-catches`, a catch that
+  doesn't repeat names a test too. None of its catches count: what it reached ran again without it, and the run remembers it (see
   [When a test is named likely flaky](#when-a-test-is-named-likely-flaky)).
-- The score fell by 11.1 points with the code unchanged (`same code`). That drop is the flaky
-  test's luck running out, not a change in the tests.
+- The score fell (`▼`) with the code unchanged (`same code`). That drop is the flaky test's luck
+  running out, not a change in the tests.
 
 </EditionOnly>
 
@@ -86,8 +93,8 @@ They have to pass then: a mutant is only caught when a test that passed fails.
   [Troubleshooting](/guides/troubleshooting/)). Its last line is the way past the test while it's
   fixed, `exclude-tests:` in `mutastic.yaml` or `--exclude-tests` for one run: see [Fixing a flaky
   test](#fixing-a-flaky-test). Stopping stays the default: no test is ever left out on its own.
-- **In the Rust edition, when every test that ran is flaky,** none is left to judge a mutant by:
-  the run stops with exit status 3, naming each test and what it failed with.
+- **When every test that ran is flaky,** none is left to judge a mutant by: the run stops with exit
+  status 3, naming the tests and what they failed with.
 - **In the Java edition, a test class that fails as a whole,** in its setup or teardown (a `@BeforeAll`, JUnit 4's or
   TestNG's `@BeforeClass`, a class rule, a static initialiser), is run again as a class, all its
   tests with it. If it passes, its setup is flaky: the run goes on without the class and every
@@ -196,6 +203,11 @@ sets would fail against every mutant it met. Running after the mutants, in a new
 a test that trips on what the run itself left behind, a file in the build directory or a database
 row. The run exits with status 3.
 
+One case doesn't fail the run: a test that fails there only for a file the run's tests left in the
+working directory. mutastic runs it once more in a clean copy of that directory. If it passes, the
+run names it `! left files: …` instead. Its catches still don't
+count: see [Troubleshooting](/guides/troubleshooting/#a-test-that-caught-mutants-fails-on-the-unmutated-code).
+
 </div>
 <div slot="rust">
 
@@ -248,6 +260,22 @@ tests before it and the mutants judged on the full suite, and mutation.json has 
 
 A test that fails beside the others in the full suite too, with no mutant in, but passes on its
 own, isn't named: it fails beside them whatever the mutant does, so its failure there is no catch.
+
+<EditionOnly edition="rust">
+
+A test binary runs its tests side by side, so which runs before which changes from run to run, and
+the Rust edition also looks before the mutants: each test binary's tests run together once, one at a
+time in the order they're declared, with no mutant in. When some fail there, the run says so in a
+note after the coverage line:
+
+```text
+note      tests depend on order: 1 fails when run one at a time in declaration order (tests::trace_and_above), so a catch by one of them counts only if it fails alone with the mutant too
+```
+
+When such a test passes alone with the mutant in, its failure is dropped and the mutant is judged on
+the others. The test isn't named flaky, and its other catches stand.
+
+</EditionOnly>
 
 <EditionOnly edition="swift">
 
@@ -422,10 +450,57 @@ mutastic tells you which test; why it's flaky is in the test or the code it runs
   in, and wait for the thread rather than for time.
 - **Randomness.** It uses random input without a fixed seed. A property test is seeded by
   mutastic where its framework lets it be, so it draws the same inputs in every run; one it can't
-  seed, it names ([Property tests](/concepts/results/#property-tests)).
+  seed, it names.
 - **The outside world.** A network call, a port, a file left behind by an earlier run.
 
-Until it's fixed, a test that can't run reliably under mutastic, with a race or a fixed port, can be left out of every run, with its reason, under [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml`, or of one run with [`--exclude-tests=CheckoutRaceTest`](/reference/run/#exclude-tests). In the Java edition that's a test class by its name or full name, one method, `CheckoutRaceTest#paysOnce`, or the test as a run names it, with its parameter types; in the Rust edition a test by its name, or a module of tests; in the Swift edition a test as the run names it, `CheckoutRaceTests.paysOnce()`, or a suite of tests, `CheckoutRaceTests`. A name that matches no test leaves nothing out, and every edition says so, naming a close test if there is one. The summary names each with its reason (`Left out  CheckoutRaceTest: shares port 8080 with the payment stub`), and the lines only it reached count as not covered, as for a flaky test mutastic leaves out itself.
+<EditionOnly edition="java">
+
+[Property tests](/concepts/results/#property-tests) has the frameworks mutastic can seed.
+
+</EditionOnly>
+
+<EditionOnly edition="rust">
+
+[Tables of cases and property tests](/concepts/results/#tables-of-cases-and-property-tests) has the
+frameworks mutastic can seed.
+
+</EditionOnly>
+
+Until it's fixed, a test that can't run reliably under mutastic, with a race or a fixed port, can be
+left out:
+
+- **Of every run,** with its reason, under
+  [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml`.
+- **Of one run,** with [`--exclude-tests`](/reference/run/#exclude-tests).
+
+Either names a test like this:
+
+<EditionTabs>
+<div slot="java">
+
+- A test class, by its name or full name: `CheckoutRaceTest`.
+- One method: `CheckoutRaceTest#paysOnce`.
+- The test as a run names it, with its parameter types.
+
+</div>
+<div slot="rust">
+
+- A test, by its name: `tests::pays_once`.
+- A module of tests, by its path: `tests`.
+
+</div>
+<div slot="swift">
+
+- A test, as the run names it: `CheckoutRaceTests.paysOnce()`.
+- A suite of tests: `CheckoutRaceTests`.
+
+</div>
+</EditionTabs>
+
+A name that matches no test leaves nothing out, and the run says so, naming a close test if there is
+one. The summary names each test left out with its reason (`Left out  CheckoutRaceTest: shares port
+8080 with the payment stub`), and the lines only it reached count as not covered, as for a flaky
+test mutastic leaves out itself.
 
 Once it's fixed, run mutastic again. A test that was left out is back in, and the mutants it
 covers are judged by it again. A test named likely flaky is watched until its catches have held

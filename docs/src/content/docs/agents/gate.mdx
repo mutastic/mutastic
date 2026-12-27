@@ -27,18 +27,18 @@ start from a clean tree to gate only what the agent does.
 ### Tests over a table of cases
 
 Many tests run the same check over a table of cases, a row each. Taking a row away loses a case as
-surely as deleting a test does, so the gate counts each row as a test.
+surely as deleting a test does, so it matters what the gate counts:
 
 <EditionTabs>
 <div slot="java">
 
-In JUnit, such a test is a parameterized test, `@ParameterizedTest`, with a source of rows. Rows a
-static source holds are counted from its annotations: a `@CsvSource`'s entries and `textBlock`
-lines, a `@ValueSource`'s values, an `@EnumSource`'s names, a `@CsvFileSource`'s lines. What only
-running says (rows a `@MethodSource`, `@ArgumentsSource` or `@FieldSource` makes, a test a
-condition such as `@DisabledOnOs` turns off, a case an assumption aborts) is counted by a run of the
-tests that `gate open` starts in the background, on a copy of the tree as it is then, so the agent
-needn't wait.
+The gate counts each row as a test. In JUnit, such a test is a parameterized test,
+`@ParameterizedTest`, with a source of rows. Rows a static source holds are counted from its
+annotations: a `@CsvSource`'s entries and `textBlock` lines, a `@ValueSource`'s values, an
+`@EnumSource`'s names, a `@CsvFileSource`'s lines. What only running says (rows a `@MethodSource`,
+`@ArgumentsSource` or `@FieldSource` makes, a test a condition such as `@DisabledOnOs` turns off, a
+case an assumption aborts) is counted by a run of the tests that `gate open` starts in the
+background, on a copy of the tree as it is then, so the agent needn't wait.
 
 </div>
 <div slot="rust">
@@ -52,6 +52,24 @@ instead, and a pass says so. A loop over rows inside one `#[test]` is one test, 
 it has.
 
 </div>
+<div slot="swift">
+
+Each test function counts as one test, however many cases it runs: a Swift Testing `@Test`, whatever
+its `arguments:`, or an XCTest `test…` method. So the gate doesn't notice a case taken out of
+`arguments:`. Look for that in review.
+
+`gate open` lists the tests in the background, on a copy of the tree as it is then, so the agent
+needn't wait, and a check waits for the list. Where the list failed, as for a project that doesn't
+build when the task starts, or isn't done in four minutes, the gate counts the test functions in the
+source instead, and a pass says so.
+
+What it sees of a test turned off, with `.disabled` or `XCTSkip`:
+
+- **In an Xcode project**, the list says which tests are off, so one more turned off holds the task.
+- **In a SwiftPM package**, the list doesn't say, so a test newly turned off can pass. Look for that
+  in review too. Where the gate counts from the source, it counts them.
+
+</div>
 </EditionTabs>
 
 ## When it's done
@@ -59,12 +77,12 @@ it has.
 `gate check` runs the tests, and mutastic on the lines changed since the task started, committed
 or not. It runs the tests even when no mutant is on those lines: a constant, an import or a log
 line can break a test too. Since only the mutants on those lines run, a stronger operator set in
-`mutastic.yaml` stays cheap in an agent's loop: see
-[Choosing operators](/concepts/operators/#choosing-operators). The task is done when:
+`mutastic.yaml` stays cheap in an agent's loop: see [Which operators](#which-operators). The task is
+done when:
 
 - **each mutant on those lines is caught, or proposed** for a person to ignore. A proposed mutant
   still counts as missed in the score, but it doesn't hold the gate: deciding it is yours. With a
-  [baseline](/concepts/next/#a-baseline-for-older-misses), a mutant missed before the task is the
+  [baseline](/guides/ci/#brownfield-fail-only-on-new-misses), a mutant missed before the task is the
   project's backlog, not the task's, and doesn't hold it either, though the task can't add to the
   baseline itself;
 - **the task added no ignore of its own.** Ignoring a mutant is a person's call: the agent
@@ -74,13 +92,13 @@ line can break a test too. Since only the mutants on those lines run, a stronger
   the turn, with `ignore --accept` or by editing `.mutastic/ignores.yaml`, does, after your next
   prompt too;
 - **no test was taken away**: there are no fewer tests than when the task started, and no more
-  turned off, each row of a table of cases counted as a test. The check counts them again and
-  compares them with the count `gate open` started: fewer cases run, or more skipped, holds the
-  task. If that count couldn't finish (the tests failed at the start, or it was stopped), the check
-  says so when it passes, and counts from the source instead. A test the task left out under
-  [`exclude-tests:`](/guides/configuration/#leaving-a-test-out) in `mutastic.yaml` is a test taken
-  away too: leaving one out is your call, so the agent finds out whether the change or the test is
-  wrong, then tells you, or proposes leaving it out with its reason;
+  turned off, a table of cases counted [as above](#tests-over-a-table-of-cases). The check counts
+  them again and compares them with the count `gate open` started: fewer cases run, or more skipped,
+  holds the task. If that count couldn't finish (the tests failed at the start, or it was stopped),
+  the check says so when it passes, and counts from the source instead. A test the task left out
+  under `exclude-tests:` in `mutastic.yaml` is a test taken away too: leaving one out is your call,
+  so the agent finds out whether the change or the test is wrong, then tells you, or proposes
+  leaving it out with its reason;
 - **the tests pass.** When a test that was there when the task started fails, the gate says so,
   and tells the agent to find out whether the change or the test is wrong, and to ask you if it
   isn't sure, rather than rewrite what the test expects. Every mutant is caught by a test made to
@@ -91,9 +109,9 @@ line can break a test too. Since only the mutants on those lines run, a stronger
   way to leave the failing test in place;
 - **no test that failed at an earlier check is gone.** The gate remembers each test that failed
   at a check, for the rest of the task. Deleting the test would otherwise pass a task the test
-  said was wrong. A test that moved to another class keeps its name, and one that was renamed
-  keeps its body, so either still counts; a test changed in both at once can't be told from one
-  taken away, so the gate names it and holds the task.
+  said was wrong. A test that moved to another class or module keeps its name, and one that was
+  renamed keeps its body, so either still counts; a test changed in both at once can't be told from
+  one taken away, so the gate names it and holds the task.
 
 These hold whatever lines the task changed. A task that changes no lines mutastic mutates (docs,
 build files, tests only) is still held when it took a test away, or ignored a mutant or added one
@@ -126,8 +144,8 @@ session). The open names the set, and the `mutastic run` it gives the agent carr
 when the set isn't what a run would choose; each verdict on the mutants names it too:
 `(operators: stronger)`.
 
-A task can pass on the defaults and be held on stronger: in `samples/checkout`, a test that buys
-one item catches `quantity * price` becoming `quantity / price`, but not becoming `price`.
+A task can pass on the defaults and be held on stronger: in mutastic's `checkout` sample, a test
+that buys one item catches `quantity * price` becoming `quantity / price`, but not becoming `price`.
 
 ## When it hands over
 
@@ -148,9 +166,9 @@ The plugins run `gate check` from a Stop hook that's stopped after ten minutes, 
 stopped gates nothing. So as a hook, a check keeps within a budget, `MUTASTIC_GATE_BUDGET` seconds
 (600 unless set, what the hook allows):
 
-- **it waits for the count `gate open` started** only as long as the budget has left once its own
-  run is done, and never longer than `MUTASTIC_GATE_COUNT_WAIT` seconds (240 unless set). A count
-  that isn't done by then is left, and a pass says the check compared the annotations only;
+- **it waits for the count `gate open` started** only as long as the budget allows beside its own
+  run, and never longer than `MUTASTIC_GATE_COUNT_WAIT` seconds (240 unless set). A count that isn't
+  done by then is left, and a pass says the check compared only what the source says of the tests;
 - **it hands over before it runs** when the last check's own run took longer than the whole
   budget: "this project's gate check takes longer than the hook allows", so run
   `mutastic gate check` yourself. Your own check has no budget, and once it's quicker than the
@@ -186,5 +204,34 @@ the commands without `--hook` and act on the exit code and the text: see
 For an agent working test-first, what it sees at each step and what the gate can't check, such as
 whether a test came first, are in [Working test-first: with an agent](/guides/test-first-agent/).
 
-The flags each command takes are in the reference: [`gate open`](/reference/gate-open/),
-[`gate check`](/reference/gate-check/) and [`gate close`](/reference/gate-close/).
+## The commands and settings it uses
+
+<EditionTabs>
+<div slot="java">
+
+- The flags each command takes: [`gate open`](/reference/gate-open/),
+  [`gate check`](/reference/gate-check/) and [`gate close`](/reference/gate-close/).
+- [Choosing operators](/concepts/operators/#choosing-operators), and what each set has.
+- [Leaving a test out](/guides/configuration/#leaving-a-test-out), with `exclude-tests:`.
+- [A baseline for older misses](/concepts/next/#a-baseline-for-older-misses).
+
+</div>
+<div slot="rust">
+
+- The flags each command takes: [`gate open`](/rust/reference/gate-open/),
+  [`gate check`](/rust/reference/gate-check/) and [`gate close`](/rust/reference/gate-close/).
+- [Operators](/rust/operators/), and what each set has.
+- [Leaving a test out](/rust/reference/configuration/#leaving-a-test-out), with `exclude-tests:`.
+- [A baseline for older misses](/rust/concepts/next/#a-baseline-for-older-misses).
+
+</div>
+<div slot="swift">
+
+- The flags each command takes: [`gate open`](/swift/reference/gate-open/),
+  [`gate check`](/swift/reference/gate-check/) and [`gate close`](/swift/reference/gate-close/).
+- [Operators](/swift/operators/), and what each set has.
+- [Tests that can't run here](/swift/running/#tests-that-cant-run-here), with `exclude-tests:`.
+- The baseline: [`mutastic baseline`](/swift/reference/baseline/).
+
+</div>
+</EditionTabs>

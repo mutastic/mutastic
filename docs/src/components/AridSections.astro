@@ -7,6 +7,7 @@ import { Code } from '@astrojs/starlight/components';
 import page from '../content/docs/reference/arid.mdx?raw';
 import { reasonText, rules, scope, title } from '../lib/arid';
 import { markdown } from '../lib/markdown';
+import EditionOnly from './EditionOnly.astro';
 
 /** A heading's anchor, as Starlight writes it: lower case, words joined by `-`. */
 const slug = (heading: string) =>
@@ -55,7 +56,7 @@ const names = { java: 'Java', rust: 'Rust', swift: 'Swift' } as const;
       </p>
       <p set:html={what} />
       {rule.editions.map((edition) => (
-        <>
+        <EditionOnly edition={edition}>
           <p>
             {names[edition]} prints{' '}
             {rule.reasons[edition]!.map((reason, index) => (
@@ -67,12 +68,17 @@ const names = { java: 'Java', rust: 'Rust', swift: 'Swift' } as const;
             , for code like this:
           </p>
           <Code code={rule.examples[edition] ?? ''} lang={edition} />
-        </>
+          <p>
+            To bring it back, cover the code that needs it with a <code>mutate:</code> rule
+            {edition === 'java' && (
+              <>
+                {' '}or <code>@DoMutate</code>
+              </>
+            )}
+            , as in the sections above.
+          </p>
+        </EditionOnly>
       ))}
-      <p>
-        To bring it back, cover the code that needs it with a <code>mutate:</code> rule or
-        <code>@DoMutate</code>, as in the sections above.
-      </p>
     </section>
   ))
 }

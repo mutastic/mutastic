@@ -19,6 +19,10 @@ import run from '../../../data/output/test-first-agent-run.txt?raw';
 import verify from '../../../data/output/test-first-verify.ansi?raw';
 import checked from '../../../data/output/test-first-agent-check.txt?raw';
 
+export const rustPrompt =
+  'Loyal customers get 5 off orders of 30 or more. ' +
+  'Add it to Pricing as loyalty_credit(total), which returns the credit.';
+
 Ask a coding agent for tests and you get tests, and they pass. Whether they check anything is
 another matter: a test at an order of 50 passes whether the code says `>= 30` or `> 30`. And when
 an agent can't get to green, it has ways round that a person would rarely take: it changes what the
@@ -31,7 +35,8 @@ Working test-first helps. A test that has to fail first is a test that checks so
 and green are the agent's own word. This page gives an agent the cycle from
 [Working test-first](/guides/test-first/) in a few lines for its instructions, then shows what
 mutastic tells it at each step, what the gate holds it to before it can say it's done, and where
-you come in. At the end is a real session on the pricing sample, as it was recorded.
+you come in. For Java and Swift, a real session on the pricing sample is at the end, as it was
+recorded.
 
 <RustAwaiting>
 This guide's Rust output comes with mutastic for Rust's next release. Until then, these are the
@@ -45,23 +50,64 @@ Java edition's steps: on a crate they're the same, with `mutastic run` and `muta
   [Claude Code](/agents/claude-code/), [Codex](/agents/codex/), or
   [opencode](/agents/other-agents/#opencode). They work the same way: the gate opens on your
   prompt and checks when the agent says it's done.
+- **A clean tree.** The gate counts everything changed since the task started as the task's.
 - **Let the agent run mutastic, the build and `git commit`.** It commits at the end of each cycle.
   In Claude Code, in the project's `.claude/settings.json`:
 
-  ```json
-  {
-    "permissions": {
-      "allow": [
-        "Bash(mutastic:*)",
-        "Bash(./gradlew:*)",
-        "Bash(git add:*)",
-        "Bash(git commit:*)"
-      ]
-    }
-  }
-  ```
+<EditionTabs>
+<div slot="java">
 
-- **A clean tree.** The gate counts everything changed since the task started as the task's.
+With Gradle's wrapper; for Maven's, `Bash(./mvnw:*)` in its place:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(mutastic:*)",
+      "Bash(./gradlew:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
+```
+
+</div>
+<div slot="rust">
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(mutastic:*)",
+      "Bash(cargo:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
+```
+
+</div>
+<div slot="swift">
+
+For a SwiftPM package; for an Xcode project, `Bash(xcodebuild:*)` in place of `swift`'s:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(mutastic:*)",
+      "Bash(swift:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}
+```
+
+</div>
+</EditionTabs>
 
 ## Tell the agent to work test-first
 
@@ -84,16 +130,24 @@ won't change.
 
 ### What you type
 
-The agent starts from what you tell it, so tell it what you want, as you'd tell a colleague. This
-is the prompt the [recorded session](#a-recorded-session) started from, word for word:
+The agent starts from what you tell it, so tell it what you want, as you'd tell a colleague:
 
 <EditionTabs>
 <div slot="java">
 
+This is the prompt the [recorded session](#a-recorded-session) started from, word for word:
+
 <Prompt label="Your prompt" text={session.steps[0].text} />
 
 </div>
+<div slot="rust">
+
+<Prompt label="Your prompt" text={rustPrompt} />
+
+</div>
 <div slot="swift">
+
+This is the prompt the [recorded session](#a-recorded-session) started from, word for word:
 
 <EditionSession
   edition="swift"
@@ -115,6 +169,14 @@ snippet's first line:
 <Prompt
   label="Your prompt, with no snippet"
   text={`Work test-first with mutastic, one behaviour of the spec at a time. ${session.steps[0].text}`}
+/>
+
+</div>
+<div slot="rust">
+
+<Prompt
+  label="Your prompt, with no snippet"
+  text={`Work test-first with mutastic, one behaviour of the spec at a time. ${rustPrompt}`}
 />
 
 </div>
@@ -400,12 +462,12 @@ gate checks again when it next stops:
 
 ## A recorded session
 
+<EditionTabs>
+<div slot="java">
+
 One run of Claude Code on a copy of the pricing sample, with the snippet above as its
 `CLAUDE.md`, the mutastic plugin loaded and its hooks on. It's shown as it was recorded, not
 picked from several, and not run again by the docs' tests: what a later mutastic prints may differ.
-
-<EditionTabs>
-<div slot="java">
 
 - **Recorded** {session.recorded}, with {session.agent} and the model <code>{session.model}</code>, and
   mutastic {session.mutastic}; the plugin from {session.plugin}.
@@ -458,7 +520,17 @@ What happened, plainly:
 </details>
 
 </div>
+<div slot="rust">
+
+There's no recorded session on a crate yet. [What the agent sees](#what-the-agent-sees) has each
+step as mutastic and the gate print it on one, with `cargo test` between them.
+
+</div>
 <div slot="swift">
+
+One run of Claude Code on a copy of the pricing sample, with the snippet above as its
+`CLAUDE.md`, the mutastic plugin loaded and its hooks on. It's shown as it was recorded, not
+picked from several, and not run again by the docs' tests: what a later mutastic prints may differ.
 
 <EditionSession edition="swift" name="test-first-agent" part="about" />
 
