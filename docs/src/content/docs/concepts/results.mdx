@@ -632,7 +632,8 @@ back as your project has them, for a test that reads a data file by its whole pa
 `CARGO_MANIFEST_DIR`. If it passes either time, the run names it `! left files: …` instead, and
 `run-finished` and `mutation.json` list it in `leftFiles`, with the files, what it failed with and
 the mutants run again. Its catches still don't count: to have them count, reset the file before the
-test runs, not only after.
+test runs, not only after. This comes with mutastic for Rust's next release. Until then, such a
+test fails the run as any other that fails on its own.
 
 </div>
 <div slot="swift">
@@ -648,7 +649,8 @@ has them, for a test that reads a data file by its whole path, from `#filePath`.
 time, the run names it `! left files: …` instead, and `run-finished` and `mutation.json` list it in
 `leftFiles`. Its catches still don't count: to have them count, reset the file before the test
 runs, not only after. Xcode runs a project's tests in a directory it picks, which mutastic can't
-copy, so there such a test still counts as one that fails on its own.
+copy, so there such a test still counts as one that fails on its own. This comes with mutastic
+for Swift's next release. Until then, such a test fails the run in a package too.
 
 </div>
 </EditionTabs>
@@ -766,7 +768,7 @@ mutant on there: see [Troubleshooting](/rust/troubleshooting/#const-code-has-no-
 |---|---|---|
 | `unviable:` | It doesn't compile, and the build withdrew it | `unviable:` and the compiler's error |
 | `arid:` | Code a test could check, but none should have to ([why](/concepts/arid/)) | `arid: only writes output`, for a `print` or a logger's call removed; `arid: only a failed check's message`; `arid: only checks a C call's result`; `arid: only sizes a collection's first allocation`, for `reserveCapacity`; `arid: only calls a function that only writes output`, and `arid: only feeds` one: [every rule](/reference/arid/) |
-| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | A boundary its guard rules out (`distance > 0` made `distance >= 0` after `guard distance != 0`); a boundary where both sides give the same value at the edge (`if x > largest { largest = x }`, `a < b ? a : b`); a boundary the test before it already decides (`a > 2` made `a >= 2` in `a > 0 \|\| a > 2`); a comparison of a `UInt` with 0 changed only where it would be below 0 (`n == 0` made `n <= 0`) |
+| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | A boundary its guard rules out (`distance > 0` made `distance >= 0` after `guard distance != 0`); a boundary where both sides give the same value at the edge (`if x > largest { largest = x }`, `a < b ? a : b`); a boundary the test before it already decides (`a > 2` made `a >= 2` in `a > 0 \|\| a > 2`), from mutastic for Swift's next release; a comparison of a `UInt` with 0 changed only where it would be below 0 (`n == 0` made `n <= 0`) |
 | `user:` | The project's own decision, in `mutastic.yaml` or `.mutastic/ignores.yaml` | ``user: written by a code generator (rule `skip: …`)`` |
 | `twin:` | It always does what another mutant at its place does, and that one runs for it ([Twins](#twins)) | `twin: same as m911a2864` |
 

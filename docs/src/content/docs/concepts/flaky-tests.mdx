@@ -99,9 +99,10 @@ They have to pass then: a mutant is only caught when a test that passed fails.
   pass gives a test 5 minutes at most. One stopped there runs again, and if it then passes it's
   left out and named for what it is: `! too slow: … was stopped after 5m00s, the most a test gets,
   then passed in 4m30s when run again`. There's nothing random to look for: make it faster or split
-  it in two, and it counts. The Java edition runs every test in one JVM, so it can't stop one and
-  go on: a coverage pass past its 10 minutes stops the run, naming the test that was running
-  ([`tests-timed-out`](/reference/errors/#tests-timed-out)).
+  it in two, and it counts. This comes with mutastic for Rust's and Swift's next releases. Until
+  then, such a test is named flaky. The Java edition runs every test in one JVM, so it can't stop
+  one and go on: a coverage pass past its 10 minutes stops the run, naming the test that was
+  running ([`tests-timed-out`](/reference/errors/#tests-timed-out)).
 - **In the Java edition, a test class that fails as a whole,** in its setup or teardown (a `@BeforeAll`, JUnit 4's or
   TestNG's `@BeforeClass`, a class rule, a static initialiser), is run again as a class, all its
   tests with it. If it passes, its setup is flaky: the run goes on without the class and every
@@ -229,6 +230,7 @@ the directory they run in. mutastic runs it again in a clean copy of that direct
 there too, in mutastic's copy of your project with those files put back as your project has them.
 If it passes either time, the run names it `! left files: …` instead. Its catches still don't
 count: see [When a catch isn't the mutant's](/concepts/results/#when-a-catch-isnt-the-mutants).
+This comes with mutastic for Rust's next release. Until then, such a test fails the run too.
 
 </div>
 <div slot="swift">
@@ -245,7 +247,9 @@ directory, and if it fails there too, in mutastic's copy of your package with th
 as your package has them. If it passes either time, the run names it `! left files: …` instead. Its
 catches still don't count: see [When a catch isn't the
 mutant's](/concepts/results/#when-a-catch-isnt-the-mutants). Xcode runs a project's tests in a
-directory it picks, which mutastic can't copy, so there such a test still fails the run.
+directory it picks, which mutastic can't copy, so there such a test still fails the run. This
+comes with mutastic for Swift's next release. Until then, such a test fails the run in a package
+too.
 
 </div>
 </EditionTabs>

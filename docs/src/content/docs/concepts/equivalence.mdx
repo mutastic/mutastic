@@ -315,7 +315,7 @@ if a > 0 || a > 2 { .. }   // `a >= 2` differs only at 2,
 
 An `&&` whose earlier test fails at the edge is the same, `a >= 2` in `a > 3 && a >= 2`. The number
 has to be one that can't change on the way, as above, compared with an integer literal by both
-tests.
+tests. This comes with mutastic for Rust's next release. Until then, these mutants run.
 
 **An unsigned value can't be below 0.** `n == 0` becoming `n <= 0`, and `n > 0` becoming `n != 0`
 (both with `--operators=stronger`), differ only when `n` is below 0:
@@ -336,7 +336,9 @@ profile has them, whatever the project's own profiles say. So the mutant that fo
 `cfg!(target_os = "linux")`, `cfg!(feature = "simd")` or `cfg!(debug_assertions)` to the value it
 already has changes nothing, and is skipped; the one that forces it the other way runs. Where the
 build doesn't say, as for `cfg!(test)`, or for a name the condition was stored in, both run. Which
-one is skipped goes by the build, so a run on Linux and one on a Mac can differ by it.
+one is skipped goes by the build, so a run on Linux and one on a Mac can differ by it. This comes
+with mutastic for Rust's next release. Until then, only `cfg!(debug_assertions)` itself is taken,
+and the other `cfg!` mutants run.
 
 **A `?` that only passes on a formatter's error.** Inside the `fmt` of `Display`, `Debug` or another
 formatting trait, and anywhere a `?` is on a write to a `Formatter` the function takes
@@ -418,7 +420,7 @@ public func isSignedFor(_ total: Int) -> Bool {
 An `&&` whose earlier test fails at the edge is the same, `a >= 2` in `a > 3 && a >= 2` say, and so
 is an earlier condition of the same `if`, `guard` or `while`: `if a > 3, a >= 2`. Both tests must
 compare the same whole number with an integer literal, and the number must be one that can't
-change, as above.
+change, as above. This comes with mutastic for Swift's next release. Until then, these mutants run.
 
 **Both sides give the same value at the edge.** At `first == second`, either side is the same:
 
