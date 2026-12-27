@@ -550,10 +550,10 @@
         "N50": "a test, or a type or module of tests",
         "A6": "`a count`",
         "G39": "takes no rules file",
-        "N90": "doesn't: the Swift edition has no proptastic",
-        "N91": "doesn't: the Swift edition has no proptastic",
-        "N92": "doesn't: the Swift edition has no proptastic",
-        "N93": "doesn't: the Swift edition has no proptastic"
+        "N90": "doesn't look for it: every test process is given its settings, whether or not the tests use it",
+        "N91": "as environment variables of each test process (`PROPTASTIC_SEED=0x0`), by `xcodebuild`'s `TEST_RUNNER_` prefix in an Xcode project",
+        "N92": "their `PROPTASTIC_SEED`, given to each test process as it is",
+        "N93": "doesn't read it: a caught mutant's card shows no input from proptastic"
       },
       "docs": {
         "site": "https://docs.mutastic.io/swift/",
