@@ -52,9 +52,9 @@ abstract class MutasticMojo extends AbstractMojo {
   @Parameter(property = "mutastic.skip", defaultValue = "false")
   private boolean skip;
 
-  /// The score a run must reach.
-  @Parameter(property = "mutastic.threshold", defaultValue = "80")
-  private int threshold;
+  /// The score a run must reach, 80 unless set. With `failOnNew`, one that's set is held too.
+  @Parameter(property = "mutastic.threshold")
+  private @Nullable Integer threshold;
 
   /// Other modules whose tests run over the mutants this module's tests miss, by directory as `-pl`
   /// takes them (`:app`), or `dependents` for every module that depends on this one.
@@ -91,7 +91,7 @@ abstract class MutasticMojo extends AbstractMojo {
   private boolean confirmCatches;
 
   /// Pass a run when every mutant no test catches is in `.mutastic/baseline.yaml`, and fail it on
-  /// one that isn't, whatever the score: the threshold isn't applied.
+  /// one that isn't, whatever the score unless a threshold is set too.
   @Parameter(property = "mutastic.failOnNew")
   private @Nullable Boolean failOnNew;
 
@@ -193,7 +193,6 @@ abstract class MutasticMojo extends AbstractMojo {
   /// What the POM sets, or the plugin's defaults, by name: lists joined by commas.
   private Map<String, String> configured() {
     var configured = new TreeMap<String, String>();
-    configured.put("threshold", String.valueOf(threshold));
     configured.put("confirmCatches", String.valueOf(confirmCatches));
     configured.put("suggestions", String.valueOf(suggestions));
     configured.put("testsFrom", testsFrom == null ? "" : String.join(",", testsFrom));
@@ -201,6 +200,7 @@ abstract class MutasticMojo extends AbstractMojo {
     if (reports != null) {
       configured.put("reports", String.join(",", reports));
     }
+    putWhenSet(configured, "threshold", threshold);
     putWhenSet(configured, "workers", workers);
     putWhenSet(configured, "eachMutant", eachMutant);
     putWhenSet(configured, "failOnNew", failOnNew);

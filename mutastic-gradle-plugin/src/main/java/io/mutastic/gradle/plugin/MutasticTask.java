@@ -237,7 +237,7 @@ public abstract class MutasticTask extends DefaultTask {
     getJavaLauncher().convention(extension.getJavaLauncher());
   }
 
-  /// What's set here, by name: `threshold` → `80`, lists joined by commas.
+  /// What's set here, by name: `threshold` → `60`, lists joined by commas.
   Map<String, String> configured() {
     var configured = new TreeMap<String, String>();
     put(configured, "threshold", getThreshold());

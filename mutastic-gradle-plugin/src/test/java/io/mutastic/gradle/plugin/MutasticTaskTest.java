@@ -21,13 +21,26 @@ class MutasticTaskTest {
   @Test
   void thePluginsDefaults() {
     assertThat(task("mutasticRun").configured())
-        .containsEntry("threshold", "80")
         .containsEntry("reports", "json,html")
         .containsEntry("suggestions", "true")
         .containsEntry("confirmCatches", "false")
         .containsEntry("testsFrom", "")
         .doesNotContainKeys(
-            "workers", "format", "since", "eachMutant", "failOnNew", "forceCoverage");
+            "threshold", "workers", "format", "since", "eachMutant", "failOnNew", "forceCoverage");
+  }
+
+  /// A threshold the build doesn't set isn't passed on: `--fail-on-new` holds the score to any it's
+  /// given, so a default passed as one would fail a build for its old misses.
+  @Test
+  void failingOnNewMissesPassesNoThresholdUnlessOneIsSet() {
+    var extension = project.getExtensions().getByType(MutasticExtension.class);
+    extension.getFailOnNew().set(true);
+    assertThat(task("mutasticRun").configured())
+        .containsEntry("failOnNew", "true")
+        .doesNotContainKey("threshold");
+
+    extension.getThreshold().set(80);
+    assertThat(task("mutasticRun").configured()).containsEntry("threshold", "80");
   }
 
   @Test

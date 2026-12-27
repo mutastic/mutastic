@@ -31,7 +31,7 @@ public abstract class MutasticExtension {
   public abstract Property<String> getFormat();
 
   /// Pass a run when every mutant no test catches is in `.mutastic/baseline.yaml`, and fail it on
-  /// one that isn't, whatever the score: the threshold isn't applied. Off unless set.
+  /// one that isn't, whatever the score unless a threshold is set too. Off unless set.
   public abstract Property<Boolean> getFailOnNew();
 
   /// Build and run every test even when no mutant is there to run, to check or time the suite. Off
