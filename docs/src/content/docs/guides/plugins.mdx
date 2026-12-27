@@ -171,10 +171,10 @@ package acme;
 import io.mutastic.api.ClassMutator;
 import io.mutastic.api.Mutant;
 import io.mutastic.api.Mutator;
+import java.lang.classfile.Annotation;
 import java.lang.classfile.Attributes;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.ClassModel;
-import java.lang.classfile.ClassTransform;
 import java.lang.classfile.attribute.RuntimeVisibleAnnotationsAttribute;
 import java.util.List;
 
@@ -191,9 +191,7 @@ public class Undeprecate implements ClassMutator {
     var deprecated =
         owner.findAttribute(Attributes.runtimeVisibleAnnotations()).stream()
             .flatMap(attribute -> attribute.annotations().stream())
-            .anyMatch(
-                annotation -> annotation.className()
-                    .equalsString("Ljava/lang/Deprecated;"));
+            .anyMatch(Undeprecate::isDeprecated);
     return deprecated
         ? List.of(Change.of(
             Member.ofClass(), "not deprecated", "@Deprecated", "@Deprecated"))
@@ -204,8 +202,18 @@ public class Undeprecate implements ClassMutator {
     return ClassFile.of()
         .transformClass(
             owner,
-            ClassTransform.dropping(
-                RuntimeVisibleAnnotationsAttribute.class::isInstance));
+            (written, element) ->
+                written.with(
+                    element instanceof RuntimeVisibleAnnotationsAttribute all
+                        ? RuntimeVisibleAnnotationsAttribute.of(
+                            all.annotations().stream()
+                                .filter(annotation -> !isDeprecated(annotation))
+                                .toList())
+                        : element));
+  }
+
+  private static boolean isDeprecated(Annotation annotation) {
+    return annotation.className().equalsString("Ljava/lang/Deprecated;");
   }
 
   public Mutator.Words words(Mutant mutant) {

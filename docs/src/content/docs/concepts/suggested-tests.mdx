@@ -125,11 +125,11 @@ assertion it doesn't import is `org.junit.jupiter.api.Assertions.assertFalse(…
 shorten it if you'd rather.
 
 The name says where the input sits, not its value, which goes stale when the spec moves: the number
-stays in the call, where a change to the spec is made anyway. For a call of one argument, at the
-edge of the literal the condition compares it with, just below it or just above it, by the
-parameter's name in the source: `discountAtTheTotalEdge` for 100 in `total >= 100`,
-`discountJustBelowTheTotalEdge` for 99. Otherwise a zero or a negative input says so,
-`feeWhenAmountIsZero`. Anything else, and a call of more than one argument, is named by its
+stays in the call, where a change to the spec is made anyway. For a call of one argument, a zero or a
+negative input says so, `feeWhenAmountIsZero`; otherwise, at the edge of the literal the condition
+compares it with, just below it or just above it, by the parameter's name in the source:
+`discountAtTheTotalEdge` for 100 in `total >= 100`, `discountJustBelowTheTotalEdge` for 99.
+Anything else, and a call of more than one argument, is named by its
 arguments, by the names the source gives its parameters (from the class file, which keeps them when
 it's compiled with debug information, as Gradle and Maven compile by default), and the
 constructor's for an object it makes: `isFreeWithTotal0ForFreeFrom50`.
@@ -197,8 +197,8 @@ one either side, by the parameter's name: `discount_at_the_total_edge` for 100 i
 `discount_just_below_the_total_edge` for 99. Anything else is named for its arguments,
 `postage_with_kilos_3`, as is a call of more than one.
 
-When the module has no `use super::*;`, the call is written with `super::`. When there's no test module, the card says where a new one goes, and the call is
-written with `super::` too. When the first covering test is in a module nested in the test module,
+When the module has no `use super::*;`, the call is written with `super::`. When there's no test
+module, the card says where a new one goes, and the call is written with `super::` too. When the first covering test is in a module nested in the test module,
 `tests::taxes::touches_tax`, the test goes beside it, `// in mod tests::taxes`, and the call is
 written with the path it needs from there.
 
@@ -230,7 +230,8 @@ up to ten), found the same way, so the test it starts catches one of the functio
 
 <RustOutput name="concepts/starting-point" />
 
-`zone()` and `label()` get none. `zone()` is the crate's own, so only its callers give it inputs,
+The list ends with one `try:`, here for `postage()`. `--format=agent` has every one found, those for
+`too_heavy()` and `discount()` too. `zone()` and `label()` get none. `zone()` is the crate's own, so only its callers give it inputs,
 and a test of it alone might test what can't happen; `label()` takes text, which mutastic doesn't
 make up. And where no input tried reaches the line, or none tells the code from its mutant, there's
 nothing to say: no assertion is better than one that's guessed.

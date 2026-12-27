@@ -3,6 +3,8 @@ title: Coding agents
 description: "What mutastic does for a coding agent's work: each gap in the lines it changed, handed back while it's still in the code, and what's left for you to decide."
 ---
 
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 A coding agent writes tests as readily as code, and they pass. Whether they check what the change
 does is another matter: a test can run every line and assert nothing that matters. mutastic finds
 out the way it always does, by planting a bug in each line the agent changed and seeing whether a
@@ -64,9 +66,30 @@ That can't happen because the ledger caps overdrafts at 1000."
 
 The proposal goes in `.mutastic/proposals.yaml`, and the mutant still counts as missed until you
 accept it (`mutastic ignore --accept ID`) or withdraw it (`--remove`). Commit the proposals with the
-change, and a pull request's reviewer decides them. [Configuration](/guides/configuration/) has the
-details, and [equivalent mutants](/concepts/equivalence/) says which kinds mutastic skips on its own
-and [how to argue one](/concepts/equivalence/#how-to-argue-a-mutant-cant-be-caught).
+change, and a pull request's reviewer decides them.
+[Equivalent mutants](/concepts/equivalence/) says which kinds mutastic skips on its own and [how to
+argue one](/concepts/equivalence/#how-to-argue-a-mutant-cant-be-caught). For more on ignoring and
+proposing:
+
+<EditionTabs>
+<div slot="java">
+
+[Ignoring one mutant](/guides/configuration/#ignoring-one-mutant), and the
+[`mutastic ignore`](/reference/ignore/) reference.
+
+</div>
+<div slot="rust">
+
+[Ignoring one mutant](/rust/reference/configuration/#ignoring-one-mutant), and the
+[`mutastic ignore`](/rust/reference/ignore/) reference.
+
+</div>
+<div slot="swift">
+
+The [`mutastic ignore`](/swift/reference/ignore/) reference.
+
+</div>
+</EditionTabs>
 
 The gate holds the rest of the line: a task that ignores a mutant itself, or deletes or disables a
 test, isn't done either. And when the agent can't get there, or you've told it not to, the gate

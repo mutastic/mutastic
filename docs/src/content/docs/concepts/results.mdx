@@ -59,7 +59,8 @@ to let the tests meet it: see
 
 Colour is never the only signal: every result also has its symbol or its words. The JSON report and
 the event stream always use the standard names: `Killed`, `Survived`, `Timeout`, `NoCoverage` and
-`Ignored`, and the Rust edition's `RuntimeError` for a crash that proves nothing.
+`Ignored`, the Java edition's `NotReached`, and the Rust edition's `RuntimeError` for a crash that
+proves nothing.
 `--vocabulary=classic` (or `MUTASTIC_VOCABULARY=classic`) says *killed* and *survived* instead of
 caught and missed.
 
@@ -164,7 +165,7 @@ An `#expect` or an `XCTAssert` that doesn't hold, an error the test doesn't expe
 that stops it. A mutant that traps, by a failed `precondition`, an overflow or a force unwrap of
 `nil`, is caught by the test that ran into it: the trap ends the test process, and mutastic runs
 each test it left unfinished again on its own to find which one crashes. See
-[How the tests are run](/concepts/how-a-run-works/#a-crash-ends-the-whole-process).
+[How a run works](/concepts/how-a-run-works/#a-crash-ends-the-whole-process).
 
 </div>
 </EditionTabs>
@@ -172,15 +173,40 @@ each test it left unfinished again on its own to find which one crashes. See
 ### When the code a test runs exits
 
 A test that calls `main` in the tests' own process runs whatever `main` does, exits included. If a
-mutant makes `main` exit where it didn't, the test never finishes. What that means depends on the
-status, as it does in your own test run:
+mutant makes `main` exit where it didn't, the test never finishes.
+
+<EditionTabs>
+<div slot="java">
+
+What that means depends on the status, as it does in your own test run:
 
 - **Any status but 0 fails the run,** so the mutant is caught by the test that was running, by the
   exit. The card says so, `caught by CliTest#printsTheDiscount, by the JVM exiting with status 2`,
   and in the event stream `caughtWith` is `exit: 2`.
-- **Status 0 passes it,** in Gradle's test task and in `cargo test`, though no test after it runs.
-  So it isn't a catch: the tests after that one run without it, and decide. Maven's Surefire fails
-  any exit, but mutastic doesn't count on that.
+- **Status 0 passes it** in Gradle's test task, though no test after it runs. So it isn't a catch:
+  the tests after that one run without it, and decide. Maven's Surefire fails any exit, but
+  mutastic doesn't count on that.
+
+</div>
+<div slot="rust">
+
+What that means depends on the status, as it does under `cargo test`:
+
+- **Any status but 0 fails the run,** so the mutant is caught by the test that was running, by the
+  exit, not a crash. The card says so, `caught by exits::tests::prints_the_discount, by the process
+  exiting with status 2`, and in the event stream `caughtWith` is `exit: 2`.
+- **Status 0 passes it,** though no test after it runs. So it isn't a catch: the tests after that
+  one run without it, and decide.
+
+</div>
+<div slot="swift">
+
+mutastic treats an exit as it treats a crash, whatever the status: the test process ended before its
+tests did. It runs each test the exit left unfinished again on its own, and the one that ends the
+process alone is the one that caught the mutant.
+
+</div>
+</EditionTabs>
 
 A test that hangs is still timed out.
 
@@ -229,7 +255,7 @@ in `#[cfg(test)]` modules, integration tests in `tests/`, and each binary's test
 <div slot="swift">
 
 Each test is recorded on its own, Swift Testing's and XCTest's alike, so what it reaches is what
-it ran. See [How the tests are run](/concepts/how-a-run-works/#only-the-tests-that-reach-it).
+it ran. See [How a run works](/concepts/how-a-run-works/#what-each-test-reaches).
 
 </div>
 </EditionTabs>
@@ -240,11 +266,36 @@ it ran. See [How the tests are run](/concepts/how-a-run-works/#only-the-tests-th
 and sets the exit status, all of which a test finds awkward to check. So it reads as not covered,
 and the line says so, with what to do:
 
+<EditionTabs>
+<div slot="java">
+
 ```text
 ○ src/main/java/com/example/pricing/Receipt.java:8-9 main() (3 mutants)
   reached only from main(): move what it does into run(args, out), which returns the exit code,
   test run, and leave main() a one-line call to it
 ```
+
+</div>
+<div slot="rust">
+
+```text
+○ src/main.rs:5-8 main() (5 mutants)
+  reached only from main(): move what it does into run(args, out), which returns the exit code,
+  test run, and leave main() a one-line call to it
+```
+
+</div>
+<div slot="swift">
+
+A function named `main`, such as the `static func main()` of an `@main` type, gets the same words:
+
+```text
+  reached only from main(): move what it does into run(args, out), which returns the exit code,
+  test run, and leave main() a one-line call to it
+```
+
+</div>
+</EditionTabs>
 
 A test can then call `run` with the arguments it likes and an `out` it reads back, and check the
 exit code it returns. Its argument defaults and exit codes are tested like any other code. What's
@@ -555,6 +606,10 @@ count`).
 The run doesn't pass while such a test is there, whatever the score, and exits with status 3, as
 for tests that fail before any mutant: see [Troubleshooting](/guides/troubleshooting/).
 
+A test that failed only for a file the run's tests left in the working directory doesn't fail the
+run. It passes in a clean copy of that directory, so the run names it `! left files: …` instead.
+Its catches still don't count.
+
 A test that fails against a mutant only because the JVM refused a class as defined twice
 (`LinkageError: … attempted duplicate class definition`) judged nothing, so that's no catch either:
 the mutant's other covering tests decide it, and its card names the test (`… failed against it, but
@@ -640,7 +695,7 @@ first, and the summary counts them by kind (`2 skipped (1 arid, 1 unviable)`):
 |---|---|---|
 | `arid:` | Code a test could check, but none should have to ([why](/concepts/arid/)) | A removed log call or `System.out.println`, a trivial getter or setter, `toString()`, a list's starting size (`new ArrayList<>(n * 2)`), a removed `Thread.sleep`, a thread's name, an exception's message, a value worked out only for a log line: [every rule](/reference/arid/), with what it can hide |
 | `generated:` | Code the compiler or a tool wrote, not you | The close javac or ECJ writes for a try-with-resources (a `close()` you write yourself runs, beside one or not), the hashing in a `switch` on a `String`, anything marked `@Generated` (in the class file, or [in the source](/guides/configuration/#annotations) for the JDK's own), [what Lombok writes](#lombok), Kotlin's null checks, a data class's `copy` and `equals`, a coroutine's state machine ([experimental](/guides/operator-plugins/#kotlin-projects)) |
-| `equivalent:` | The change does nothing ([what that means](/concepts/equivalence/)) | An assignment nothing reads (`x = 1; x = 2;`); a call's arguments swapped where it can't tell (`Math.max(a, b)`, `f(x, x)`); a search only tested for being there, swapped for the one from the other end (`name.indexOf('.') >= 0`); a whole number rounded down instead of up (`Math.floor((double) count)`); A return that already gives the value it would be changed to (`return List.of();`, `return null;`); a boundary where both sides give the same value at the edge (`if (x > max) max = x;`, `a < b ? a : b`, `x < 10 ? 10 : x`); a comparison of a length changed only where it would be negative (`name.length() == 0` to `name.length() <= 0`, on a `String` or an array); an anchor on a regular expression that has to match all of the text (`s.matches("^a+$")`); an arm of a `switch` with no code of its own that goes where the default goes (`case 1: break;`); a test of an `\|\|` whose case the next test already covers (`inCredit(balance) \|\| balance > -1000`, where `inCredit` is `balance >= 1`); a pool's largest size beside a queue with no limit (`new ThreadPoolExecutor(2, 4, …, new LinkedBlockingQueue<>())`) |
+| `equivalent:` | The change does nothing ([what that means, and every shape mutastic skips](/concepts/equivalence/#what-mutastic-skips-on-its-own)) | A return that already gives the value it would be changed to (`return List.of();`), a boundary where both sides give the same value at the edge (`if (x > max) max = x;`), a length compared where it would have to be negative (`name.length() == 0` to `name.length() <= 0`) |
 | `unviable:` | The change wouldn't load, can't reach what it's for, or would never finish | A change that makes a class the JVM rejects, with the verifier's reason (`unviable: Bad type on operand stack in …`), `limit` removed from a stream only it ends, a plugin's rewrite that doesn't fit the call it met, a `throw` removed with nothing after it to run, `isEmpty` in a class for a Java older than 11, [a proposed rewrite](/guides/operator-plugins/#proposed-rewrites) that doesn't compile, an annotation removed where a framework loads the app itself |
 | `user:` | Your decision | `@DoNotMutate`, a rule in `mutastic.yaml`, or `mutastic ignore` |
 | `twin:` | It always does what another mutant at its place does, and that one runs for it ([Twins](#twins)) | `twin: same as m911a2864`, for a lambda's `return total >= 100;` made `return true`, the same as its test made always true |
@@ -671,7 +726,7 @@ receiver, or in a class that extends one from another file, where the name could
 |---|---|---|
 | `unviable:` | It doesn't compile | `unviable: doesn't compile (E0308: mismatched types)` |
 | `arid:` | Code a test could check, but none should have to ([why](/concepts/arid/)) | `arid: only writes output`, for a `println!` or `log::warn!` statement removed; `arid: only feeds a log line`, for a `let` that only output macros read; `arid: only decides whether output is written`, for `if log_enabled!(Level::Debug)` around nothing but output; `arid: only calls audit::record (<reason>)`, for a call an [`output:` rule](/rust/reference/configuration/#mutasticyaml) names; `arid: only checks the value is there`, for an `x.unwrap();` statement removed; `arid: only names a thread`, for a `thread::Builder`'s name; `arid: only sizes a collection's first allocation`, for a number given to `Vec::with_capacity`: [every rule](/reference/arid/) |
-| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | a `?` that only passes on a formatter's error |
+| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | A boundary where both sides give the same value at the edge (`if x > max { max = x }`), or that a guard rules out (`major > other` after `if major == other { return .. }`); an unsigned value compared with 0, changed only where it would be below 0 (`n == 0` made `n <= 0`); a `?` that only passes on a formatter's error |
 | `user:` | The project's own decision, in `mutastic.yaml` or `.mutastic/ignores.yaml` | ``user: written by a code generator (rule `skip: shop::generated::**`)`` |
 | `twin:` | It always does what another mutant at its place does, and that one runs for it ([Twins](#twins)) | `twin: same as m2e329a72`, for `n < 10`, which `is_small` returns, made `true` by `mutastic/remove-conditional`: the same code `mutastic/return-value` makes |
 
@@ -699,7 +754,7 @@ mutant on there: see [Troubleshooting](/rust/troubleshooting/#const-code-has-no-
 
 A mutant is unviable when the build withdrew it, and its reason is the compiler's error. A change
 that doesn't compile is one no test needs to catch, so it's left out of the score. See
-[How the tests are run](/concepts/how-a-run-works/#one-build-for-every-mutant).
+[How a run works](/concepts/how-a-run-works/#a-mutant-that-doesnt-compile-is-withdrawn).
 
 Code mutastic doesn't make mutants for at all, such as test code and code in an `#if` branch the
 build doesn't compile, isn't in the count.

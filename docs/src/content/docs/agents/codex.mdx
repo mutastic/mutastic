@@ -3,6 +3,8 @@ title: Codex
 description: "Installing the mutastic plugin for OpenAI's Codex CLI, trusting its hooks, letting Codex run mutastic, and how to update or turn it off."
 ---
 
+import EditionTabs from '../../../components/EditionTabs.astro';
+
 The mutastic plugin brings the [gate](/agents/gate/) and the mutastic skill into
 [Codex](https://developers.openai.com/codex). It's the same plugin as
 [Claude Code's](/agents/claude-code/), in the `tasticlabs` marketplace on GitHub at
@@ -11,11 +13,12 @@ its hooks and reads its skill as they are.
 
 ## What you need
 
-- **mutastic, with its Java edition 0.5.0 or later**, which has the gate: `curl -fsSL https://mutastic.io/install.sh | sh`.
+- **mutastic**, for any of its languages: `curl -fsSL https://mutastic.io/install.sh | sh`.
   The plugin tells you, and Codex, if it's missing or too old.
 - **A Codex with plugin hooks.** Check that `codex features list` shows `hooks` and `plugins` on.
-- **A Java project in git,** built with Gradle or Maven. Anywhere else, the plugin stays out of
-  the way: it's on in every project, and does nothing where there's nothing to gate.
+- **A project in git that mutastic reads:** a Gradle or Maven build, a Cargo package, a SwiftPM
+  package or an Xcode project. Anywhere else, the plugin stays out of the way: it's on in every
+  project, and does nothing where there's nothing to gate.
 
 Outside git, the gate is off and says nothing: its hooks never hold the agent up there. To gate a
 project that isn't in git yet, make it a repository, its files the first commit:
@@ -56,8 +59,8 @@ exec` runs them from then on.
 ## Letting Codex run mutastic
 
 Codex runs the agent's commands in a sandbox, and in its usual `workspace-write` mode a build can't
-use its caches in your home directory, or the network, so `mutastic run` fails there, as Gradle or
-Maven would. When that's why a run failed, mutastic says so, so Codex knows to ask to run it
+use its caches in your home directory, or the network, so `mutastic run` fails there, as your build
+tool would. When that's why a run failed, mutastic says so, so Codex knows to ask to run it
 outside. The gate isn't affected: Codex runs hooks outside the sandbox.
 
 A plugin can't grant permissions. To let Codex run mutastic without asking, and outside the sandbox,
@@ -71,8 +74,11 @@ Without it, Codex asks you before it runs mutastic outside the sandbox.
 
 Codex also runs the build to run the tests, and the build fails in the sandbox for the same reason,
 so it asks you each time. To let it run the build outside the sandbox without asking, add the build
-tool too. This is a choice: it lets the agent run any build task outside the sandbox, not only the
-tests.
+tool too. This is a choice: it lets the agent run anything the tool can do outside the sandbox, not
+only the tests.
+
+<EditionTabs>
+<div slot="java">
 
 ```python
 # Gradle, with its wrapper
@@ -82,6 +88,26 @@ prefix_rule(pattern = ["./mvnw"], decision = "allow")
 # Maven, without one
 prefix_rule(pattern = ["mvn"], decision = "allow")
 ```
+
+</div>
+<div slot="rust">
+
+```python
+prefix_rule(pattern = ["cargo"], decision = "allow")
+```
+
+</div>
+<div slot="swift">
+
+```python
+# A SwiftPM package
+prefix_rule(pattern = ["swift"], decision = "allow")
+# An Xcode project
+prefix_rule(pattern = ["xcodebuild"], decision = "allow")
+```
+
+</div>
+</EditionTabs>
 
 ## What it adds
 

@@ -271,7 +271,7 @@ or stores in a field or a variable, becomes the other: `setVisible(true)` become
 `setVisible(false)`.
 
 **The bug it stands for:** a flag set the wrong way: a call that should have asked for strict
-parsing, a cache turned on where it should be off, a field that starts `true` when it should start
+parsing, a cache turned on where it should be off, a field a method sets to `true` when it should be
 `false`. The compiler can't tell, and when the tests' values come out the same either way, nor can
 they.
 

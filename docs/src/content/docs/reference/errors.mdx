@@ -39,16 +39,16 @@ the `run-failed` event.
 | 3 | The tests fail without any mutant | `red-baseline`, `tests-stopped`, `tests-timed-out` |
 | 4 | mutastic itself went wrong: [open an issue](https://github.com/mutastic/mutastic/issues) | `internal` |
 
-The Rust edition exits with 2 for every error, its red baseline included, and has no 3 or 4. The
-editions will share these statuses from 2.0, which can change them; until then, a script that
-wraps both should treat any status above 1 as "didn't run", and read the event's `code` for which.
+The Rust and Swift editions exit with 3 when the tests fail without any mutant too, but have no 4:
+they exit with 2 when mutastic itself went wrong. The editions will share these statuses from 2.0,
+which can change them. Until then, a script that wraps more than one should treat any status above 1
+as "didn't run", and read the event's `code` for which.
 
 ## The `run-failed` event
 
 With `--format=agent` or `--format=jsonl` (or under a coding agent's harness, or with
-`MUTASTIC_AGENT=1`), the error is also the last line
-on stdout, a `run-failed` event in [`mutastic.events/v1`](/reference/schemas/), the same in both
-editions. Whatever came before it on stdout, a run that fails part way has no `run-finished`. Here
+`MUTASTIC_AGENT=1`), the error is also the last line on stdout, a `run-failed` event in
+[`mutastic.events/v1`](/reference/schemas/), the same in every edition. Whatever came before it on stdout, a run that fails part way has no `run-finished`. Here
 it is for `mutastic run samples/pricing --formt=jsonl`:
 
 <Code code={event} lang="json" />
@@ -64,24 +64,31 @@ it is for `mutastic run samples/pricing --formt=jsonl`:
 
 A `--hook` run answers as its agent's hooks do, and writes no event.
 
-## The same error in the Rust edition
+<span id="the-same-error-in-the-rust-edition"></span>
 
-Most codes are the same in both editions. Where an error is about the build tool, each edition
-names it for its own, and a few kinds have a code in one edition only. A script that reads both
-should treat each pair below as one kind:
+## The same error in the other editions
 
-| Java edition | Rust edition | The error |
-|---|---|---|
-| `no-build-tool` | `no-cargo` | No build tool to run the build with |
-| `module-without-java`, at a build's root | `workspace-root` | The root of a build of modules (a workspace), which mutastic doesn't test as one; it names the modules (packages) to test |
-| `module-missing` | `no-directory`, for a workspace member | The module (package) named isn't in the build |
-| `build-failed` | `build-failed`, `copy-build-failed` | The project doesn't build; the Rust edition says too when only its copy with the mutants in fails |
+Most codes are the same in every edition. Where an error is about the build tool, an edition may
+name it for its own, and a few kinds have a code in some editions only. A script that reads more
+than one should treat each row below as one kind:
 
-These are only the Java edition's: `unknown-suite` and `build-jdk`. These are only the Rust
-edition's: `both-editions`, `java-edition`, `swift-edition` and `proc-macro`. A code an edition
-doesn't have comes out there as `other`, or as the nearest it has. Both editions keep these names
-for 1.x. A new edition uses the general name of each pair: `no-build-tool`, and `build-root` for the
-root of a build of modules.
+| The error | Java | Rust | Swift |
+|---|---|---|---|
+| No build tool to run the build with | `no-build-tool` | `no-cargo` | `no-build-tool` |
+| The root of a build of modules (a workspace), which mutastic doesn't test as one; it names the modules (packages) to test | `module-without-java`, at a build's root | `workspace-root` | `build-root` |
+| The module (package) named isn't in the build | `module-missing` | `no-directory`, for a workspace member | — |
+| The project doesn't build; Rust and Swift say too when only the copy with the mutants in fails | `build-failed` | `build-failed`, `copy-build-failed` | `build-failed`, `copy-build-failed` |
+
+These codes have no such pair:
+
+- **Only Java's:** `unknown-suite` and `build-jdk`.
+- **Only Rust's:** `java-edition`, `swift-edition` and `proc-macro`.
+- **Rust's and Swift's:** `both-editions`.
+- **Only Swift's:** `no-site-finder`, `no-xcode` and `not-yet`, and for Xcode projects
+  `scheme-ambiguous`, `xcode-too-old`, `runner-failed`, `resolve-failed` and `apple-only-on-linux`.
+
+A code an edition doesn't have comes out there as `other`, or as the nearest it has. Every edition
+keeps these names for 1.x.
 
 ## Mistakes in the command line
 

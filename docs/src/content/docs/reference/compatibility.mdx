@@ -3,11 +3,11 @@ title: Compatibility
 description: "What stays the same from one release to the next: mutant ids, scores, the plugin API and the events format, and the one way an id can change."
 ---
 
-mutastic's version says what a release may change. From 1.0.0, a release that breaks one of the
-promises below is a new major version. Until then, a release that has to break one says so in its
-release notes. Each release's notes are its section of the changelog:
+mutastic's version says what a release may change. A release that breaks one of the promises below
+is a new major version. Everything a release changes is in its section of the changelog:
 [Java](https://github.com/mutastic/mutastic/blob/main/CHANGELOG.md),
-[Rust](https://github.com/mutastic/mutastic-rs/blob/main/CHANGELOG.md).
+[Rust](https://github.com/mutastic/mutastic-rs/blob/main/CHANGELOG.md),
+[Swift](https://github.com/mutastic/mutastic-swift/blob/main/CHANGELOG.md).
 
 ## Mutant ids
 
@@ -96,8 +96,8 @@ major version. That covers:
 What's marked [`@Internal`](/reference/api/internal/) in the [API reference](/reference/api/) is public only for
 mutastic's own modules, and may change in any release.
 
-mutastic's build holds this too, from 1.0.0: it compares the API and the rules files the last 1.0+
-release shipped with what this one reads, and fails on a change that would break a plugin.
+mutastic's build holds this too: it compares the API and the rules files the last release shipped
+with what this one reads, and fails on a change that would break a plugin.
 
 ## The events format
 
@@ -106,27 +106,32 @@ Within v1 an event only gains: a new optional field, a new event, a new value a 
 No field is taken away, renamed, given another type, or made required or optional. A change that
 would break a reader comes with a major release, as `mutastic.events/v2`.
 
-mutastic's build holds this as well, from 1.0.0: it compares the events schema with the last 1.0+
-release's, and fails on a change that would break a reader. Before 1.0.0 the schema may change;
-from 1.0.0 it only gains. [Schemas and stability](/reference/schemas/) has the schemas,
+mutastic's build holds this as well: it compares the events schema with the last release's, and fails
+on a change that would break a reader. [Schemas and stability](/reference/schemas/) has the schemas,
 for the events, `mutastic.yaml` and rules files, and exactly what counts as breaking.
 
-## The two editions
+<span id="the-two-editions"></span>
 
-From 1.0.0, the Java and Rust editions release each minor version together, at the same version,
-and keep the same promises; either may ship a patch alone. In a Gradle or Maven project, the native
-`mutastic` runs the newest Java edition of its own major and minor version, so `mutastic 1.2.0`
-runs Java 1.2.3 once that's out, unless `MUTASTIC_VERSION` names another.
+## The editions
+
+The Java, Rust and Swift editions share their version numbers and keep the same promises:
+
+- **A minor version** (`1.5.0`) comes out for Java and Rust together. Swift's comes once the
+  `mutastic` command is out at that version.
+- **A patch** (`1.5.1`) may ship for one edition alone.
+
+In a Gradle or Maven project, the native `mutastic` runs the newest Java edition of its own major and
+minor version, so `mutastic 1.2.0` runs Java 1.2.3 once that's out, unless `MUTASTIC_VERSION` names
+another.
 
 ## Files mutastic keeps for itself
 
 Some files are mutastic's own, kept between runs in the module's work directory: the run record
 (`last-run.tsv` and `last-runs/`), the tests' times `mutants` estimates by (`test-times.tsv`), what
 `next` ran last, and the gate's `gate.properties`. Their names stay, and `gate close` deletes the
-gate's file, but what's in them is private to each edition: the Java and Rust editions write them
-differently, and either may change them in any release. Read a run's results from `mutation.json` or
-the events instead. The files in `.mutastic/` (`ignores.yaml`, `proposals.yaml`, `baseline.yaml`)
-are yours to commit, and both editions read and write them the same way.
+gate's file, but what's in them is private to each edition: they write them differently, and any may
+change them in any release. Read a run's results from `mutation.json` or the events instead. The
+files in `.mutastic/` (`ignores.yaml`, `proposals.yaml`, `baseline.yaml`) are yours to commit, and every edition reads and writes them the same way.
 
 ## Builds
 

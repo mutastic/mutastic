@@ -81,17 +81,30 @@ ships](/guides/operator-plugins/).
 ## The Rust edition
 
 The Rust edition uses these ids wherever the meaning is the same, so a rule, a script or an agent
-that names `mutastic/boundary` means one thing in both. Six have no Rust equivalent, for want of the
-language feature they change: `mutastic/flip-increment` (Rust has no `++`, and `+=` and `-=` are
-math's), `library/omit-argument` (no overloading), the three `predicate/*` ids (std has no `Predicate`
-combinators) and `mutastic/drop-catch-type` (no multi-catch). The Rust edition adds a few of its own,
-each in the family it fits: `mutastic/unwrap-try` in returns and errors,
-`mutastic/remove-struct-field` in calls and writes, `mutastic/default-parameter` in arguments,
-`bigdecimal/remove-step` in library methods, and `mutastic/swap-break` in control flow.
+that names `mutastic/boundary` means one thing in every edition.
 
-Some ids sit in another set there: the four `optional/*` ids above and `remove-switch-arm` are in
-`stronger`, since `Option`, `Result` and `match` are everyday Rust rather than modern APIs; and
-`drop-vararg` is in `extended`, as an array's length is part of its type there.
+Those marked — in the table have no Rust equivalent, for want of the feature they change:
+
+- `mutastic/flip-increment`: Rust has no `++`, and `+=` and `-=` are math's.
+- `library/omit-argument`: there's no overloading.
+- The three `predicate/*` ids: std has no `Predicate` combinators.
+- `mutastic/drop-catch-type`: there's no multi-catch.
+- `stream/swap-window` and `stream/swap-fold-scan`: there are no gatherers.
+
+The Rust edition adds a few of its own, each in the family it fits: `mutastic/unwrap-try` in returns
+and errors, `mutastic/remove-struct-field` in calls and writes, `mutastic/default-parameter` in
+arguments, `bigdecimal/remove-step` in library methods, and `mutastic/swap-break` in control flow.
+
+Some ids sit in another set there. Every `optional/*` id but `optional/remove-filter`, and
+`remove-switch-arm`, are in `stronger`, since `Option`, `Result` and `match` are everyday Rust rather
+than modern APIs; and `drop-vararg` is in `extended`, as an array's length is part of its type there.
+See [Rust's operators](/rust/operators/).
+
+## The Swift edition
+
+The Swift edition uses the same ids too, for the operators it has, and adds a few of its own under
+`swift/`. Some sit in another set there: `optional/no-default` and `optional/always-default` are in
+`stronger`. See [Swift's operators](/swift/operators/) for every one it has, with its set.
 
 ## Choosing operators
 

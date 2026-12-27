@@ -5,7 +5,6 @@ description: "A test can run every line and both sides of every if and still che
 
 import { Code } from '@astrojs/starlight/components';
 import EditionTabs from '../../../components/EditionTabs.astro';
-import RustAwaiting from '../../../components/RustAwaiting.astro';
 import RustOutput from '../../../components/RustOutput.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import weak from '../../../data/output/coverage-weak.ansi?raw';
@@ -27,11 +26,6 @@ This page measures one small example both ways, with tests that check too little
 check the results. Coverage can't tell them apart, and mutastic can. Then it shows where mutants
 reach past branch coverage even for good tests, and when `--operators=stronger` finds more than
 the defaults.
-
-<RustAwaiting>
-This page's Rust example comes with mutastic for Rust's next release. Until then, it shows the Java
-edition's: on a crate, the coverage tool is `cargo llvm-cov`, and mutastic's cards are the same.
-</RustAwaiting>
 
 ## Three ways to measure tests
 

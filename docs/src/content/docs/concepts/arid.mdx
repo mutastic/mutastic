@@ -3,7 +3,6 @@ title: Arid mutants
 description: "The mutants mutastic skips because no test should have to catch them: what arid means, the evidence for it, what it can cost, and how to check a rule and bring it back."
 ---
 
-import EditionOnly from '../../../components/EditionOnly.astro';
 import EditionTabs from '../../../components/EditionTabs.astro';
 import SwiftOutput from '../../../components/SwiftOutput.astro';
 import { Code } from '@astrojs/starlight/components';
@@ -84,52 +83,92 @@ with a way to check it.
 
 ## How mutastic decides
 
-- **By the exact code, never by a name.** A rule matches what the compiled code does: a call to a
-  logger's type or to `System.out`, a `Thread.sleep`, the constructor of one of the JDK's
-  collections. A method called `log` or a variable called `timeout` is nothing special. In the Rust
-  edition, a rule matches the syntax: an output macro such as `info!` used as a statement, or a
-  value a `let` works out only for output macros to read.
+- **By the code itself, never by a hunch from a name.** A rule matches one exact shape of code. A
+  function of yours called `log`, or a variable called `timeout`, is nothing special.
 - **Only where the value goes nowhere else.** Text that goes straight into a log call is arid; the
-  same text returned, stored or compared is counted. Arithmetic that only sizes a new
-  `ArrayList` is arid; the same arithmetic used as a loop's bound is counted. A value worked out
-  only for a log line, `(System.nanoTime() - start) / 1_000_000`, is arid, through a local too,
-  but only when every use of it on every path is the log's.
+  same text returned, stored or compared is counted. Arithmetic that only sizes a new collection is
+  arid; the same arithmetic used as a loop's bound is counted.
 - **Skipped, never hidden.** An arid mutant is still made, keeps its id, and says why it was
   skipped, kind first: `arid: only waits`. The summary counts it (`4 skipped (4 arid)`), it's in the
   report and the events, and `mutastic explain` shows it. It just isn't in the score.
 
+What a rule matches depends on what mutastic reads in your language:
+
+<EditionTabs>
+<div slot="java">
+
+A rule matches what the compiled code does: a call to a logger's type or to `System.out`, a
+`Thread.sleep`, the constructor of one of the JDK's collections, such as `new ArrayList`. A value
+worked out only for a log line, `(System.nanoTime() - start) / 1_000_000`, is arid, through a local
+too, but only when every use of it on every path is the log's.
+
+</div>
+<div slot="rust">
+
+A rule matches the syntax: an output macro such as `info!` used as a statement, the number given to
+`Vec::with_capacity`, a `thread::sleep`. A value a `let` works out is arid when only output macros
+read it, as in `let took = end - start; info!("{took}");`.
+
+</div>
+<div slot="swift">
+
+A rule matches the syntax: a call that only writes output (`print`, `dump`, `NSLog`, `os_log` or a
+logger's log method) used as a statement, the message of an `assert`, a `precondition` or a
+`fatalError`, the room `reserveCapacity` asks for, and the check that a C call succeeded.
+
+</div>
+</EditionTabs>
+
 The kinds of code each rule covers, with the reason each prints, are listed in
 [Arid rules](/reference/arid/).
-
-<EditionOnly edition="swift">
-
-In the Swift edition, a rule matches the syntax too: a call that only writes output (`print`,
-`dump`, `NSLog`, `os_log` or a logger's log method) used as a statement, the message of an
-`assert`, a `precondition` or a `fatalError`, the room `reserveCapacity` asks for, and the check
-that a C call succeeded. Each section of [Arid rules](/reference/arid/) says what the Swift edition
-does with that code.
-
-</EditionOnly>
 
 ## What is never arid
 
 Some code looks like plumbing and decides what the program does. mutastic counts it:
 
-- **Starting work, and waiting for it:** a removed `start()`, `submit()` or `join()`, with a time
-  limit or without, and in Rust a removed `handle.join().unwrap();`. If no test notices the work
-  never ran, or the code read its result before it finished, that's a gap worth a test.
-- **Stopping work:** `interrupt()`, `shutdown()`, a lock's `unlock()`.
-- **Time limits that decide what happens:** a timeout given to `Future.get` or
-  `CountDownLatch.await` or a timed `join()`, a time worked out for a later retry, how many times
-  to retry. Only how long a sleep waits, and how long a pool's idle threads live, are arid.
-- **How work is run:** whether a thread is a daemon, a pool's core or fixed size, a queue's
-  capacity. A thread's name, its priority and its stack size are arid: they change how threads look
-  or what they cost, not whether, when or how often work runs.
+- **Starting work, waiting for it, and stopping it.** If no test notices the work never ran, or the
+  code read its result before it finished, that's a gap worth a test.
+- **Time limits that decide what happens:** a timeout, a time worked out for a later retry, how many
+  times to retry.
+- **How work is run:** how many threads a pool has, how many tasks its queue holds.
 - **What the code returns, stores or compares,** however it got there.
 - **A value a log line uses, and something else too.** An elapsed time that's logged and also
   recorded as a metric, compared with a limit or returned keeps its mutants: one of its uses is
   behaviour. [Arid rules in practice](/guides/arid-in-practice/#a-value-logged-and-recorded) shows
   what to do when nobody tests that other use.
+
+In code, that's:
+
+<EditionTabs>
+<div slot="java">
+
+- **Counted:** a removed `start()`, `submit()` or `join()`, with a time limit or without; a removed
+  `interrupt()`, `shutdown()` or `unlock()`; a timeout given to `Future.get`,
+  `CountDownLatch.await` or a timed `join()`; whether a thread is a daemon; a pool's core or fixed
+  size; a queue's capacity.
+- **Arid:** how long a sleep waits and how long a pool's idle threads live, and a thread's name,
+  priority and stack size. They change how threads look or what they cost, not whether, when or how
+  often work runs.
+
+</div>
+<div slot="rust">
+
+- **Counted:** a removed `handle.join().unwrap();`; a `Duration` given to anything but a sleep, such
+  as a timeout; a `write!` to a writer the code was given, which a test can read.
+- **Arid:** how long a sleep waits and how long a tokio runtime's idle threads live, and a thread's
+  name and stack size. They change how threads look or what they cost, not whether, when or how
+  often work runs.
+
+</div>
+<div slot="swift">
+
+- **Counted:** every mutant outside the four kinds of code below: a removed `lock.unlock()` or
+  `task.cancel()`, a time limit, how long a sleep waits.
+- **Arid:** only output, a failed check's message, the room a collection starts with, and the check
+  that a C call succeeded.
+
+</div>
+</EditionTabs>
 
 ## What it can cost
 
@@ -143,14 +182,15 @@ bug it could hide, found by running its mutants against tests that check that be
 
 ## Check what the skips hide
 
-`MUTASTIC_ARID=audit` runs every arid mutant anyway, for one run, without changing what counts:
+`MUTASTIC_ARID=audit` runs every arid mutant anyway, for one run, and says what became of them. They
+still stay out of the score:
+
+<EditionTabs>
+<div slot="java">
 
 ```sh
 MUTASTIC_ARID=audit mutastic run samples/sales
 ```
-
-<EditionTabs>
-<div slot="java">
 
 The summary gains an `Arid audit` row: how many ran, how many your tests caught, how many of
 those by a test's own assertion, and where:
@@ -159,28 +199,24 @@ those by a test's own assertion, and where:
 
 A catch by an assertion means a test already checks what that code does, so for that code the
 skip may be hiding a contract: look at it, and bring its rule back if so, with the `mutate:` rule
-the audit prints. A catch by a crash (an
-exception the change caused, not a failed check) says nothing either way, and a miss means the
-rule is doing its job. The audit is the command line's; the Gradle and Maven plugins don't run it.
+the audit prints. A catch by a crash (an exception the change caused, not a failed check) says
+nothing either way, and a miss means the rule is doing its job. The audit is the command line's; the Gradle and Maven plugins don't run it.
 
 </div>
 <div slot="rust">
-
-Set `MUTASTIC_ARID=audit` for one run, and mutastic runs every mutant its arid rules skip, then
-says what became of them. They still stay out of the score:
 
 ```bash
 MUTASTIC_ARID=audit mutastic run fixtures/arid
 ```
 
-The summary gains the same `Arid audit` row. With no failure origin in this edition yet, a catch
-counts as by an assertion when the failing test's panic is a failed `assert!` or `assert_eq!`.
+The summary gains an `Arid audit` row: how many ran, how many your tests caught, how many of those
+by a test's own assertion, and where. A catch counts as by an assertion when the failing test's
+panic is a failed `assert!` or `assert_eq!`: a test already checks what that code does, so look at
+it, and bring its rule back if the skip hides something you promise. A catch by any other panic says
+nothing either way, and a miss means the rule is doing its job.
 
 </div>
 <div slot="swift">
-
-Set `MUTASTIC_ARID=audit` for one run, and mutastic runs every mutant its arid rules skip, then
-says what became of them. They still stay out of the score:
 
 ```bash
 MUTASTIC_ARID=audit mutastic run samples/arid --operators=all
@@ -189,10 +225,10 @@ MUTASTIC_ARID=audit mutastic run samples/arid --operators=all
 <SwiftOutput name="arid/audit" />
 
 A catch counts as by an assertion when the failing test's failure is a failed `#expect` or
-`#require`, an `Issue.record`, or an XCTest assertion. Here the 4 caught are the C results rule's:
-each changes the check of `pthread_mutex_init`'s result so it fails, and the code calls
-`fatalError`. A crash like that says nothing either way, and the 16 missed mean the rules are doing
-their job.
+`#require`, an `Issue.record`, or an XCTest assertion. Here the ones caught are the C results
+rule's: each changes the check of `pthread_mutex_init`'s result so it fails, and the code calls
+`fatalError`. A crash like that says nothing either way, and the ones missed mean the rules are
+doing their job.
 
 </div>
 </EditionTabs>
@@ -242,10 +278,10 @@ rules:
 `mutastic explain` on a skipped mutant names its rule, links to its section of [Arid
 rules](/reference/arid/) and prints the rule to copy.
 
-The Rust edition never changes what's inside a macro's arguments. So the biggest kinds of arid code
-in Java, log lines, `println!` and `format!` text, the messages of `assert!`, `panic!` and `expect`,
-and `debug_assert!`, never produce a mutant in Rust, and need no rule. The rules it does have, as
-they ship, are in [Arid rules](/reference/arid/), with what each edition does for every rule.
+The Rust edition never changes what's inside a macro's arguments, so the text of a log line,
+`println!`, `format!`, `assert!`, `panic!` or `debug_assert!` never makes a mutant. Removing an
+output statement does, and so does the text given to `expect` or `Err`: the rules skip those. Every
+rule is in [Arid rules](/reference/arid/).
 
 </div>
 <div slot="swift">
@@ -262,8 +298,7 @@ rules:
 ```
 
 `mutastic explain` on a skipped mutant names its rule, links to its section of [Arid
-rules](/reference/arid/) and prints the rule to copy. The Swift edition's rules, and what it does
-for every other rule, are in [Arid rules](/reference/arid/).
+rules](/reference/arid/) and prints the rule to copy.
 
 </div>
 </EditionTabs>

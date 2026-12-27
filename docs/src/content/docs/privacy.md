@@ -31,8 +31,9 @@ recordings of your visit, no clicks.
 The counts are totals. Since nothing kept can identify you, there's nothing about you to look up
 or delete.
 
-Your browser keeps a couple of things for this site: which edition's docs you read, and your
-choice of light or dark theme, if you pick one. They stay in your browser and are never sent.
+Your browser keeps a few things for this site: which edition's docs you read, which tab you last
+picked in a group, such as Gradle or Maven, and your choice of light or dark theme, if you pick
+one. They stay in your browser and are never sent.
 
 ## Turning it off
 

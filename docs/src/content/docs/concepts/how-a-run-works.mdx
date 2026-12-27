@@ -188,9 +188,9 @@ note that says so, `its tests ran for the most a mutant's tests may, 10m00s (tim
 Each worker is a JVM of its own, as Gradle's parallel test forks are, and runs the tests that reach
 the mutant fastest first, one at a time, so their limits add up; and once the run is past ten
 seconds, a test that runs past its own limit stops it, so a test that hangs times out at its own
-limit, not at the run's. Classes load once per worker, and
-each mutant is swapped in by class redefinition, so nothing restarts between mutants. Redefinition
-never reruns a static initialiser, so a mutant on a line the tests only ran while its class was loading runs in a fresh class loader,
+limit, not at the run's. Classes load once per worker, and each mutant is swapped in by class
+redefinition, so nothing restarts between mutants. Redefinition never reruns a static initialiser,
+so a mutant on a line the tests only ran while its class was loading runs in a fresh class loader,
 against every test that reaches its class. A test that keeps state in a static (a count of its
 runs, a result it remembers) could carry it from one mutant's run to the next, so its catch runs
 again in a fresh class loader, where every static starts clean, and counts only if it fails there
@@ -200,18 +200,6 @@ Workers side by side can get in each other's way: tests that use a fixed port co
 that share a lock, a database or a slow start run slower than they did alone. So neither a catch
 caused by a port in use nor a timeout is trusted: that mutant runs again on its own once the others
 are done.
-
-The working directory is the one thing every worker shares: each starts in the module's directory,
-as the build's test task does, so tests can read files by a relative path. Tests that also write
-there, as an embedded database does with its file (`jdbc:sqlite:execution_log.db`), would delete or
-rewrite each other's file side by side, and a test failing for that would read as a catch. So the
-working directory is listed before the coverage pass and after it, mutastic's own work directory
-left out, and when the tests made, changed or deleted a file there, every mutant runs on one
-worker, and the run says so:
-
-```text
-note      tests write execution_log.db in the working directory, so mutants ran one at a time
-```
 
 Each worker has a temporary directory of its own, its `java.io.tmpdir`, deleted once the worker has
 gone. What a mutant's tests add to it is deleted once they've answered, so a file one mutant's tests
@@ -240,6 +228,11 @@ time to see how it died. What that means depends on where the mutant is: see
 </div>
 <div slot="swift">
 
+<span id="only-the-tests-that-reach-it"></span>
+
+The summary's `Test runs` row shows how many test runs were saved by leaving out the tests that don't
+reach a mutant.
+
 Each mutant's tests run in the test binary mutastic built, with `MUTASTIC_ACTIVE` naming it: in a
 SwiftPM package the binary itself, without `swift test`'s start-up, and in an Xcode project through
 `xcodebuild`. Swift Testing runs a target's tests side by side in one process, so their limits are
@@ -249,6 +242,17 @@ shared out rather than added up. A time limit stops a mutant's tests with `SIGKI
 </div>
 </EditionTabs>
 
+Tests can read files by a relative path, as in your own test run, so every mutant's tests share the
+directory they run in. Tests that also write there, as an embedded database does with its file,
+would delete or rewrite each other's file side by side, and a test failing for that would read as a
+catch. So mutastic lists the directory before the coverage pass and after it, its own work
+directory left out. When the tests made, changed or deleted a file there, the mutants run one at a
+time, and the run says so:
+
+```text
+note      tests write execution_log.db in the working directory, so mutants ran one at a time
+```
+
 A test can pass in the full suite and fail when only the tests that reach a mutant run, because one
 before it left a static or a global set. So a catch counts only if its test passes with no mutant
 in, among the same tests in the same order; one that doesn't is named order-dependent, and the
@@ -256,12 +260,6 @@ mutant is judged on the full suite instead. See [A test that fails after
 another](/concepts/flaky-tests/#a-test-that-fails-after-another).
 
 <EditionOnly edition="swift">
-
-## Only the tests that reach it
-
-Each mutant runs only against the tests that reach its line, as the coverage pass recorded them,
-and a mutant no test reaches is `not covered`, with no tests run. The summary's `Test runs` row
-shows the runs this saved.
 
 ## A crash ends the whole process
 
@@ -359,8 +357,8 @@ the other tests that reach the mutant decide, the mutant's card says the test `f
 passed: flaky`, and the test is named as `! likely flaky: …; its catch of … didn't repeat when run
 again`. See [Confirming catches](/concepts/flaky-tests/#confirming-catches).
 
-`--kill-matrix` names every test that catches each mutant, not only the first: a run stops a
-mutant's tests at the first test binary with a failure, and with it the binaries after that one
+`--kill-matrix` names every test that catches each mutant, not only the first. Without it, a
+mutant's tests stop at the first test binary with a failure. With it, the binaries after that one
 run too. Each caught mutant's event then has `caughtByAll`, the test `caughtBy` names first, and
 `mutation.json`'s `killedBy` lists them all. It's for measuring which tests catch what, and
 slower.
@@ -374,8 +372,8 @@ it ran.
 
 Only a full run compares and records: a run of one mutant (`--only`, `verify`, `explain`) says
 nothing about the others, and a run of a change (`--since`) has a different score by design. A run
-with no mutant to run measured nothing, so it isn't kept either. A share (`--shard`) keeps its record in a folder of its own, so a whole run is never compared with
-part of one.
+with no mutant to run measured nothing, so it isn't kept either. A share (`--shard`) keeps its
+record in a folder of its own, so a whole run is never compared with part of one.
 
 </EditionOnly>
 
@@ -438,7 +436,9 @@ A package that comes to mutastic with years of code may have a score far below a
 holding, and a job that fails on every run is soon ignored. `--fail-on-new` fails the run only on
 misses that are new: it passes while every mutant no test catches, missed or reached by none, is in
 the package's [baseline](/rust/concepts/next/#a-baseline-for-older-misses), and fails on any that
-isn't, whatever the score. The threshold isn't applied; the score is still shown.
+isn't, whatever the score. The score is still shown. To hold a floor too, give `--threshold` with
+it, `mutastic run --fail-on-new --threshold=60`: the run passes only when no miss is new and the
+score reaches the threshold.
 
 Take the baseline once, from `main`, and commit `.mutastic/baseline.yaml`:
 

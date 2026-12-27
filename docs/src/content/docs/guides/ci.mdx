@@ -46,8 +46,8 @@ The examples are for a SwiftPM package, its files under `.build/mutastic/`, with
 command installed by its installer, which fetches the Swift edition the first time it meets a
 Swift project, as [Install](https://github.com/mutastic/mutastic-swift/blob/main/docs/install.md) shows. GitHub's Ubuntu and macOS runners have Swift;
 GitLab's jobs run in Swift's own image, which has no `curl` until the job installs it. Jenkins'
-stages run as root, so they can install it, in Swift's Ubuntu 24.04 image, `swift:6.3.3-noble`,
-whose C library the Swift edition's Linux build needs. An Xcode
+stages run as root, so they can install it, in Swift's Ubuntu 24.04 image, `swift:6.3.3-noble`. Any
+image with glibc 2.34 or later will do, as all of Swift's own have. An Xcode
 project runs on a Mac, as `xcodebuild` does, so its jobs use a macOS runner, with `--scheme` naming
 its scheme when it has several (see [Xcode projects](https://github.com/mutastic/mutastic-swift/blob/main/docs/concepts/xcode.md)); its files are under
 `.build/mutastic/` too.
@@ -112,8 +112,9 @@ a score below the threshold fails the build, and the build tool exits as it does
 </div>
 <div slot="rust">
 
-2 when mutastic couldn't run: an option it doesn't know, a directory that isn't a Cargo package, or
-a test that fails with no mutant in. Each is in [exit status](/concepts/results/#exit-status).
+2 when mutastic couldn't run: an option it doesn't know, or a directory that isn't a Cargo package;
+3 when a test fails with no mutant in, or one that caught mutants fails on its own. Each is in
+[exit status](/concepts/results/#exit-status).
 
 </div>
 <div slot="swift">
@@ -131,37 +132,18 @@ Off a terminal, mutastic prints the `concise` [format](/concepts/output/#formats
 missed mutant, made for logs. `--format` or `MUTASTIC_FORMAT` chooses another, and `FORCE_COLOR`
 keeps the colour in a log that shows it.
 
-<EditionOnly edition="java">
-
 Where a score has to hold, [`--confirm-catches`](/concepts/flaky-tests/#confirming-catches) runs
 each catching test again, and a catch that doesn't repeat doesn't count.
-
-</EditionOnly>
-
-<EditionOnly edition="swift">
-
-**In the Swift edition,** where a score has to hold, `--confirm-catches` runs each catching test
-again on its own, to confirm the catch. For a package whose score can't reach a threshold yet,
-`--fail-on-new` fails the run only on misses that aren't in its baseline, whatever the score
-(with `--threshold` given too, the score must reach it as well): take
-the baseline once, from `main`, with `mutastic baseline`, commit `.mutastic/baseline.yaml`, and run
-CI with `mutastic run --fail-on-new`. Without a baseline, it stops with exit code 2. On GitHub
-Actions, a full run also annotates the line of each of its first ten misses and adds a summary to
-the job's page; `MUTASTIC_GITHUB=off` leaves both out.
-
-</EditionOnly>
-
-<EditionOnly edition="java">
 
 ## Brownfield: fail only on new misses
 
 A project that comes to mutastic with years of code may have a score far below any threshold worth
 holding, and a job that fails on every run is soon ignored. `--fail-on-new` fails the run only on
 misses that are new: it passes while every mutant no test catches, missed or reached by none, is in
-the project's [baseline](/concepts/next/#a-baseline-for-older-misses), and fails on any that isn't,
-whatever the score. The threshold isn't applied; the score is still shown. To hold a floor too, give
-`--threshold` with it, `mutastic run --fail-on-new --threshold=60`: the run passes only when no miss
-is new and the score reaches 60, and a failure says which didn't hold.
+the project's baseline, and fails on any that isn't, whatever the score. The threshold isn't
+applied; the score is still shown. To hold a floor too, give `--threshold` with it,
+`mutastic run --fail-on-new --threshold=60`: the run passes only when no miss is new and the score
+reaches 60, and a failure says which didn't hold.
 
 Take the baseline once, from `main`, and commit it:
 
@@ -176,6 +158,10 @@ Then CI runs with `--fail-on-new`:
 ```sh
 mutastic run --fail-on-new
 ```
+
+<EditionOnly edition="java">
+
+From a build plugin:
 
 <Tabs syncKey="runner">
 <TabItem label="Gradle">
@@ -206,10 +192,12 @@ mvn mutastic:run -Dmutastic.failOnNew=true
 </TabItem>
 </Tabs>
 
-A failed run names each new miss by id: `FAIL  2 new misses, not in the baseline (12 in it): …` in
-the summary, the same on the first line of `--format=agent`, whose entries put the new misses first,
+</EditionOnly>
+
+A failed run names each new miss by id: `2 new misses, not in the baseline (12 in it): …` in the
+summary, the same on the first line of `--format=agent`, whose entries put the new misses first,
 and `failOnNew`, `newMisses` and `inBaseline` in `--format=jsonl`'s `run-finished`. Write the test,
-or for a case that can't happen, [ignore](/reference/ignore/) the mutant: the baseline is never
+or for a case that can't happen, ignore the mutant with `mutastic ignore`: the baseline is never
 rewritten to take in a new miss, which would hide it. Without a baseline, `--fail-on-new` stops with
 exit code 2 and says `mutastic baseline` writes one, rather than guess which misses are new.
 
@@ -228,9 +216,28 @@ With `--since`, a run is judged on the new misses on the lines a pull request ch
 [split run](#one-run-across-ci-jobs) is judged on its own mutants, and `--from-shards`, given
 `--fail-on-new`, judges the whole.
 
-</EditionOnly>
+More on both commands:
 
-<EditionOnly edition="java">
+<EditionTabs>
+<div slot="java">
+
+[A baseline for older misses](/concepts/next/#a-baseline-for-older-misses), and
+[`mutastic ignore`](/reference/ignore/).
+
+</div>
+<div slot="rust">
+
+[A baseline for older misses](/rust/concepts/next/#a-baseline-for-older-misses), and
+[`mutastic ignore`](/rust/reference/ignore/).
+
+</div>
+<div slot="swift">
+
+[`mutastic baseline`](/swift/reference/baseline/), and [`mutastic
+ignore`](/swift/reference/ignore/).
+
+</div>
+</EditionTabs>
 
 ## On GitHub Actions
 
@@ -240,8 +247,6 @@ request's changed files show them, and adds a summary to the job's page: the ver
 the counts, and the first misses with where they are. It needs no token or permission, and writes
 the annotations on stderr, so `--format=jsonl` stays as it is. `MUTASTIC_GITHUB=off` leaves both
 out.
-
-</EditionOnly>
 
 ## Only what a pull request changed
 
@@ -428,7 +433,7 @@ A Multibranch Pipeline builds each pull request as a branch of its own, `PR-1` a
 `CHANGE_TARGET` naming the branch it goes into, and `when { changeRequest() }` picks the stage for
 it. The checkout is the pull request merged into its target, and whether the target's history comes
 with it depends on how the job discovers pull requests, so the stage fetches it under the name the
-run gives it. On any other branch, the same file runs the whole run, and both keep the
+run gives it. On any other branch, the same file does the full run, and both keep the
 [reports](#reports-as-artifacts):
 
 <EditionTabs>
@@ -780,11 +785,14 @@ yours. A different Rust toolchain builds everything again, cache or not.
 
 <EditionOnly edition="swift">
 
-**Keep the build and the record between runs.** mutastic builds a copy of the project in
-`.build/mutastic/`, and rewrites a file in the copy only when its bytes change, so the copy stays
-warm from run to run: only what changed is built again, whatever a fresh checkout's file times. The
-same folder keeps the record of the last full run, which the next compares with: the score line
-says how far it moved (`= vs last run (same code)`). A CI job starts from a fresh checkout, where
+## Keep the build and the record between runs
+
+mutastic builds a copy of the project in `.build/mutastic/`, and rewrites a file in the copy only
+when its bytes change, so the copy stays warm from run to run: only what changed is built again,
+whatever a fresh checkout's file times. The same folder keeps the record of the last full run,
+which the next compares with: the score line says how far it moved (`= vs last run (same code)`).
+
+A CI job starts from a fresh checkout, where
 every run would build the project and its dependencies from nothing and compare with nothing.
 Cache `.build/mutastic/`, keyed on `Package.resolved` so new dependencies start a fresh entry, and
 save it even when the run fails.

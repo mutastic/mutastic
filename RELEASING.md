@@ -22,11 +22,13 @@ neither the release nor a deploy of the docs.
 
 ## The release train
 
-From 1.4.0, a minor release leaves every second Tuesday, both editions together for `X.Y.0`, this
+From 1.4.0, a minor release leaves every second Tuesday, every edition together for `X.Y.0`: this
 one first, then the Rust edition's, whose
-[RELEASING.md](https://github.com/mutastic/mutastic-rs/blob/main/RELEASING.md#the-release-train)
-has this same section. Tuesday is a proposal: the day is Brian's to change. A change that misses a
-train waits for the next one.
+[RELEASING.md](https://github.com/mutastic/mutastic-rs/blob/main/RELEASING.md#the-release-train) has
+this same section, then the Swift edition's, whose
+[RELEASING.md](https://github.com/mutastic/mutastic-swift/blob/main/RELEASING.md) has its own steps
+and gates. The gates below are the Java and Rust editions'. Tuesday is a proposal: the day is
+Brian's to change. A change that misses a train waits for the next one.
 
 - **The cut-off.** A train takes the `changes/` entries merged by the day before it.
 - **The gates.** It leaves only when both editions' nightly corpus (`corpus.yml`) is green, and
@@ -52,11 +54,11 @@ train waits for the next one.
 Each step is a recipe in `just --list`'s `release` group. **Brian's** publish, so only Brian runs
 them; an agent may run the rest. The sections below say what each does.
 
-`just release-status X.Y.Z`, at any step, says which gates are ready in both editions, as GitHub
-has them: the Nightly, both corpora and this one's on the candidate, both candidates, each
-release pull request's checks, the environments and tag rulesets, Central's month and the
-contract's pending entries. One line a gate, ready, waiting or failing, with its run or link; it
-exits non-zero while one isn't ready. It only reads, through `gh`, so run it as often as you like.
+`just release-status X.Y.Z`, at any step, says which gates are ready in the Java and Rust editions,
+as GitHub has them: the Nightly, both corpora and this one's on the candidate, both candidates, each
+release pull request's checks, the environments and tag rulesets, Central's month and the contract's
+pending entries. One line a gate, ready, waiting or failing, with its run or link; it exits non-zero
+while one isn't ready. It only reads, through `gh`, so run it as often as you like.
 
 1. `just release-prepare X.Y.Z`, from `main`: the release commit on `release-X.Y.Z` and its pull
    request, `chore(release): version X.Y.Z`. For `X.Y.0`, `just release-prepare X.Y.0 <commit>`

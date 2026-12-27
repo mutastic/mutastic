@@ -81,10 +81,9 @@ in each:
 </div>
 </EditionTabs>
 
-- **The agent format** puts the verdict first, so a truncated read still has it, then the report
-  files the run wrote (`reports: build/mutastic/mutation.json · build/mutastic/mutation.html`, none
-  with `--report=none`), so an agent opens them rather than run again for one, and the rule that a
-  fix changes tests, and that production code is never changed to make a mutant go away: the agent
+- **The agent format** puts the verdict first, so a truncated read still has it, then a `reports:`
+  line naming the files the run wrote (none with `--report=none`), so an agent opens them rather
+  than run again for one, and the rule that a fix changes tests, and that production code is never changed to make a mutant go away: the agent
   tells the person instead. It also says when not to write one: a mutant whose case
   can't happen in practice, or whose change no caller can see, is proposed for a person to ignore,
   with its kind and a reason in two sentences (the one case where it differs, and [why that can't
@@ -95,8 +94,9 @@ in each:
   Schema](https://docs.mutastic.io/schemas/events/v1.json). stdout is only the events, and progress
   goes to stderr as lines. As the run goes it says each phase's start and end (`phase-started`,
   `phase-finished`), `run-started` once the build is done, each mutant's result as it finishes,
-  and a `progress` event every 30 seconds; then `run-finished`. Statuses follow the mutation-testing report schema: `Killed`, `Survived`, `Timeout`,
-  `NoCoverage`, `Ignored`, and the Rust edition's `RuntimeError`.
+  and a `progress` event every 30 seconds; then `run-finished`. Statuses follow the
+  mutation-testing report schema: `Killed`, `Survived`, `Timeout`, `NoCoverage` and `Ignored`. The
+  Java edition adds `NotReached`, and the Rust edition `RuntimeError`.
 - **A mutant's id** comes from what the mutant is, not its line number, so it stays the same while
   code around it moves: see [Mutant ids](/concepts/ids/).
 - **`--vocabulary=classic`** (or `MUTASTIC_VOCABULARY=classic`) says killed and survived instead of
@@ -104,8 +104,41 @@ in each:
 
 ### The agent format's contract
 
-The agent format is for a coding agent to read as text, and every edition writes it to one shape, which the editions' contract checks.
-From 1.0.0 its structure is fixed and its words are not. What stays: the verdict is the first line, starting `mutastic: PASS` or `mutastic: FAIL`, then, when the run wrote report files, a `reports:` line naming them as the summary's Reports row does; then, when a mutant was missed or no test reaches one, the `rules:` and `decline:` lines, and with two or more mutants to write a test for a `tasks:` line (make a task list, one item per mutant grouped by file, and prove each with its `mutastic verify` before the next); then the fence, `<<mutastic-data TOKEN>>` to `<<end mutastic-data TOKEN>>`, around what quotes the project ([Agent output and untrusted text](/agents/#agent-output-and-untrusted-text)); then, after the fence and last, a `hint:` line for each command worth running next, unless `MUTASTIC_HINTS=0`; each missed line is an entry of its own, starting `N. missed <id>:`, numbered from 1, with its lines indented under it: `at` and the place, the change as `-` and `+` lines, and each command on a line of its own after its label (`done when:`, `reproduce:`, `or propose:`), whole, so it can be run as shown. What may change in any release: the words of a headline, the evidence, a fix and the rules; which other labelled lines an entry has; and how many entries are shown. At 100%, with nothing missed and nothing unreached, there's nothing for the rules to govern and nothing to quote, so the verdict comes without `rules:`, `decline:` or the fence: only `vs last run:`, `reports:` and any notes follow it. The fence still opens there when the run left out code it names in the project's own words: in the Rust edition, const code and code this build doesn't have. A tool that needs fields reads `jsonl`, where each missed mutant's `rendered` is its entry in these words.
+The agent format is for a coding agent to read as text, and every edition writes it to one shape.
+Its structure is fixed and its words are not.
+
+It's always in this order:
+
+1. **The verdict,** the first line, starting `mutastic: PASS` or `mutastic: FAIL`.
+2. **`reports:`,** when the run wrote report files, naming them as the summary's Reports row does.
+3. **`rules:` and `decline:`,** when a mutant was missed or no test reaches one.
+4. **`tasks:`,** with two or more mutants to write a test for: make a task list, one item per mutant
+   grouped by file, and prove each with its `mutastic verify` before the next.
+5. **The fence,** `<<mutastic-data TOKEN>>` to `<<end mutastic-data TOKEN>>`, around what quotes the
+   project: see [Agent output and untrusted text](/agents/#agent-output-and-untrusted-text). The
+   entries are inside it.
+6. **`hint:`,** last, a line for each command worth running next, unless `MUTASTIC_HINTS=0`.
+
+Each missed line is an entry of its own, and this much of it stays:
+
+- It starts `N. missed <id>:`, numbered from 1, with its lines indented under it.
+- `at` and the place, then the change as `-` and `+` lines.
+- Each command is on a line of its own after its label (`done when:`, `reproduce:`, `or propose:`),
+  whole, so it can be run as shown.
+
+Any release may change:
+
+- the words of a headline, the evidence, a fix and the rules;
+- which other labelled lines an entry has;
+- how many entries are shown.
+
+At 100%, with nothing missed and nothing unreached, there's nothing for the rules to govern and
+nothing to quote. So the verdict comes without `rules:`, `decline:` or the fence, and only
+`vs last run:`, `reports:` and any notes follow it. The fence still opens there when the run left
+out code it names in the project's own words, such as const code in Rust.
+
+A tool that needs fields reads `jsonl`, where each missed mutant's `rendered` is its entry in these
+words.
 
 ### When the machine sleeps
 
@@ -124,13 +157,47 @@ reads about right.
 
 <EditionOnly edition="java">
 
-- **Cards** are grouped by file, and in each file the method with the most misses comes first. A file shows at most seven cards, and counts the rest (`--each-mutant` shows them all): more than a few at once go unread. On a terminal, file locations are links (`--hyperlinks`) that terminals supporting OSC 8 open; others show the text. The summary's report files are shown from where you ran mutastic, and link to the files themselves. When the run wrote `mutation.html`, each mutant's id links to a page beside it, `mutation-mutants/<id>.html`, that opens the report on that mutant: a link straight to `mutation.html#/m/<id>` loses its `#…` on macOS, whose opener drops it from a `file:` URL, and on Linux and Windows by reports.
-- **The agent format's ten entries** are those most worth a test first: a condition or a removal no test checks before arithmetic, and among those, code more tests run without checking (a hypothesis, not yet measured). [`mutastic next`](/concepts/next/) hands them over one at a time, in the same order.
-- **While it runs,** stderr names each phase and ends it with a line: `built`, `coverage`, `ran`, then `checked` for the missed mutants. Each source file gets a line as it finishes, with its misses under it. On a terminal a live block under them says what's under way, with a clock that keeps moving: while the build tool works, its latest line; in the coverage pass and over the mutants, a bar (the mutants' weighted by what each one's tests took), what's left, and a line for each worker with its own timer, `SLOW` when it runs well past what its tests took. `t` prints what each worker is running, as `kill -USR1` does anywhere. Every line fits the terminal (`MUTASTIC_COLUMNS`, which the start script sets, else `COLUMNS`, else 100). Anywhere else, a CI log, Gradle or an agent's harness, the same line is printed whenever 30 seconds pass without one (`MUTASTIC_HEARTBEAT` sets the seconds). `--progress` (or `MUTASTIC_PROGRESS`) chooses: `bar` for the live line, `counter` for lines, `none`; `auto` draws the live line where stderr is a terminal, not `TERM=dumb`, and no CI or coding agent is detected. `--format=agent` and `jsonl` get lines, so a harness doesn't stop a quiet run.
-- **The summary ends on the score,** with its verdict beside it (`90.9%  [PASS] 1 missed, above the threshold of 80.`), so the line the cursor lands under is the one that matters. Above the rows, under the misses it's about, `hint:` lines say what to run next, with every value filled in and why, only where it applies: `mutastic explain` for one miss, `mutastic next` for several, and after a run of every mutant that took two minutes or more, the `--since` that checks only your branch's or your uncommitted changes, with how many mutants that is. `next` and `--since` keep the run's `--operators`, so they check the same operators' mutants. `MUTASTIC_HINTS=0` turns them off. The Duration row names each phase it timed: setup, build, coverage, mutants and checking.
-- **Colour** follows the usual rules: only on a terminal, never with `NO_COLOR` or `TERM=dumb`, always with `FORCE_COLOR`. Every colour has a symbol beside it (✓ caught, ✗ missed, ○ not covered, ⏱ timed out), so nothing is lost without it. Labels such as `MISSED` and `PASS` are coloured blocks, `[MISSED]` without colour, and have rounded ends with `MUTASTIC_PILLS=rounded` for terminals with a Nerd Font. `MUTASTIC_PILLS=off` draws no blocks: the label's words in its colour.
-- **The events** follow [Schemas and stability](/reference/schemas/): from 1.0.0 they only gain
-  fields, events and values within v1, never lose or rename one.
+**Cards** are grouped by file, and in each file the method with the most misses comes first.
+
+- A file shows at most seven cards, and counts the rest: more than a few at once go unread.
+  `--each-mutant` shows them all.
+- On a terminal, file locations are links (`--hyperlinks`) that terminals supporting OSC 8 open;
+  others show the text.
+- The summary's report files are shown from where you ran mutastic, and link to the files
+  themselves.
+- When the run wrote `mutation.html`, each mutant's id links to a page beside it,
+  `mutation-mutants/<id>.html`, that opens the report on that mutant. A link straight to
+  `mutation.html#/m/<id>` loses its `#…` on macOS, whose opener drops it from a `file:` URL, and on
+  Linux and Windows by reports.
+
+**The agent format's ten entries** are those most worth a test first: a condition or a removal no
+test checks before arithmetic, and among those, code more tests run without checking (a hypothesis,
+not yet measured). [`mutastic next`](/concepts/next/) hands them over one at a time, in the same
+order.
+
+**The summary ends on the score,** with its verdict beside it (`90.9%  [PASS] 1 missed, above the
+threshold of 80.`), so the line the cursor lands under is the one that matters.
+
+- The Duration row names each phase it timed: setup, build, coverage, mutants and checking.
+- Above the rows, under the misses it's about, `hint:` lines say what to run next and why, with
+  every value filled in, only where it applies:
+  - `mutastic explain` for one miss, and `mutastic next` for several;
+  - after a run of every mutant that took two minutes or more, the `--since` that checks only your
+    branch's or your uncommitted changes, with how many mutants that is.
+- `next` and `--since` keep the run's `--operators`, so they check the same operators' mutants.
+- `MUTASTIC_HINTS=0` turns the hints off.
+
+**Colour** follows the usual rules: only on a terminal, never with `NO_COLOR` or `TERM=dumb`, always
+with `FORCE_COLOR`.
+
+- Every colour has a symbol beside it (✓ caught, ✗ missed, ○ not covered, ⏱ timed out), so nothing
+  is lost without it.
+- Labels such as `MISSED` and `PASS` are coloured blocks, `[MISSED]` without colour.
+- `MUTASTIC_PILLS=rounded` gives them rounded ends, for terminals with a Nerd Font, and
+  `MUTASTIC_PILLS=off` draws no blocks: the label's words in its colour.
+
+**The events** follow [Schemas and stability](/reference/schemas/): within v1 they only gain fields,
+events and values, never lose or rename one.
 
 </EditionOnly>
 
@@ -275,6 +342,15 @@ With `MUTASTIC_HEARTBEAT=6.5`:
 default, draws the block where stderr is a terminal that isn't `TERM=dumb`, and no CI or coding
 agent is detected.
 
+<EditionOnly edition="java">
+
+Each phase ends with a line of its own: `built`, `coverage`, `ran`, then `checked` for the missed
+mutants. Each source file gets a line as it finishes, with its misses under it. While the build tool
+works, the block shows its latest line. Every line fits the terminal: `MUTASTIC_COLUMNS`, which the
+start script sets, else `COLUMNS`, else 100.
+
+</EditionOnly>
+
 ## The commands it offers
 
 The commands mutastic prints for a mutant name the project it ran on, so they work as copied. A
@@ -352,18 +428,21 @@ add:
 
 <RustOutput name="concepts/explain-caught" />
 
-Under **About this mutant**: the **change**, as source; its **operator**, with `docs:`, the link to
-its section in these docs, with what it changes and the test that catches it (a rules file's
-operator has none; on a terminal with links on, the card's `^^ changed to` mark opens the same
-section); how its **id** is made; the **site**, where it is; and the **last run**, how the last run
-of every mutant went for it, from that run's `mutation.json`, which a full `run` writes, and `next`
-when it runs every mutant.
+Under **About this mutant**:
+
+- **change**: the change, as source.
+- **operator**: what its operator changes. The link to its section in these docs is on the card
+  itself, the `= operator` line under `= mutant`; a rules file's operator has none. On a terminal
+  with links on, the card's `^^ changed to` mark opens the same section.
+- **id**: how the id is made.
+- **site**: where it is.
+- **last run**: how the last run of every mutant went for it, from that run's `mutation.json`, which
+  a full `run` writes, and `next` when it runs every mutant.
 
 With `--format=jsonl` (the only other format it takes; `full` is the text above), it writes the
 events a run's `--format=jsonl` has for that one mutant, then `mutant-explained`, with each row of
-About this mutant as a field, in the same words, as the Java edition writes it. Its `applied` is the
-change as `mutation.applied` has it, `level` `source` and its `text`, with the `original` and
-`replacement` code, where the Java edition's is at the bytecode.
+About this mutant as a field, in the same words. Its `applied` is the change as `mutation.applied`
+has it, `level` `source` and its `text`, with the `original` and `replacement` code.
 
 </div>
 <div slot="swift">
@@ -382,7 +461,7 @@ mutant went for it.
 With `--format=jsonl` (the only other format it takes; `full` is the text above), it writes the
 events a run's `--format=jsonl` has for that one mutant, then `mutant-explained`, with each row of
 About this mutant as a field, in the same words. Its `applied` is the change as `mutation.applied`
-has it, `level` `source` and its `text`, as the Rust edition's.
+has it, `level` `source` and its `text`.
 
 </div>
 </EditionTabs>

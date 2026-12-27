@@ -21,7 +21,7 @@
       "detail": "How a fix is proved: each missed mutant offers it as \"done when\", and a card with several mutants names them all.",
       "exits": "0 when it catches each mutant named, or the mutant is skipped; 1 while one is still missed.",
       "takesMutantId": true,
-      "examples": [{ "gradle": "./gradlew mutasticVerify -Pmutastic.mutant=m855c8e3c", "maven": "mvn mutastic:verify -Dmutastic.mutant=m855c8e3c", "commandLine": "mutastic verify m855c8e3c" }, { "gradle": "./gradlew mutasticVerify -Pmutastic.mutant=m855c8e3c -p samples/pricing", "maven": "mvn mutastic:verify -Dmutastic.mutant=m855c8e3c -f samples/pricing", "commandLine": "mutastic verify m855c8e3c samples/pricing" }, { "gradle": "./gradlew mutasticVerify -Pmutastic.mutant=m855c8e3c -p m2e491c40", "maven": "mvn mutastic:verify -Dmutastic.mutant=m855c8e3c -f m2e491c40", "commandLine": "mutastic verify m855c8e3c m2e491c40" }],
+      "examples": [{ "gradle": "./gradlew mutasticVerify -Pmutastic.mutant=m855c8e3c", "maven": "mvn mutastic:verify -Dmutastic.mutant=m855c8e3c", "commandLine": "mutastic verify m855c8e3c" }, { "gradle": "./gradlew mutasticVerify -Pmutastic.mutant=m855c8e3c -p samples/pricing", "maven": "mvn mutastic:verify -Dmutastic.mutant=m855c8e3c -f samples/pricing", "commandLine": "mutastic verify m855c8e3c samples/pricing" }, { "gradle": "./gradlew mutasticVerify -Pmutastic.mutant=m855c8e3c,m2e491c40", "maven": "mvn mutastic:verify -Dmutastic.mutant=m855c8e3c,m2e491c40", "commandLine": "mutastic verify m855c8e3c m2e491c40" }],
       "options": ["--tests-from", "--workers", "--confirm-catches", "--exclude-tests", "--suite", "--progress"]
     },
     {

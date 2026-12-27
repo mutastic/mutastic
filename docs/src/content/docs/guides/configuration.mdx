@@ -4,7 +4,6 @@ description: "Tell mutastic what not to mutate, and why: annotations, mutastic.y
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import EditionOnly from '../../../components/EditionOnly.astro';
 import without from '../../../data/output/configured-without.ansi?raw';
 import configured from '../../../data/output/configured.ansi?raw';
 import explained from '../../../data/output/configured-explain.ansi?raw';
@@ -176,23 +175,31 @@ exclude-tests:
 ```
 
 A test is named as [`--exclude-tests`](/reference/run/#exclude-tests) takes it, in any form a run
-prints it: a test class by its name or full name, which leaves out every test in it; one method,
-`Class#method`, with every overload and every row of it; or one overload with its parameter types,
-by their names or full names, `PricingTest#bigOrders(Cart, int)` or
-`com.example.PricingTest#bigOrders(com.example.Cart, int)`. A test without a `reason:` is an error.
-A long reason, or any value, can fold onto the lines under its key, as YAML's `>-` does: `reason:
->-`, then the reason on lines indented further, read as one line. A literal `|` is refused, as a
-reason is one line.
-A name that matches none of the module's tests leaves nothing out, and the run says so: `! left out
-nothing: PricingTest#bigOrder names no test of pricing. There's one called PricingTest#bigOrders.`,
-and `matched: false` in `run-finished`. It's a warning, not an error, so a test removed or renamed
-since doesn't stop every run, nor does a name given to every module of a build. The summary's `Left out` row
-names each test with its reason, the Score row ends in `· 1 test left out`, and `run-finished`
-lists them as `testsLeftOut`. A left-out test can't make a mutant look caught: what only it reaches
-counts as not covered, so the score can only fall. A run with other tests left out is other code
-than one that ran them, never compared as the same. `--exclude-tests` adds to the file's tests for
-one run. With `extends:`, the file's own come first, then the other file's, and a test named in
-both keeps this file's reason.
+prints it:
+
+- **a test class**, by its name or full name, which leaves out every test in it;
+- **one method**, `Class#method`, with every overload and every row of it;
+- **one overload**, with its parameter types by their names or full names:
+  `PricingTest#bigOrders(Cart, int)` or
+  `com.example.PricingTest#bigOrders(com.example.Cart, int)`.
+
+A test without a `reason:` is an error. A long reason, or any value, can fold onto the lines under
+its key, as YAML's `>-` does: `reason: >-`, then the reason on lines indented further, read as one
+line. A literal `|` is refused, as a reason is one line.
+
+What a run does with the list:
+
+- **It says what it left out.** The summary's `Left out` row names each test with its reason, the
+  Score row ends in `· 1 test left out`, and `run-finished` lists them as `testsLeftOut`.
+- **The score can only fall.** A left-out test can't make a mutant look caught: what only it
+  reaches counts as not covered. A run with other tests left out is other code than one that ran
+  them, never compared as the same.
+- **A name that matches no test is a warning,** not an error: `! left out nothing:
+  PricingTest#bigOrder names no test of pricing. There's one called PricingTest#bigOrders.`, and
+  `matched: false` in `run-finished`. So a test removed or renamed since doesn't stop every run,
+  nor does a name given to every module of a build.
+- **`--exclude-tests` adds to the file's tests** for one run. With `extends:`, the file's own come
+  first, then the other file's, and a test named in both keeps this file's reason.
 
 Leaving a test out is a person's call, as a test left out may be a broken one hidden: an agent's
 output never offers it, and [`mutastic gate`](/agents/gate/) holds a task that adds one as a task
@@ -246,13 +253,6 @@ don't)`. So does a string or a value that only goes into one, as `arid: only fee
 methods called, as `skip:` names the code: `Class#method`, `*` for one name, `**` for any depth.
 The skips are arid like the rest: a `mutate:` rule brings them back, and `MUTASTIC_ARID=audit` runs
 them. None are output until a rule says so, since some teams test their metrics.
-
-<EditionOnly edition="rust">
-**In the Rust edition:** an `output:` rule names a function or a macro by its path,
-`crate::audit::record` or `metrics::counter`, and a statement that calls it is skipped as
-`arid: only calls audit::record (…)`. The path in the code may be shorter, `audit::record` or
-`record` after a `use`: its segments are matched against the end of the rule's.
-</EditionOnly>
 
 ### How long a mutant's tests may run
 
@@ -314,10 +314,54 @@ file](/guides/ci/#keep-the-run-record-between-runs) with the run record for that
 
 ## Ignoring one mutant
 
-For one mutant no test should catch, `mutastic ignore ID [dir] [:module] --reason="…"` records the decision in `.mutastic/ignores.yaml`, with where the mutant is, what it changes, the line it's on and the reason. Commit it: each entry is a decision someone reviews. An ignore holds until its line changes; then the mutant runs again, and the run says the ignore no longer holds (`mutastic ignore --prune` removes those). An ignore on a mutant of an operator the run doesn't use still holds, as long as its line hasn't changed. Each says where it wrote and how to undo it: `mutastic ignore --remove ID` takes one back. Every missed mutant's card offers the command (`or ignore`), and an ignore never hides code the compiler wrote or a change that can't be told apart from the original.
+For one mutant no test should catch, record the decision, with its reason:
 
-A coding agent proposes an ignore instead of making one: `mutastic ignore ID --propose --as=unreachable --reason="Differs only when … That can't happen because …"` records it in `.mutastic/proposals.yaml` (an equivalent or unreachable mutant's reason [says why](/concepts/equivalence/#how-to-argue-a-mutant-cant-be-caught), with a "because"), and until a person accepts it the mutant still counts as missed. `mutastic ignore --accept ID` makes it an ignore, with its reason and sort as proposed, and `--remove` withdraws it. Commit the proposals too: reviewing a pull request is where a person decides them. The agent format offers `or propose` where a person's card offers `or ignore`, since whether a case can happen is a person's decision.
+```sh
+mutastic ignore m855c8e3c --reason="…"
+```
 
-`--as` says what sort of decision it is: `equivalent` (no test could tell the change apart), `unreachable` (its case can't happen in practice), `telemetry` (it only feeds logs or metrics), `deprecated` (the code is on its way out) or `accepted-risk`. The summary counts ignores by sort (`3 ignored as unreachable`), so what they hide can be reviewed by sort. Three or more ignores in one method are one decision said again and again: the run suggests the `skip:` rule that says it once.
+It goes in `.mutastic/ignores.yaml`, with where the mutant is, what it changes, the line it's on and
+the reason. Commit it: each entry is a decision someone reviews. Every missed mutant's card offers
+the command (`or ignore`), and in a build of several modules it takes the module too,
+`mutastic ignore ID [dir] [:module]`.
+
+- **An ignore holds until its line changes.** Then the mutant runs again, and the run says the
+  ignore no longer holds. `mutastic ignore --prune` removes those.
+- **It holds whatever operators run.** An ignore on a mutant of an operator the run doesn't use
+  still holds, as long as its line hasn't changed.
+- **To undo one,** `mutastic ignore --remove ID` takes it back. Each says where it wrote and how to
+  undo it.
+- **It never hides** code the compiler wrote, or a change that can't be told apart from the
+  original: those are skipped already.
+
+### When an agent proposes one
+
+Whether a case can happen is a person's decision, so a coding agent proposes an ignore instead of
+making one, and the agent format offers `or propose` where a person's card offers `or ignore`:
+
+1. The agent runs `mutastic ignore ID --propose --as=unreachable --reason="Differs only when … That
+   can't happen because …"`, which records it in `.mutastic/proposals.yaml`. The reason for an
+   equivalent or unreachable mutant [says
+   why](/concepts/equivalence/#how-to-argue-a-mutant-cant-be-caught), with a "because".
+2. Until a person accepts it, the mutant still counts as missed. Commit the proposals: reviewing a
+   pull request is where a person decides them.
+3. You decide: `mutastic ignore --accept ID` makes it an ignore, with its reason and sort as
+   proposed, and `--remove` withdraws it.
+
+### What sort of decision it is
+
+`--as` says why the mutant is ignored. The summary counts ignores by sort (`3 ignored as
+unreachable`), so what they hide can be reviewed by sort:
+
+| `--as` | Means |
+|---|---|
+| `equivalent` | No test could tell the change apart |
+| `unreachable` | Its case can't happen in practice |
+| `telemetry` | It only feeds logs or metrics |
+| `deprecated` | The code is on its way out |
+| `accepted-risk` | The case can happen, and you've chosen not to test it |
+
+Three or more ignores in one method are one decision said again and again: the run suggests the
+`skip:` rule that says it once.
 
 To see what the [arid](/concepts/arid/) skips hide, `MUTASTIC_ARID=audit` runs them anyway and adds an `Arid audit` row: how many ran, how many were caught and how many of those by a test's own assertion (a check on what the code returns, which may make it a contract worth `@DoMutate`), and where.

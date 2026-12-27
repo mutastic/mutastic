@@ -1755,7 +1755,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "9459ef0b7617df9821859eb32ac1c495bd41b26c0683f9c3878784d8ae5cd0c0"
+      "sha256": "221c178b9731da444ea804d3676acc71cd8f98b10b74fdbdcdfdb37b028686a6"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -1770,7 +1770,7 @@
     "reportAdditions": {
       "id": "mutastic.report/v1",
       "url": "https://docs.mutastic.io/schemas/report/v1.json",
-      "sha256": "d24298c2c8c1966f8352c8e7e1fa3fd4f495f70384fbd059958ca4c2cda4cc3c"
+      "sha256": "317c0d41cf323c4508a2bc7473e59fe54b5b5f0326fc0b05639f9d598430d631"
     }
   },
   "events": {
@@ -3332,8 +3332,11 @@
       "id": "N110",
       "editions": {
         "swift": {
-          "kind": "engine",
-          "does": "has no proptastic to pin: there's no Swift edition of proptastic, so decision 31 doesn't apply"
+          "kind": "pending",
+          "does": "sets none of proptastic's settings: a caller's `PROPTASTIC_TRIES`, and a failure an earlier run saved, reach its test processes",
+          "issue": "https://github.com/mutastic/mutastic-swift/pull/254",
+          "target": "1.6.0",
+          "implemented": true
         }
       },
       "surface": "run",

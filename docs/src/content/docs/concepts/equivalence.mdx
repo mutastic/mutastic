@@ -84,8 +84,9 @@ Three reasons not to write a test sound alike, and aren't:
 </div>
 </EditionTabs>
 
-An equivalent mutant is a fact about the code. The other two are judgements, which is why mutastic
-makes only the first kind on its own, and only on proof. Each skipped mutant is counted by its kind
+An equivalent mutant is a fact about the code, and mutastic calls one that only on proof. The other
+two are judgements. mutastic makes the arid one by narrow rules you can bring back, and leaves the
+unreachable one to you. Each skipped mutant is counted by its kind
 in the summary (`3 skipped (2 equivalent, 1 arid)`), and none of them counts in the score.
 
 ## What mutastic skips on its own
@@ -245,6 +246,20 @@ if (a > 0 || a > 2) { … }   // `a >= 2` differs only at 2,
 
 The test before compares the same `int` local, or calls a method like `inCredit` above.
 
+**A value nothing reads.** An assignment the code replaces before anything reads it, `x = 1; x = 2;`.
+
+**A call that gives the same either way.** Two arguments swapped where the call can't tell,
+`Math.max(a, b)` or `f(x, x)`; a whole number rounded down instead of up, `Math.floor((double)
+count)`; a search only tested for being there, swapped for the one from the other end,
+`name.indexOf('.') >= 0`.
+
+**An anchor on a pattern that has to match all of the text,** as `s.matches("^a+$")` does.
+
+**An arm of a `switch` with no code of its own** that goes where the default goes, `case 1: break;`.
+
+**A pool's largest size beside a queue with no limit,** which the pool never grows to: `new
+ThreadPoolExecutor(2, 4, …, new LinkedBlockingQueue<>())`.
+
 **A stream step the next step doesn't care about.** Removing `.sorted()` before a result that
 ignores order (`count()`, `anyMatch(…)`, `min(…)`, `sum()`), or `.distinct()` before one that
 ignores duplicates.
@@ -256,6 +271,56 @@ names.stream().sorted().anyMatch(String::isBlank)   // order can't change
 
 </div>
 <div slot="rust">
+
+Each is matched in the source, around the mutant's own code, and only on what the source proves: a
+type it writes, a binding that can't change. `mutastic explain ID` shows the reason.
+
+**Both sides give the same value at the edge.** A boundary mutant only changes what happens when
+the two sides are equal, and here both branches then give the same value:
+
+```rust
+if x > max { max = x }            // at x == max, max stays as it was
+if a < b { a } else { b }         // at a == b, either is the same
+if fee < 10 { 10 } else { fee }   // at fee == 10, both are 10
+if x < 2 { x = 2 }                // at x == 2, x is already 2
+```
+
+The comparison must be the `if`'s whole condition, and its branch just that one assignment, or one
+side in each branch. Each side must be a literal or a whole number of a type the source declares. A
+float runs: `-0.0` equals `0.0`, but isn't the same value.
+
+**A guard already ruled out the edge.** Inside code that runs only when the two sides differ, they
+can't be equal:
+
+```rust
+if major != than_major {
+    return major > than_major;   // >= only differs at major == than_major
+}
+```
+
+<RustOutput name="operators/conditions/boundary-skipped" />
+
+The guard can be the `if` around the comparison, the `else` of an `if a == b`, an `if a == b` before
+it that returns, or the left of an `&&`. Each side must be a literal or a whole number that can't
+change on the way: a parameter, a `let` or the `x` of a `Some(x)`, bound once and without `mut`, or
+a field of one. A float, or a type that's inferred or generic, and the mutants run.
+
+**An unsigned value can't be below 0.** `n == 0` becoming `n <= 0`, and `n > 0` becoming `n != 0`
+(both with `--operators=stronger`), differ only when `n` is below 0:
+
+```rust
+pub fn has_items(count: usize) -> bool {
+    count > 0   // count != 0 is the same
+}
+```
+
+It's skipped only where the source proves the value unsigned: a name or a field whose type is
+written `u8` to `u128` or `usize`, a cast to one, a call of a function declared beside it that
+returns one, the index `.enumerate()` gives, or arithmetic on those.
+
+**A check of a debug build.** mutastic builds every mutant with debug assertions on, so
+`cfg!(debug_assertions)` is always true there, and made always true it changes nothing. Made always
+false, it runs.
 
 **A `?` that only passes on a formatter's error.** Inside the `fmt` of `Display`, `Debug` or another
 formatting trait, and anywhere a `?` is on a write to a `Formatter` the function takes
@@ -293,10 +358,10 @@ The reason names the value, and the event stream gives it with the kind as `skip
 
 <RustOutput name="operators/conditions/remove-conditional-skipped" />
 
-The type has to be the one the source declares,
-for a parameter, a `let` with its type written, or a field. Where it's inferred, generic, imported
-from somewhere other than std, or a name passed to a macro, the mutants run. A signed one can be
-below 0, so `n.get() < 0` on a `NonZeroI32` made never true runs too.
+The type has to be the one the source declares, for a parameter, a `let` with its type written, or a
+field. Where it's inferred, generic, imported from somewhere other than std, or a name passed to a
+macro, the mutants run. A signed one can be below 0, so `n.get() < 0` on a `NonZeroI32` made never
+true runs too.
 
 </div>
 <div slot="swift">
@@ -339,7 +404,7 @@ the side stored to a local, a parameter or a stored property no observer, wrappe
 sees written.
 
 **An unsigned value can't be below 0.** `count > 0` becoming `count != 0` (with
-`--operators=all`), and `count >= 0` made always true, differ only when `count` is below 0, which
+`--operators=stronger`), and `count >= 0` made always true, differ only when `count` is below 0, which
 a `UInt` never is:
 
 ```swift
@@ -365,8 +430,8 @@ A wrong "equivalent" is worse than a missed mutant: it hides a gap a test could 
 says it can't. So:
 
 - **Only proof, never likelihood.** A shape is skipped when the bytecode shows it exactly: the same
-  local, the same constant, the arms meeting. A near miss runs as usual: `a > 0 || a > 2` isn't
-  skipped, since `1` gets past the first and not the second. The one proof that isn't mutastic's is
+  local, the same constant, the arms meeting. A near miss runs as usual: forcing `a > 0` false in
+  `a > 0 || a > 2` isn't skipped, since `a = 1` gets past the first test and not the second. The one proof that isn't mutastic's is
   a checker's, for a value annotated as never negative, and the reason says it's your code's word.
 - **Every rule is checked by running it.** mutastic's own tests compile a fixture of these shapes and
   their near misses, run every mutant skipped as equivalent against the original on every input,
@@ -462,6 +527,23 @@ Nine digits always fit in an `int`, so the fast way reads them exactly; past nin
 </div>
 <div slot="rust">
 
+```rust
+pub fn read(digits: &str) -> u64 {
+    if digits.len() > 9 {
+        return read_carefully(digits);
+    }
+    let mut value: u32 = 0;
+    for digit in digits.bytes() {
+        value = value * 10 + u32::from(digit - b'0');
+    }
+    u64::from(value)
+}
+```
+
+Nine digits always fit in a `u32`, so the fast way reads them exactly; past nine it hands over to
+`read_carefully`, which reads in a `u64` and panics rather than overflow. The tests read 1, 3, 9,
+11 and 20 digits, and both of the check's mutants get past every one:
+
 <RustOutput name="concepts/fast-path-missed" />
 
 </div>
@@ -513,6 +595,13 @@ read them exactly." samples/fastpath
 
 </div>
 <div slot="rust">
+
+```sh
+mutastic ignore m67fc8fc1 --as=equivalent \
+  --reason="Differs only when the fast way and the safe way read 9 digits \
+differently. That can't happen because any 9 digits fit in a u32, so both \
+read them exactly." fixtures/fastpath
+```
 
 <RustOutput name="concepts/fast-path-ignore" />
 
@@ -570,16 +659,16 @@ if (count == 0) return List.of();    // a mutant: count <= 0
 </div>
 <div slot="rust">
 
-Rust has no such mutant to argue: a size is a `usize`, which can't be negative, and mutastic-rs
-doesn't change `==` to `<=`.
+There's nothing to argue in Rust: a size is a `usize`, which can't be negative. mutastic makes no
+such mutant of `items.len() == 0`, and where the source writes an unsigned type, as in
+`count: usize`, it skips `count == 0` made `count <= 0` itself, as equivalent.
 
 </div>
 <div slot="swift">
 
-The Swift edition doesn't change `==` to `<=`, but with `--operators=all` it makes `>` into `!=`:
-
 ```swift
-if basket.items.count > 0 { … }   // a mutant: basket.items.count != 0
+// A mutant, with --operators=stronger: basket.items.count <= 0
+if basket.items.count == 0 { return [] }
 ```
 
 > Differs only when the count is negative. That can't happen because `basket.items` is an
@@ -739,18 +828,27 @@ with `--as=unreachable`, and pin the "because" with a test of the rule it rests 
 **One that doesn't hold.** "Differs only when total is 100. That can't happen because orders are
 usually bigger." Usually isn't never: a test with a total of 100 catches it.
 
-mutastic writes its own skips this way where there's a case to name. In the Java edition:
+mutastic writes its own skips this way where there's a case to name:
+
+<EditionTabs>
+<div slot="java">
+
 `equivalent: differs only when a length or count is negative. That can't happen because it's an
-array's length or a JDK count no other class can override, and those start at 0.` In the Rust
-edition: ``equivalent: differs only when the formatter fails. That can't happen because inside
-`fmt` its error comes from the writer under it, which no test can make fail.``
+array's length or a JDK count no other class can override, and those start at 0.`
 
-<EditionOnly edition="swift">
+</div>
+<div slot="rust">
 
-In the Swift edition: ``equivalent: differs only when count is below 0. That can't happen because
-`count` is a `UInt`.``
+``equivalent: differs only when the formatter fails. That can't happen because inside `fmt` its error
+comes from the writer under it, which no test can make fail.``
 
-</EditionOnly>
+</div>
+<div slot="swift">
+
+``equivalent: differs only when count is below 0. That can't happen because `count` is a `UInt`.``
+
+</div>
+</EditionTabs>
 
 ### Coding agents
 

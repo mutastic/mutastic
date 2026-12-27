@@ -35,6 +35,8 @@ Each line says which format it is, and its major version, in `schema`: `mutastic
 | `progress` | Every 30 seconds (`MUTASTIC_HEARTBEAT`) while a phase runs, whatever stderr shows: `elapsedMs`, `done` and `total` where there's a count, and for the mutants `weighted`, `leftMs`, the four fates and the busy workers (`running`) |
 | `run-failed` | When mutastic can't run, last, in place of `run-finished`, in the agent format too: the error's `code`, its words, the commands it ends in and the exit status ([Errors](/reference/errors/#the-run-failed-event)) |
 | `mutant-explained` | Only from `mutastic explain ID --format=jsonl`, after the other three for its one mutant: what the text's About this mutant says, a field for each row ([One mutant, explained](/concepts/output/#one-mutant-explained)) |
+| `next-item` | Only from `mutastic next --format=jsonl`, for each item shown: its first mutant as `mutant-finished` has it, with the line's `ids`, and its `rank`: what the order went by |
+| `next-finished` | Last, from `mutastic next --format=jsonl`: how many are `queued`, `shown`, and `waiting` on a person ([Working through misses](/concepts/next/)) |
 
 ### A missed mutant
 
@@ -75,29 +77,35 @@ every event has it, and the values it can take.
 
 ## Editions
 
-The same events come from each edition of mutastic, Java's and Rust's. Every event's `edition`
-says which wrote it, `java` or `rust`. One field is required only of the Java edition, because only
-it has it: `run-finished`'s `jdk`. What every edition shares says the same in its own words: `toolchain` is `{"name": "jdk", "version": "17"}` from Java and
-`{"name": "rustc", "version": "1.91.0"}` from Rust, and a mutation's `applied` is the change as
-each engine makes it: `{"level": "bytecode", "text": "IF_ICMPLT -> IF_ICMPLE"}` from Java, to the
-compiled instruction, and `{"level": "source", "text": "x < 0 -> true"}` from Rust, to the source.
+The same events come from each edition of mutastic: Java's, Rust's and Swift's. Every event's
+`edition` says which wrote it, `java`, `rust` or `swift`. What every edition shares says the same in
+its own words:
 
-The Rust edition writes some fields of its own, each marked as such in the schema:
+- **`toolchain`** is `{"name": "jdk", "version": "17"}` from Java, `{"name": "rustc", "version":
+  "1.91.0"}` from Rust and `{"name": "swift", "version": "6.3.3"}` from Swift.
+- **A mutation's `applied`** is the change as each engine makes it: to the compiled instruction from
+  Java, `{"level": "bytecode", "text": "IF_ICMPLT -> IF_ICMPLE"}`, and to the source from Rust and
+  Swift, `{"level": "source", "text": "x < 0 -> true"}`.
+- **`location`** has a class's binary name in `class` and a method's name and JVM descriptor in
+  `method` from Java. From Rust, `class` is the path of what holds the function, and `method` the
+  function's name.
 
-| Field | In | What it is |
-|---|---|---|
-| `profile` | `run-started` | The build settings that decide what a mutant means: the profile's name, `optLevel`, `overflowChecks` and `debugAssertions` |
-| `unsafe` | `run-started` | Which code near `unsafe` was mutated: `skip`, `enclosing` or `all` |
-| `location.column` | `mutant-finished` | The column, from 1 |
-| `nearUnsafe` | `mutant-finished` | Why the mutant is near unsafe code, when it is: it runs on its own, and a crash isn't a catch |
-| `RuntimeError` | a mutant's `status` | The tests crashed the process where the crash may be undefined behaviour: nothing caught it, and it's out of the score |
-| `runtimeError` | `run-finished` | How many mutants were `RuntimeError` |
-| `notMutated.unsafe` | `run-finished` | How many mutants weren't made because the `unsafe` setting leaves their code out |
-| `build` | `run-finished` | How many times the crate was compiled with mutants in, how many mutants didn't compile, and how long reading and building the package took (`setupMs`) |
+Some fields and values aren't in every edition:
 
-In the Rust edition, `location.class` is the path of what holds the function and `location.method`
-is the function's name, where the Java edition has a class's binary name and a method's name and
-JVM descriptor.
+| Field | In | Editions | What it is |
+|---|---|---|---|
+| `jdk` | `run-finished` | Java | The Java release the tests ran on. The schema requires it of Java's events alone |
+| `profile` | `run-started` | Rust | The build settings that decide what a mutant means: the profile's name, `optLevel`, `overflowChecks` and `debugAssertions` |
+| `unsafe` | `run-started` | Rust | Which code near `unsafe` was mutated: `skip`, `enclosing` or `all` |
+| `location.column` | `mutant-finished` | Rust, Swift | The column, from 1 |
+| `nearUnsafe` | `mutant-finished` | Rust | Why the mutant is near unsafe code, when it is: it runs on its own, and a crash isn't a catch |
+| `NotReached` | a mutant's `status` | Java | The tests that reach its line passed without running its code: it's out of the score |
+| `RuntimeError` | a mutant's `status` | Rust | The tests crashed the process where the crash may be undefined behaviour: nothing caught it, and it's out of the score |
+| `runtimeError` | `run-finished` | Rust, Swift | How many mutants were `RuntimeError` |
+| `notMutated.unsafe` | `run-finished` | Rust, Swift | How many mutants weren't made because the `unsafe` setting leaves their code out: always 0 in Swift |
+| `notMutated.cfg` | `run-finished` | Rust, Swift | How many weren't made because their code is under a condition that's off in this build, so it's never compiled |
+| `notMutated.const`, `notMutated.constIn` | `run-finished` | Every one | How many weren't made because their code is worked out when it's compiled, and the items it's in. Java writes them only when there are some |
+| `build` | `run-finished` | Rust, Swift | How many times the code was compiled with mutants in, how many mutants didn't compile, and how long reading and building took (`setupMs`) |
 
 ## The schemas
 
@@ -124,7 +132,7 @@ version 2, and mutastic's tests check it against that schema too, and what mutas
 This is the events format's part of what stays the same between releases; [Compatibility](/reference/compatibility/)
 has the rest: mutant ids, scores and the plugin API.
 
-From 1.0.0, while events say `mutastic.events/v1`:
+While events say `mutastic.events/v1`:
 
 - **A field keeps its name and its type.** A field every event has stays in every event, and a field
   only some events have stays optional, so a reader that handles it missing keeps working.
@@ -148,12 +156,10 @@ Some fields hold words for people and agents to read: `rendered`, `rule`, `decli
 `description` and the commands offered with a missed mutant. The field stays, but its words can
 change from one release to the next. The order of the fields in an event isn't part of the promise.
 
-Before 1.0.0, a release that has to break one of these says so in its release notes.
-
 ## What counts as breaking
 
-Before 1.0.0 the schema may change; from 1.0.0 it only gains. The build compares the events schema
-with the last 1.0+ release's, and fails when a change:
+The schema only gains. The build compares the events schema with the last release's, and fails when a
+change:
 
 - removes a field, or renames one, which is the same thing to a reader;
 - makes an optional field required, or a required one optional, including for one edition's
