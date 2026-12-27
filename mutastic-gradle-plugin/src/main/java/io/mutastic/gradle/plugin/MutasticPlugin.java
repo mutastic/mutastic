@@ -76,9 +76,10 @@ public abstract class MutasticPlugin implements Plugin<Project> {
             });
   }
 
-  /// The plugin's defaults, as conventions: what the build file sets replaces them.
+  /// The plugin's defaults, as conventions: what the build file sets replaces them. The threshold
+  /// has none, as a run on its new misses alone holds the score only to one that was set: the
+  /// command's own default is 80.
   private static void defaults(Project project, MutasticExtension extension) {
-    extension.getThreshold().convention(80);
     extension.getSuite().convention("test");
     extension.getReports().convention(List.of("json", "html"));
     extension.getConfirmCatches().convention(false);
