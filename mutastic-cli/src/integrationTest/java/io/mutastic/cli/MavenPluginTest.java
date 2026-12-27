@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -66,6 +67,52 @@ class MavenPluginTest {
 
     assertThat(verify.out()).as(verify.out()).contains("is still missed");
     assertThat(verify.exit()).isEqualTo(1);
+  }
+
+  /// `failOnNew` alone passes while every miss is in the baseline, though the score is under the
+  /// default threshold; a threshold given with it is held too.
+  @Test
+  void failingOnNewMissesHoldsTheScoreOnlyToAThresholdThatWasSet() throws Exception {
+    var project = Samples.copy(SAMPLE, work.toRealPath().resolve("maven-modules"));
+    var test = project.resolve("core/src/test/java/com/example/core/FeesTest.java");
+    Files.writeString(
+        test, Files.readString(test).replace("    assertEquals(3, new Fees().fee(25));\n", ""));
+    baseline(
+        project, mvn(project, PLUGIN + ":run", "-Dmutastic.format=jsonl", "-pl", "core").out());
+    declare(project, "<failOnNew>true</failOnNew>");
+
+    var alone = mvn(project, "mutastic:run", "-Dmutastic.format=jsonl", "-pl", "core");
+    var withThreshold =
+        mvn(
+            project,
+            "mutastic:run",
+            "-Dmutastic.threshold=80",
+            "-Dmutastic.format=jsonl",
+            "-pl",
+            "core");
+
+    assertThat(alone.out()).contains("\"failOnNew\":true");
+    assertThat(alone.exit()).as(alone.out()).isZero();
+    assertThat(withThreshold.exit()).as(withThreshold.out()).isEqualTo(1);
+  }
+
+  /// `.mutastic/baseline.yaml` with each miss of core's that `run` names.
+  private static void baseline(Path project, String run) throws IOException {
+    var misses = new TreeSet<String>();
+    var miss =
+        Pattern.compile(
+                "\"id\":\"(?<id>m[0-9a-f]{8})\",\"fingerprint\":\"[0-9a-f]+\","
+                    + "\"status\":\"(?:Survived|NoCoverage)\"")
+            .matcher(run);
+    while (miss.find()) {
+      misses.add(miss.group("id"));
+    }
+    var file = new StringBuilder("operators: defaults\nmodules: [':core']\nbaseline:\n");
+    for (var id : misses) {
+      file.append("  - id: %s\n    module: ':core'\n".formatted(id));
+    }
+    Files.createDirectories(project.resolve(".mutastic"));
+    Files.writeString(project.resolve(".mutastic/baseline.yaml"), file);
   }
 
   /// `-Dmutastic.suite=integration-test` runs Failsafe's tests, which check what Surefire's miss.

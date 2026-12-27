@@ -35,7 +35,7 @@ How a run happens can be set in the plugin's configuration:
 | Option | Default | |
 |---|---|---|
 | `threshold` | 80 | The score a run must reach |
-| `failOnNew` | `false` | Fail a run only on misses that aren't in `.mutastic/baseline.yaml`, whatever the score |
+| `failOnNew` | `false` | Fail a run only on misses that aren't in `.mutastic/baseline.yaml`; a `threshold` you set is held too |
 | `suite` | `test` | Which [test suite](/guides/scoping/#another-test-suite) runs: `integration-test` is Failsafe's |
 | `testsFrom` | none | Other modules whose tests run over the mutants this one's miss: `:app`, or `dependents` |
 | `workers` | by the machine | How many mutants run side by side |
