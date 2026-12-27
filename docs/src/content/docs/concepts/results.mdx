@@ -625,12 +625,32 @@ class again there; the build runs every test under one loader, so it never sees 
 The run doesn't pass while such a test is there, whatever the score, and exits with status 3, as
 for a test that fails with no mutant in: see [Troubleshooting](/rust/troubleshooting/).
 
+A test that failed only for a file the run's tests left or changed in the directory they run in,
+an embedded database's or one of their own, doesn't fail the run. It runs again in a clean copy of
+that directory, and if it fails there too, in mutastic's copy of your project with those files put
+back as your project has them, for a test that reads a data file by its whole path, from
+`CARGO_MANIFEST_DIR`. If it passes either time, the run names it `! left files: …` instead, and
+`run-finished` and `mutation.json` list it in `leftFiles`, with the files, what it failed with and
+the mutants run again. Its catches still don't count: to have them count, reset the file before the
+test runs, not only after. This comes with mutastic for Rust's next release. Until then, such a
+test fails the run as any other that fails on its own.
+
 </div>
 <div slot="swift">
 
 The run doesn't pass while such a test is there, whatever the score, and exits with status 3, as
 for a test that fails with no mutant in: the run names it. Fix it, or the code, until `swift test`
 passes, or leave it out with `exclude-tests:` in `mutastic.yaml`.
+
+In a Swift package, a test that failed only for a file the run's tests left or changed in the
+directory they run in doesn't fail the run. It runs again in a clean copy of that directory, and if
+it fails there too, in mutastic's copy of your package with those files put back as your package
+has them, for a test that reads a data file by its whole path, from `#filePath`. If it passes either
+time, the run names it `! left files: …` instead, and `run-finished` and `mutation.json` list it in
+`leftFiles`. Its catches still don't count: to have them count, reset the file before the test
+runs, not only after. Xcode runs a project's tests in a directory it picks, which mutastic can't
+copy, so there such a test still counts as one that fails on its own. This comes with mutastic
+for Swift's next release. Until then, such a test fails the run in a package too.
 
 </div>
 </EditionTabs>
@@ -748,7 +768,7 @@ mutant on there: see [Troubleshooting](/rust/troubleshooting/#const-code-has-no-
 |---|---|---|
 | `unviable:` | It doesn't compile, and the build withdrew it | `unviable:` and the compiler's error |
 | `arid:` | Code a test could check, but none should have to ([why](/concepts/arid/)) | `arid: only writes output`, for a `print` or a logger's call removed; `arid: only a failed check's message`; `arid: only checks a C call's result`; `arid: only sizes a collection's first allocation`, for `reserveCapacity`; `arid: only calls a function that only writes output`, and `arid: only feeds` one: [every rule](/reference/arid/) |
-| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | A boundary its guard rules out (`distance > 0` made `distance >= 0` after `guard distance != 0`); a boundary where both sides give the same value at the edge (`if x > largest { largest = x }`, `a < b ? a : b`); a comparison of a `UInt` with 0 changed only where it would be below 0 (`n == 0` made `n <= 0`) |
+| `equivalent:` | No test can tell it from the code ([what that means](/concepts/equivalence/)) | A boundary its guard rules out (`distance > 0` made `distance >= 0` after `guard distance != 0`); a boundary where both sides give the same value at the edge (`if x > largest { largest = x }`, `a < b ? a : b`); a boundary the test before it already decides (`a > 2` made `a >= 2` in `a > 0 \|\| a > 2`), from mutastic for Swift's next release; a comparison of a `UInt` with 0 changed only where it would be below 0 (`n == 0` made `n <= 0`) |
 | `user:` | The project's own decision, in `mutastic.yaml` or `.mutastic/ignores.yaml` | ``user: written by a code generator (rule `skip: …`)`` |
 | `twin:` | It always does what another mutant at its place does, and that one runs for it ([Twins](#twins)) | `twin: same as m911a2864` |
 

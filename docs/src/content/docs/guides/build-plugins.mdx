@@ -47,6 +47,7 @@ How a run happens can be set in the plugin's configuration:
 | `forceCoverage` | `false` | Build and run every test even when no mutant is there to run, to check or time the suite |
 | `suggestions` | `true` | Suggest a test for each missed mutant |
 | `jdk` | see below | The JDK mutastic itself runs on |
+| `skip` | `false` | Run nothing in this module: the goal says `mutastic: nothing to mutate in <artifactId>` and passes, as it does for a `pom` module. `-Dmutastic.skip` skips every module of the build |
 
 `-Dmutastic.<name>` on the command line wins over the POM, for that run, and a list given there (`-Dmutastic.testsFrom=:app,:web`) replaces the POM's. What to mutate (skip and mutate rules, plugins and filters) stays in `mutastic.yaml`, which the `mutastic` command and both build plugins read.
 
@@ -78,6 +79,7 @@ The options and their defaults are the Maven plugin's (above), but for these:
 
 - `suite` takes the name of any `Test` task, `integrationTest` say.
 - `toolVersion` is the version of the `mutastic` command the tasks run, the plugin's own unless set.
+- `skip` isn't one: Gradle's own `-x mutasticRun` leaves a task out.
 - `javaLauncher` is the JDK mutastic runs on, in place of `jdk`. Unless set, it's a JDK 25 toolchain, or the project's own JDK when it's newer, since a JDK reads class files only as new as itself.
 
 `-Pmutastic.<name>` on the command line wins over the build file, for that run, and a list given there replaces the build file's. What to mutate stays in `mutastic.yaml`.

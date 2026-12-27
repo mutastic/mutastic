@@ -169,6 +169,12 @@ mutant it met, so a test that fails runs again on its own, a few times. If it pa
 [flaky](/concepts/flaky-tests/): the run goes on without it, and says so. A test that fails every
 time stops the run.
 
+In the Rust and Swift editions, this run gives a test 5 minutes at most. One stopped there runs
+again, and if it then passes it's left out and named for what it is: `! too slow: … was stopped
+after 5m00s, the most a test gets, then passed in 4m30s when run again`. It isn't flaky, so there's
+nothing random to look for: make it faster or split it in two, and it counts. This comes with
+mutastic for Rust's and Swift's next releases. Until then, such a test is named flaky.
+
 ## Each mutant against the tests that reach it
 
 Each mutant then runs against only the tests that reach it. The first test to fail stops it: the

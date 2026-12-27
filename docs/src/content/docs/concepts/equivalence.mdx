@@ -305,6 +305,18 @@ it that returns, or the left of an `&&`. Each side must be a literal or a whole 
 change on the way: a parameter, a `let` or the `x` of a `Some(x)`, bound once and without `mut`, or
 a field of one. A float, or a type that's inferred or generic, and the mutants run.
 
+**The test before it already decides the edge.** Where the test before it in an `||` or `&&`
+already decides the one value where the change differs, the changed test is never asked there:
+
+```rust
+if a > 0 || a > 2 { .. }   // `a >= 2` differs only at 2,
+                           // where `a > 0` already holds
+```
+
+An `&&` whose earlier test fails at the edge is the same, `a >= 2` in `a > 3 && a >= 2`. The number
+has to be one that can't change on the way, as above, compared with an integer literal by both
+tests. This comes with mutastic for Rust's next release. Until then, these mutants run.
+
 **An unsigned value can't be below 0.** `n == 0` becoming `n <= 0`, and `n > 0` becoming `n != 0`
 (both with `--operators=stronger`), differ only when `n` is below 0:
 
@@ -318,9 +330,15 @@ It's skipped only where the source proves the value unsigned: a name or a field 
 written `u8` to `u128` or `usize`, a cast to one, a call of a function declared beside it that
 returns one, the index `.enumerate()` gives, or arithmetic on those.
 
-**A check of a debug build.** mutastic builds every mutant with debug assertions on, so
-`cfg!(debug_assertions)` is always true there, and made always true it changes nothing. Made always
-false, it runs.
+**A `cfg!` the build already decides.** `cfg!(…)` has one value in the whole run: every mutant is
+in one build, for one target with one set of features, and with debug assertions on, as the test
+profile has them, whatever the project's own profiles say. So the mutant that forces
+`cfg!(target_os = "linux")`, `cfg!(feature = "simd")` or `cfg!(debug_assertions)` to the value it
+already has changes nothing, and is skipped; the one that forces it the other way runs. Where the
+build doesn't say, as for `cfg!(test)`, or for a name the condition was stored in, both run. Which
+one is skipped goes by the build, so a run on Linux and one on a Mac can differ by it. This comes
+with mutastic for Rust's next release. Until then, only `cfg!(debug_assertions)` itself is taken,
+and the other `cfg!` mutants run.
 
 **A `?` that only passes on a formatter's error.** Inside the `fmt` of `Display`, `Debug` or another
 formatting trait, and anywhere a `?` is on a write to a `Formatter` the function takes
@@ -386,6 +404,23 @@ The guard can be the `if` or `guard` around the comparison or before it, the `el
 left of an `&&` or `||`. Each side must be an integer literal, or a whole number that can't
 change: a parameter or a `let` with its integer type written, bound once, or a `let` stored
 property. A `var`, or a type that's inferred, and the mutants run.
+
+**The test before it already decides the edge.** A boundary mutant differs from the code at one
+value only, its edge. Where the test before it in an `||` or `&&` already decides that value, the
+changed test is never asked there. Here, 250 is already over 100:
+
+```swift
+public func isSignedFor(_ total: Int) -> Bool {
+  total > 100 || total > 250
+}
+```
+
+<SwiftOutput name="equivalence/decided" until=" About this mutant" />
+
+An `&&` whose earlier test fails at the edge is the same, `a >= 2` in `a > 3 && a >= 2` say, and so
+is an earlier condition of the same `if`, `guard` or `while`: `if a > 3, a >= 2`. Both tests must
+compare the same whole number with an integer literal, and the number must be one that can't
+change, as above. This comes with mutastic for Swift's next release. Until then, these mutants run.
 
 **Both sides give the same value at the edge.** At `first == second`, either side is the same:
 

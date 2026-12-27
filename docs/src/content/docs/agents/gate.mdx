@@ -66,8 +66,11 @@ source instead, and a pass says so.
 What it sees of a test turned off, with `.disabled` or `XCTSkip`:
 
 - **In an Xcode project**, the list says which tests are off, so one more turned off holds the task.
-- **In a SwiftPM package**, the list doesn't say, so a test newly turned off can pass. Look for that
-  in review too. Where the gate counts from the source, it counts them.
+- **In a SwiftPM package**, the list doesn't say, so the gate reads the package's test sources for
+  what turns a test off: `.disabled(…)` on a test or its suite, `.disabled(if: …)` too, and an
+  XCTest method that uses `XCTSkip`. One more turned off holds the task. This comes with mutastic
+  for Swift's next release. Until then, a test newly turned off in a package can pass, so look for
+  that in review too. Where the gate counts from the source, it counts them.
 
 </div>
 </EditionTabs>
