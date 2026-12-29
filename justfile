@@ -43,6 +43,12 @@ build:
 run *args: install
     MUTASTIC_BIN="{{ mutastic }}" sh scripts/run.sh "$@"
 
+# Times the mutastic command, scenario by scenario, or those the arguments pick: just bench since,
+# or just bench --slow 40
+[group('build')]
+bench *args: install
+    MUTASTIC_BIN="{{ mutastic }}" python3 -I scripts/bench.py "$@"
+
 # Builds the mutastic command into mutastic-cli/build/install
 [group('build')]
 install:

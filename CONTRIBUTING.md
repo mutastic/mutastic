@@ -43,6 +43,7 @@ just test -p mutastic-cli --tests '*CommandTest' # one module's unit tests, or o
 just integration                                 # the integration tests, end-to-end ones included
 just run                                         # the mutastic command, built from here, on samples/pricing
 just run explain m855c8e3c                       # a command, then its arguments; the sample is added
+just bench                                       # how long mutastic takes, scenario by scenario
 just start-here                                  # what the repository is and where things are
 ```
 
