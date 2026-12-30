@@ -1909,7 +1909,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "221c178b9731da444ea804d3676acc71cd8f98b10b74fdbdcdfdb37b028686a6"
+      "sha256": "feb0ff24ab9a88c63e1c8d2f85b54936950936fcc4c6d4ae8503b5819d74690a"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -1924,7 +1924,7 @@
     "reportAdditions": {
       "id": "mutastic.report/v1",
       "url": "https://docs.mutastic.io/schemas/report/v1.json",
-      "sha256": "317c0d41cf323c4508a2bc7473e59fe54b5b5f0326fc0b05639f9d598430d631"
+      "sha256": "290a5f6bcc468db7989aa90ecf07f23e82d11efa274237e386cd2c18231c9b67"
     }
   },
   "events": {
