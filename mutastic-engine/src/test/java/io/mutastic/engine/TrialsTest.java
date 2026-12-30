@@ -110,25 +110,14 @@ class TrialsTest {
     assertThat(done).containsExactly("RUN-EACH");
   }
 
-  /// No one runs those again, side by side or not.
+  /// JUnit's order may let a test pass there that fails in the order it was caught in.
   @Test
-  void aHangWithNoMutantInRunsEachOnItsOwn() {
-    Trials.sideBySide(List.of(trials, new Trials()), each -> each);
-    faked(TIMED_OUT, "1", "together", "2");
-    faked(MISSED, "1");
+  void aRunWithNoMutantInTriesNoneTogether() {
+    faked(TIMED_OUT, "1");
 
     assertThat(trials.unmutated(new Trials.Asked("FRESH", TESTS, BUDGET), this::run))
-        .isSameAs(MISSED);
-    assertThat(done).containsExactly("FRESH", "FRESH-EACH");
-  }
-
-  @Test
-  void aRunWithNoMutantInThatAnswersDecides() {
-    faked(MISSED, "1", "together", "2", "0", "apart");
-
-    assertThat(trials.unmutated(new Trials.Asked("FRESH", TESTS, BUDGET), this::run))
-        .isSameAs(MISSED);
-    assertThat(done).containsExactly("FRESH");
+        .isSameAs(TIMED_OUT);
+    assertThat(done).containsExactly("FRESH-EACH");
   }
 
   /// A test that hangs is waited out for the floor only by a run that decides.

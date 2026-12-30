@@ -82,10 +82,11 @@ final class Trials {
     return asked.each(runs);
   }
 
-  /// The same with no mutant in, which no one runs again.
+  /// The same with no mutant in, and no trials: it says whether a test that failed among others
+  /// fails there without the mutant too, so they run in the order given, one by one. Those tried
+  /// together run in JUnit's order, where one that needs another's leavings may find them.
   TestWorker.Run unmutated(Asked asked, Runs runs) {
-    var tried = asked.tried(runs);
-    return decidesNothing(tried) ? asked.each(runs) : tried;
+    return asked.each(runs);
   }
 
   /// Whether the last run, `ran`, was ended by a trial: in one, or out of time after one, which may
