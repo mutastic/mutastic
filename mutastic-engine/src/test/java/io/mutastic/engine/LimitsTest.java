@@ -36,6 +36,20 @@ class LimitsTest {
     assertThat(Limits.of(List.of(secs(4)))).isEqualTo(secs(21));
   }
 
+  /// A test tried with others gets the longest limit any test has, and never over ten seconds.
+  @Test
+  void aTestTriedWithOthersHasTheLongestLimit() {
+    var coverage = new Coverage(java.lang.classfile.ClassFile.of());
+    var limits = new Limits(coverage, java.util.Optional.empty());
+    assertThat(limits.together()).isEqualTo(Limits.FLOOR);
+    coverage.recordTest("ATest#quick", Duration.ZERO);
+    coverage.recordTest("ATest#slow", secs(1));
+    coverage.recordTest("BTest#quick", Duration.ofMillis(10));
+    assertThat(limits.together()).isEqualTo(secs(6));
+    coverage.recordTest("BTest#slowest", secs(3));
+    assertThat(limits.together()).isEqualTo(Limits.FLOOR);
+  }
+
   /// The ceiling is ten minutes, or twenty times the suite's own time when that's longer.
   @Test
   void theCeilingIsTenMinutesOrTwentySuites() {

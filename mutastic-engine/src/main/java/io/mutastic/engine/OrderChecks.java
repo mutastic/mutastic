@@ -40,6 +40,10 @@ final class OrderChecks {
   /// By a mutant's selection, its runs with no mutant in up to a catcher, the furthest kept.
   private final Map<List<String>, List<Prefix>> prefixes = new ConcurrentHashMap<>();
 
+  /// By their first test, the tests of each run with no mutant in that passed, in order: they say
+  /// the same of any selection that starts with them, whichever mutant's it is.
+  private final Map<String, List<List<String>>> passed = new ConcurrentHashMap<>();
+
   /// By test, the tests listed before it where it first failed that way, and the mutants judged on
   /// the full suite because of it, by id.
   private final Map<String, Named> named = new ConcurrentHashMap<>();
@@ -73,16 +77,27 @@ final class OrderChecks {
   }
 
   /// The selection `tests`' run with no mutant in at `sample`, the first counting as 0, that says
-  /// how its first `upTo` tests went: a kept run that went that far, or stopped before, or else one
-  /// of those tests, run now and kept in its place.
+  /// how its first `upTo` tests went: a kept run that went that far, or stopped before, a run of
+  /// another selection that starts with them and passed, or else one of those tests, run now and
+  /// kept in its place.
   private TestWorker.Run cleanUpTo(
       List<String> tests, int upTo, int sample, Function<List<String>, TestWorker.Run> clean) {
+    var those = List.copyOf(tests.subList(0, upTo));
+    if (timesPassed(those) > sample) {
+      return new TestWorker.Run(Status.MISSED, upTo);
+    }
     var samples = prefixes.computeIfAbsent(List.copyOf(tests), key -> new ArrayList<>());
     synchronized (samples) {
       if (sample < samples.size() && samples.get(sample).answers(upTo)) {
         return samples.get(sample).run();
       }
-      var ran = new Prefix(upTo, clean.apply(List.copyOf(tests.subList(0, upTo))));
+      var ran = new Prefix(upTo, clean.apply(those));
+      if (ran.run().status() == Status.MISSED) {
+        passed
+            .computeIfAbsent(
+                those.getFirst(), key -> new java.util.concurrent.CopyOnWriteArrayList<>())
+            .add(those);
+      }
       if (sample < samples.size()) {
         samples.set(sample, ran);
       } else {
@@ -90,6 +105,14 @@ final class OrderChecks {
       }
       return ran.run();
     }
+  }
+
+  /// How many runs with no mutant in have passed that started with `tests`, in order.
+  private long timesPassed(List<String> tests) {
+    return passed.getOrDefault(tests.getFirst(), List.of()).stream()
+        .filter(ran -> ran.size() >= tests.size())
+        .filter(ran -> ran.subList(0, tests.size()).equals(tests))
+        .count();
   }
 
   /// A run with no mutant in of a selection's first `ran` tests. One that passed says how any of

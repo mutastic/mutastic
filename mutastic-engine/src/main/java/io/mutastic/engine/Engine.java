@@ -1579,6 +1579,9 @@ public final class Engine {
       listener.mutantsPlanned(
           workers.size(),
           costs.stream().map(MutantCost::expected).reduce(Duration.ZERO, Duration::plus));
+      if (workers.size() > 1) {
+        workers.forEach(worker -> worker.aHang(TestWorker.Hang.RUNS_AGAIN));
+      }
       try (var executor =
           java.util.concurrent.Executors.newFixedThreadPool(
               workers.size(), Thread.ofPlatform().name("mutastic-", 1).daemon().factory())) {
@@ -1637,6 +1640,7 @@ public final class Engine {
 
     private void runAgainAlone() {
       workers.stream().skip(1).forEach(TestWorker::close); // nothing else competes now
+      workers.getFirst().aHang(TestWorker.Hang.DECIDED_ALONE);
       for (int at : again.stream().sorted().toList()) {
         results[at] = started(at, 0, workers.getFirst()).result();
         listener.mutantFinished(results[at]);
@@ -2592,7 +2596,8 @@ public final class Engine {
       var left = limits.ceiling().minus(took());
       boolean ceilinged = left.compareTo(limit) < 0;
       var budget = ceilinged ? (left.isNegative() ? Duration.ZERO : left) : limit;
-      var result = run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests)));
+      var result =
+          run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests), limits.together()));
       reached = worker.lastReached();
       if (result.status() == Status.TIMED_OUT) {
         atCeiling = ceilinged ? result : null;

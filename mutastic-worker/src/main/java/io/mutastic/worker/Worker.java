@@ -65,6 +65,8 @@ import org.junit.platform.launcher.core.LauncherFactory;
 /// | `SUGGEST <class> <method> <descriptor> <base64> <inputs> <receiver>`: find inputs where a mutant changes the result; inputs are `1;2\|3;4`, `-` for none; the receiver is `-` for a static method, else a constructor descriptor whose arguments start each input, or for an inner class its outer class's receiver, `>`, then its own | `SUGGESTED <inputs> <today> <with mutant> <stuck or ->`, or `SUGGESTED -`, or `SUGGESTED - - - stuck` for none where a call on the mutant didn't return |
 /// | `COVER` answers `UNSTARTED <exception> <message> <cause> <cause's message>` in place of `DONE` when the tests can't start: no engine runs them, or an engine fails to find them | |
 /// | `EXIT` | nothing; the worker exits |
+/// | `RUN-EACH`, `FRESH-EACH`: the same, with no tests tried together | as for `RUN` |
+/// | some tests of a `RUN` or `FRESH` tried together ([Trial]) | `TRYING`, a `RUNNING <n>` as each starts and `RUNNING 0` as it ends, then `TRIED` |
 /// | each test of a `RUN` or `FRESH` as it starts | `RUNNING <n>`, its place among them from 1, so a test that hangs is stopped at its own limit |
 /// | a test ends the JVM (`System.exit`) during `RUN` or `FRESH` | `EXITED <test>` as it goes, in place of `RESULT`; the engine reads the status from the process |
 ///
@@ -271,8 +273,10 @@ public final class Worker {
       case "CLASS" -> staged.put(command[1], Base64.getDecoder().decode(command[2]));
       case "COVER" -> coverInstrumented(tests);
       case "WARM" -> warm(tests);
-      case "RUN" -> runWithStaged(tests);
-      case "FRESH" -> runFresh(tests);
+      case "RUN" -> runWithStaged(tests, true);
+      case "RUN-EACH" -> runWithStaged(tests, false);
+      case "FRESH" -> runFresh(tests, true);
+      case "FRESH-EACH" -> runFresh(tests, false);
       case "SUGGEST" -> suggest(command);
       default -> protocol.println("RESULT\tERROR\tunknown command " + command[0]);
     }
@@ -280,7 +284,7 @@ public final class Worker {
 
   /// Whether `command` leaves the mutant in place for the next: staging one, or running against it.
   private static boolean keepsTheMutant(String command) {
-    return command.equals("CLASS") || command.equals("RUN");
+    return command.equals("CLASS") || command.startsWith("RUN");
   }
 
   /// Covers with the staged classes, instrumented, in a new production loader that later commands
@@ -330,9 +334,9 @@ public final class Worker {
   }
 
   /// Runs with the staged classes (a mutant) swapped in, in place of the last mutant.
-  private void runWithStaged(List<String> tests) throws Exception {
+  private void runWithStaged(List<String> tests, boolean together) throws Exception {
     if (framework != null) {
-      runInTheFramework(framework, tests);
+      runInTheFramework(framework, tests, together);
       return;
     }
     var loader = production();
@@ -343,15 +347,15 @@ public final class Worker {
       protocol.println("AGED");
     }
     staged.clear();
-    run(tests, loader);
+    run(tests, loader, together);
   }
 
   /// Runs with the staged classes in a production loader of their own, discarded after: a mutant
   /// that changes what a static initialiser does needs its class loaded anew. A framework loads the
   /// app itself, so there the mutant is swapped in as usual.
-  private void runFresh(List<String> tests) throws Exception {
+  private void runFresh(List<String> tests, boolean together) throws Exception {
     if (framework != null) {
-      runInTheFramework(framework, tests);
+      runInTheFramework(framework, tests, together);
       return;
     }
     var fresh =
@@ -364,7 +368,7 @@ public final class Worker {
     // And the JDK must make this run's providers' classes, not the worker's loader's.
     var providers = SecurityProviders.withoutTheProject();
     try {
-      run(tests, fresh);
+      run(tests, fresh, together);
     } finally {
       providers.putBack();
       SystemLoader.project(production);
@@ -372,10 +376,11 @@ public final class Worker {
   }
 
   /// The same, with the staged classes swapped into the framework's copies of them.
-  private void runInTheFramework(Framework framework, List<String> tests) throws Exception {
+  private void runInTheFramework(Framework framework, List<String> tests, boolean together)
+      throws Exception {
     try {
       framework.swapIn(staged);
-      run(tests, production());
+      run(tests, production(), together);
     } catch (IllegalStateException e) {
       protocol.println("RESULT\tERROR\t" + e.getMessage());
     } finally {
@@ -559,20 +564,47 @@ public final class Worker {
   }
 
   /// The engine orders tests fastest first; the worker stops at the first failure.
-  private void run(List<String> tests, ProductionLoader loader) {
+  private void run(List<String> tests, ProductionLoader loader, boolean together) {
     Probes.unreached();
     int ran = 0;
-    for (String test : tests) {
-      ran++;
-      // So the engine can stop a test that hangs at its own limit, not at the run's.
-      protocol.println("RUNNING\t" + ran);
-      var ending = runOne(test, ran, loader);
-      if (ending != null) {
-        protocol.println(ending);
-        return;
+    while (ran < tests.size()) {
+      int size = together ? Math.min(Trial.next(ran), tests.size() - ran) : 1;
+      var next = tests.subList(ran, ran + size);
+      var passed = size > 1 ? passedTogether(next, ran, loader) : Set.<String>of();
+      for (String test : next) {
+        ran++;
+        if (passed.contains(test)) {
+          continue;
+        }
+        // So the engine can stop a test that hangs at its own limit, not at the run's.
+        protocol.println("RUNNING\t" + ran);
+        var ending = runOne(test, ran, loader);
+        if (ending != null) {
+          protocol.println(ending);
+          return;
+        }
       }
     }
     protocol.println("RESULT\tPASSED\t" + ran + "\t" + (Probes.wasReached() ? REACHED : UNREACHED));
+  }
+
+  /// Which of a run's `next` tests, after the `ran` before them, plainly pass when run together
+  /// ([Trial]): none when they can't be run so, and running each on its own says why.
+  private Set<String> passedTogether(List<String> next, int ran, ProductionLoader loader) {
+    var trial =
+        new Trial(
+            next,
+            Worker::id,
+            place -> protocol.println("RUNNING\t" + (place == 0 ? 0 : ran + place)));
+    protocol.println("TRYING");
+    try {
+      launch(next, loader, List.of(trial));
+      return trial.passed();
+    } catch (RuntimeException | LinkageError e) {
+      return Set.of();
+    } finally {
+      protocol.println("TRIED");
+    }
   }
 
   /// Whether a passing run's tests ran the mutant's code (decision 71): the last field of `RESULT
@@ -655,15 +687,24 @@ public final class Worker {
     return test.indexOf('#') < 0 ? ShownName.NONE : firstShownName;
   }
 
+  /// The ids of the tests, and classes, that failed, each recorded ([#recordingFailures]).
   private List<String> execute(
       List<String> tests, ProductionLoader production, TestExecutionListener... observers) {
+    var failing = new ArrayList<String>();
     var listeners = new ArrayList<TestExecutionListener>(List.of(observers));
+    listeners.add(recordingFailures(failing));
+    launch(tests, production, listeners);
+    return failing;
+  }
+
+  /// Runs `tests` in one start of the JUnit Platform, in a class loader of their own.
+  private void launch(
+      List<String> tests, ProductionLoader production, List<TestExecutionListener> listening) {
+    var listeners = listening.toArray(TestExecutionListener[]::new);
     if (framework != null) {
       // By name: the framework's loader must load the test classes itself.
-      var failing = new ArrayList<String>();
-      listeners.add(recordingFailures(failing));
-      framework.launcher().execute(byName(tests), listeners.toArray(TestExecutionListener[]::new));
-      return failing;
+      framework.launcher().execute(byName(tests), listeners);
+      return;
     }
     var loader = new TestLoader(testRoots, production, ++runs);
     var thread = Thread.currentThread();
@@ -671,11 +712,7 @@ public final class Worker {
     context.runWith(loader);
     thread.setContextClassLoader(context);
     try {
-      var request = request(loader, tests);
-      var failing = new ArrayList<String>();
-      listeners.add(recordingFailures(failing));
-      LauncherFactory.create().execute(request, listeners.toArray(TestExecutionListener[]::new));
-      return failing;
+      LauncherFactory.create().execute(request(loader, tests), listeners);
     } catch (ClassNotFoundException e) {
       throw new IllegalStateException(e);
     } finally {

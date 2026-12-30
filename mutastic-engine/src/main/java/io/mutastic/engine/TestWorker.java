@@ -64,6 +64,24 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   /// Said as each test of a run starts, with its place among them from 1.
   private static final String RUNNING = "RUNNING\t";
 
+  /// Said as a run starts trying some of its tests together, and once it has: what they do there
+  /// decides nothing but which of them pass.
+  private static final String TRYING = "TRYING";
+
+  private static final String TRIED = "TRIED";
+
+  /// What becomes of a mutant whose tests hang on this worker.
+  enum Hang {
+    /// It's timed out. One while tests are tried together says nothing yet: each then runs on its
+    /// own, on a new worker.
+    DECIDES,
+    /// The caller runs the mutant again, which decides, so there's no need to wait a hang out here:
+    /// it's one as soon as a test has run for [Budget#together].
+    RUNS_AGAIN,
+    /// This is that run again: it decides, and no tests are tried together first.
+    DECIDED_ALONE
+  }
+
   private final Project project;
 
   /// The test classes run by their own names, shared with every worker of the run.
@@ -93,6 +111,12 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
 
   /// Whether the last run that answered ran the mutant's code (decision 71).
   private boolean lastReached = true;
+
+  private Hang hang = Hang.DECIDES;
+
+  /// Whether the last run tried tests together, so that running out of time says nothing yet: they
+  /// may have hung only there, or left too little time for running each on its own.
+  private boolean tried;
 
   /// The limit the last run that ran out of time was stopped at: the run's, or a test's own.
   private @Nullable Duration lastLimit;
@@ -484,7 +508,12 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   }
 
   Run run(String className, byte[] bytes, List<String> tests, Duration timeout) {
-    return run(className, bytes, tests, new Budget(timeout, List.of()));
+    return run(className, bytes, tests, new Budget(timeout));
+  }
+
+  /// From now on, that's what becomes of a mutant whose tests hang.
+  void aHang(Hang from) {
+    hang = from;
   }
 
   /// `tests` against the mutant within `budget`: the run's limit, and each test's own, at which a
@@ -499,11 +528,11 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   /// taken for one. It fails only if both runs do: a new loader alone fails every Spring test that
   /// injects a bean, as Spring's cached context holds the old loader's.
   Run unmutatedRun(List<String> tests, Duration timeout) {
-    var run = result("RUN", tests, new Budget(timeout, List.of()));
+    var run = result("RUN", () -> {}, tests, new Budget(timeout), false);
     if (run.status() != Status.CAUGHT) {
       return run;
     }
-    var fresh = result("FRESH", tests, new Budget(timeout, List.of()));
+    var fresh = result("FRESH", () -> {}, tests, new Budget(timeout), false);
     return fresh.status() == Status.MISSED || fresh.status() == Status.TIMED_OUT ? fresh : run;
   }
 
@@ -514,17 +543,25 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
 
   /// How long a run may take: in all, `run`; and each test, as it starts, the limit at its place in
   /// `ownLimits`. A test past its own limit stops the run once it's past [Limits#FLOOR]; with no
-  /// own limits, only the run's limit stops it.
-  record Budget(Duration run, List<Duration> ownLimits) {
+  /// own limits, only the run's limit stops it. A test tried with others has hung once it has run
+  /// for `together`.
+  record Budget(Duration run, List<Duration> ownLimits, Duration together) {
     Budget {
       ownLimits = List.copyOf(ownLimits);
+    }
+
+    /// `run` in all, whichever test is running.
+    Budget(Duration run) {
+      this(run, List.of(), run);
     }
 
     /// What's left of it for the tests after the first `ran`, as a test's exit with status 0 leaves
     /// them to a new worker.
     Budget after(int ran) {
       return new Budget(
-          run, ownLimits.size() > ran ? ownLimits.subList(ran, ownLimits.size()) : List.of());
+          run,
+          ownLimits.size() > ran ? ownLimits.subList(ran, ownLimits.size()) : List.of(),
+          together);
     }
   }
 
@@ -533,7 +570,7 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   /// new worker, as they would in a build that ran them first: `stage` gives it the mutant.
   private Run staged(String command, Runnable stage, List<String> tests, Budget budget) {
     stage.run();
-    var run = result(command, tests, budget);
+    var run = result(command, stage, tests, budget, hang == Hang.RUNS_AGAIN);
     if (!run.exitedAsAPass()) {
       return run;
     }
@@ -556,17 +593,40 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
         .withUnjudged(after.unjudged());
   }
 
-  private Run result(String command, List<String> tests, Budget budget) {
-    exitedDuring = null;
-    lastReached = true;
-    unjudged.clear();
-    var answer = testsRun(command + "	" + String.join("	", tests), budget);
+  /// `tests` run as `command` says, within `budget`. The worker tries them together first; if it
+  /// hangs or ends there, each runs on its own on a new one, `stage` giving it the mutant again,
+  /// unless a hang `runsAgain` anyway.
+  private Run result(
+      String command, Runnable stage, List<String> tests, Budget budget, boolean runsAgain) {
+    boolean each = hang == Hang.DECIDED_ALONE;
+    var answer = answered(each ? command + EACH : command, tests, budget);
+    if (answer.isEmpty() && tried && (!runsAgain || hasStopped())) {
+      kill();
+      stage.run();
+      answer = answered(command + EACH, tests, budget);
+    }
     if (answer.isEmpty()) {
       return ended(tests).withUnjudged(unjudged);
     }
     replaceIfAged();
     lastReached = reached(answer.get());
     return parsed(answer.get()).withUnjudged(unjudged);
+  }
+
+  /// What makes `RUN` and `FRESH` run each test on its own.
+  private static final String EACH = "-EACH";
+
+  private Optional<String> answered(String command, List<String> tests, Budget budget) {
+    exitedDuring = null;
+    lastReached = true;
+    unjudged.clear();
+    return testsRun(command + "\t" + String.join("\t", tests), budget);
+  }
+
+  /// Whether the running worker's process has ended.
+  private boolean hasStopped() {
+    var current = running;
+    return current != null && current.stopped().get();
   }
 
   /// Whether a run's answer says its tests ran the mutant's code: `RESULT PASSED <ran> unreached`
@@ -749,15 +809,17 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   /// it as these did ([WorkerTemp#deleteAllBut]); a worker that didn't answer is killed, and its
   /// directory goes with it.
   private Optional<String> testsRun(String command, Duration timeout) {
-    return testsRun(command, new Budget(timeout, List.of()));
+    return testsRun(command, new Budget(timeout));
   }
 
   private Optional<String> testsRun(String command, Budget budget) {
     lastLimit = null;
+    tried = false;
     var current = running();
     var before = current.temp().contents();
     send(command);
-    var answer = await(new Deadline(budget));
+    var floor = hang == Hang.RUNS_AGAIN ? budget.together() : Limits.FLOOR;
+    var answer = await(new Deadline(budget, floor));
     if (answer.isPresent()) {
       current.temp().deleteAllBut(before);
     }
@@ -834,7 +896,7 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
   /// The running worker's next answer, or empty if it gave none in time, stopped, or none is
   /// running.
   private Optional<String> await(Duration timeout) {
-    return await(new Deadline(new Budget(timeout, List.of())));
+    return await(new Deadline(new Budget(timeout), Limits.FLOOR));
   }
 
   /// The same, by `deadline`, which each test's start moves.
@@ -868,6 +930,9 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
       exitedDuring = line.substring(EXITED.length());
     } else if (line.startsWith(UNJUDGED)) {
       unjudged.add(line.substring(UNJUDGED.length()));
+    } else if (line.equals(TRYING) || line.equals(TRIED)) {
+      tried = true;
+      deadline.trying(line.equals(TRYING));
     } else if (line.startsWith(RUNNING)) {
       deadline.started(line.substring(RUNNING.length()));
     } else {
@@ -876,16 +941,19 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
     return true;
   }
 
-  /// When a run's wait ends: at the run's limit, or once the run is past [Limits#FLOOR], when the
-  /// test running has had its own limit.
+  /// When a run's wait ends: at the run's limit, or once the run is past `floor`, when the test
+  /// running has had its own limit.
   private static final class Deadline {
     private final Budget budget;
+    private final Duration floor;
     private final long start = System.nanoTime();
+    private boolean trying;
     private long testEnd = Long.MAX_VALUE;
     private @Nullable Duration testLimit;
 
-    Deadline(Budget budget) {
+    Deadline(Budget budget, Duration floor) {
       this.budget = budget;
+      this.floor = floor;
     }
 
     /// The next line within the deadline, or null once it's passed.
@@ -894,7 +962,15 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
       return left <= 0 ? null : answers.poll(left, TimeUnit.NANOSECONDS);
     }
 
-    /// The `place`th test, from 1, has started: it may take its own limit from now.
+    /// Whether tests are being tried together from now on, none of them running yet.
+    void trying(boolean now) {
+      trying = now;
+      testLimit = null;
+      testEnd = Long.MAX_VALUE;
+    }
+
+    /// The `place`th test, from 1, has started: it may take its own limit from now. None is running
+    /// at 0, between tests tried together.
     void started(String place) {
       int at;
       try {
@@ -903,25 +979,28 @@ final class TestWorker implements AutoCloseable, OwnNameRetry.Worker {
         return;
       }
       var own = budget.ownLimits();
-      testLimit = at >= 0 && at < own.size() ? own.get(at) : null;
+      testLimit = at < 0 ? null : trying ? budget.together() : at < own.size() ? own.get(at) : null;
       testEnd = testLimit != null ? addTo(System.nanoTime(), testLimit) : Long.MAX_VALUE;
     }
 
-    /// The limit that ends the wait: the run's, or the running test's own, or [Limits#FLOOR] when
-    /// that comes before the floor.
+    /// The limit that ends the wait: the run's, or the running test's own, or the floor when that
+    /// comes first.
     Duration limit() {
       long runEnd = addTo(start, budget.run());
-      long floor = addTo(start, Limits.FLOOR);
-      if (runEnd <= Math.max(testEnd, floor)) {
+      long atFloor = addTo(start, floor);
+      if (runEnd <= Math.max(testEnd, atFloor)) {
         return budget.run();
       }
-      return testEnd >= floor ? java.util.Objects.requireNonNull(testLimit) : Limits.FLOOR;
+      return testEnd >= atFloor ? java.util.Objects.requireNonNull(testLimit) : floor;
     }
 
     private long end() {
       long runEnd = addTo(start, budget.run());
-      long floor = addTo(start, Limits.FLOOR);
-      return Math.min(runEnd, Math.max(testEnd, floor));
+      if (trying) {
+        return Math.min(runEnd, testEnd);
+      }
+      long atFloor = addTo(start, floor);
+      return Math.min(runEnd, Math.max(testEnd, atFloor));
     }
 
     private static long addTo(long nanos, Duration duration) {
