@@ -66,7 +66,7 @@ import org.junit.platform.launcher.core.LauncherFactory;
 /// | `COVER` answers `UNSTARTED <exception> <message> <cause> <cause's message>` in place of `DONE` when the tests can't start: no engine runs them, or an engine fails to find them | |
 /// | `EXIT` | nothing; the worker exits |
 /// | `RUN-EACH`, `FRESH-EACH`: the same, with no tests tried together | as for `RUN` |
-/// | some tests of a `RUN` or `FRESH` tried together ([Trial]) | `TRYING`, a `RUNNING <n>` as each starts and `RUNNING 0` as it ends, then `TRIED` |
+/// | some tests of a `RUN` or `FRESH` tried together ([Trial]) | `RUNNING together`, a `RUNNING <n>` as each starts and `RUNNING 0` as it ends, then `RUNNING apart` |
 /// | each test of a `RUN` or `FRESH` as it starts | `RUNNING <n>`, its place among them from 1, so a test that hangs is stopped at its own limit |
 /// | a test ends the JVM (`System.exit`) during `RUN` or `FRESH` | `EXITED <test>` as it goes, in place of `RESULT`; the engine reads the status from the process |
 ///
@@ -596,14 +596,14 @@ public final class Worker {
             next,
             Worker::id,
             place -> protocol.println("RUNNING\t" + (place == 0 ? 0 : ran + place)));
-    protocol.println("TRYING");
+    protocol.println("RUNNING\ttogether");
     try {
       launch(next, loader, List.of(trial));
       return trial.passed();
     } catch (RuntimeException | LinkageError e) {
       return Set.of();
     } finally {
-      protocol.println("TRIED");
+      protocol.println("RUNNING\tapart");
     }
   }
 

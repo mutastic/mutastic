@@ -78,7 +78,7 @@ public final class Limits {
     return coverage.tests().stream()
         .map(test -> ofTest(coverage.timeOf(test)))
         .max(java.util.Comparator.naturalOrder())
-        .filter(longest -> longest.compareTo(FLOOR) < 0)
+        .map(longest -> java.util.Collections.min(List.of(longest, FLOOR)))
         .orElse(FLOOR);
   }
 

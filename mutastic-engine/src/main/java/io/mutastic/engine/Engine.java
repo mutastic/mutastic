@@ -1567,7 +1567,7 @@ public final class Engine {
         List<Mutant> mutants, MutantRun mutantRun, List<TestWorker> workers, Listener listener) {
       this.mutants = mutants;
       this.mutantRun = mutantRun;
-      this.workers = workers;
+      this.workers = Trials.sideBySide(workers, TestWorker::trials);
       this.listener = listener;
       this.results = new MutantResult[mutants.size()];
       this.files = new SourceFiles(mutants);
@@ -1579,9 +1579,6 @@ public final class Engine {
       listener.mutantsPlanned(
           workers.size(),
           costs.stream().map(MutantCost::expected).reduce(Duration.ZERO, Duration::plus));
-      if (workers.size() > 1) {
-        workers.forEach(worker -> worker.aHang(TestWorker.Hang.RUNS_AGAIN));
-      }
       try (var executor =
           java.util.concurrent.Executors.newFixedThreadPool(
               workers.size(), Thread.ofPlatform().name("mutastic-", 1).daemon().factory())) {
@@ -1640,9 +1637,9 @@ public final class Engine {
 
     private void runAgainAlone() {
       workers.stream().skip(1).forEach(TestWorker::close); // nothing else competes now
-      workers.getFirst().aHang(TestWorker.Hang.DECIDED_ALONE);
+      var alone = Trials.alone(workers.getFirst(), TestWorker::trials);
       for (int at : again.stream().sorted().toList()) {
-        results[at] = started(at, 0, workers.getFirst()).result();
+        results[at] = started(at, 0, alone).result();
         listener.mutantFinished(results[at]);
         listener.workerIdle(0);
         files.finished(at, results, listener);
