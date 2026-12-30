@@ -85,10 +85,10 @@ function withZig() {
 
 test('the shipped contract holds', () => {
   assert.deepEqual(problems(shipped), []);
-  assert.deepEqual(editions(shipped), ['java', 'rust', 'swift']);
+  assert.deepEqual(editions(shipped), ['java', 'rust', 'swift', 'blood']);
 });
 
-test('a fourth edition is a binding block and its differences, with no shared entry edited', () => {
+test('a new edition is a binding block and its differences, with no shared entry edited', () => {
   const contract = withZig();
   assert.deepEqual(problems(contract), []);
   for (const key of Object.keys(shipped)) {

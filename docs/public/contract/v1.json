@@ -569,6 +569,160 @@
           }
         }
       }
+    },
+    "blood": {
+      "name": "Blood",
+      "repository": "https://github.com/mutastic/mutastic-blood",
+      "contract": {
+        "reads": "pin",
+        "pins": "contract/pins"
+      },
+      "selector": {
+        "unit": "a Blood package, or a workspace member's directory",
+        "difference": "N1"
+      },
+      "buildTools": [
+        "blood"
+      ],
+      "sources": {
+        "languages": [
+          "Blood"
+        ],
+        "extensions": [
+          "blood"
+        ]
+      },
+      "testLibraries": [
+        "Blood's own: `test \"…\"` blocks"
+      ],
+      "fixture": "samples/pricing",
+      "subdir": ".blood",
+      "captures": "docs/output",
+      "masks": {
+        "toolchain": "blood [\\d.]+",
+        "work": ".blood/mutastic",
+        "unit": "Files",
+        "level": "change",
+        "tests": "\\w+_tests\\.blood",
+        "failed": "failed",
+        "function": "function",
+        "code": [
+          "test \"",
+          "assert ",
+          "fn ",
+          "pub ",
+          "let ",
+          "namespace "
+        ]
+      },
+      "errorNames": {
+        "no-build-tool": "no-build-tool",
+        "build-root": "build-root"
+      },
+      "arid": {
+        "mutastic:debug-representations": {
+          "reasons": [
+            "arid: `Hash.hash` may give any value consistent with `Eq`"
+          ],
+          "example": "impl std.Hash for Order { fn hash(v: Order) -> u64 { v.id * 31 } }"
+        },
+        "mutastic:output": {
+          "reasons": [
+            "arid: only writes output",
+            "arid: only feeds a log line",
+            "arid: only decides whether output is written",
+            "arid: only calls <call> (<reason>)",
+            "arid: only calls a function that only writes output",
+            "arid: only feeds a function that only writes output"
+          ],
+          "example": "std.Log.info(\"saved $id\")"
+        },
+        "mutastic:messages": {
+          "reasons": [
+            "arid: only an error's message"
+          ],
+          "example": "if id == 0 { fail Refused { why: \"no such order\" } }"
+        },
+        "mutastic:capacity": {
+          "reasons": [
+            "arid: only sizes a collection's first allocation"
+          ],
+          "example": "let names = Vec.with_capacity<str>(id * 2)"
+        },
+        "mutastic:wait-times": {
+          "reasons": [
+            "arid: only sets how long to wait"
+          ],
+          "example": "std.sys.Clock.sleep(std.time.Duration.from_millis(id * 100))"
+        },
+        "mutastic:waits": {
+          "reasons": [
+            "arid: only waits"
+          ],
+          "example": "std.sys.Clock.sleep(pause)"
+        }
+      },
+      "twins": [
+        "The same code: a returned comparison, `n > 0` as a function's last expression, made `true` or `false` by mutastic/return-value and by mutastic/remove-conditional."
+      ],
+      "ids": {
+        "file": "pricing.blood",
+        "from": "total >= 100",
+        "to": "total\n        >= /* the threshold */ 100"
+      },
+      "says": {
+        "N1": "DIR itself, a Blood package or a workspace member's directory",
+        "N8": "none: blood has no plugins",
+        "N10": "a package or a workspace member",
+        "N12": "`Files`",
+        "N14": "`on blood 0.0.26`",
+        "N15": "under .blood/mutastic; no log",
+        "N16": "`Pricing.discount()`",
+        "N17": "`= change` and the source site",
+        "N18": "a `test \"…\"` block, and test ids as `blood test` names them, `pricing.tests.big orders get ten percent off`",
+        "N19": "`test to add in pricing_tests.blood:`, with Blood code",
+        "N22": "`source`",
+        "N23": "Blood names: the namespace, with the type when there's one, and the function",
+        "N24": "`assertion`, `trap: <kind>`, or how blood says the test stopped",
+        "N25": "`[]` with `outside: false`",
+        "N26": "`description`",
+        "N27": "`blood`; `projectRoot` is the package's directory",
+        "N28": "as `caughtWith`",
+        "N32": "`blood test`'s failure text, with no command to run the test",
+        "N33": "blood",
+        "N35": "`shop.**`, `shop.Pricing.discount`",
+        "N40": "a Blood name",
+        "N41": "by function name",
+        "N42": ".blood/mutastic",
+        "N43": "`skipped`, for `@skip`",
+        "N44": "`assert`",
+        "N45": "swaps `cmp`'s operands and leaves out an ordering's `.reverse()`",
+        "N46": "swaps `first`, `front`, `pop_front`, `pop_first`, `first_key_value_cloned` and `first_set` with their last",
+        "N47": "makes `div_floor`, `div_euclid`, `rem_floor` and `rem_euclid` `/` and `%`",
+        "N48": "a `true` or `false` anywhere a value goes",
+        "N51": "a package with no test that isn't skipped raises `no-tests`; it raises neither of the others",
+        "N50": "a test, or a namespace of tests",
+        "A6": "`a count`",
+        "G39": "refuses `omit last argument`; a `call`'s `TYPES` are for the reader, and its `ARGS` are Blood constants",
+        "N90": "doesn't look for it: there's no proptastic for Blood",
+        "N91": "sets none",
+        "N92": "sets none, and reads none",
+        "N93": "doesn't read one"
+      },
+      "docs": {
+        "site": "https://docs.mutastic.io/blood/",
+        "pages": "docs",
+        "deviations": {
+          "D6": {
+            "kind": "engine",
+            "does": "publishes no library: the `mutastic` command is its whole interface, so it has no API to document"
+          },
+          "D7": {
+            "kind": "engine",
+            "does": "publishes no library, so it has no API reference"
+          }
+        }
+      }
     }
   },
   "reference": "java",
@@ -1755,7 +1909,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "221c178b9731da444ea804d3676acc71cd8f98b10b74fdbdcdfdb37b028686a6"
+      "sha256": "feb0ff24ab9a88c63e1c8d2f85b54936950936fcc4c6d4ae8503b5819d74690a"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -1770,7 +1924,7 @@
     "reportAdditions": {
       "id": "mutastic.report/v1",
       "url": "https://docs.mutastic.io/schemas/report/v1.json",
-      "sha256": "317c0d41cf323c4508a2bc7473e59fe54b5b5f0326fc0b05639f9d598430d631"
+      "sha256": "290a5f6bcc468db7989aa90ecf07f23e82d11efa274237e386cd2c18231c9b67"
     }
   },
   "events": {
@@ -2729,6 +2883,10 @@
         "swift": {
           "kind": "engine",
           "does": "`no-site-finder`, `no-xcode`, `not-yet`, `both-editions`, `copy-build-failed`, and for Xcode projects `scheme-ambiguous`, `xcode-too-old`, `runner-failed`, `resolve-failed`, `apple-only-on-linux`"
+        },
+        "blood": {
+          "kind": "engine",
+          "does": "`copy-build-failed`"
         }
       },
       "surface": "errors",
@@ -2785,6 +2943,10 @@
         "rust": {
           "kind": "engine",
           "does": "doesn't check `owners`"
+        },
+        "blood": {
+          "kind": "engine",
+          "does": "doesn't check `owners`, and refuses `descriptors` and `since`"
         }
       },
       "surface": "configuration",
@@ -2950,6 +3112,9 @@
         },
         "swift": {
           "kind": "engine"
+        },
+        "blood": {
+          "kind": "engine"
         }
       },
       "surface": "configuration",
@@ -3111,6 +3276,10 @@
         "swift": {
           "kind": "engine",
           "does": "names library, mutastic, optional, stream and swift"
+        },
+        "blood": {
+          "kind": "engine",
+          "does": "names bigdecimal, library, mutastic, optional and stream"
         }
       },
       "surface": "errors",
@@ -3131,6 +3300,10 @@
         "swift": {
           "kind": "engine",
           "does": "gives a mutant the column its changed code starts at, from its syntax tree, as the Rust edition does, and names the function as the Rust edition does, without `()`: `in Pricing.discount`"
+        },
+        "blood": {
+          "kind": "engine",
+          "does": "gives a mutant the column its changed code starts at, from Blood's own parser, as the Rust edition does"
         }
       },
       "surface": "human output",
@@ -3268,6 +3441,9 @@
           "kind": "engine"
         },
         "swift": {
+          "kind": "engine"
+        },
+        "blood": {
           "kind": "engine"
         }
       },
@@ -3427,6 +3603,149 @@
       "summary": "A test that fails in the clean copy too, as it reads a damaged file by its whole path, runs once more in Rust and Swift with the files earlier runs damaged put back; in Java it fails on its own (decision 79)",
       "reason": "Rust and Swift run the tests in mutastic's own copy of the project, so they can put its files back from the project. Java runs them in the project's own directory, where there's no second copy to put a file back from, and where mutastic writes nothing outside its work directory.",
       "decision": 79
+    },
+    {
+      "id": "C9",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "checks only the tests Blood says can vary for flakiness and order: Blood proves the others always give one answer (`tier` in `blood test --json`)"
+        }
+      },
+      "surface": "run",
+      "summary": "Which tests are checked for flakiness and order",
+      "reason": "Blood's effects say what a test can reach, so its compiler knows which tests always give one answer."
+    },
+    {
+      "id": "C10",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "never waits for the count of a task's tests, so it reads no `MUTASTIC_GATE_COUNT_WAIT`: `gate open` reads the tests from the source with Blood's parser as it opens"
+        }
+      },
+      "surface": "command line",
+      "summary": "`gate check` waits for no count of the task's tests",
+      "reason": "A Rust test's name is known only once it's built. Blood's parser reads each `test` block's from the source."
+    },
+    {
+      "id": "C11",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "doesn't list what each worker runs on `t` or SIGUSR1: the live block shows it"
+        }
+      },
+      "surface": "human output",
+      "summary": "`t` and SIGUSR1 list what each worker runs",
+      "reason": "Left out for now: the live block names what each worker is on, and a log has a line at least every 30 seconds."
+    },
+    {
+      "id": "C12",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "gives every test in a run of a mutant's tests one limit, five times the slowest's own time and a second and at least 10 s, as `blood test --timeout` takes one"
+        }
+      },
+      "surface": "run",
+      "summary": "How long each test may run",
+      "reason": "`blood test` runs the tests in one process, takes one limit for them all, and doesn't say which are running."
+    },
+    {
+      "id": "C13",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "writes no `propertyTests`: a property's seeds are in its source (`seed: u64` runs 0 to 7), so each run draws the same inputs. `caughtInput` is the seed and what was drawn after it, `seed = 0, draws = 21`"
+        }
+      },
+      "surface": "events",
+      "summary": "How a property test's inputs are pinned",
+      "reason": "Blood's own runner makes them so, and names a failure by its seed and draws, not by the values made of them."
+    },
+    {
+      "id": "C14",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "counts as `const` the mutants a constant's value and a struct field's default would have, and as `unsafe` those inside `provide` of a layer with `Unsafe` in its name, which nothing includes"
+        }
+      },
+      "surface": "run",
+      "summary": "The code left as `not mutated`",
+      "reason": "A constant's value and a field's default are in no function, so a recording can't say which tests reach them."
+    },
+    {
+      "id": "C15",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "has no `internal` error: a trap in mutastic ends the process with Blood's own message and status"
+        }
+      },
+      "surface": "errors",
+      "summary": "What a fault in mutastic itself ends with",
+      "reason": "A Blood program can't catch a trap."
+    },
+    {
+      "id": "C16",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "names a test by its namespace and its own words, as `blood test` does: `pricing.tests.big orders get ten percent off`; and says which file a test to add goes in"
+        }
+      },
+      "surface": "human output",
+      "summary": "How a test is named",
+      "reason": "A Blood test's name is a string, with spaces in it, and `blood test -k`, `--exclude-tests`, the report and the events take the same one. Tests are in files, not classes.",
+      "items": [
+        "capture:quickstart-run",
+        "capture:quickstart-verify",
+        "capture:format-agent",
+        "capture:test-first-run",
+        "capture:test-first-red",
+        "capture:test-first-verify",
+        "capture:test-first-agent-run",
+        "capture:test-first-refactor-red-100",
+        "capture:test-first-refactor-red-250",
+        "capture:test-first-refactor-run-100",
+        "capture:test-first-refactor-run-250",
+        "capture:test-first-refactor-verify-100",
+        "capture:test-first-refactor-verify-250"
+      ]
+    },
+    {
+      "id": "C17",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "says how to run a failing test alone with `blood test`, in the package's directory, and names no log"
+        }
+      },
+      "surface": "errors",
+      "summary": "What a red baseline says of running the test alone",
+      "reason": "`blood test` prints what a test failed on, which the message already has, and takes no directory.",
+      "items": [
+        "capture:test-first-red",
+        "capture:test-first-refactor-red-100",
+        "capture:test-first-refactor-red-250"
+      ]
+    },
+    {
+      "id": "C18",
+      "editions": {
+        "blood": {
+          "kind": "engine",
+          "does": "looks for the test of each missed mutant within the `mutants` phase, so it has no `checking` phase in the events; Duration still times it apart"
+        }
+      },
+      "surface": "events",
+      "summary": "The `checking` phase",
+      "reason": "A missed mutant's event has its test in it, and comes before the `mutants` phase ends. The Blood edition has nothing left to check after that.",
+      "items": [
+        "capture:format-jsonl"
+      ]
     }
   ]
 }

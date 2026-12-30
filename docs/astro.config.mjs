@@ -121,6 +121,8 @@ export default defineConfig({
       ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mutastic/mutastic' }],
       editLink: { baseUrl: 'https://github.com/mutastic/mutastic/edit/main/docs/' },
+      // Blood has no grammar of its own in the highlighter yet: Rust's is the nearest.
+      expressiveCode: { shiki: { langAlias: { blood: 'rust' } } },
       customCss: [
         '@fontsource-variable/bricolage-grotesque',
         '@fontsource/jetbrains-mono/400.css',
