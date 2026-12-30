@@ -95,6 +95,12 @@ const WHEN: Record<string, Record<string, string>> = {
     verify: 'On the pricing sample, once the test the card asked for is added.',
     mutants: 'On the pricing sample.',
   },
+  blood: {
+    run: 'On the pricing sample, where one mutant gets past the tests.',
+    explain: 'On the pricing sample, after a run.',
+    verify: 'On the pricing sample, once the test the card suggested is added.',
+    mutants: 'On the pricing sample.',
+  },
 };
 const when = WHEN[edition] ?? {};
 /** `cargo mutastic run`: how Cargo runs the command, for the Rust edition's. */
