@@ -69,7 +69,7 @@ export const EDITIONS = [
 ];
 
 /** On a shared page with no Blood side yet: see `awaiting` below. */
-const BLOOD = { edition: 'blood', release: '0.1.0' };
+const BLOOD = { edition: 'blood', release: '0.1.1' };
 
 /**
  * One row to a topic, a column to an edition: `{ java: 'getting-started/install', rust: 'rust/install' }`.
