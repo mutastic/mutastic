@@ -239,16 +239,17 @@ class DocsCommandsTest {
     return EXPRESSION.matcher(command).replaceAll("1");
   }
 
-  /// A Java edition page. The Rust and Swift editions' pages under `rust/` and `swift/` are written
-  /// there by the docs build from each edition's release (scripts/rust-docs.mjs,
-  /// scripts/swift-docs.mjs), and each edition's own docs test checks their commands against its
-  /// CLI, so this one leaves them out.
+  /// A Java edition page. The Rust, Swift and Blood editions' pages under `rust/`, `swift/` and
+  /// `blood/` are written there by the docs build from each edition's release
+  /// (scripts/rust-docs.mjs, scripts/swift-docs.mjs, scripts/blood-docs.mjs), and each edition's
+  /// own docs test checks their commands against its CLI, so this one leaves them out.
   private static boolean isPage(Path file) {
     var name = file.getFileName().toString();
     var page = DOCS.relativize(file);
     return (name.endsWith(".md") || name.endsWith(".mdx"))
         && !page.startsWith("rust")
-        && !page.startsWith("swift");
+        && !page.startsWith("swift")
+        && !page.startsWith("blood");
   }
 
   private static boolean isCommand(String line) {

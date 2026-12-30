@@ -29,8 +29,8 @@ just docs-build  # dist/, as deployed
 - **Every command the docs show is checked**: `DocsCommandsTest` parses each `mutastic …`,
   `mvn …mutastic:…` and `./gradlew …mutastic…` line in a code block, so a page can't show an option
   the CLI doesn't take.
-- **The Rust and Swift pages** come from each edition's repository, at the release
-  `rust-edition.json` and `swift-edition.json` pin. A nightly sweep (`scripts/docs-lag.mjs`, run by
+- **The Rust, Swift and Blood pages** come from each edition's repository, at the release
+  `rust-edition.json`, `swift-edition.json` and `blood-edition.json` pin. A nightly sweep (`scripts/docs-lag.mjs`, run by
   `.github/workflows/docs-lag.yml`) keeps one issue, labelled `docs-lag`, open while a pin is behind
   its edition's latest release or a published API reference doesn't serve for it, and closes it
   once nothing lags.

@@ -16,26 +16,29 @@ import { pinFile, pinnedVersion, source } from './edition-source.mjs';
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
-/** `table` with no Swift: its entry, its columns, its rows and what waits for it taken out. */
-function withoutSwift(table) {
+/** `table` with no edition `id`: its entry, its column, its rows and what waits for it taken out. */
+function without(table, id) {
   const next = copy(table);
-  next.editions = next.editions.filter((edition) => edition.id !== 'swift');
+  next.editions = next.editions.filter((edition) => edition.id !== id);
   next.pages = next.pages
-    .filter((row) => row.only !== 'swift')
-    .map(({ swift, awaiting, stands, ...row }) => {
-      const { swift: _, ...otherStands } = stands ?? {};
+    .filter((row) => row.only !== id)
+    .map(({ [id]: _, awaiting, stands, ...row }) => {
+      const { [id]: page, ...otherStands } = stands ?? {};
       if (stands !== undefined) row.stands = otherStands;
-      const others = [awaiting ?? []].flat().filter((entry) => entry.edition !== 'swift');
+      const others = [awaiting ?? []].flat().filter((entry) => entry.edition !== id);
       return others.length === 0 ? row : { ...row, awaiting: others.length === 1 ? others[0] : others };
     });
   return next;
 }
 
+/** The table as it was before Blood joined. */
+const beforeBlood = without(SHIPPED, 'blood');
+
 /**
- * The Java and Rust editions as they were before Swift joined: the shipped table with Swift taken
- * out. The dummy Swift below joins it as a third edition, as the real one did.
+ * The Java and Rust editions as they were before Swift joined: the table before Blood with
+ * Swift taken out. The dummy Swift below joins it as a third edition, as the real one did.
  */
-const shipped = withoutSwift(SHIPPED);
+const shipped = without(beforeBlood, 'swift');
 
 /** Swift's entry: everything a third edition is asked for, and nothing else. */
 const swiftEdition = {
@@ -108,14 +111,14 @@ test('the shipped table reads', () => {
   assert.deepEqual(tableProblems(shipped), []);
   assert.deepEqual(
     SHIPPED.editions.map((edition) => edition.id),
-    ['java', 'rust', 'swift'],
+    ['java', 'rust', 'swift', 'blood'],
   );
 });
 
 test('Swift joined with its entry and its column, and no Java or Rust entry or column edited', () => {
-  const before = withoutSwift(SHIPPED);
-  assert.deepEqual(SHIPPED.editions.slice(0, 2), before.editions);
-  const kept = SHIPPED.pages.filter((row) => row.only !== 'swift');
+  const before = shipped;
+  assert.deepEqual(beforeBlood.editions.slice(0, 2), before.editions);
+  const kept = beforeBlood.pages.filter((row) => row.only !== 'swift');
   assert.equal(kept.length, before.pages.length);
   kept.forEach((row, at) => {
     const { swift, awaiting, stands, ...rest } = row;
@@ -133,11 +136,11 @@ test('Swift joined with its entry and its column, and no Java or Rust entry or c
   const paths = [...pagesOf(before, 'java'), ...pagesOf(before, 'rust'), 'guides/kotlin', 'rust/operators/casts', 'concepts/results', 'agents'];
   for (const path of paths) {
     const then = switchLinks(path, '/', ['java', 'rust'], before);
-    assert.deepEqual(switchLinks(path, '/', ['java', 'rust']), then, path);
-    const { swift, ...rest } = switchLinks(path, '/', ['java', 'rust', 'swift']);
+    assert.deepEqual(switchLinks(path, '/', ['java', 'rust'], beforeBlood), then, path);
+    const { swift, ...rest } = switchLinks(path, '/', ['java', 'rust', 'swift'], beforeBlood);
     assert.deepEqual(rest, then, path);
   }
-  const links = (path) => switchLinks(path, '/', ['java', 'rust', 'swift']);
+  const links = (path) => switchLinks(path, '/', ['java', 'rust', 'swift'], beforeBlood);
   assert.deepEqual(links('swift/operators/iterators'), {
     java: { href: '/concepts/operators/streams/' },
     rust: { href: '/rust/operators/iterators/' },
@@ -146,6 +149,20 @@ test('Swift joined with its entry and its column, and no Java or Rust entry or c
   assert.equal(links('swift/concepts/xcode').java.href, '/getting-started/install/');
   assert.equal(links('rust/operators/control').swift.note, 'The Swift edition has no page on this topic: this opens its overview.');
   assert.equal(links('concepts/results').swift.href, '/concepts/results/');
+});
+
+test('Blood joined with its entry and its column, and no other entry or column edited', () => {
+  assert.deepEqual(SHIPPED.editions.slice(0, 3), beforeBlood.editions);
+  const paths = ['java', 'rust', 'swift'].flatMap((id) => [...pagesOf(beforeBlood, id)]);
+  for (const path of [...paths, 'guides/kotlin', 'rust/operators/casts', 'concepts/results', 'agents']) {
+    const { blood, ...rest } = switchLinks(path, '/', ['java', 'rust', 'swift', 'blood']);
+    assert.deepEqual(rest, switchLinks(path, '/', ['java', 'rust', 'swift'], beforeBlood), path);
+  }
+  const links = (path) => switchLinks(path, '/', ['java', 'rust', 'swift', 'blood']);
+  assert.equal(links('rust/operators/iterators').blood.href, '/blood/operators/iterators/');
+  assert.equal(links('blood/differences').java.href, '/');
+  assert.equal(links('concepts/results').blood.href, '/concepts/results/');
+  assert.equal(links('reference/errors').blood.note, 'The Blood edition has no page on this topic: this opens its overview.');
 });
 
 test("Swift's pages line up with the table, and its shared pages wait for its release", async () => {
