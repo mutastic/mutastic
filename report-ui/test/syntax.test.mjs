@@ -107,3 +107,47 @@ describe('a language the page does not know', () => {
     assert.deepEqual(tokens('a b', null), [[['', 'a b']]]);
   });
 });
+
+describe('Blood', () => {
+  test('is the language of a .blood file', () => {
+    assert.equal(langOf('pkg/shop/price.blood'), 'blood');
+  });
+
+  test('colours a function with what it needs and how it fails', () => {
+    const src = 'pub fn price(total: i64) -> i64 fails { Free } {\n    if total < 1_00 { fail Free { at: 0 } }\n    return total\n}';
+    assert.deepEqual(pieces(src, 'blood', 'tk-kw'), ['pub', 'fn', 'fails', 'if', 'fail', 'return']);
+    assert.deepEqual(pieces(src, 'blood', 'tk-ty'), ['Free', 'Free']);
+    assert.deepEqual(pieces(src, 'blood', 'tk-num'), ['1_00', '0']);
+  });
+
+  test('colours a string with ${…} in it whole, strings and braces inside included', () => {
+    const src = 'let s = "a ${f("}", P { x: 1 })} $$ \\" $b" + x';
+    assert.deepEqual(pieces(src, 'blood', 'tk-str'), ['"a ${f("}", P { x: 1 })} $$ \\" $b"']);
+    assert.deepEqual(tokens(src, 'blood').at(-1).at(-1), ['', ' + x']);
+  });
+
+  test('leaves ${ alone in bytes and C strings, which have no holes', () => {
+    const src = 'f(b"${", c"$x")';
+    assert.deepEqual(pieces(src, 'blood', 'tk-str'), ['b"${"', 'c"$x"']);
+  });
+
+  test('colours block and raw strings on each of their lines', () => {
+    const src = 'let s = """\n    one "quoted"\n    """\nlet r = r#"a "b"\n\\"# + \'\\n\'';
+    const lines = tokens(src, 'blood');
+    assert.deepEqual(lines[1], [['tk-str', '    one "quoted"']]);
+    assert.deepEqual(lines[2], [['tk-str', '    """']]);
+    assert.deepEqual(lines[3][0], ['tk-kw', 'let']);
+    assert.deepEqual(lines[4], [['tk-str', '\\"#'], ['', ' + '], ['tk-str', "'\\n'"]]);
+  });
+
+  test('stops an unfinished string at the end of its line', () => {
+    assert.deepEqual(tokens('"a ${b\nlet', 'blood'), [[['tk-str', '"a ${b']], [['tk-kw', 'let']]]);
+  });
+
+  test('colours comments, attributes and raw names', () => {
+    const src = '/// Adds.\n@derive(Copy) fn r#fn() {} // a "note"\nlet a = b / c';
+    assert.deepEqual(pieces(src, 'blood', 'tk-com'), ['/// Adds.', '// a "note"']);
+    assert.deepEqual(pieces(src, 'blood', 'tk-an'), ['@derive']);
+    assert.deepEqual(pieces(src, 'blood', 'tk-kw'), ['fn', 'let']);
+  });
+});

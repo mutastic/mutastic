@@ -16,6 +16,9 @@ docs/src/data/rust/
 # The Swift edition's, read from mutastic-swift (docs/scripts/swift-docs.mjs).
 docs/src/content/docs/swift/
 docs/src/data/swift/
+# The Blood edition's, read from mutastic-blood (docs/scripts/blood-docs.mjs).
+docs/src/content/docs/blood/
+docs/src/data/blood/
 
 # Eclipse, and VS Code's Java extension, compile each module into its own bin/.
 /*/bin/
