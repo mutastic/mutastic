@@ -88,8 +88,8 @@ final class Trials {
     return decidesNothing(tried) ? asked.each(runs) : tried;
   }
 
-  /// Whether the last run, `ran`, was ended by a trial: in one, or out of time after one, which
-  /// may have left too little for the tests on their own.
+  /// Whether the last run, `ran`, was ended by a trial: in one, or out of time after one, which may
+  /// have left too little for the tests on their own.
   private boolean decidesNothing(TestWorker.Run ran) {
     var last = Objects.requireNonNull(deadline);
     return last.trying() || (last.tried() && ran.status() == Status.TIMED_OUT);
