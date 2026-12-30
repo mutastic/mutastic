@@ -198,6 +198,9 @@ until the next release gathers it here.
   instead (mutastic-rs#387).
 - **The contract: `MUTASTIC_EXPERIMENTAL` is Java's, with `--experimental`.** N7 now names the
   variable, which every Java run reads, beside the option.
+- **The report page colours Blood sources.** The page every edition embeds knows Blood's comments,
+  strings with `${…}` in them, attributes and keywords, for the Blood edition's reports. A report
+  on Java or Kotlin looks as it did.
 
 ## 1.5.3 (9 Dec 2026)
 
