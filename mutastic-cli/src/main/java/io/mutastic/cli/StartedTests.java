@@ -59,32 +59,25 @@ final class StartedTests {
 
   /// Each test of `before` still there, as it is now.
   private static Map<String, Written> found(Map<String, Written> before, Map<String, Written> now) {
-    var found = new TreeMap<String, Written>();
+    var found = new TreeMap<>(now);
+    found.keySet().retainAll(before.keySet());
     var added = new TreeMap<>(now);
     added.keySet().removeAll(before.keySet());
-    var left = new TreeMap<String, Written>();
-    before.forEach((name, was) -> {
-      if (now.containsKey(name)) {
-        found.put(name, now.get(name));
-      } else {
-        left.put(name, was);
-      }
-    });
     // Every name first, so a rename isn't given a test that only moved.
     for (boolean byName : new boolean[] {true, false}) {
-      for (var old : List.copyOf(left.entrySet())) {
-        added.entrySet().stream()
-            .filter(each ->
-                byName
-                    ? method(each.getKey()).equals(method(old.getKey()))
-                    : each.getValue().body().equals(old.getValue().body()))
-            .map(Map.Entry::getKey)
-            .findFirst()
-            .ifPresent(name -> {
-              found.put(old.getKey(), added.remove(name));
-              left.remove(old.getKey());
-            });
-      }
+      new TreeMap<>(before)
+          .forEach((name, was) -> {
+            if (!found.containsKey(name)) {
+              added.entrySet().stream()
+                  .filter(each ->
+                      byName
+                          ? method(each.getKey()).equals(method(name))
+                          : each.getValue().body().equals(was.body()))
+                  .map(Map.Entry::getKey)
+                  .findFirst()
+                  .ifPresent(as -> found.put(name, added.remove(as)));
+            }
+          });
     }
     return found;
   }
