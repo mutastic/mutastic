@@ -11,7 +11,7 @@ are in [its own changelog](https://github.com/mutastic/mutastic-rs/blob/main/CHA
 What's merged since the last release waits in [`changes/`](changes/), one file for each entry,
 until the next release gathers it here.
 
-## 1.6.0 (28 Dec 2026)
+## 1.6.0 (1 Jan 2027)
 
 ### Scoring changes
 
