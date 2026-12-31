@@ -1338,6 +1338,7 @@ public final class Main {
     // tests, or files outside the module's sources, has no mutant to gate, but its tests run.
     var sources = gated.prepared().project().sources();
     return fewerTests(gated, state)
+        .or(() -> takenAway(gated, state))
         .or(() -> overrun(gated))
         .orElseGet(() ->
             new Git(directory).changedSince(state.base()).within(sources).lines().isEmpty()
@@ -1535,6 +1536,32 @@ public final class Main {
                         + " %d, %d disabled). Put them back: the gate doesn't pass a change by"
                         + " taking tests away")
                     .formatted(before.tests(), before.disabled(), now.tests(), now.disabled())));
+  }
+
+  /// A test that ran when the task started and doesn't now, though the task added as many.
+  private static Optional<Gate.Verdict> takenAway(Gated gated, Gate.State state) {
+    var now = Gate.Shape.of(gated.prepared().project().testSources());
+    var taken = StartedTests.takenAway(state.shape().written(), now.written());
+    if (taken.isEmpty()) {
+      return Optional.empty();
+    }
+    boolean one = taken.size() == 1;
+    var them = one ? "it" : "them";
+    var named = taken.stream().map(Untrusted::value).collect(Collectors.joining("\n"));
+    return Optional.of(
+        Gate.Verdict.block(
+            ("mutastic gate: %s there when the task started, and %s since taken away or turned off."
+                    + " Put %s back: the gate doesn't pass a change by taking tests away, whatever"
+                    + " tests it adds. A test you renamed and rewrote counts as taken away: give it"
+                    + " back its old name. If the task asked for %s to go, say so and stop\n\n%s")
+                .formatted(
+                    one
+                        ? "the test named below was"
+                        : "the %d tests named below were".formatted(taken.size()),
+                    one ? "was" : "were",
+                    them,
+                    them,
+                    Untrusted.fence(named))));
   }
 
   /// The mutants on the lines the task changed: each caught, or proposed for a person to ignore.

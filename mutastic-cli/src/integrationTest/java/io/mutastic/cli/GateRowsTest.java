@@ -60,6 +60,30 @@ class GateRowsTest {
         .contains("fewer tests run than when the task started (7, 0 disabled; now 6, 0 disabled)");
   }
 
+  /// As many tests as before, or more, aren't the tests there before.
+  @Test
+  void aTestTakenAwayBesideOthersAddedHoldsTheTask() throws Exception {
+    edit("@CsvSource(\"1, 1, 1\", \"2, 1, 2\")", "@CsvSource(\"1, 1, 1\")");
+    var added =
+        """
+            @org.junit.jupiter.api.Test
+            fun one() {}
+
+            @org.junit.jupiter.api.Test
+            fun two() {}
+
+        """;
+    var row = "    @ParameterizedTest\n    @CsvSource(\"1, 1, 1\"";
+    edit(row, added + row);
+
+    var held = mutastic("gate", "check", project.toString());
+
+    assertThat(held.exit()).as(held.out()).isEqualTo(Main.FAILED);
+    assertThat(held.out())
+        .contains("mutastic gate: the test named below was there when the task started")
+        .contains("(2 cases when the task started, now 1)");
+  }
+
   @Test
   void disablingAParameterizedTestHoldsTheTask() throws Exception {
     edit(

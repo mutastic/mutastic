@@ -17,7 +17,8 @@ final class SourceTokens {
 
   /// @param text an annotation's simple name, or the word
   /// @param arguments an annotation's, between its parentheses, without comments: empty if none
-  record Token(Kind kind, String text, String arguments) {}
+  /// @param end where it ends in the source
+  record Token(Kind kind, String text, String arguments, int end) {}
 
   private final String source;
   private final List<Token> tokens = new ArrayList<>();
@@ -66,18 +67,32 @@ final class SourceTokens {
       while (at < source.length() && Character.isJavaIdentifierPart(source.charAt(at))) {
         at++;
       }
-      tokens.add(new Token(Kind.WORD, source.substring(start, at), ""));
+      tokens.add(new Token(Kind.WORD, source.substring(start, at), "", at));
+    } else if (ch == '`') {
+      quotedName();
     } else {
       punctuation(ch);
       at++;
     }
   }
 
+  /// A Kotlin name in backquotes, which may have spaces: one word, without them.
+  private void quotedName() {
+    int end = source.indexOf('`', at + 1);
+    int line = source.indexOf('\n', at);
+    if (end < 0 || (line >= 0 && line < end)) {
+      at++;
+      return;
+    }
+    tokens.add(new Token(Kind.WORD, source.substring(at + 1, end), "", end + 1));
+    at = end + 1;
+  }
+
   private void punctuation(char ch) {
     switch (ch) {
-      case '{' -> tokens.add(new Token(Kind.OPEN, "{", ""));
-      case '}' -> tokens.add(new Token(Kind.CLOSE, "}", ""));
-      case '(', ';', '=' -> tokens.add(new Token(Kind.END, String.valueOf(ch), ""));
+      case '{' -> tokens.add(new Token(Kind.OPEN, "{", "", at + 1));
+      case '}' -> tokens.add(new Token(Kind.CLOSE, "}", "", at + 1));
+      case '(', ';', '=' -> tokens.add(new Token(Kind.END, String.valueOf(ch), "", at + 1));
       default -> {
         // nothing a declaration's head needs
       }
@@ -103,7 +118,7 @@ final class SourceTokens {
       arguments = arguments();
     }
     if (!name.isEmpty() && !name.equals("interface")) {
-      tokens.add(new Token(Kind.ANNOTATION, name, arguments));
+      tokens.add(new Token(Kind.ANNOTATION, name, arguments, at));
     }
   }
 

@@ -17,9 +17,9 @@ mutastic gate close    # forget the task
 
 ## Where a task starts
 
-`gate open` keeps where the task starts: the commit, the ignores there are, and how many tests there
+`gate open` keeps where the task starts: the commit, the ignores there are, and which tests there
 are and how many are turned off. An agent that can't make a test pass can delete it, or turn it
-off, and the tests would then pass. Comparing the counts at the end catches that. `gate open` also
+off, and the tests would then pass. Comparing the tests at the end catches that. `gate open` also
 tells the agent how to check its own work as it goes:
 `mutastic run --since=<that commit> --format=agent`. Uncommitted changes count as the task's, so
 start from a clean tree to gate only what the agent does.
@@ -95,7 +95,13 @@ done when:
   the turn, with `ignore --accept` or by editing `.mutastic/ignores.yaml`, does, after your next
   prompt too;
 - **no test was taken away**: there are no fewer tests than when the task started, and no more
-  turned off, a table of cases counted [as above](#tests-over-a-table-of-cases). The check counts
+  turned off, a table of cases counted [as above](#tests-over-a-table-of-cases), and each test that
+  ran then still runs, however many the task added. A test that moved to another class or module
+  keeps its name, and one that was renamed keeps its body, so either still counts. A test changed in
+  both at once can't be told from one taken away, so the gate names it and holds the task. When a
+  test is meant to go, the agent says so and stops, and you decide: `mutastic gate close` ends the
+  task. Naming the tests comes with mutastic's next release; until then a test taken away can pass
+  when the task adds as many, so look for that in review. The check counts
   them again and compares them with the count `gate open` started: fewer cases run, or more skipped,
   holds the task. If that count couldn't finish (the tests failed at the start, or it was stopped),
   the check says so when it passes, and counts from the source instead. A test the task left out

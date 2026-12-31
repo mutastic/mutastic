@@ -10,8 +10,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /// How many tests a test source declares, counted from its annotations, as JUnit and TestNG would
@@ -60,20 +62,34 @@ record TestRows(int tests, int disabled, int dynamic) {
   private static final Pattern NUMBER = Pattern.compile("^\\s*(?:value\\s*=\\s*)?(?<count>\\d+)");
 
   static TestRows of(List<Path> testSources) {
+    return read(testSources).rows();
+  }
+
+  /// The rows, and the tests that have them, by class and method: `a.PricingTest$Edges#free`.
+  record Read(TestRows rows, Map<String, StartedTests.Written> tests) {}
+
+  static Read read(List<Path> testSources) {
     var total = NONE;
+    var tests = new TreeMap<String, StartedTests.Written>();
     for (var root : testSources) {
       if (!Files.isDirectory(root)) {
         continue;
       }
       try (var files = Files.walk(root)) {
         for (var file : files.filter(TestRows::source).toList()) {
-          total = total.plus(of(Files.readString(file, StandardCharsets.UTF_8), root));
+          var reader = new Reader(root, Files.readString(file, StandardCharsets.UTF_8));
+          reader.readAll();
+          total = total.plus(reader.rows);
+          var directory = root.relativize(file).getParent();
+          var prefix = directory == null ? "" : directory.toString().replace('\\', '/') + "/";
+          reader.tests.forEach((name, test) ->
+              tests.merge(prefix.replace('/', '.') + name, test, StartedTests.Written::overloaded));
         }
       } catch (IOException e) {
         throw new UncheckedIOException(e);
       }
     }
-    return total;
+    return new Read(total, tests);
   }
 
   private static boolean source(Path file) {
@@ -87,27 +103,37 @@ record TestRows(int tests, int disabled, int dynamic) {
 
   /// The rows one source declares; `root`, its source directory, finds a `@CsvFileSource`'s file.
   static TestRows of(String source, Path root) {
-    var reader = new Reader(root);
-    SourceTokens.of(source).forEach(reader::read);
+    var reader = new Reader(root, source);
+    reader.readAll();
     return reader.rows;
   }
 
   /// A class around a test: whether it, or one around it, turns its tests off, or may.
   ///
+  /// @param name its simple name
   /// @param depth the depth of its braces
-  private record Around(int depth, boolean off, boolean conditional) {}
+  private record Around(String name, int depth, boolean off, boolean conditional) {}
 
   /// The tokens in order: each test's annotations, in the classes around it.
   private static final class Reader {
     private final Path root;
+    private final String source;
+    private final Map<String, StartedTests.Written> tests = new TreeMap<>();
     private final List<Token> annotations = new ArrayList<>();
     private final Deque<Around> classes = new ArrayDeque<>();
     private Optional<List<Token>> typeAnnotations = Optional.empty();
+    private String typeName = "";
+    private String word = ""; // the last one read: a method's name, where its head ends
     private int depth;
     private TestRows rows = NONE;
 
-    Reader(Path root) {
+    Reader(Path root, String source) {
       this.root = root;
+      this.source = source;
+    }
+
+    void readAll() {
+      SourceTokens.of(source).forEach(this::read);
     }
 
     void read(Token token) {
@@ -117,11 +143,15 @@ record TestRows(int tests, int disabled, int dynamic) {
           if (TYPES.contains(token.text())) {
             typeAnnotations = Optional.of(List.copyOf(annotations));
             annotations.clear();
+            typeName = "";
+          } else if (typeAnnotations.isPresent() && typeName.isEmpty()) {
+            typeName = token.text();
           }
+          word = token.text();
         }
         case OPEN -> opened();
         case CLOSE -> closed();
-        case END -> declared();
+        case END -> declared(token);
       }
     }
 
@@ -130,7 +160,10 @@ record TestRows(int tests, int disabled, int dynamic) {
       typeAnnotations.ifPresent(type ->
           classes.push(
               new Around(
-                  depth, off(type) || offAround(), conditional(type) || conditionalAround())));
+                  typeName,
+                  depth,
+                  off(type) || offAround(),
+                  conditional(type) || conditionalAround())));
       typeAnnotations = Optional.empty();
       annotations.clear();
     }
@@ -144,13 +177,29 @@ record TestRows(int tests, int disabled, int dynamic) {
     }
 
     /// A declaration's head ends: a method's, if the annotations say it's a test.
-    private void declared() {
+    private void declared(Token end) {
       if (annotations.stream().anyMatch(token -> TESTS.contains(token.text()))) {
         var test = new Test(root, conditionalAround());
         annotations.forEach(test::add);
-        rows = rows.plus(test.rows(offAround() || off(annotations)));
+        boolean off = offAround() || off(annotations);
+        var declared = test.rows(off);
+        rows = rows.plus(declared);
+        if (!off) {
+          var body = RedTests.fingerprint(RedTests.body(source, end.end()));
+          tests.merge(
+              nameOf(word),
+              new StartedTests.Written(declared.tests(), declared.dynamic() > 0, body),
+              StartedTests.Written::overloaded);
+        }
       }
       annotations.clear();
+    }
+
+    /// A method's name in the classes around it, outermost first: `PricingTest$Edges#free`.
+    private String nameOf(String method) {
+      var names = new ArrayList<String>();
+      classes.descendingIterator().forEachRemaining(around -> names.add(around.name()));
+      return String.join("$", names) + "#" + method;
     }
 
     private boolean offAround() {
