@@ -14,6 +14,7 @@ import io.mutastic.api.Mutant;
 import io.mutastic.api.MutantCost;
 import io.mutastic.api.MutantResult;
 import io.mutastic.api.Nearest;
+import io.mutastic.api.OrderDependent;
 import io.mutastic.api.Policy;
 import io.mutastic.api.Project;
 import io.mutastic.api.Report;
@@ -996,26 +997,27 @@ public final class Engine {
     /// The run's report, the whole of it having taken `took`.
     Report report(Project project, Plan plan, Options options, Duration took) {
       return new Report(
-          project.name(),
-          workers.getFirst().jdk(),
-          results,
-          plan.mutantRun().coverage().testCount(),
-          flaky.stream().map(FlakyTest::test).toList(),
-          pass.took(),
-          Engine.ran(workers),
-          workers.stream().mapToInt(TestWorker::started).sum(),
-          took,
-          inOrderFound(plan.mutantRun().audited(), plan.mutants()),
-          options.changed().map(changed -> changed.within(project.sources())),
-          plan.stale(),
-          flaky,
-          options.ghosts() ? Optional.of(ghosts) : Optional.empty(),
-          checking,
-          likelyFlaky,
-          List.of(),
-          pass.unmatched(),
-          plan.mutantRun().orderChecks().named(plan.mutants().stream().map(Mutant::id).toList()),
-          leftFiles);
+              project.name(),
+              workers.getFirst().jdk(),
+              results,
+              plan.mutantRun().coverage().testCount(),
+              flaky.stream().map(FlakyTest::test).toList(),
+              pass.took(),
+              Engine.ran(workers),
+              workers.stream().mapToInt(TestWorker::started).sum(),
+              took,
+              inOrderFound(plan.mutantRun().audited(), plan.mutants()),
+              options.changed().map(changed -> changed.within(project.sources())),
+              plan.stale(),
+              flaky,
+              options.ghosts() ? Optional.of(ghosts) : Optional.empty(),
+              checking,
+              likelyFlaky,
+              List.of(),
+              pass.unmatched(),
+              plan.orderDependent(),
+              leftFiles)
+          .withTestTimes(plan.mutantRun().coverage().testTimes());
     }
   }
 
@@ -1192,6 +1194,11 @@ public final class Engine {
           ghosts,
           Engine.whole(options),
           new Exclusions(options.testsLeftOut()));
+    }
+
+    /// The tests that failed with no mutant in, in the order of its mutants.
+    List<OrderDependent> orderDependent() {
+      return mutantRun.orderChecks().named(mutants.stream().map(Mutant::id).toList());
     }
   }
 

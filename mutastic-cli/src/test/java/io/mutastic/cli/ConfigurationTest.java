@@ -578,7 +578,7 @@ class ConfigurationTest {
             "mutastic.yaml line 2: weak-test isn't a check. There's one called weak-tests.",
             "doctor:\n  - skip: config-unreadable\n    reason: r\n",
             "mutastic.yaml line 2: config-unreadable isn't a check doctor can skip; they are"
-                + " no-run, weak-tests, untested-code, baseline-caught, proposals-waiting,"
+                + " no-run, weak-tests, untested-code, slow-tests, long-run, baseline-caught, proposals-waiting,"
                 + " agent-notes-old and agent-notes-unread");
     for (var each : refused.entrySet()) {
       write(each.getKey());

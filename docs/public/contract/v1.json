@@ -1917,7 +1917,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "0546f2b7ae08de6ef96987c85b17f08a4b73d8f3de5bd07d03c9fc409add8422"
+      "sha256": "10e7e863247960935e1c9bc865b5332277f1ff3fb42e733bb6fd491d4e590f68"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2486,6 +2486,10 @@
     {
       "id": 87,
       "rule": "`mutastic doctor [DIR]` says what's wrong with how a project uses mutastic, and what its last run says of its tests, with what fixes each (1 Jan 2027, Brian, #561: projects had high coverage and a low score, or a configuration no run could read, and each was found by hand). It reads `mutastic.yaml`, `.mutastic`, a coding agent's notes and the last full run's record and `mutation.json`. It builds nothing, runs no test, loads no plugin, writes nothing and uses no network. Each check has an id, which never changes, and is said in this order. Broken, which stops mutastic doing what the project asks: `config-unreadable`, a `mutastic.yaml` a run refuses; `records-unreadable`, an ignores or proposals file a run refuses. To improve: `no-run`, no full run on record; `weak-tests`, mutants tests reach and don't catch; `untested-code`, mutants no test reaches; `baseline-caught`, misses in the baseline that the last run caught; `proposals-waiting`, proposed ignores, which a person accepts or withdraws; `agent-notes-old`, decision 76's notes from an earlier release than this one, in the project's directory or its repository's top; `agent-notes-unread`, notes in AGENTS.md beside a CLAUDE.md that doesn't read it. `weak-tests` and `untested-code` are found only when the last run is below its own threshold, each only when it's at least a tenth of what that run didn't catch: a run at its threshold is as good as its project asks. They count from the run's record, and name files only from a `mutation.json` of that same run, as a run of some changes writes one and keeps no record. With no record, those two and `baseline-caught` wait, and are said to; they aren't fine. The exit status is 1 when something is broken and 0 otherwise, whatever there is to improve, so advice never fails a build; there's no score of a project's health. `doctor:` in `mutastic.yaml` lists checks to skip, each `- skip: <id>` with a `reason:` under it, as `exclude-tests:` does; what's broken can't be skipped. A skipped check is always said, with its reason. Formats: `full`, `agent` and `jsonl`; any other named on the command line is a usage error. `full`, which is also the default off a terminal, has each finding, marked `✗` or `!`, with its id, its place, up to three files and its fix, then a summary's rows: `Skipped`, `Waiting`, `From` (the run's day) and last `Doctor`, `[FAIL] 1 broken · 2 to improve · 6 fine`. `agent` has the verdict first, `mutastic doctor: FAIL · 1 broken, 2 to improve, 6 fine`, then the rules, then the findings in the untrusted fence, each ending in when it's done; what's a person's to decide says `ask a person to run:` in place of `fix:`. `jsonl` has a `doctor-finding` for each, then `doctor-finished`."
+    },
+    {
+      "id": 88,
+      "rule": "`mutastic doctor` says which tests are slow, and when a full run is too long for every pull request (1 Jan 2027, Brian, #561: projects had been told to split their slow tests from the fast, and had moved long runs to CI, weekly or before a release, one at a time). Both are to improve, and are said after `untested-code` and before `baseline-caught`. `slow-tests`: the tests that each take at least a second and at least ten times what the middle test does (of an even number, the faster of the middle two), when together they take at least half of every test's time, and every test takes ten seconds or more between them. `long-run`: a full run that took ten minutes or more; its fix is `run --since=origin/main` on pull requests, with the full run every night, or once a week or before a release from an hour. A test's time is its own with no mutant in, from the coverage pass; a run's is from its coverage pass to its last mutant's checks, without building the project or any time the machine slept. A full run keeps both beside its record, named by the record's code and operators, so the times are never another run's. With no record, or one that kept no times, the two wait. A run put together from shares keeps none. `full` has a row for each of the slowest three tests, with its share of the tests' time, and `jsonl`'s `doctor-finding` has all of them as `tests`. An agent is told to make a slow test faster, never to leave it out (decision 28)."
     }
   ],
   "docs": {
@@ -3680,6 +3684,39 @@
       "decision": 87,
       "items": [
         "command:doctor"
+      ]
+    },
+    {
+      "id": "N119",
+      "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "has no `slow-tests` or `long-run` in `doctor`, and keeps no times for them",
+          "issue": "https://github.com/mutastic/mutastic/issues/561",
+          "target": "1.7.0",
+          "implemented": true
+        },
+        "blood": {
+          "kind": "pending",
+          "does": "has no `slow-tests` or `long-run` in `doctor`, and keeps no times for them",
+          "issue": "https://github.com/mutastic/mutastic/issues/561",
+          "target": "0.2.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "has no `slow-tests` or `long-run` in `doctor`, and keeps no times for them",
+          "issue": "https://github.com/mutastic/mutastic/issues/561",
+          "target": "1.7.0",
+          "implemented": true
+        }
+      },
+      "surface": "command line",
+      "summary": "`mutastic doctor` says which tests are slow, and when a full run is too long for every pull request (decision 88)",
+      "reason": "Each edition keeps its own run's times; Swift takes the checks with the Rust core.",
+      "decision": 88,
+      "items": [
+        "doctor:slow-tests",
+        "doctor:long-run"
       ]
     },
     {

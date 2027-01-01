@@ -19,6 +19,7 @@ import io.mutastic.engine.FoldedConstants;
 import io.mutastic.engine.OperatorSet;
 import io.mutastic.engine.RunRecord;
 import io.mutastic.engine.RunRecords;
+import io.mutastic.engine.RunTimes;
 import io.mutastic.engine.Shard;
 import io.mutastic.engine.TestTimes;
 import io.mutastic.engine.tests.PropertyLibraries;
@@ -2758,6 +2759,7 @@ public final class Main {
             .map(record::against)
             .or(() -> underOtherOperators(records, record, command, prepared));
     records.keep(record);
+    RunTimes.keep(recordsOf(prepared, command.shard()), record, report);
     return comparison;
   }
 

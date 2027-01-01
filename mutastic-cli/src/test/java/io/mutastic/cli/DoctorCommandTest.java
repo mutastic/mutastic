@@ -7,8 +7,11 @@ import io.mutastic.cli.Checkup.Found;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,8 +33,7 @@ class DoctorCommandTest {
     var checkup = checkup();
 
     assertThat(ids(checkup)).containsExactly("no-run");
-    assertThat(checkup.waiting())
-        .containsExactly(Check.WEAK_TESTS, Check.UNTESTED_CODE, Check.BASELINE_CAUGHT);
+    assertThat(checkup.waiting()).isEqualTo(DoctorCommand.OF_A_RUN);
     assertThat(checkup.waitingFor()).isEqualTo("a run");
     assertThat(checkup.fine()).isEqualTo(5);
     assertThat(checkup.passes()).isTrue();
@@ -44,7 +46,7 @@ class DoctorCommandTest {
     var checkup = checkup();
 
     assertThat(ids(checkup)).isEmpty();
-    assertThat(checkup.fine()).isEqualTo(9);
+    assertThat(checkup.fine()).isEqualTo(11);
     assertThat(checkup.ranAt()).contains(Instant.parse("2026-12-30T16:04:11Z"));
   }
 
@@ -94,6 +96,79 @@ class DoctorCommandTest {
 
     run(80, new File("A.java", 1, 90, 10));
     assertThat(ids(checkup())).containsExactly("weak-tests", "untested-code");
+  }
+
+  @Test
+  void aFewTestsThatTakeMostOfTheTimeAreNamed() throws IOException {
+    run(80, new File("Fees.java", 10, 0, 0));
+    var tests = suite(36, 50, 4, 4_000);
+    tests[37] = 9_000;
+    tests[39] = 3_000;
+
+    var slow = slow(tests).orElseThrow();
+
+    assertThat(slow.says()).isEqualTo("4 of 40 tests take 91% of the test time, 20.0s of 21.8s");
+    assertThat(slow.slow().tests())
+        .extracting(Checkup.SlowTest::test)
+        .containsExactly(
+            "com.example.T#t37()",
+            "com.example.T#t36()",
+            "com.example.T#t38()",
+            "com.example.T#t39()");
+    assertThat(slow.slow().all()).isEqualTo(Duration.ofMillis(21_800));
+    assertThat(slow.open().orElseThrow()).endsWith("/guides/troubleshooting/#a-few-slow-tests");
+    assertThat(slow.fix().orElseThrow().command()).isEmpty();
+  }
+
+  @Test
+  void aTestIsSlowBesideTheOthersAndOnlyWhereItMatters() throws IOException {
+    run(80, new File("Fees.java", 10, 0, 0));
+
+    assertThat(slow(9_800, 100, 100).orElseThrow().says())
+        .isEqualTo("1 of 3 tests takes 98% of the test time, 9.8s of 10.0s");
+    assertThat(slow(9_799, 100, 100)).as("under ten seconds in all").isEmpty();
+    assertThat(slow(9_000, 9_000, 9_000)).as("all alike").isEmpty();
+    assertThat(slow(10_000, 1_000, 1_000)).as("ten times the rest").isPresent();
+    assertThat(slow(10_000, 1_001, 1_001)).as("not ten times").isEmpty();
+    assertThat(slow(suite(120, 100, 12, 1_000))).as("half the time").isPresent();
+    assertThat(slow(suite(120, 100, 11, 1_000))).as("less than half").isEmpty();
+    assertThat(slow(suite(120, 1, 12, 999))).as("under a second each").isEmpty();
+    assertThat(slow()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "600, 10m, every night",
+    "3599, 59m, every night",
+    "3600, 1h00m, once a week or before a release",
+    "11430, 3h10m, once a week or before a release"
+  })
+  void aFullRunTooLongForEachChangeHasAPlaceToGo(long seconds, String took, String full)
+      throws IOException {
+    run(80, new File("Fees.java", 10, 0, 0));
+    timed("build/mutastic", Duration.ofSeconds(599));
+    assertThat(ids(checkup())).isEmpty();
+    timed("build/mutastic", Duration.ofSeconds(seconds));
+
+    var run = only(checkup(), Check.LONG_RUN);
+
+    assertThat(run.says())
+        .isEqualTo("The last full run took " + took + ", too long for every pull request");
+    assertThat(run.fix().orElseThrow().command()).startsWith("mutastic run --since=origin/main ");
+    assertThat(run.fix().orElseThrow().why()).isEqualTo("on pull requests; the full run " + full);
+  }
+
+  /// A mutastic before 1.7.0 kept no times: what goes by them waits, and the rest is said.
+  @Test
+  void aRunThatKeptNoTimesLeavesWhatNeedsThemWaiting() throws IOException {
+    run(80, new File("Fees.java", 10, 0, 0));
+    Files.delete(project.resolve("build/mutastic/run-times.tsv"));
+
+    var checkup = checkup();
+
+    assertThat(checkup.waiting()).containsExactly(Check.SLOW_TESTS, Check.LONG_RUN);
+    assertThat(checkup.waitingFor()).isEqualTo("a run");
+    assertThat(checkup.fine()).isEqualTo(9);
   }
 
   /// `run --since` writes mutation.json over the whole run's, and keeps no record: the counts are
@@ -243,7 +318,9 @@ class DoctorCommandTest {
   void aSkippedCheckThatWouldWaitDoesnt() throws IOException {
     write("mutastic.yaml", "doctor:\n  - skip: weak-tests\n    reason: later\n");
 
-    assertThat(checkup().waiting()).containsExactly(Check.UNTESTED_CODE, Check.BASELINE_CAUGHT);
+    assertThat(checkup().waiting())
+        .containsExactly(
+            Check.UNTESTED_CODE, Check.SLOW_TESTS, Check.LONG_RUN, Check.BASELINE_CAUGHT);
   }
 
   /// A build of modules keeps its runs by module: the build itself has none, and that's no finding
@@ -319,6 +396,32 @@ class DoctorCommandTest {
     }
     write(work + "/last-run.tsv", record.toString());
     write(work + "/mutation.json", report(threshold, files));
+    timed(work, Duration.ofMinutes(1));
+  }
+
+  /// The times of the run [#run] records: how long it took, and each of its tests, in milliseconds.
+  private void timed(String work, Duration took, long... tests) throws IOException {
+    var times = new StringBuilder("operators\to\ncode\tc\ntook\t%d\n".formatted(took.toMillis()));
+    for (int at = 0; at < tests.length; at++) {
+      times.append("test\t%d\tcom.example.T#t%d()\n".formatted(tests[at], at));
+    }
+    write(work + "/run-times.tsv", times.toString());
+  }
+
+  /// What a run of tests that take `tests` milliseconds is said to be slow for.
+  private Optional<Found> slow(long... tests) throws IOException {
+    timed("build/mutastic", Duration.ofMinutes(1), tests);
+    return checkup().found().stream()
+        .filter(found -> found.check() == Check.SLOW_TESTS)
+        .findFirst();
+  }
+
+  /// `quick` tests of `quickTime` ms, then `slow` of `slowTime`.
+  private static long[] suite(int quick, long quickTime, int slow, long slowTime) {
+    return LongStream.concat(
+            LongStream.generate(() -> quickTime).limit(quick),
+            LongStream.generate(() -> slowTime).limit(slow))
+        .toArray();
   }
 
   private static String report(int threshold, File... files) {

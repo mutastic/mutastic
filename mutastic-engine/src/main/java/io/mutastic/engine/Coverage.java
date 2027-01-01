@@ -205,6 +205,11 @@ final class Coverage {
     return List.copyOf(durations.keySet());
   }
 
+  /// Every test, with what it took.
+  Map<String, Duration> testTimes() {
+    return Map.copyOf(durations);
+  }
+
   int testCount() {
     return durations.size();
   }

@@ -35,17 +35,17 @@ class DoctorTest {
         .contains(" ! Your tests run this code but miss 1 of the ", "  weak-tests\n")
         .contains("     Pricing.java     1 of ", "fix  mutastic next " + project)
         .contains("From  the run on ")
-        .endsWith("    Doctor  [PASS] 1 to improve · 8 fine\n");
+        .endsWith("    Doctor  [PASS] 1 to improve · 10 fine\n");
     assertThat(agent.exit()).isEqualTo(Main.PASSED);
     assertThat(agent.out())
-        .startsWith("mutastic doctor: PASS · 0 broken, 1 to improve, 8 fine\n")
+        .startsWith("mutastic doctor: PASS · 0 broken, 1 to improve, 10 fine\n")
         .contains("evidence: src/main/java/com/example/pricing/Pricing.java, 1 of ");
     assertThat(events.exit()).isEqualTo(Main.PASSED);
     assertThat(events.out().lines().toList())
         .hasSize(2)
         .satisfiesExactly(
             finding -> assertThat(finding).contains("\"check\":\"weak-tests\"", "\"missed\":1"),
-            last -> assertThat(last).contains("\"passed\":true", "\"fine\":8"));
+            last -> assertThat(last).contains("\"passed\":true", "\"fine\":10"));
     assertThat(files(project)).isEqualTo(before);
   }
 

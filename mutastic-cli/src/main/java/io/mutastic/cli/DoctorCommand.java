@@ -8,6 +8,7 @@ import io.mutastic.cli.Checkup.Fix;
 import io.mutastic.cli.Checkup.Found;
 import io.mutastic.cli.Checkup.Place;
 import io.mutastic.engine.RunRecord;
+import io.mutastic.engine.RunTimes;
 import io.mutastic.output.Correction;
 import io.mutastic.output.Style;
 import io.mutastic.report.Here;
@@ -44,8 +45,16 @@ final class DoctorCommand {
   static final List<String> FORMATS = List.of("full", "agent", "jsonl");
 
   /// The checks that go by the last run.
-  private static final List<Check> OF_A_RUN =
-      List.of(Check.WEAK_TESTS, Check.UNTESTED_CODE, Check.BASELINE_CAUGHT);
+  static final List<Check> OF_A_RUN =
+      List.of(
+          Check.WEAK_TESTS,
+          Check.UNTESTED_CODE,
+          Check.SLOW_TESTS,
+          Check.LONG_RUN,
+          Check.BASELINE_CAUGHT);
+
+  /// The checks that go by its times, which a mutastic before 1.7.0 didn't keep.
+  private static final List<Check> OF_ITS_TIMES = List.of(Check.SLOW_TESTS, Check.LONG_RUN);
 
   /// The widest a line is, as help's.
   private static final int WIDEST = 100;
@@ -98,14 +107,16 @@ final class DoctorCommand {
     var work = tool.workDirectory(directory, module);
     var record = RunRecord.read(work.resolve("last-run.tsv"));
     var ranAt = record.map(last -> ofTheRun(last, work));
-    var waitingFor = record.isPresent() ? "" : withoutARun();
+    var times = record.flatMap(last -> RunTimes.read(work, last));
+    times.ifPresent(kept ->
+        new RunLength(kept, command -> on(command, module), version).found().forEach(this::add));
+    var waitingFor = record.isPresent() ? "a run" : withoutARun();
     found.keySet().removeIf(check -> skippedIds.contains(check.id()));
     return new Checkup(
         List.copyOf(found.values()),
         skipped,
-        record.isPresent()
-            ? List.of()
-            : OF_A_RUN.stream().filter(check -> !skippedIds.contains(check.id())).toList(),
+        (record.isEmpty() ? OF_A_RUN : times.isEmpty() ? OF_ITS_TIMES : List.<Check>of())
+            .stream().filter(check -> !skippedIds.contains(check.id())).toList(),
         waitingFor,
         ranAt);
   }

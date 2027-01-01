@@ -115,7 +115,7 @@
         "additionalProperties": false,
         "properties": {
           "skip": {
-            "enum": ["no-run", "weak-tests", "untested-code", "baseline-caught", "proposals-waiting", "agent-notes-old", "agent-notes-unread"],
+            "enum": ["no-run", "weak-tests", "untested-code", "slow-tests", "long-run", "baseline-caught", "proposals-waiting", "agent-notes-old", "agent-notes-unread"],
             "description": "The check, by its id. One that finds what's broken can't be skipped."
           },
           "reason": {

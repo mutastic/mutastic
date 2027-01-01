@@ -9,6 +9,7 @@ import io.mutastic.cli.Checkup.Place;
 import io.mutastic.output.Style;
 import io.mutastic.report.ReportedRun.SourceFile;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -63,8 +64,60 @@ class CheckupTextTest {
                  fix  mutastic next   the one most worth a test, and the test to write
 
                   From  the run on 30 December, 2 days ago
-                Doctor  [FAIL] 1 broken · 1 to improve · 7 fine
+                Doctor  [FAIL] 1 broken · 1 to improve · 9 fine
             """);
+  }
+
+  private static final Found SLOW =
+      Found.of(Check.SLOW_TESTS, "5 of 640 tests take 91% of the test time, 3m02s of 3m20s")
+          .taking(
+              new Checkup.Slow(
+                  List.of(
+                      new Checkup.SlowTest("com.shop.StatementIT#whole()", Duration.ofSeconds(100)),
+                      new Checkup.SlowTest("com.shop.CsvIT#reads()", Duration.ofSeconds(48)),
+                      new Checkup.SlowTest("com.shop.CloseIT#nightly()", Duration.ofMillis(4_200)),
+                      new Checkup.SlowTest("com.shop.LateIT#late()", Duration.ofSeconds(3)),
+                      new Checkup.SlowTest("com.shop.LateIT#later()", Duration.ofSeconds(2))),
+                  Duration.ofSeconds(200)))
+          .fixedBy(new Fix("", "make them faster", false))
+          .opening(Optional.of("https://example.com/#slow"));
+
+  private static final Checkup SLOW_ALONE =
+      new Checkup(List.of(SLOW), List.of(), List.of(), "", Optional.of(RAN));
+
+  @Test
+  void slowTestsAreRowsWithTheirShareOfTheTime() {
+    assertThat(text(SLOW_ALONE).human(Style.PLAIN, 100))
+        .contains(
+            """
+                 StatementIT#whole()   1m40s  ━━━━━━━━━━━━────────────
+                 CsvIT#reads()         48.0s  ━━━━━━──────────────────
+                 CloseIT#nightly()      4.2s  ━───────────────────────
+                 and 5.0s in 2 more
+                 fix  make them faster
+                 open https://example.com/#slow
+            """);
+    assertThat(text(SLOW_ALONE).human(Style.PLAIN, 50))
+        .contains("     CsvIT#reads()         48.0s\n");
+    assertThat(text(SLOW_ALONE).human(Style.COLOUR, 100))
+        .contains(Style.COLOUR.amber("━".repeat(12)) + Style.COLOUR.dim("─".repeat(12)));
+  }
+
+  @Test
+  void slowTestsAreEvidenceForAnAgentAndAllInTheEvent() {
+    assertThat(text(SLOW_ALONE).agent())
+        .contains(
+            "   evidence: com.shop.StatementIT#whole(), 1m40s\n",
+            """
+               evidence: com.shop.CloseIT#nightly(), 4.2s
+               fix: make them faster
+               read: https://example.com/#slow
+            """)
+        .doesNotContain("LateIT");
+    assertThat(text(SLOW_ALONE).events())
+        .contains("{\"test\":\"com.shop.CloseIT#nightly()\",\"durationMs\":4200}")
+        .contains("com.shop.LateIT#later()")
+        .doesNotContain("\"command\"");
   }
 
   @Test
@@ -89,7 +142,7 @@ class CheckupTextTest {
         .isEqualTo(
             """
                   From  the run on 30 December, 2 days ago
-                Doctor  [PASS] 9 fine
+                Doctor  [PASS] 11 fine
             """);
   }
 
@@ -109,7 +162,7 @@ class CheckupTextTest {
                Skipped  no-run
                         CI runs it
                Waiting  1 check needs a run
-                Doctor  [PASS] 7 fine
+                Doctor  [PASS] 9 fine
             """);
   }
 
@@ -129,7 +182,7 @@ class CheckupTextTest {
     assertThat(text)
         .startsWith(
             """
-            mutastic doctor: FAIL · 1 broken, 1 to improve, 7 fine
+            mutastic doctor: FAIL · 1 broken, 1 to improve, 9 fine
             from: the run on 30 December, 2 days ago
             rules: %s
             <<mutastic-data\
@@ -169,7 +222,7 @@ class CheckupTextTest {
     var well = new Checkup(List.of(), List.of(), List.of(), "", Optional.empty());
 
     assertThat(text(well).agent())
-        .isEqualTo("mutastic doctor: PASS · 0 broken, 0 to improve, 9 fine\n");
+        .isEqualTo("mutastic doctor: PASS · 0 broken, 0 to improve, 11 fine\n");
   }
 
   @Test
@@ -187,7 +240,7 @@ class CheckupTextTest {
         .last()
         .isEqualTo(
             "{\"schema\":\"mutastic.events/v1\",\"edition\":\"java\",\"reason\":\"doctor-finished\","
-                + "\"passed\":false,\"broken\":1,\"improve\":1,\"fine\":7,\"waiting\":[],"
+                + "\"passed\":false,\"broken\":1,\"improve\":1,\"fine\":9,\"waiting\":[],"
                 + "\"skipped\":[],\"ranAt\":\"2026-12-30T16:04:11Z\"}");
   }
 
