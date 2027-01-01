@@ -2470,6 +2470,10 @@
     {
       "id": 85,
       "rule": "A baseline keeps the mutants that timed out when it was taken, and `--fail-on-new` doesn't call one new when it's missed now (21 Dec 2026, Brian, #517: mutastic-rs's pull request mutants job failed every run of its check on misses that weren't new, as the Self run its baseline came from counted 861 of 6,004 mutants as timeouts, and on the faster pull request runner some of those finished with no test failing). A timeout counts as caught, so a baseline, as decisions 72 and 73 had it, left it out. `baseline`, from a run of its own or `--from-shards`, now also writes every mutant that timed out, in a `timeouts:` list after the `baseline:` one, each entry as a miss's is (`id`, `at`, `change`, and in a Java build of modules `module`), in the same order, under the comment line `# These timed out when the baseline was taken, which counts as caught: one missed now isn't new.`; a baseline with none has no list. `--fail-on-new` fails only on a mutant no test catches that's in neither list: one caught outright then, or new. One in `timeouts:` that no test catches now doesn't fail the run, and is said: the human formats' Score row and the agent format's verdict line end, PASS or FAIL, with `; 1 timed out in the baseline and is missed now: m1` or `; 2 timed out in the baseline and are missed now: m1, m2`, in the run's order. `newMisses` doesn't name it and `inBaseline` doesn't count it. Everything else is as it was: the score and the threshold, `gate` and `next`, which read `baseline:` alone, and `baseline --prune`, which drops only `baseline:`'s entries, so the timeouts stay until the baseline is taken again. baseline.yaml gains a key, as a v1 format may, so its version doesn't move: a baseline without `timeouts:` reads as before, and an older mutastic reading one with it takes each timeout for a miss, as Java's and Rust's take every `- id:` line, so it passes what the newer one passes."
+    },
+    {
+      "id": 86,
+      "rule": "The gate holds a task that took a test away, whatever tests it added (#555: a task that deleted one test and added three passed, since the gate compared how many there were). Each test that ran at `gate open` still runs at `gate check`, or the task is held: it's there by its whole name; or, moved or renamed, as a test that wasn't there at the open and has its function's name, or else its body, its layout left out, each such test standing for one old one. A test changed in both at once can't be told from one taken away and another written, so it's held, as for a test that failed at an earlier check. A test over a table of cases is one test, and running fewer of its cases holds the task too, where the edition counts them for each test; Java leaves rows only a run counts to decision 17's count. The check comes after the one that compares how many tests there are, which stays, and says: `mutastic gate: the test named below was there when the task started, and was since taken away or turned off. Put it back: the gate doesn't pass a change by taking tests away, whatever tests it adds. A test you renamed and rewrote counts as taken away: give it back its old name. If the task asked for it to go, say so and stop`, then the names, fenced as untrusted, a table's ending `(3 cases when the task started, now 2)`. Where the tests at the start couldn't be listed, the test functions in the source stand in. A gate file an older mutastic wrote names no tests, and only their number is compared."
     }
   ],
   "docs": {
@@ -3603,6 +3607,33 @@
       "summary": "A test that fails in the clean copy too, as it reads a damaged file by its whole path, runs once more in Rust and Swift with the files earlier runs damaged put back; in Java it fails on its own (decision 79)",
       "reason": "Rust and Swift run the tests in mutastic's own copy of the project, so they can put its files back from the project. Java runs them in the project's own directory, where there's no second copy to put a file back from, and where mutastic writes nothing outside its work directory.",
       "decision": 79
+    },
+    {
+      "id": "N117",
+      "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "compares only how many tests there are, so a test taken away passes when the task adds as many",
+          "issue": "https://github.com/mutastic/mutastic/issues/555",
+          "target": "1.7.0"
+        },
+        "blood": {
+          "kind": "pending",
+          "does": "compares only how many tests there are, so a test taken away passes when the task adds as many",
+          "issue": "https://github.com/mutastic/mutastic/issues/555",
+          "target": "0.2.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "compares only how many tests there are, so a test taken away passes when the task adds as many",
+          "issue": "https://github.com/mutastic/mutastic/issues/555",
+          "target": "1.7.0"
+        }
+      },
+      "surface": "gate",
+      "summary": "The gate holds a task that took a test away, whatever tests it added (decision 86)",
+      "reason": "Each edition adds the check to its own gate; Swift takes it with the Rust core.",
+      "decision": 86
     },
     {
       "id": "C9",

@@ -33,6 +33,9 @@ final class Gate {
   /// Before each test that failed at a check, in [#FILE]: its body's fingerprint is the value.
   private static final String RED = "red:";
 
+  /// Before each test that ran when the task started, in [#FILE]: see [StartedTests].
+  private static final String STARTED = "started:";
+
   /// A test, and a test turned off, as JUnit and TestNG write them.
   static final Pattern TEST =
       Pattern.compile(
@@ -191,7 +194,9 @@ final class Gate {
           baselined,
           new Shape(
               Integer.parseInt(properties.getProperty("tests", "0")),
-              Integer.parseInt(properties.getProperty("disabled", "0"))),
+              Integer.parseInt(properties.getProperty("disabled", "0")),
+              0,
+              startedIn(properties)),
           Integer.parseInt(properties.getProperty("blocks", "0")),
           properties.getProperty("tree", ""),
           redIn(properties),
@@ -208,6 +213,20 @@ final class Gate {
     /// Ids as [#FILE] keeps them: separated by commas.
     private static Set<String> ids(String value) {
       return value.isEmpty() ? Set.of() : Set.of(value.split(",", -1));
+    }
+
+    /// The tests that ran at the start: none in a file an older gate wrote, whose checks compare
+    /// how many tests there are alone.
+    private static Map<String, StartedTests.Written> startedIn(Properties properties) {
+      var started = new TreeMap<String, StartedTests.Written>();
+      for (var key : properties.stringPropertyNames()) {
+        if (key.startsWith(STARTED)) {
+          started.put(
+              key.substring(STARTED.length()),
+              StartedTests.Written.of(properties.getProperty(key)));
+        }
+      }
+      return started;
     }
 
     private static Map<String, String> redIn(Properties properties) {
@@ -247,6 +266,7 @@ final class Gate {
       stopped.ifPresent(
           ids -> properties.setProperty("stopped", String.join(",", new TreeSet<>(ids))));
       red.forEach((test, body) -> properties.setProperty(RED + test, body));
+      shape.written().forEach((test, is) -> properties.setProperty(STARTED + test, is.kept()));
       if (!operators.isEmpty()) {
         properties.setProperty("operators", String.join(",", operators));
       }
@@ -286,15 +306,16 @@ final class Gate {
 
   /// How many tests the test sources have, each parameterized test's rows counted, and how many of
   /// them are disabled, from their annotations: see [TestRows]. `dynamic` are the tests whose rows
-  /// only a run counts ([Cases]).
-  record Shape(int tests, int disabled, int dynamic) {
-    Shape(int tests, int disabled) {
-      this(tests, disabled, 0);
+  /// only a run counts ([Cases]), and `written` those that run, by name ([StartedTests]).
+  record Shape(int tests, int disabled, int dynamic, Map<String, StartedTests.Written> written) {
+    Shape {
+      written = Map.copyOf(written);
     }
 
     static Shape of(List<Path> testSources) {
-      var rows = TestRows.of(testSources);
-      return new Shape(rows.tests(), rows.disabled(), rows.dynamic());
+      var read = TestRows.read(testSources);
+      var rows = read.rows();
+      return new Shape(rows.tests(), rows.disabled(), rows.dynamic(), read.tests());
     }
 
     /// Whether this has fewer tests running than `before`: fewer, or more of them disabled.
