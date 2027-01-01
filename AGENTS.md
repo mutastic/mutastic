@@ -31,6 +31,7 @@ just cards        # after changing a card's words: every card on the samples; re
 just ids          # after a new operator: the kept ids; read the diff
 just run          # builds the mutastic command, then runs it on samples/pricing; a
                   # command and arguments go after it: just run explain m855c8e3c
+just bench        # how long mutastic takes, scenario by scenario; --slow for a larger project
 ```
 
 The engine runs on JDK 25 (the ClassFile API); the worker is built for 17, the oldest JDK a

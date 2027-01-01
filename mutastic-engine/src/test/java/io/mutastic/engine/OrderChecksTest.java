@@ -80,6 +80,48 @@ class OrderChecksTest {
     assertThat(stopped.failingBy(tests, "C#c", anyTests(() -> passed()))).hasValue("A#a");
   }
 
+  /// Tests that passed in order with no mutant in pass so for any selection that starts with them;
+  /// one with other tests, or the same in another order, still runs.
+  @Test
+  void aRunThatPassedAnswersForAnySelectionThatStartsWithItsTests() {
+    var checks = new OrderChecks();
+    var ran = new ArrayList<List<String>>();
+    Function<List<String>, TestWorker.Run> clean =
+        tests -> {
+          ran.add(tests);
+          return passed();
+        };
+    assertThat(checks.failingBy(List.of("A#a", "B#b", "C#c"), "C#c", clean)).isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "B#b", "C#c", "D#d"), "C#c", clean)).isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "B#b", "D#d"), "B#b", clean)).isEmpty();
+    assertThat(ran).hasSize(1);
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "C#c", clean)).isEmpty();
+    assertThat(checks.failingBy(List.of("B#b", "A#a"), "A#a", clean)).isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "B#b", "C#c", "D#d"), "D#d", clean)).isEmpty();
+    assertThat(ran).hasSize(4);
+  }
+
+  /// A run that failed says nothing of another selection, which may not list the test that did.
+  @Test
+  void aRunThatFailedAnswersOnlyForItsOwnSelection() {
+    var checks = new OrderChecks();
+    var tests = List.of("A#a", "B#b", "C#c");
+    assertThat(checks.failingBy(tests, "C#c", anyTests(() -> failedAt("B#b")))).hasValue("B#b");
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "A#a", anyTests(() -> passed()))).isEmpty();
+  }
+
+  /// With a likely flaky test, each run that passed counts once towards the number a selection
+  /// needs, whichever selection it was.
+  @Test
+  void aSelectionSampledRunsOnlyWhatOthersHaveNot() {
+    var checks = sampling();
+    var runs = new AtomicInteger();
+    var script = scripted(runs, passed(), passed(), passed());
+    assertThat(checks.failingBy(List.of("A#a", "B#b"), "B#b", anyTests(script))).isEmpty();
+    assertThat(checks.failingBy(List.of("A#a", "C#c"), "A#a", anyTests(script))).isEmpty();
+    assertThat(runs).hasValue(OrderChecks.CLEAN_RUNS);
+  }
+
   /// `run`, whatever tests it's given.
   private static Function<List<String>, TestWorker.Run> anyTests(Supplier<TestWorker.Run> run) {
     return tests -> run.get();

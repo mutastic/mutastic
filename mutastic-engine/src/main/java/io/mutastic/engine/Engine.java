@@ -1567,7 +1567,7 @@ public final class Engine {
         List<Mutant> mutants, MutantRun mutantRun, List<TestWorker> workers, Listener listener) {
       this.mutants = mutants;
       this.mutantRun = mutantRun;
-      this.workers = workers;
+      this.workers = Trials.sideBySide(workers, TestWorker::trials);
       this.listener = listener;
       this.results = new MutantResult[mutants.size()];
       this.files = new SourceFiles(mutants);
@@ -1637,8 +1637,9 @@ public final class Engine {
 
     private void runAgainAlone() {
       workers.stream().skip(1).forEach(TestWorker::close); // nothing else competes now
+      var alone = Trials.alone(workers.getFirst(), TestWorker::trials);
       for (int at : again.stream().sorted().toList()) {
-        results[at] = started(at, 0, workers.getFirst()).result();
+        results[at] = started(at, 0, alone).result();
         listener.mutantFinished(results[at]);
         listener.workerIdle(0);
         files.finished(at, results, listener);
@@ -2592,7 +2593,8 @@ public final class Engine {
       var left = limits.ceiling().minus(took());
       boolean ceilinged = left.compareTo(limit) < 0;
       var budget = ceilinged ? (left.isNegative() ? Duration.ZERO : left) : limit;
-      var result = run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests)));
+      var result =
+          run.apply(new TestWorker.Budget(budget, limits.ownLimits(tests), limits.together()));
       reached = worker.lastReached();
       if (result.status() == Status.TIMED_OUT) {
         atCeiling = ceilinged ? result : null;

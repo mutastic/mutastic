@@ -71,6 +71,17 @@ public final class Limits {
     return tests.stream().map(test -> ofTest(coverage.timeOf(test))).toList();
   }
 
+  /// How long a test tried with others may run before it has hung there, which only sends them to
+  /// run on their own: the longest limit any test has, as one may set up there what another did in
+  /// the coverage pass, and no more than [#FLOOR].
+  Duration together() {
+    return coverage.tests().stream()
+        .map(test -> ofTest(coverage.timeOf(test)))
+        .max(java.util.Comparator.naturalOrder())
+        .map(longest -> java.util.Collections.min(List.of(longest, FLOOR)))
+        .orElse(FLOOR);
+  }
+
   /// The limit of a run of every test, as a mutant of a whole class has.
   Duration ofEveryTest() {
     return forTests(coverage.tests());
