@@ -3615,19 +3615,22 @@
           "kind": "pending",
           "does": "compares only how many tests there are, so a test taken away passes when the task adds as many",
           "issue": "https://github.com/mutastic/mutastic/issues/555",
-          "target": "1.7.0"
+          "target": "1.7.0",
+          "implemented": true
         },
         "blood": {
           "kind": "pending",
           "does": "compares only how many tests there are, so a test taken away passes when the task adds as many",
           "issue": "https://github.com/mutastic/mutastic/issues/555",
-          "target": "0.2.0"
+          "target": "0.2.0",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
           "does": "compares only how many tests there are, so a test taken away passes when the task adds as many",
           "issue": "https://github.com/mutastic/mutastic/issues/555",
-          "target": "1.7.0"
+          "target": "1.7.0",
+          "implemented": true
         }
       },
       "surface": "gate",
