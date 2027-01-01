@@ -52,6 +52,9 @@ import org.jspecify.annotations.Nullable;
 ///   operators:
 ///     - stronger
 /// timeout-ceiling: 30m
+/// doctor:
+///   - skip: untested-code
+///     reason: the importer goes in March
 /// ```
 ///
 /// Read strictly, as exactly this shape: a line it doesn't understand is an error that names it,
@@ -62,6 +65,7 @@ import org.jspecify.annotations.Nullable;
 /// `exclude-tests:` names tests every run leaves out, as `--exclude-tests` does, which adds to
 /// them: each with a reason, which the summary shows, as a test left out may be a broken one.
 /// `timeout-ceiling:` is the most one mutant's tests may take in all, a whole number with its unit.
+/// `doctor:` names checks `mutastic doctor` skips, each with its reason, which it shows.
 ///
 /// A module uses the nearest `mutastic.yaml` at or above its directory, however it's run, so the
 /// same module gets the same rules from the build's top as from its own directory. A file adds
@@ -77,6 +81,7 @@ import org.jspecify.annotations.Nullable;
 ///   empty when the file has none
 /// @param timeoutCeiling the most one mutant's tests may take in all, from `timeout-ceiling:`:
 ///   empty when the file has none, for ten minutes or twenty times the suite's own time
+/// @param skippedChecks the checks `mutastic doctor` skips, each with its reason
 record Configuration(
     List<Rule> rules,
     List<Path> plugins,
@@ -86,7 +91,8 @@ record Configuration(
     Map<String, String> places,
     List<LeftOut> excludedTests,
     Optional<List<String>> buildArguments,
-    Optional<Duration> timeoutCeiling) {
+    Optional<Duration> timeoutCeiling,
+    List<Checkup.Skipped> skippedChecks) {
   static final String FILE = "mutastic.yaml";
   static final Configuration NONE =
       new Configuration(List.of(), List.of(), List.of(), List.of(), List.of(), Map.of());
@@ -105,7 +111,8 @@ record Configuration(
           "exclude-tests:",
           "gate:",
           "build:",
-          TIMEOUT_CEILING);
+          TIMEOUT_CEILING,
+          "doctor:");
 
   /// What [#place] calls `build:`'s `args:`.
   static final String BUILD_ARGS = "build: args:";
@@ -122,6 +129,7 @@ record Configuration(
     places = Map.copyOf(places);
     excludedTests = List.copyOf(excludedTests);
     buildArguments = buildArguments.map(List::copyOf);
+    skippedChecks = List.copyOf(skippedChecks);
   }
 
   /// A configuration that leaves out no tests.
@@ -141,7 +149,8 @@ record Configuration(
         places,
         List.of(),
         Optional.empty(),
-        Optional.empty());
+        Optional.empty(),
+        List.of());
   }
 
   /// Where `item` of `section` (`operators:`) is listed, `mutastic.yaml line 7`; just the file if
@@ -178,7 +187,7 @@ record Configuration(
   }
 
   /// The top of the git repository `directory` is in, if it's in one.
-  private static Optional<Path> repository(Path directory) {
+  static Optional<Path> repository(Path directory) {
     for (Path at = directory; at != null; at = at.getParent()) {
       if (Files.exists(at.resolve(".git"))) {
         return Optional.of(at);
@@ -237,7 +246,18 @@ record Configuration(
         placed,
         eachTestOnce(excludedTests, parent.excludedTests),
         buildArguments.isPresent() ? buildArguments : parent.buildArguments,
-        timeoutCeiling.isPresent() ? timeoutCeiling : parent.timeoutCeiling);
+        timeoutCeiling.isPresent() ? timeoutCeiling : parent.timeoutCeiling,
+        eachCheckOnce(skippedChecks, parent.skippedChecks));
+  }
+
+  /// `first`'s checks, then each of `then`'s not already there: a check once, with the first
+  /// reason.
+  private static List<Checkup.Skipped> eachCheckOnce(
+      List<Checkup.Skipped> first, List<Checkup.Skipped> then) {
+    var byCheck = new LinkedHashMap<String, Checkup.Skipped>();
+    java.util.stream.Stream.concat(first.stream(), then.stream())
+        .forEach(skipped -> byCheck.putIfAbsent(skipped.check(), skipped));
+    return List.copyOf(byCheck.values());
   }
 
   /// `first`'s tests, then each of `then`'s not already there: a test once, with the first reason.
@@ -272,7 +292,8 @@ record Configuration(
         placed,
         excludedTests,
         buildArguments,
-        timeoutCeiling);
+        timeoutCeiling,
+        skippedChecks);
   }
 
   /// The rules, the filters `filters:` names, found in the plugins, and the operators the plugins
@@ -376,6 +397,11 @@ record Configuration(
 
     private @Nullable String pendingTestReason;
 
+    private final List<Checkup.Skipped> skippedChecks = new ArrayList<>();
+
+    /// The check under `doctor:` being read, until its `reason:`.
+    private @Nullable String pendingCheck;
+
     /// What a rule starts with: `- skip:`, `- mutate:` or `- output:`.
     private static final List<String> VERBS = List.of("skip", "mutate", "output");
 
@@ -461,20 +487,26 @@ record Configuration(
           places,
           eachTestOnce(excludedTests, List.of()),
           buildKey ? Optional.of(buildArguments) : Optional.empty(),
-          Optional.ofNullable(timeoutCeiling));
+          Optional.ofNullable(timeoutCeiling),
+          eachCheckOnce(skippedChecks, List.of()));
+    }
+
+    /// A line that isn't indented: a section, or a key with its value, which ends what's above it.
+    private void sectionStarts(String line) {
+      requireReason();
+      section = line;
+      if (section.startsWith("extends:")) {
+        extend(value(section.substring("extends:".length())));
+      } else if (section.startsWith(TIMEOUT_CEILING)) {
+        timeoutCeiling(value(section.substring(TIMEOUT_CEILING.length())));
+      } else if (!SECTIONS.contains(section)) {
+        throw notASection(section);
+      }
     }
 
     private void read(String line) {
       if (!line.startsWith(" ")) {
-        requireReason();
-        section = line.strip();
-        if (section.startsWith("extends:")) {
-          extend(value(section.substring("extends:".length())));
-        } else if (section.startsWith(TIMEOUT_CEILING)) {
-          timeoutCeiling(value(section.substring(TIMEOUT_CEILING.length())));
-        } else if (!SECTIONS.contains(section)) {
-          throw notASection(section);
-        }
+        sectionStarts(line.strip());
         return;
       }
       var item = line.strip();
@@ -486,6 +518,7 @@ record Configuration(
         case "exclude-tests:" -> excludedTest(item);
         case "gate:" -> gate(item);
         case "build:" -> build(item);
+        case "doctor:" -> skippedCheck(item);
         default -> throw error("a list item needs a section above it");
       }
     }
@@ -507,6 +540,38 @@ record Configuration(
       }
       requireReason();
       pendingTest = test;
+    }
+
+    /// A line under `doctor:`: `- skip: <check>`, then the `reason:` under it, which ends it.
+    private void skippedCheck(String item) {
+      if (pendingCheck != null && item.startsWith("reason:")) {
+        var reason = value(item.substring("reason:".length()));
+        if (!reason.isEmpty()) {
+          skippedChecks.add(new Checkup.Skipped(pendingCheck, reason));
+          pendingCheck = null;
+          return;
+        }
+      }
+      requireReason();
+      var listed = item.startsWith("- ") ? value(item.substring(2)) : "";
+      var check = listed.startsWith("skip:") ? value(listed.substring("skip:".length())) : "";
+      if (check.isEmpty()) {
+        throw error("a check doctor skips is `- skip: <check>`, then `reason: …`");
+      }
+      if (!Checkup.Check.skippable().contains(check)) {
+        throw notSkippable(check);
+      }
+      pendingCheck = check;
+    }
+
+    private Main.ConfigException notSkippable(String check) {
+      var checks = Checkup.Check.skippable();
+      return error(
+          io.mutastic.api.Nearest.name(check, checks)
+              .map(close -> "%s isn't a check. There's one called %s.".formatted(check, close))
+              .orElseGet(() ->
+                  "%s isn't a check doctor can skip; they are %s"
+                      .formatted(check, Options.listed(checks, "and"))));
     }
 
     /// A line under `gate:`: `operators:`, then its list under it.
@@ -704,6 +769,7 @@ record Configuration(
     private void requireReason() {
       aridIndent = -1;
       requireTestReason();
+      requireCheckReason();
       if (pendingVerb == null) {
         return;
       }
@@ -722,6 +788,14 @@ record Configuration(
       pendingReason = null;
       pendingArid.clear();
       aridGiven = false;
+    }
+
+    private void requireCheckReason() {
+      if (pendingCheck != null) {
+        throw error(
+            "the check `%s` needs a `reason:` under it: why it's skipped, which doctor shows"
+                .formatted(pendingCheck));
+      }
     }
 
     /// A test left out without a reason may be a broken test hidden: its reason is shown with it.

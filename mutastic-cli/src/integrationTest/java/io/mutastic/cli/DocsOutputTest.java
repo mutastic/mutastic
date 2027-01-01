@@ -92,7 +92,8 @@ class DocsOutputTest {
       Pattern.compile(
           "\\d+(\\.\\d+)?(ms|s)\\b|\\d\\d:\\d\\d:\\d\\d|Ms\" ?: ?\\d+|\"testsRun\" ?: ?\\d+"
               + "|Test runs(?:\u001B\\[[0-9;]*m)*  \\d+"
-              + "|\\d{1,2} [A-Z][a-z]{2} \\d{4} \\d\\d:\\d\\d UTC");
+              + "|\\d{1,2} [A-Z][a-z]{2} \\d{4} \\d\\d:\\d\\d UTC"
+              + "|on \\d{1,2} [A-Z][a-z]+, (today|yesterday)");
 
   /// The commit a gate's task starts from, which changes with each repository a test makes.
   private static final Pattern COMMITS = Pattern.compile("(from |--since=)[0-9a-f]{7,40}\\b");
@@ -903,6 +904,7 @@ class DocsOutputTest {
             "--format=concise",
             "--threshold=95",
             "--workers=4");
+    var doctor = Samples.mutastic(TERMINAL, "doctor", project.toString());
     var elsewhere = Samples.mutastic(TERMINAL, "verify", GENERATED, project.toString());
     var test = project.resolve("src/test/java/com/example/pricing/PricingTest.java");
     Files.writeString(test, Files.readString(test).replace("assertEquals(25,", "assertEquals(24,"));
@@ -912,6 +914,7 @@ class DocsOutputTest {
     assertThat(elsewhere.exit()).isEqualTo(Main.USAGE);
     assertThat(failing.exit()).isEqualTo(Main.TESTS_FAIL);
     shown("below-threshold.ansi", project, below);
+    shown("doctor.ansi", project, doctor);
     shown("id-elsewhere.ansi", project, fromItsMessage(elsewhere));
     shown("tests-fail.ansi", project, fromItsMessage(failing));
   }

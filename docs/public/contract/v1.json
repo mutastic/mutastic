@@ -862,6 +862,14 @@
         "--agents",
         "--write"
       ]
+    },
+    {
+      "name": "doctor",
+      "synopsis": "mutastic doctor [DIR]",
+      "options": [
+        "--format",
+        "--color"
+      ]
     }
   ],
   "options": [
@@ -1105,8 +1113,8 @@
     "CLAUDECODE"
   ],
   "exitCodes": {
-    "0": "The run passes: the score reaches the threshold, or with --fail-on-new no miss is new, and the score reaches --threshold when it's given too (decision 72); verify's mutants are caught or skipped; gate check's task is done",
-    "1": "The run doesn't pass: the score is below the threshold, a miss is new, a mutant verify names is still missed, gate check's task isn't done, or a refusal that changes nothing (decision 4)",
+    "0": "The run passes: the score reaches the threshold, or with --fail-on-new no miss is new, and the score reaches --threshold when it's given too (decision 72); verify's mutants are caught or skipped; gate check's task is done; doctor finds nothing broken",
+    "1": "The run doesn't pass: the score is below the threshold, a miss is new, a mutant verify names is still missed, gate check's task isn't done, doctor finds something broken, or a refusal that changes nothing (decision 4)",
     "2": "A usage error, or a project mutastic couldn't read or build",
     "3": "The tests fail without any mutant",
     "4": "mutastic itself went wrong"
@@ -1909,7 +1917,7 @@
     "events": {
       "id": "mutastic.events/v1",
       "url": "https://docs.mutastic.io/schemas/events/v1.json",
-      "sha256": "feb0ff24ab9a88c63e1c8d2f85b54936950936fcc4c6d4ae8503b5819d74690a"
+      "sha256": "0546f2b7ae08de6ef96987c85b17f08a4b73d8f3de5bd07d03c9fc409add8422"
     },
     "report": {
       "id": "mutation-testing-report-schema v2",
@@ -2474,6 +2482,10 @@
     {
       "id": 86,
       "rule": "The gate holds a task that took a test away, whatever tests it added (#555: a task that deleted one test and added three passed, since the gate compared how many there were). Each test that ran at `gate open` still runs at `gate check`, or the task is held: it's there by its whole name; or, moved or renamed, as a test that wasn't there at the open and has its function's name, or else its body, its layout left out, each such test standing for one old one. A test changed in both at once can't be told from one taken away and another written, so it's held, as for a test that failed at an earlier check. A test over a table of cases is one test, and running fewer of its cases holds the task too, where the edition counts them for each test; Java leaves rows only a run counts to decision 17's count. The check comes after the one that compares how many tests there are, which stays, and says: `mutastic gate: the test named below was there when the task started, and was since taken away or turned off. Put it back: the gate doesn't pass a change by taking tests away, whatever tests it adds. A test you renamed and rewrote counts as taken away: give it back its old name. If the task asked for it to go, say so and stop`, then the names, fenced as untrusted, a table's ending `(3 cases when the task started, now 2)`. Where the tests at the start couldn't be listed, the test functions in the source stand in. A gate file an older mutastic wrote names no tests, and only their number is compared."
+    },
+    {
+      "id": 87,
+      "rule": "`mutastic doctor [DIR]` says what's wrong with how a project uses mutastic, and what its last run says of its tests, with what fixes each (1 Jan 2027, Brian, #561: projects had high coverage and a low score, or a configuration no run could read, and each was found by hand). It reads `mutastic.yaml`, `.mutastic`, a coding agent's notes and the last full run's record and `mutation.json`. It builds nothing, runs no test, loads no plugin, writes nothing and uses no network. Each check has an id, which never changes, and is said in this order. Broken, which stops mutastic doing what the project asks: `config-unreadable`, a `mutastic.yaml` a run refuses; `records-unreadable`, an ignores or proposals file a run refuses. To improve: `no-run`, no full run on record; `weak-tests`, mutants tests reach and don't catch; `untested-code`, mutants no test reaches; `baseline-caught`, misses in the baseline that the last run caught; `proposals-waiting`, proposed ignores, which a person accepts or withdraws; `agent-notes-old`, decision 76's notes from an earlier release than this one, in the project's directory or its repository's top; `agent-notes-unread`, notes in AGENTS.md beside a CLAUDE.md that doesn't read it. `weak-tests` and `untested-code` are found only when the last run is below its own threshold, each only when it's at least a tenth of what that run didn't catch: a run at its threshold is as good as its project asks. They count from the run's record, and name files only from a `mutation.json` of that same run, as a run of some changes writes one and keeps no record. With no record, those two and `baseline-caught` wait, and are said to; they aren't fine. The exit status is 1 when something is broken and 0 otherwise, whatever there is to improve, so advice never fails a build; there's no score of a project's health. `doctor:` in `mutastic.yaml` lists checks to skip, each `- skip: <id>` with a `reason:` under it, as `exclude-tests:` does; what's broken can't be skipped. A skipped check is always said, with its reason. Formats: `full`, `agent` and `jsonl`; any other named on the command line is a usage error. `full`, which is also the default off a terminal, has each finding, marked `✗` or `!`, with its id, its place, up to three files and its fix, then a summary's rows: `Skipped`, `Waiting`, `From` (the run's day) and last `Doctor`, `[FAIL] 1 broken · 2 to improve · 6 fine`. `agent` has the verdict first, `mutastic doctor: FAIL · 1 broken, 2 to improve, 6 fine`, then the rules, then the findings in the untrusted fence, each ending in when it's done; what's a person's to decide says `ask a person to run:` in place of `fix:`. `jsonl` has a `doctor-finding` for each, then `doctor-finished`."
     }
   ],
   "docs": {
@@ -3637,6 +3649,36 @@
       "summary": "The gate holds a task that took a test away, whatever tests it added (decision 86)",
       "reason": "Each edition adds the check to its own gate; Swift takes it with the Rust core.",
       "decision": 86
+    },
+    {
+      "id": "N118",
+      "editions": {
+        "rust": {
+          "kind": "pending",
+          "does": "has no `doctor`, and refuses `doctor:` in `mutastic.yaml`",
+          "issue": "https://github.com/mutastic/mutastic/issues/561",
+          "target": "1.7.0"
+        },
+        "blood": {
+          "kind": "pending",
+          "does": "has no `doctor`, and refuses `doctor:` in `mutastic.yaml`",
+          "issue": "https://github.com/mutastic/mutastic/issues/561",
+          "target": "0.2.0"
+        },
+        "swift": {
+          "kind": "pending",
+          "does": "has no `doctor`, and refuses `doctor:` in `mutastic.yaml`",
+          "issue": "https://github.com/mutastic/mutastic/issues/561",
+          "target": "1.7.0"
+        }
+      },
+      "surface": "command line",
+      "summary": "`mutastic doctor` says what's wrong with a project's setup and its tests, and what fixes each (decision 87)",
+      "reason": "Each edition reads its own run's record; Swift takes the checks with the Rust core.",
+      "decision": 87,
+      "items": [
+        "command:doctor"
+      ]
     },
     {
       "id": "C9",

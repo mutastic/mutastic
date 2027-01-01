@@ -92,7 +92,7 @@ public final class Main {
   /// mutastic itself went wrong.
   static final int INTERNAL = 4;
 
-  private static final int DEFAULT_THRESHOLD = 80;
+  static final int DEFAULT_THRESHOLD = 80;
 
   /// `--tests-from=dependents`: every module that depends on the one run.
   static final String DEPENDENTS = "dependents";
@@ -148,6 +148,9 @@ public final class Main {
       var parsed = Command.parse(args);
       if (parsed.subcommand() == Subcommand.INIT) {
         return InitCommand.run(parsed, List.of(args), out, err);
+      }
+      if (parsed.subcommand() == Subcommand.DOCTOR) {
+        return DoctorCommand.run(enclosing(parsed), out, terminal);
       }
       var command = AtFiles.onItsModule(enclosing(parsed));
       return nothingToGate(command) ? PASSED : run(command, out, err, terminal);
@@ -3059,7 +3062,22 @@ public final class Main {
         List.of(
             "mutastic init --agents",
             "mutastic init --agents --write",
-            "mutastic init --agents --write=CLAUDE.md"));
+            "mutastic init --agents --write=CLAUDE.md")),
+    DOCTOR(
+        false,
+        "doctor [DIR] [:MODULE]",
+        "Say what's wrong with a project's setup and tests, and what fixes each",
+        "Reads mutastic.yaml, what's in .mutastic, a coding agent's notes and the last full run on"
+            + " record. It builds nothing, runs no test and changes nothing. What's broken stops"
+            + " mutastic doing what the project asks; what's to improve works, and could work"
+            + " better: tests that run code and don't check it, code no test reaches, a baseline"
+            + " to prune. Each has a name, and doctor: in mutastic.yaml skips one by it, with a"
+            + " reason.",
+        "0 when nothing is broken, whatever there is to improve; 1 when something is.",
+        List.of(
+            "mutastic doctor",
+            "mutastic doctor samples/pricing",
+            "mutastic doctor --format=agent"));
 
     final boolean takesMutantId;
     final String synopsis;
@@ -4070,12 +4088,19 @@ public final class Main {
       }
 
       /// `explain` shows its text, or the events a run's JSON Lines has for the mutant and then
-      /// what the text says of it: no other format has an explanation to give.
+      /// what the text says of it: no other format has an explanation to give. Nor has `doctor` a
+      /// card to shorten or group.
       private void explainsIn(Subcommand subcommand) {
         if (subcommand == Subcommand.EXPLAIN
             && format.filter(chosen -> !EXPLAIN_FORMATS.contains(chosen)).isPresent()) {
           throw new UsageException(
               "explain takes --format=full or --format=jsonl, not --format=" + format.get());
+        }
+        if (subcommand == Subcommand.DOCTOR
+            && format.filter(chosen -> !DoctorCommand.FORMATS.contains(chosen)).isPresent()) {
+          throw new UsageException(
+              "doctor takes --format=full, --format=agent or --format=jsonl, not --format="
+                  + format.get());
         }
       }
 

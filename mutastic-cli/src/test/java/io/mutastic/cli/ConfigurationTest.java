@@ -64,8 +64,8 @@ class ConfigurationTest {
     assertThatThrownBy(() -> Configuration.read(project))
         .hasMessage(
             "mutastic.yaml line 1: garbage isn't a section; the sections are extends:, rules:,"
-                + " plugins:, filters:, operators:, exclude-tests:, gate:, build: and"
-                + " timeout-ceiling:");
+                + " plugins:, filters:, operators:, exclude-tests:, gate:, build:,"
+                + " timeout-ceiling: and doctor:");
   }
 
   /// A list on its section's line is read by YAML but not by mutastic, which says how to write it.
@@ -531,6 +531,77 @@ class ConfigurationTest {
     Files.writeString(
         module.resolve("mutastic.yaml"), "extends: ../mutastic.yaml\ntimeout-ceiling: 5m\n");
     assertThat(Configuration.read(module).timeoutCeiling()).contains(Duration.ofMinutes(5));
+  }
+
+  /// `doctor:` skips checks of `mutastic doctor` (decision 87), each with its reason.
+  @Test
+  void aCheckDoctorSkipsIsReadWithItsReason() throws Exception {
+    var text =
+        """
+        doctor:
+          - skip: untested-code   # for now
+            reason: the importer goes in March
+          - skip: "no-run"
+            reason: 'CI runs it'
+        """;
+    write(text);
+
+    assertThat(Configuration.read(project).skippedChecks())
+        .containsExactly(
+            new Checkup.Skipped("untested-code", "the importer goes in March"),
+            new Checkup.Skipped("no-run", "CI runs it"));
+    assertThat(Schemas.yamlProblems("mutastic-yaml/v1.json", text)).isEmpty();
+
+    var module = Files.createDirectories(project.resolve("core"));
+    Files.writeString(
+        module.resolve("mutastic.yaml"),
+        "extends: ../mutastic.yaml\ndoctor:\n  - skip: no-run\n    reason: ours\n");
+    assertThat(Configuration.read(module).skippedChecks())
+        .containsExactly(
+            new Checkup.Skipped("no-run", "ours"),
+            new Checkup.Skipped("untested-code", "the importer goes in March"));
+  }
+
+  @Test
+  void aCheckDoctorCantSkipIsRefused() throws Exception {
+    var refused =
+        java.util.Map.of(
+            "doctor:\n  - skip: no-run\n",
+            "mutastic.yaml line 2: the check `no-run` needs a `reason:` under it: why it's skipped,"
+                + " which doctor shows",
+            "doctor:\n  - skip: no-run\n    reason: ''\n",
+            "mutastic.yaml line 3: the check `no-run` needs a `reason:` under it: why it's skipped,"
+                + " which doctor shows",
+            "doctor:\n  - no-run\n",
+            "mutastic.yaml line 2: a check doctor skips is `- skip: <check>`, then `reason: …`",
+            "doctor:\n  - skip: weak-test\n    reason: r\n",
+            "mutastic.yaml line 2: weak-test isn't a check. There's one called weak-tests.",
+            "doctor:\n  - skip: config-unreadable\n    reason: r\n",
+            "mutastic.yaml line 2: config-unreadable isn't a check doctor can skip; they are"
+                + " no-run, weak-tests, untested-code, baseline-caught, proposals-waiting,"
+                + " agent-notes-old and agent-notes-unread");
+    for (var each : refused.entrySet()) {
+      write(each.getKey());
+      assertThatThrownBy(() -> Configuration.read(project))
+          .as(each.getKey())
+          .hasMessage(each.getValue());
+      assertThat(Schemas.yamlProblems("mutastic-yaml/v1.json", each.getKey()))
+          .as(each.getKey())
+          .isNotEmpty();
+    }
+  }
+
+  /// The schema and the command have the same checks to skip.
+  @Test
+  void theSchemaHasEachCheckThatCanBeSkipped() {
+    for (String check : Checkup.Check.skippable()) {
+      assertThat(
+              Schemas.yamlProblems(
+                  "mutastic-yaml/v1.json",
+                  "doctor:\n  - skip: %s\n    reason: r\n".formatted(check)))
+          .as(check)
+          .isEmpty();
+    }
   }
 
   private void write(String text) throws Exception {

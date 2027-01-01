@@ -56,9 +56,14 @@ final class Options {
   private static final Set<Main.Subcommand> GATES =
       EnumSet.of(Main.Subcommand.GATE_OPEN, Main.Subcommand.GATE_CHECK, Main.Subcommand.GATE_CLOSE);
 
-  /// Every command that reads a build: all but `init`, which a build plugin never runs.
+  /// The commands that take a format and colour: those that show a mutant, and doctor.
+  private static final Set<Main.Subcommand> FORMATTED =
+      EnumSet.of(RUN, EXPLAIN, NEXT, Main.Subcommand.DOCTOR);
+
+  /// Every command that reads a build: all but `init` and `doctor`, which a build plugin never
+  /// runs.
   private static final Set<Main.Subcommand> EVERY =
-      EnumSet.complementOf(EnumSet.of(Main.Subcommand.INIT));
+      EnumSet.complementOf(EnumSet.of(Main.Subcommand.INIT, Main.Subcommand.DOCTOR));
 
   private static final List<String> SWITCHES = List.of("auto", "always", "never");
 
@@ -323,8 +328,8 @@ final class Options {
               "FORMAT",
               Main.FORMATS,
               "How the result is shown; full on a terminal, concise elsewhere, agent for coding"
-                  + " agents; explain takes full and jsonl",
-              SHOWN,
+                  + " agents; explain takes full and jsonl, and doctor those and agent",
+              FORMATTED,
               "format",
               true,
               "MUTASTIC_FORMAT, MUTASTIC_AGENT",
@@ -360,7 +365,7 @@ final class Options {
               "WHEN",
               SWITCHES,
               "Colour: auto uses it on a terminal that wants it",
-              SHOWN,
+              FORMATTED,
               "color",
               false,
               "NO_COLOR, FORCE_COLOR",

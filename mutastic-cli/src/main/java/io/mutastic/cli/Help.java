@@ -51,7 +51,8 @@ final class Help {
               "The score is below the threshold, or with --fail-on-new a miss is new; for verify,"
                   + " the mutant is still missed; for gate check, the task isn't done; for next,"
                   + " something is queued; for ignore --accept or --remove, the mutant isn't"
-                  + " proposed or ignored; for baseline, there's one already, or none to prune"),
+                  + " proposed or ignored; for baseline, there's one already, or none to prune;"
+                  + " for doctor, something is broken"),
           new Entry("2", "A usage error, or a build mutastic couldn't read"),
           new Entry(
               "3",
@@ -194,7 +195,8 @@ final class Help {
               "mutastic baseline", "Today's misses, so run --fail-on-new fails only on new ones"),
           new Entry(
               "mutastic init --agents",
-              "Notes for a coding agent's AGENTS.md; agents read --format=agent"));
+              "Notes for a coding agent's AGENTS.md; agents read --format=agent"),
+          new Entry("mutastic doctor", "What to fix in the setup and the tests, and how"));
 
   /// `mutastic` with no arguments: the tagline, what to run first and where the rest is, not the
   /// whole reference, which buried the few commands a newcomer needs.
