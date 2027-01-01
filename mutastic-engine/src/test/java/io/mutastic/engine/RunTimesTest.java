@@ -21,6 +21,9 @@ class RunTimesTest {
   private static final Map<String, Duration> TESTS =
       Map.of("a.T#adds()", Duration.ofMillis(12), "a.T#tab\tand\nline", Duration.ofSeconds(3));
 
+  /// With the build: longer than the report's own time.
+  private static final Duration TOOK = Duration.ofMillis(61_005);
+
   @TempDir Path work;
 
   private static RunRecord record(String operators, String code) {
@@ -37,7 +40,7 @@ class RunTimesTest {
             Duration.ZERO,
             1,
             1,
-            Duration.ofMillis(61_005),
+            Duration.ofSeconds(60),
             List.of(),
             Optional.empty(),
             List.of(),
@@ -49,10 +52,9 @@ class RunTimesTest {
 
   @Test
   void areReadBackForTheirRecordAlone() {
-    RunTimes.keep(work, record("o", "c"), report(TESTS));
+    RunTimes.keep(work, record("o", "c"), report(TESTS), TOOK);
 
-    assertThat(RunTimes.read(work, record("o", "c")))
-        .contains(new RunTimes("o", "c", Duration.ofMillis(61_005), TESTS));
+    assertThat(RunTimes.read(work, record("o", "c"))).contains(new RunTimes("o", "c", TOOK, TESTS));
     assertThat(RunTimes.read(work, record("other", "c"))).isEmpty();
     assertThat(RunTimes.read(work, record("o", "other"))).isEmpty();
   }
@@ -60,8 +62,8 @@ class RunTimesTest {
   /// Shares put together ran no test here: the times of a run before them aren't theirs.
   @Test
   void aRunWithNoTestsTimesLeavesNone() {
-    RunTimes.keep(work, record("o", "c"), report(TESTS));
-    RunTimes.keep(work, record("o", "c"), report(Map.of()));
+    RunTimes.keep(work, record("o", "c"), report(TESTS), TOOK);
+    RunTimes.keep(work, record("o", "c"), report(Map.of()), TOOK);
 
     assertThat(work.resolve(RunTimes.FILE)).doesNotExist();
     assertThat(RunTimes.read(work, record("o", "c"))).isEmpty();

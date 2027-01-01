@@ -2759,7 +2759,8 @@ public final class Main {
             .map(record::against)
             .or(() -> underOtherOperators(records, record, command, prepared));
     records.keep(record);
-    RunTimes.keep(recordsOf(prepared, command.shard()), record, report);
+    RunTimes.keep(
+        recordsOf(prepared, command.shard()), record, report, prepared.setup().plus(report.took()));
     return comparison;
   }
 

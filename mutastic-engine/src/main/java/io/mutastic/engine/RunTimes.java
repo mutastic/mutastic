@@ -24,7 +24,7 @@ import java.util.TreeMap;
 ///
 /// @param operators the ids of the operators the run used, as its record has them
 /// @param code the hash of the code and tests it ran, as its record has it
-/// @param took how long all of it took
+/// @param took how long all of it took, its build too
 /// @param tests each test, with how long it takes with no mutant in
 public record RunTimes(String operators, String code, Duration took, Map<String, Duration> tests) {
   /// The file's name, in a work directory.
@@ -35,17 +35,17 @@ public record RunTimes(String operators, String code, Duration took, Map<String,
     tests = Map.copyOf(tests);
   }
 
-  /// Keeps `report`'s times in `work`, beside its `record`. Where no test ran here, as for a run
-  /// put together from shares, there's nothing to keep, and none are left of a run before it.
-  public static void keep(Path work, RunRecord record, Report report) {
+  /// Keeps the times of `report`'s run, which took `took` with its build, in `work` beside its
+  /// `record`. Where no test ran here, as for a run put together from shares, there's nothing to
+  /// keep, and none are left of a run before it.
+  public static void keep(Path work, RunRecord record, Report report, Duration took) {
     var file = work.resolve(FILE);
     try {
       if (report.testTimes().isEmpty()) {
         Files.deleteIfExists(file);
         return;
       }
-      var times =
-          new RunTimes(record.operators(), record.code(), report.took(), report.testTimes());
+      var times = new RunTimes(record.operators(), record.code(), took, report.testTimes());
       Files.write(file, times.lines());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -65,12 +65,8 @@ public record RunTimes(String operators, String code, Duration took, Map<String,
   /// The times kept in `work` of the run `record` is of: empty when there are none, they can't be
   /// read, or they're another run's.
   public static Optional<RunTimes> read(Path work, RunRecord record) {
-    var file = work.resolve(FILE);
-    if (!Files.isRegularFile(file)) {
-      return Optional.empty();
-    }
     try {
-      return Optional.of(parsed(Files.readAllLines(file)))
+      return Optional.of(parsed(Files.readAllLines(work.resolve(FILE))))
           .filter(times -> times.operators().equals(record.operators()))
           .filter(times -> times.code().equals(record.code()));
     } catch (IOException | RuntimeException e) {
@@ -101,7 +97,6 @@ public record RunTimes(String operators, String code, Duration took, Map<String,
   }
 
   private static String required(Map<String, String> fields, String name) {
-    return Optional.ofNullable(fields.get(name))
-        .orElseThrow(() -> new IllegalArgumentException("no " + name));
+    return Optional.ofNullable(fields.get(name)).orElseThrow();
   }
 }
