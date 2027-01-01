@@ -48,6 +48,31 @@ class ReportedRunTest {
     assertThat(ReportedRun.read(work.resolve("mutation.json"))).isEmpty();
   }
 
+  /// A part of another shape than mutastic writes is read as though it weren't there, so the rest
+  /// still counts.
+  @Test
+  void aPartOfAnotherShapeIsLeftOut() throws IOException {
+    var report =
+        ReportedRun.read(
+                written(
+                    """
+                    {"files": {
+                       "src/A.java": {"mutants": {"status": "Killed"}},
+                       "src/B.java": 3,
+                       "src/C.java": {"mutants": [7, {"status": "Survived"}]}},
+                     "mutastic": {"threshold": "70", "startedAt": 5}}
+                    """))
+            .orElseThrow();
+
+    assertThat(report.files())
+        .containsExactlyInAnyOrder(
+            new SourceFile("src/A.java", 0, 0, 0, 0),
+            new SourceFile("src/B.java", 0, 0, 0, 0),
+            new SourceFile("src/C.java", 2, 0, 1, 0));
+    assertThat(report.threshold()).isZero();
+    assertThat(report.startedAt()).isEmpty();
+  }
+
   private Path written(String text) throws IOException {
     return Files.writeString(work.resolve("mutation.json"), text);
   }

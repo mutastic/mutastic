@@ -37,16 +37,13 @@ public record ReportedRun(Optional<Instant> startedAt, int threshold, List<Sourc
 
   /// The run the report `json` is of: empty when there's no such file, or it isn't a report.
   public static Optional<ReportedRun> read(Path json) {
-    if (!Files.isRegularFile(json)) {
-      return Optional.empty();
-    }
     try {
       return JsonReader.read(Files.readString(json)) instanceof Map<?, ?> document
               && document.get("files") instanceof Map
           ? Optional.of(of(document))
           : Optional.empty();
     } catch (IOException | IllegalArgumentException | DateTimeException e) {
-      return Optional.empty(); // cut short, or another tool's: no report to go by
+      return Optional.empty(); // none, cut short, or another tool's
     }
   }
 
