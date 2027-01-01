@@ -155,6 +155,15 @@ class DoctorCommandTest {
         .startsWith("mutastic ignore --accept m00000001");
   }
 
+  /// The file is anyone's to write: what isn't an id goes in no command.
+  @Test
+  void aProposalOfNoIdIsNotPutInACommand() throws IOException {
+    write(".mutastic/proposals.yaml", "proposals:\n  - id: m1;reboot\n    reason: 'a'\n");
+
+    assertThat(only(checkup(), Check.PROPOSALS_WAITING).fix().orElseThrow().command())
+        .startsWith("mutastic ignore --accept <id> ");
+  }
+
   @Test
   void aBaselineHoldingWhatsCaughtNowIsToPrune() throws IOException {
     run(10, new File("A.java", 2, 1, 0)); // m00000001 and 2 are caught, 3 is missed

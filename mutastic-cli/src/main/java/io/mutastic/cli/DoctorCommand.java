@@ -13,6 +13,7 @@ import io.mutastic.output.Style;
 import io.mutastic.report.Here;
 import io.mutastic.report.ReportedRun;
 import io.mutastic.report.ReportedRun.SourceFile;
+import io.mutastic.report.Untrusted;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
@@ -180,16 +181,16 @@ final class DoctorCommand {
 
   private Found waitingProposals(List<Ignores.Entry> proposed) {
     int count = proposed.size();
+    // The file is anyone's to write: what isn't an id goes in no command.
+    var first = proposed.getFirst().ignore().id();
+    var id = Untrusted.isId(first) ? first : "<id>";
     return Found.of(
             Check.PROPOSALS_WAITING,
             "%d proposed %s for a person to accept or withdraw"
                 .formatted(count, count == 1 ? "ignore waits" : "ignores wait"))
         .at(new Place(Here.shown(directory.resolve(Ignores.PROPOSALS))))
         .fixedBy(
-            new Fix(
-                on("ignore --accept " + proposed.getFirst().ignore().id(), Baseline.ROOT),
-                "or --remove, for each",
-                true));
+            new Fix(on("ignore --accept " + id, Baseline.ROOT), "or --remove, for each", true));
   }
 
   // ── an agent's notes ──
