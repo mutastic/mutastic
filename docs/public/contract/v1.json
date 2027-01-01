@@ -3657,7 +3657,8 @@
           "kind": "pending",
           "does": "has no `doctor`, and refuses `doctor:` in `mutastic.yaml`",
           "issue": "https://github.com/mutastic/mutastic/issues/561",
-          "target": "1.7.0"
+          "target": "1.7.0",
+          "implemented": true
         },
         "blood": {
           "kind": "pending",
