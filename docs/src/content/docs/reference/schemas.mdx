@@ -37,6 +37,8 @@ Each line says which format it is, and its major version, in `schema`: `mutastic
 | `mutant-explained` | Only from `mutastic explain ID --format=jsonl`, after the other three for its one mutant: what the text's About this mutant says, a field for each row ([One mutant, explained](/concepts/output/#one-mutant-explained)) |
 | `next-item` | Only from `mutastic next --format=jsonl`, for each item shown: its first mutant as `mutant-finished` has it, with the line's `ids`, and its `rank`: what the order went by |
 | `next-finished` | Last, from `mutastic next --format=jsonl`: how many are `queued`, `shown`, and `waiting` on a person ([Working through misses](/concepts/next/)) |
+| `doctor-finding` | Only from `mutastic doctor --format=jsonl`, for each finding: its `check`, its `level` (`broken` or `improve`), its `message`, and where they're known its `location`, the `files` it's about and the `command` that fixes it |
+| `doctor-finished` | Last, from `mutastic doctor --format=jsonl`: whether it `passed`, how many are `broken`, to `improve` and `fine`, and which checks are `waiting` for a run or `skipped` |
 
 ### A missed mutant
 

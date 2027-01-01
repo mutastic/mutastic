@@ -104,6 +104,27 @@
       "pattern": "^[0-9]+[smh]$",
       "description": "The most one mutant's tests may take in all, a whole number above 0 with its unit: a mutant stopped there is timed out, with a note that says so. Without it, ten minutes or twenty times the suite's own time, whichever is longer.",
       "examples": ["30m", "90s", "2h"]
+    },
+    "doctor": {
+      "type": ["array", "null"],
+      "description": "Checks `mutastic doctor` skips, each with its reason, which it shows.",
+      "items": {
+        "type": "object",
+        "description": "`skip:`, then `reason:` under it.",
+        "required": ["skip", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "skip": {
+            "enum": ["no-run", "weak-tests", "untested-code", "baseline-caught", "proposals-waiting", "agent-notes-old", "agent-notes-unread"],
+            "description": "The check, by its id. One that finds what's broken can't be skipped."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Why it's skipped: shown with it in what doctor prints."
+          }
+        }
+      }
     }
   },
   "$defs": {

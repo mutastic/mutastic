@@ -31,8 +31,8 @@ final class Runners {
   }
 
   /// Whether a build plugin runs it: not `gate`, which an agent's hooks call as the command, nor
-  /// `next`, `baseline` and `mutants`, which the plugins have no goal or task for yet, nor `init`,
-  /// which reads no build.
+  /// `next`, `baseline` and `mutants`, which the plugins have no goal or task for yet, nor `init`
+  /// and `doctor`, which run no build.
   static boolean byThePlugins(String commandLine) {
     return !commandLine.startsWith("mutastic gate ")
         && Main.Subcommand.in(commandLine).filter(NOT_BY_THE_PLUGINS::contains).isEmpty();
@@ -43,7 +43,8 @@ final class Runners {
           Main.Subcommand.NEXT,
           Main.Subcommand.BASELINE,
           Main.Subcommand.MUTANTS,
-          Main.Subcommand.INIT);
+          Main.Subcommand.INIT,
+          Main.Subcommand.DOCTOR);
 
   /// Empty for a command the plugins don't run.
   static String gradle(String commandLine) {

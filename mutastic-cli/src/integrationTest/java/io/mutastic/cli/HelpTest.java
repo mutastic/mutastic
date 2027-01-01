@@ -126,6 +126,7 @@ class HelpTest {
               mutastic baseline                   Today's misses, so run --fail-on-new fails only on new ones
               mutastic init --agents              Notes for a coding agent's AGENTS.md; agents read
                                                   --format=agent
+              mutastic doctor                     What to fix in the setup and the tests, and how
 
             mutastic --help shows every command and option. Docs: https://docs.mutastic.io/
             """);
@@ -137,7 +138,7 @@ class HelpTest {
             Start here:
               mutastic run                        Every mutant\
             """)
-        .contains("--format=agent\n\nUsage:\n");
+        .contains("What to fix in the setup and the tests, and how\n\nUsage:\n");
   }
 
   /// `gate --help` without its action is each action's help, as in the Rust edition.

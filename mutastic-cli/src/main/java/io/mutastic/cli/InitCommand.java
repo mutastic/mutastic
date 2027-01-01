@@ -144,6 +144,26 @@ final class InitCommand {
     return typed.isEmpty() ? "" : " " + Correction.quoted(typed);
   }
 
+  /// The notes in a file: the version that wrote them, and the line they start on.
+  record Block(String version, int line) {}
+
+  /// The notes in `file`, if it has any.
+  static Optional<Block> blockIn(Path file) {
+    var text = read(file);
+    var block = BLOCK.matcher(text);
+    return block.find()
+        ? Optional.of(
+            new Block(
+                block.group("version"),
+                1
+                    + (int)
+                        text.substring(0, block.start())
+                            .chars()
+                            .filter(each -> each == '\n')
+                            .count()))
+        : Optional.empty();
+  }
+
   /// Writes the notes into `file`, in place of a block there, else at its end after a blank line,
   /// or as the file; and says which it did.
   private static String written(Path file, String notes) {
