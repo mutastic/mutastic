@@ -3469,13 +3469,6 @@
     {
       "id": "N107",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
-          "issue": "https://github.com/mutastic/mutastic/issues/437",
-          "target": "1.6.0",
-          "implemented": true
-        },
         "swift": {
           "kind": "pending",
           "does": "names `fails-alone` a test that fails on its own after the mutants only for the files earlier runs left behind, and fails the run for it; its events schema has no `leftFiles`",
@@ -3524,12 +3517,6 @@
     {
       "id": "N111",
       "editions": {
-        "java": {
-          "kind": "pending",
-          "does": "makes no mutant in a constant expression kotlinc works out in a Kotlin source (`60 * 1000` in a function, a `const val`'s uses), and doesn't say so: only Java sources are read for them",
-          "issue": "https://github.com/mutastic/mutastic/issues/534",
-          "target": "1.6.0"
-        },
         "swift": {
           "kind": "pending",
           "does": "makes no mutant in a stored property's or a global's value or a default argument, and doesn't say so",
@@ -3540,7 +3527,7 @@
       },
       "surface": "human output",
       "summary": "Code the engine finds but can't mutate is counted, named with why, and kept out of the score (decision 82)",
-      "reason": "Each edition finds such code its own way: Java in the source, as the bytecode keeps only a constant's value, and it reads only Java's sources so far; Swift in its site finder.",
+      "reason": "Each edition finds such code its own way: Java in the source, as the bytecode keeps only a constant's value; Swift in its site finder.",
       "decision": 82
     },
     {
@@ -3562,13 +3549,6 @@
     {
       "id": "N113",
       "editions": {
-        "rust": {
-          "kind": "pending",
-          "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
-          "issue": "https://github.com/mutastic/mutastic/issues/517",
-          "target": "1.6.0",
-          "implemented": true
-        },
         "swift": {
           "kind": "pending",
           "does": "writes no `timeouts:` list, so `--fail-on-new` calls a mutant that timed out when the baseline was taken, and finishes uncaught now, a new miss",
