@@ -51,6 +51,20 @@ class ReportTest {
     assertThat(report(Status.CAUGHT).folded()).isEmpty();
   }
 
+  /// A module's tests are in more than one run where another module's run too: each keeps its time.
+  @Test
+  void itsTestsTimesStayAndAMergeHasBoth() {
+    var one = Map.of("a.T#one()", Duration.ofMillis(12));
+    var two = Map.of("b.T#two()", Duration.ofSeconds(3));
+    var report = report(Status.CAUGHT).withTestTimes(one);
+
+    assertThat(report(Status.CAUGHT).testTimes()).isEmpty();
+    assertThat(report.withLeftFiles(List.of()).withWatched(List.of()).testTimes()).isEqualTo(one);
+    assertThat(report.merge(report(Status.CAUGHT).withTestTimes(two)).testTimes())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("a.T#one()", Duration.ofMillis(12), "b.T#two()", Duration.ofSeconds(3)));
+  }
+
   @Test
   void exactlyTheThresholdPasses() {
     var report = report(Status.CAUGHT, Status.MISSED);

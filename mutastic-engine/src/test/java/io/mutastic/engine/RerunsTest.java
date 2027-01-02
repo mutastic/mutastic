@@ -47,6 +47,7 @@ class RerunsTest {
 
     // A class whose name only starts the same is another class.
     assertThat(coverage.testCount()).isEqualTo(1);
+    assertThat(coverage.testTimes()).hasSize(1);
     assertThat(coverage.timeOf(List.of("com.example.SetupTestTwo#a")))
         .isEqualTo(Duration.ofMillis(1));
   }

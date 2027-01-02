@@ -2,6 +2,7 @@ package io.mutastic.api;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import org.jspecify.annotations.Nullable;
@@ -39,6 +40,8 @@ import org.jspecify.annotations.Nullable;
 /// @param folded the methods with code javac or kotlinc works out as it compiles, a constant
 ///   expression, each with the mutants the run's operators would have made of it, which aren't
 ///   made, the most first (decision 82): out of the score
+/// @param testTimes each test the mutants were tried against, with how long it takes with no mutant
+///   in; empty when no test ran, as for a run put together from shares
 @Internal
 public record Report(
     String project,
@@ -61,10 +64,12 @@ public record Report(
     List<UnmatchedExclusion> unmatched,
     List<OrderDependent> orderDependent,
     List<LeftFiles> leftFiles,
-    List<FoldedConstant> folded) {
+    List<FoldedConstant> folded,
+    Map<String, Duration> testTimes) {
 
   /// Copies every list, and the list in `ghosts`, so ones changed later don't change the report.
   public Report {
+    testTimes = Map.copyOf(testTimes);
     folded = List.copyOf(folded);
     leftFiles = List.copyOf(leftFiles);
     orderDependent = List.copyOf(orderDependent);
@@ -77,6 +82,54 @@ public record Report(
     results = List.copyOf(results);
     flaky = List.copyOf(flaky);
     audited = List.copyOf(audited);
+  }
+
+  /// A run whose tests' times aren't known.
+  public Report(
+      String project,
+      int jdk,
+      List<MutantResult> results,
+      int tests,
+      List<String> flaky,
+      Duration coverage,
+      int workers,
+      int started,
+      Duration took,
+      List<MutantResult> audited,
+      Optional<ChangedLines> scope,
+      List<Ignore> staleIgnores,
+      List<FlakyTest> flakyEvidence,
+      Optional<List<Ghost>> ghosts,
+      Duration checking,
+      List<LikelyFlaky> likelyFlaky,
+      List<WatchedTest> watched,
+      List<UnmatchedExclusion> unmatched,
+      List<OrderDependent> orderDependent,
+      List<LeftFiles> leftFiles,
+      List<FoldedConstant> folded) {
+    this(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        orderDependent,
+        leftFiles,
+        folded,
+        Map.of());
   }
 
   /// A run that found nothing javac or kotlinc works out in the code it mutates.
@@ -438,7 +491,8 @@ public record Report(
         unmatched,
         orderDependent,
         leftFiles,
-        folded);
+        folded,
+        testTimes);
   }
 
   /// The same run, naming these tests likely flaky.
@@ -464,7 +518,8 @@ public record Report(
         unmatched,
         orderDependent,
         leftFiles,
-        folded);
+        folded,
+        testTimes);
   }
 
   /// The same run, naming these tests order-dependent.
@@ -490,7 +545,8 @@ public record Report(
         unmatched,
         named,
         leftFiles,
-        folded);
+        folded,
+        testTimes);
   }
 
   /// The same run, naming these tests as failing only for the files earlier runs left.
@@ -516,7 +572,35 @@ public record Report(
         unmatched,
         orderDependent,
         named,
-        folded);
+        folded,
+        testTimes);
+  }
+
+  /// The same run, with how long each of its tests takes with no mutant in.
+  public Report withTestTimes(Map<String, Duration> times) {
+    return new Report(
+        project,
+        jdk,
+        results,
+        tests,
+        flaky,
+        coverage,
+        workers,
+        started,
+        took,
+        audited,
+        scope,
+        staleIgnores,
+        flakyEvidence,
+        ghosts,
+        checking,
+        likelyFlaky,
+        watched,
+        unmatched,
+        orderDependent,
+        leftFiles,
+        folded,
+        times);
   }
 
   /// The same run, with what javac and kotlinc worked out in the code it mutates.
@@ -542,7 +626,8 @@ public record Report(
         unmatched,
         orderDependent,
         leftFiles,
-        found);
+        found,
+        testTimes);
   }
 
   /// The same run, saying what became of the tests it watched.
@@ -568,7 +653,8 @@ public record Report(
         unmatched,
         orderDependent,
         leftFiles,
-        folded);
+        folded,
+        testTimes);
   }
 
   /// The tests named likely flaky that reached the mutant `id` and were left out of its run again.
@@ -609,7 +695,15 @@ public record Report(
         unmatchedByBoth(other),
         both(orderDependent, other.orderDependent()),
         both(leftFiles, other.leftFiles()),
-        folded);
+        folded,
+        timesWith(other));
+  }
+
+  /// Each test's time, this run's and `other`'s.
+  private Map<String, Duration> timesWith(Report other) {
+    var times = new java.util.HashMap<>(testTimes);
+    times.putAll(other.testTimes);
+    return times;
   }
 
   /// Each of this run's results combined with `other`'s for the same mutant.

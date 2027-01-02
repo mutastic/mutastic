@@ -1,6 +1,7 @@
 package io.mutastic.cli;
 
 import io.mutastic.report.ReportedRun.SourceFile;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +37,8 @@ record Checkup(
     NO_RUN(false),
     WEAK_TESTS(false),
     UNTESTED_CODE(false),
+    SLOW_TESTS(false),
+    LONG_RUN(false),
     BASELINE_CAUGHT(false),
     PROPOSALS_WAITING(false),
     AGENT_NOTES_OLD(false),
@@ -86,17 +89,35 @@ record Checkup(
     }
   }
 
+  /// The tests `slow-tests` is about.
+  ///
+  /// @param tests each, with how long it takes with no mutant in, the slowest first
+  /// @param all what every test takes between them
+  record Slow(List<SlowTest> tests, Duration all) {
+    static final Slow NONE = new Slow(List.of(), Duration.ZERO);
+
+    Slow {
+      tests = List.copyOf(tests);
+    }
+  }
+
+  /// A test, and how long it takes.
+  record SlowTest(String test, Duration took) {}
+
   /// One finding.
   ///
   /// @param says it in a line
   /// @param detail more, a line each
   /// @param files the files it's about, the worst first, each with its mutants counted
+  /// @param slow the tests it's about
+  /// @param open a file to read about it, or a page of the docs
   record Found(
       Check check,
       String says,
       Optional<Place> place,
       List<String> detail,
       List<SourceFile> files,
+      Slow slow,
       Optional<Fix> fix,
       Optional<String> open) {
     Found {
@@ -106,28 +127,39 @@ record Checkup(
 
     static Found of(Check check, String says) {
       return new Found(
-          check, says, Optional.empty(), List.of(), List.of(), Optional.empty(), Optional.empty());
+          check,
+          says,
+          Optional.empty(),
+          List.of(),
+          List.of(),
+          Slow.NONE,
+          Optional.empty(),
+          Optional.empty());
     }
 
     Found at(Place where) {
-      return new Found(check, says, Optional.of(where), detail, files, fix, open);
+      return new Found(check, says, Optional.of(where), detail, files, slow, fix, open);
     }
 
     Found saying(List<String> more) {
-      return new Found(check, says, place, more, files, fix, open);
+      return new Found(check, says, place, more, files, slow, fix, open);
     }
 
     Found in(List<SourceFile> worst) {
-      return new Found(check, says, place, detail, worst, fix, open);
+      return new Found(check, says, place, detail, worst, slow, fix, open);
+    }
+
+    Found taking(Slow tests) {
+      return new Found(check, says, place, detail, files, tests, fix, open);
     }
 
     Found fixedBy(Fix how) {
-      return new Found(check, says, place, detail, files, Optional.of(how), open);
+      return new Found(check, says, place, detail, files, slow, Optional.of(how), open);
     }
 
     /// With a file to read, where there's one.
     Found opening(Optional<String> file) {
-      return new Found(check, says, place, detail, files, fix, file);
+      return new Found(check, says, place, detail, files, slow, fix, file);
     }
 
     /// How many of `file`'s mutants the finding is about: those missed, or those no test reaches.

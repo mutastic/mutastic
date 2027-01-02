@@ -6,10 +6,12 @@ import io.mutastic.output.Fit;
 import io.mutastic.output.Glyphs;
 import io.mutastic.output.HelpLayout;
 import io.mutastic.output.Style;
+import io.mutastic.report.HumanText;
 import io.mutastic.report.JsonEvents;
 import io.mutastic.report.ReportedRun.SourceFile;
 import io.mutastic.report.Untrusted;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -27,7 +29,7 @@ import java.util.stream.Collectors;
 /// @param again the command that looks again, `mutastic doctor samples/pricing`
 /// @param clock today, to say how long ago the run was
 record CheckupText(Checkup checkup, String again, Clock clock) {
-  /// Files shown for a finding; the rest are counted.
+  /// Files, or tests, shown for a finding; the rest are counted.
   private static final int MOST_FILES = 3;
 
   private static final int BAR = 24;
@@ -77,6 +79,7 @@ record CheckupText(Checkup checkup, String again, Clock clock) {
         .flatMap(detail -> HelpLayout.wrapped(Untrusted.value(detail), width - 5).stream())
         .forEach(lines::add);
     files(found, style, width).forEach(lines::add);
+    slow(found.slow(), style, width).forEach(lines::add);
     found.fix().ifPresent(fix -> lines.addAll(fix(fix, style, width)));
     found.open().ifPresent(file -> lines.add(style.dim("open") + " " + style.cyan(file)));
     return lines.stream().map(line -> "     " + line).toList();
@@ -104,6 +107,39 @@ record CheckupText(Checkup checkup, String again, Clock clock) {
                       rest.stream().mapToInt(found::about).sum(), counted(rest.size(), "file"))));
     }
     return lines;
+  }
+
+  /// A row for each of the slowest tests, its bar its share of every test's time, then what the
+  /// rest take.
+  private static List<String> slow(Checkup.Slow slow, Style style, int width) {
+    var shown = slow.tests().stream().limit(MOST_FILES).toList();
+    int name = shown.stream().mapToInt(test -> nameOf(test).length()).max().orElse(0);
+    var lines = new ArrayList<String>();
+    for (var test : shown) {
+      var row =
+          HelpLayout.padded(nameOf(test), Math.min(NAME, name) + 2)
+              + style.bold("%6s".formatted(HumanText.seconds(test.took())));
+      boolean room = 5 + Fit.width(row) + 2 + BAR <= width;
+      lines.add(room ? row + "  " + share(test.took(), slow.all(), style) : row);
+    }
+    var rest = slow.tests().stream().skip(MOST_FILES).toList();
+    if (!rest.isEmpty()) {
+      var more = rest.stream().map(Checkup.SlowTest::took).reduce(Duration.ZERO, Duration::plus);
+      lines.add(style.dim("and %s in %d more".formatted(HumanText.seconds(more), rest.size())));
+    }
+    return lines;
+  }
+
+  /// `part` of `all`, to the nearest.
+  private static String share(Duration part, Duration all, Style style) {
+    var filled = (int) Math.round((double) BAR * part.toMillis() / Math.max(1, all.toMillis()));
+    return style.amber(Glyphs.FILLED.repeat(filled)) + style.dim(Glyphs.RULE.repeat(BAR - filled));
+  }
+
+  /// `StatementTest#isWhole`: a test's own name, without its package.
+  private static String nameOf(Checkup.SlowTest test) {
+    var method = Math.max(0, test.test().indexOf('#'));
+    return Untrusted.value(test.test().substring(test.test().lastIndexOf('.', method) + 1));
   }
 
   /// How much of a file is fine, then how much isn't.
@@ -251,15 +287,21 @@ record CheckupText(Checkup checkup, String again, Clock clock) {
                 Untrusted.value(found.says())));
     found.place().ifPresent(place -> lines.add("at " + place));
     found.detail().stream()
-        .flatMap(detail -> detail.lines())
+        .flatMap(String::lines)
         .forEach(detail -> lines.add("evidence: " + Untrusted.value(detail)));
     found.files().stream().limit(MOST_FILES).forEach(file -> lines.add(evidence(found, file)));
+    found.slow().tests().stream().limit(MOST_FILES).forEach(test -> lines.add(evidence(test)));
     found.fix().ifPresent(fix -> lines.add(agentFix(fix)));
     found.open().ifPresent(file -> lines.add("read: " + file));
     lines.add("done when: `%s` no longer lists %s".formatted(again, id));
     return lines.getFirst()
         + lines.stream().skip(1).map(line -> "\n   " + line).collect(Collectors.joining())
         + "\n";
+  }
+
+  private static String evidence(Checkup.SlowTest test) {
+    return "evidence: %s, %s"
+        .formatted(Untrusted.value(test.test()), HumanText.seconds(test.took()));
   }
 
   private static String evidence(Found found, SourceFile file) {
@@ -306,25 +348,32 @@ record CheckupText(Checkup checkup, String again, Clock clock) {
   private static Map<String, Object> finding(Found found) {
     var fields = fields("check", found.check().id(), "level", level(found));
     fields.put("message", found.says());
-    found
-        .place()
-        .ifPresent(place -> {
-          var location = new LinkedHashMap<String, Object>();
-          location.put("file", place.file());
-          place.line().ifPresent(line -> location.put("line", line));
-          fields.put("location", location);
-        });
+    found.place().ifPresent(place -> fields.put("location", location(place)));
     if (!found.detail().isEmpty()) {
       fields.put("detail", found.detail());
     }
     if (!found.files().isEmpty()) {
       fields.put("files", found.files().stream().map(CheckupText::counts).toList());
     }
+    if (!found.slow().tests().isEmpty()) {
+      fields.put(
+          "tests",
+          found.slow().tests().stream()
+              .map(test -> fields("test", test.test(), "durationMs", test.took().toMillis()))
+              .toList());
+    }
     found
         .fix()
         .filter(fix -> !fix.command().isEmpty())
         .ifPresent(fix -> fields.put("command", fix.command()));
     return fields;
+  }
+
+  private static Map<String, Object> location(Checkup.Place place) {
+    var location = new LinkedHashMap<String, Object>();
+    location.put("file", place.file());
+    place.line().ifPresent(line -> location.put("line", line));
+    return location;
   }
 
   private static Map<String, Object> counts(SourceFile file) {

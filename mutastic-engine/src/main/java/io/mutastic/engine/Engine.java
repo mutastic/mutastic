@@ -864,7 +864,8 @@ public final class Engine {
     try {
       var ran = ran(project, plan, workers, listener);
       keepTimes(project, plan, options);
-      return ran.report(project, plan, options, Duration.ofNanos(System.nanoTime() - start));
+      return ran.report(project, plan, options, Duration.ofNanos(System.nanoTime() - start))
+          .withTestTimes(plan.mutantRun().coverage().testTimes());
     } finally {
       workers.forEach(TestWorker::close);
     }

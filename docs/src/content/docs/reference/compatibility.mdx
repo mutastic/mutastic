@@ -127,11 +127,13 @@ another.
 ## Files mutastic keeps for itself
 
 Some files are mutastic's own, kept between runs in the module's work directory: the run record
-(`last-run.tsv` and `last-runs/`), the tests' times `mutants` estimates by (`test-times.tsv`), what
-`next` ran last, and the gate's `gate.properties`. Their names stay, and `gate close` deletes the
-gate's file, but what's in them is private to each edition: they write them differently, and any may
-change them in any release. Read a run's results from `mutation.json` or the events instead. The
-files in `.mutastic/` (`ignores.yaml`, `proposals.yaml`, `baseline.yaml`) are yours to commit, and every edition reads and writes them the same way.
+(`last-run.tsv` and `last-runs/`), the tests' times `mutants` estimates by (`test-times.tsv`), the
+last full run's times for `doctor` (`run-times.tsv`), what `next` ran last, and the gate's
+`gate.properties`. Their names stay, and `gate close` deletes the gate's file, but what's in them is
+private to each edition: they write them differently, and any may change them in any release. Read a
+run's results from `mutation.json` or the events instead. The files in `.mutastic/` (`ignores.yaml`,
+`proposals.yaml`, `baseline.yaml`) are yours to commit, and every edition reads and writes them the
+same way.
 
 ## Builds
 
