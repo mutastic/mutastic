@@ -50,7 +50,7 @@ class ReportedRunTest {
                     """
                     {"files": {
                        "src/B.java": {"mutants": [%s, %s, %s]},
-                       "src/A.java": {"mutants": [%s, %s, {"status": "NoCoverage"}]}},
+                       "src/A.java": {"mutants": [%s, %s, %s, %s]}},
                      "mutastic": {"threshold": 70}}
                     """
                         .formatted(
@@ -58,7 +58,13 @@ class ReportedRunTest {
                             mutant.formatted("NoCoverage", 7, "B.item()"),
                             mutant.formatted("Survived", 3, "B.all()"),
                             mutant.formatted("NoCoverage", 8, "A.two()"),
-                            mutant.formatted("NoCoverage", 4, "A.one()"))))
+                            mutant.formatted("NoCoverage", 4, "A.one()"),
+                            """
+                            {"status": "NoCoverage", "location": {"start": {"line": 5}}}\
+                            """,
+                            """
+                            {"status": "NoCoverage", "mutastic": {"method": "A.three()"}}\
+                            """)))
             .orElseThrow();
 
     assertThat(report.untested())
