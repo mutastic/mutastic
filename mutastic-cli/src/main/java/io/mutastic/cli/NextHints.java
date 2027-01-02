@@ -8,6 +8,7 @@ import io.mutastic.api.Report;
 import io.mutastic.api.Status;
 import io.mutastic.report.Hint;
 import io.mutastic.report.HumanText;
+import io.mutastic.report.Invocation;
 import io.mutastic.report.MutantCommand;
 import io.mutastic.report.SourceView;
 import io.mutastic.report.Vocabulary;
@@ -19,11 +20,12 @@ import java.util.Map;
 import java.util.Optional;
 
 /// What to run next after `run`, each with every value filled in and why, only when its rule holds
-/// (decision 74), in this order: a cheaper scope after a slow run of every mutant; `next` for two
-/// or more missed mutants; `explain` for one. Nothing is said when git or a count can't be read:
-/// never a guess. A run of every mutant that will take a while also says the cheaper scope before
-/// the wait, as a progress note. `MUTASTIC_HINTS=0` turns all of it off, as git's `advice.*` can
-/// be.
+/// (decision 74), in this order: a cheaper scope after a slow run of every mutant, or `doctor`
+/// where a long one has none; `next` for two or more missed mutants; `explain` for one; `doctor`
+/// where nothing is missed and the score is low all the same, for want of tests (decision 89).
+/// Nothing is said when git or a count can't be read: never a guess. A run of every mutant that
+/// will take a while also says the cheaper scope before the wait, as a progress note.
+/// `MUTASTIC_HINTS=0` turns all of it off, as git's `advice.*` can be.
 final class NextHints {
   private NextHints() {}
 
@@ -39,7 +41,25 @@ final class NextHints {
   /// words its output uses.
   ///
   /// @param directory the project's directory, absolute, where git is asked
-  record Asked(Main.Command command, Path directory, SourceView sources, Vocabulary words) {}
+  /// @param skipped the checks `doctor` skips here: it isn't offered for what it wouldn't say
+  record Asked(
+      Main.Command command,
+      Path directory,
+      SourceView sources,
+      Vocabulary words,
+      List<Checkup.Skipped> skipped) {
+    Asked {
+      skipped = List.copyOf(skipped);
+    }
+
+    /// Whether `doctor` says what `check` finds of this run: a build plugin has no `doctor`, and it
+    /// reads the default suite's run.
+    boolean checks(Checkup.Check check) {
+      return sources.invocation().form() == Invocation.Form.COMMAND_LINE
+          && sources.invocation().equals(sources.invocation().withoutOptions())
+          && skipped.stream().noneMatch(each -> each.check().equals(check.id()));
+    }
+  }
 
   /// What a run says to run next, from its report and how long its reports took to write.
   @FunctionalInterface
@@ -54,15 +74,7 @@ final class NextHints {
   static List<Hint> after(Asked asked, Report report, Duration took) {
     var hints = new ArrayList<Hint>();
     if (everyMutant(asked.command()) && took.compareTo(SLOW) >= 0) {
-      var mutants =
-          report.results().stream()
-              .filter(result -> result.status() != Status.SKIPPED)
-              .map(MutantResult::mutant)
-              .toList();
-      Scope.of(asked.directory())
-          .flatMap(scope -> scope.counted(mutants, asked))
-          .map(counted -> counted.hint(took))
-          .ifPresent(hints::add);
+      cheaper(asked, report, took).or(() -> tooLong(asked, took)).ifPresent(hints::add);
     }
     long missed = report.count(Status.MISSED);
     if (missed >= 2 && !asked.command().partial()) {
@@ -72,8 +84,50 @@ final class NextHints {
           .filter(result -> result.status() == Status.MISSED)
           .findFirst()
           .ifPresent(result -> hints.add(explain(asked, result.mutant().id())));
+    } else if (missed == 0 && hints.isEmpty()) {
+      untestedCode(asked, report).ifPresent(hints::add);
     }
     return List.copyOf(hints);
+  }
+
+  /// `mutastic run --since=origin/main .`, where that's at most half of the run's mutants.
+  private static Optional<Hint> cheaper(Asked asked, Report report, Duration took) {
+    var mutants =
+        report.results().stream()
+            .filter(result -> result.status() != Status.SKIPPED)
+            .map(MutantResult::mutant)
+            .toList();
+    return Scope.of(asked.directory())
+        .flatMap(scope -> scope.counted(mutants, asked))
+        .map(counted -> counted.hint(took));
+  }
+
+  /// `mutastic doctor .`, after a long run with no cheaper one to offer, as on the default branch.
+  private static Optional<Hint> tooLong(Asked asked, Duration took) {
+    return took.compareTo(RunLength.LONG_RUN) < 0 || !asked.checks(Checkup.Check.LONG_RUN)
+        ? Optional.empty()
+        : Optional.of(
+            new Hint(
+                List.of("doctor"),
+                "this run took %s: which tests are slow, and how often to run it all"
+                    .formatted(RunLength.hours(took))));
+  }
+
+  /// `mutastic doctor .`, where the tests miss nothing they reach and the score is low all the
+  /// same: a run lists every line no test reaches, and not where to start.
+  private static Optional<Hint> untestedCode(Asked asked, Report report) {
+    long untested = report.count(Status.NOT_COVERED);
+    boolean low = report.score().orElse(100) < asked.command().threshold();
+    return !everyMutant(asked.command())
+            || untested == 0
+            || !low
+            || !asked.checks(Checkup.Check.UNTESTED_CODE)
+        ? Optional.empty()
+        : Optional.of(
+            new Hint(
+                List.of("doctor"),
+                "no test reaches %d of the %d changes: which to test first"
+                    .formatted(untested, report.scored())));
   }
 
   /// A run of every mutant: no `--since`, `--only`, `--at`, `--shard` or `--from-shards`.

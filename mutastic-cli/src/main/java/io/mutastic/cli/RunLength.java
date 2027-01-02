@@ -6,6 +6,7 @@ import io.mutastic.cli.Checkup.Found;
 import io.mutastic.cli.Checkup.Slow;
 import io.mutastic.cli.Checkup.SlowTest;
 import io.mutastic.engine.RunTimes;
+import io.mutastic.output.Correction;
 import io.mutastic.report.HumanText;
 import java.time.Duration;
 import java.util.Comparator;
@@ -18,8 +19,9 @@ import java.util.stream.Stream;
 /// take most of the time, and a run nobody waits for on each change.
 ///
 /// @param on a command on the project, `run`, as it's typed
+/// @param base what a pull request's changes are since, as git names it: `origin/main`
 /// @param version this mutastic's, whose docs it names
-record RunLength(RunTimes times, UnaryOperator<String> on, String version) {
+record RunLength(RunTimes times, UnaryOperator<String> on, String base, String version) {
   /// The least a slow test takes.
   private static final Duration SLOW_TEST = Duration.ofSeconds(1);
 
@@ -27,18 +29,20 @@ record RunLength(RunTimes times, UnaryOperator<String> on, String version) {
   private static final Duration SLOW_SUITE = Duration.ofSeconds(10);
 
   /// The shortest run too long for every pull request.
-  private static final Duration LONG_RUN = Duration.ofMinutes(10);
+  static final Duration LONG_RUN = Duration.ofMinutes(10);
 
   /// The shortest run too long for every night.
   private static final Duration WEEKLY_RUN = Duration.ofHours(1);
 
   List<Found> found() {
-    return Stream.of(slowTests(), longRun()).flatMap(Optional::stream).toList();
+    var slow = slowTests();
+    return Stream.of(slow, longRun(slow.isPresent())).flatMap(Optional::stream).toList();
   }
 
   /// The few tests that take most of the tests' time: each takes a second and ten times what half
   /// the tests do, and between them they take half the time. Under ten seconds in all, making them
-  /// faster saves too little to say.
+  /// faster saves too little to say, unless the run was long: every mutant they reach runs them
+  /// again.
   private Optional<Found> slowTests() {
     var slowest =
         times.tests().entrySet().stream()
@@ -52,7 +56,8 @@ record RunLength(RunTimes times, UnaryOperator<String> on, String version) {
     var least = longer(SLOW_TEST, slowest.get(slowest.size() / 2).took().multipliedBy(10));
     var slow = slowest.stream().filter(test -> test.took().compareTo(least) >= 0).toList();
     var all = between(slowest);
-    if (all.compareTo(SLOW_SUITE) < 0 || between(slow).multipliedBy(2).compareTo(all) < 0) {
+    boolean small = all.compareTo(SLOW_SUITE) < 0 && times.took().compareTo(LONG_RUN) < 0;
+    if (small || between(slow).multipliedBy(2).compareTo(all) < 0) {
       return Optional.empty();
     }
     return Optional.of(
@@ -84,8 +89,10 @@ record RunLength(RunTimes times, UnaryOperator<String> on, String version) {
     return one.compareTo(other) > 0 ? one : other;
   }
 
-  /// A full run nobody waits for on each change, and where it goes instead.
-  private Optional<Found> longRun() {
+  /// A full run nobody waits for on each change, and where it goes instead. What made it long is
+  /// its `slow` tests, said of their own, or else no test more than another, which is said here, so
+  /// nobody looks for one.
+  private Optional<Found> longRun(boolean slow) {
     var took = times.took();
     if (took.compareTo(LONG_RUN) < 0) {
       return Optional.empty();
@@ -95,15 +102,29 @@ record RunLength(RunTimes times, UnaryOperator<String> on, String version) {
         Found.of(
                 Check.LONG_RUN,
                 "The last full run took %s, too long for every pull request".formatted(hours(took)))
+            .saying(slow || times.tests().isEmpty() ? List.of() : List.of(alike()))
             .fixedBy(
                 new Fix(
-                    on.apply("run --since=origin/main"),
+                    on.apply("run --since=" + Correction.quoted(base)),
                     "on pull requests; the full run " + full,
                     false)));
   }
 
+  /// `no few tests are slow: all 640 take 41.0s, the longest 1.2s`.
+  private String alike() {
+    var took = times.tests().values();
+    var longest = HumanText.seconds(took.stream().reduce(Duration.ZERO, RunLength::longer));
+    return took.size() == 1
+        ? "no test is slow: its only one takes " + longest
+        : "no few tests are slow: all %d take %s, the longest %s"
+            .formatted(
+                took.size(),
+                HumanText.seconds(took.stream().reduce(Duration.ZERO, Duration::plus)),
+                longest);
+  }
+
   /// `42m`, `3h10m`: a long time, to the minute.
-  private static String hours(Duration took) {
+  static String hours(Duration took) {
     return took.toHours() == 0
         ? took.toMinutes() + "m"
         : "%dh%02dm".formatted(took.toHours(), took.toMinutesPart());

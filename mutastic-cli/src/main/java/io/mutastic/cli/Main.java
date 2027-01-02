@@ -2548,7 +2548,14 @@ public final class Main {
   }
 
   private static NextHints.Asked asked(Command command, Prepared prepared, Output output) {
-    return new NextHints.Asked(command, prepared.directory(), prepared.sources(), output.words());
+    var configured =
+        Configuration.nearest(prepared.project().workingDirectory(), prepared.directory());
+    return new NextHints.Asked(
+        command,
+        prepared.directory(),
+        prepared.sources(),
+        output.words(),
+        Configuration.read(configured).skippedChecks());
   }
 
   /// What the engine tells of a run of every mutant: with hints on, a note naming the cheaper scope

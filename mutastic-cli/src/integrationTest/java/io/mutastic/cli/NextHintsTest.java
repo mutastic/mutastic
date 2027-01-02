@@ -109,7 +109,8 @@ class NextHintsTest {
             Main.Command.parse(new String[] {"run", "--operators=stronger, -stream"}),
             directory,
             sources(directory),
-            Vocabulary.PLAIN);
+            Vocabulary.PLAIN,
+            List.of());
 
     var hints = NextHints.after(asked, report, QUICK);
 
@@ -119,10 +120,81 @@ class NextHintsTest {
         .isEqualTo("mutastic next --operators=stronger,-stream --format=agent .");
   }
 
+  /// A long run with no cheaper scope, as on the default branch, is `doctor`'s to explain.
+  @Test
+  void aLongRunWithNoCheaperScopePointsAtDoctor() {
+    var directory = project(temp);
+    var long14 = Duration.ofMinutes(14).plusSeconds(2);
+
+    var hints = hints(directory, "run", report(missed(4), missed(5)), long14);
+
+    assertThat(said(hints))
+        .containsExactly(
+            "mutastic doctor .   (this run took 14m: which tests are slow, and how often to run it"
+                + " all)",
+            "mutastic next .   (the 2 missed mutants one at a time, the one most worth a test"
+                + " first)");
+    assertThat(hints.getFirst().forAgent(TYPED)).isEqualTo("mutastic doctor --format=agent .");
+    var caught = report(caught(4), caught(5));
+    assertThat(hints(directory, "run", caught, Duration.ofMinutes(10))).hasSize(1);
+    assertThat(hints(directory, "run", caught, Duration.ofMinutes(10).minusMillis(1))).isEmpty();
+    assertThat(hints(directory, "run --since=main", caught, long14)).isEmpty();
+    assertThat(NextHints.after(skipping(directory, "long-run"), caught, long14)).isEmpty();
+    assertThat(NextHints.after(through(directory, "gradle", List.of()), caught, long14))
+        .as("a build plugin has no doctor")
+        .isEmpty();
+    var suite = List.of(".", "--suite=integrationTest");
+    assertThat(NextHints.after(through(directory, "mutastic", suite), caught, long14))
+        .as("doctor reads the default suite's run")
+        .isEmpty();
+  }
+
+  /// Nothing missed, and a low score for want of tests: `doctor` says where to start.
+  @Test
+  void codeNoTestReachesPointsAtDoctor() {
+    var directory = project(temp);
+    var low = report(caught(3), untested(4), untested(5), skipped(6));
+
+    assertThat(said(hints(directory, "run", low, QUICK)))
+        .containsExactly(
+            "mutastic doctor .   (no test reaches 2 of the 3 changes: which to test first)");
+    assertThat(hints(directory, "run --threshold=33", low, QUICK)).isEmpty();
+    assertThat(hints(directory, "run --since=main", low, QUICK)).isEmpty();
+    assertThat(NextHints.after(skipping(directory, "untested-code"), low, QUICK)).isEmpty();
+    // a miss has a surer next step, and a command is offered once
+    assertThat(said(hints(directory, "run", report(missed(3), untested(4)), QUICK)))
+        .singleElement()
+        .asString()
+        .startsWith("mutastic explain ");
+    assertThat(said(hints(directory, "run", low, Duration.ofMinutes(12))))
+        .singleElement()
+        .asString()
+        .contains("this run took 12m");
+  }
+
+  private static NextHints.Asked skipping(Path directory, String check) {
+    return new NextHints.Asked(
+        command("run"),
+        directory,
+        sources(directory),
+        Vocabulary.PLAIN,
+        List.of(new Checkup.Skipped(check, "known")));
+  }
+
+  private static NextHints.Asked through(Path directory, String commands, List<String> target) {
+    var sources = sources(directory).withInvocation(Invocation.of(commands, target));
+    return new NextHints.Asked(command("run"), directory, sources, Vocabulary.PLAIN, List.of());
+  }
+
+  private static MutantResult untested(int line) {
+    return result(line, Status.NOT_COVERED);
+  }
+
   @Test
   void theClassicVocabularySaysSurvived() {
     var asked =
-        new NextHints.Asked(command("run"), project(temp), sources(temp), Vocabulary.CLASSIC);
+        new NextHints.Asked(
+            command("run"), project(temp), sources(temp), Vocabulary.CLASSIC, List.of());
 
     var hints = NextHints.after(asked, report(missed(4), missed(5)), QUICK);
 
@@ -293,7 +365,7 @@ class NextHintsTest {
 
   private static NextHints.Asked asked(Path directory, String commandLine) {
     return new NextHints.Asked(
-        command(commandLine), directory, sources(directory), Vocabulary.PLAIN);
+        command(commandLine), directory, sources(directory), Vocabulary.PLAIN, List.of());
   }
 
   /// Each hint as the summary says it, after ` hint: `.

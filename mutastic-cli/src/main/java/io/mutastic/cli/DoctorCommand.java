@@ -56,19 +56,25 @@ final class DoctorCommand {
   /// The checks that go by its times, which a mutastic before 1.7.0 didn't keep.
   private static final List<Check> OF_ITS_TIMES = List.of(Check.SLOW_TESTS, Check.LONG_RUN);
 
+  /// The most functions named to start with on code no test reaches.
+  private static final int FIRST_TO_TEST = 3;
+
   /// The widest a line is, as help's.
   private static final int WIDEST = 100;
 
   private final Path directory;
   private final String module;
   private final BuildTool tool;
+  private final String base;
   private final String version;
   private final Map<Check, Found> found = new EnumMap<>(Check.class);
 
-  DoctorCommand(Path directory, String module, BuildTool tool, String version) {
+  /// @param base what a pull request's changes are since, as git names it: `origin/main`
+  DoctorCommand(Path directory, String module, BuildTool tool, String base, String version) {
     this.directory = directory;
     this.module = module;
     this.tool = tool;
+    this.base = base;
     this.version = version;
   }
 
@@ -79,7 +85,8 @@ final class DoctorCommand {
     if (!command.module().equals(Baseline.ROOT)) {
       tool.checkModule(directory, command.module(), Main.typed(directory));
     }
-    var doctor = new DoctorCommand(directory, command.module(), tool, Main.version());
+    var base = new Git(directory).remoteDefault().orElse("origin/main");
+    var doctor = new DoctorCommand(directory, command.module(), tool, base, Main.version());
     var checkup = doctor.checkup();
     var text =
         new CheckupText(
@@ -109,7 +116,9 @@ final class DoctorCommand {
     var ranAt = record.map(last -> ofTheRun(last, work));
     var times = record.flatMap(last -> RunTimes.read(work, last));
     times.ifPresent(kept ->
-        new RunLength(kept, command -> on(command, module), version).found().forEach(this::add));
+        new RunLength(kept, command -> on(command, module), base, version)
+            .found()
+            .forEach(this::add));
     var waitingFor = record.isPresent() ? "a run" : withoutARun();
     found.keySet().removeIf(check -> skippedIds.contains(check.id()));
     return new Checkup(
@@ -322,6 +331,11 @@ final class DoctorCommand {
       return missed + notCovered;
     }
 
+    /// These with tests that catch `more` of the mutants none reaches.
+    Counts catching(int more) {
+      return new Counts(caught + more, missed, notCovered - more);
+    }
+
     boolean below(int threshold) {
       return 100.0 * caught < (double) threshold * all();
     }
@@ -347,7 +361,7 @@ final class DoctorCommand {
         add(weakTests(counts, files));
       }
       if (counts.matters(counts.notCovered())) {
-        add(untestedCode(counts, files, work));
+        add(untestedCode(counts, report, work));
       }
     }
     baselineCaught(last);
@@ -366,17 +380,47 @@ final class DoctorCommand {
             new Fix(on("next", module), "the one most worth a test, and the test to write", false));
   }
 
-  private Found untestedCode(Counts counts, List<SourceFile> files, Path work) {
+  private Found untestedCode(Counts counts, Optional<ReportedRun> report, Path work) {
+    var files = report.map(ReportedRun::files).orElse(List.of());
     var html = work.resolve("mutation.html");
-    return Found.of(
-            Check.UNTESTED_CODE,
-            "No test reaches %d of the %d changes made"
-                .formatted(counts.notCovered(), counts.all()))
-        .in(worst(files, SourceFile::notCovered))
-        .opening(
-            files.isEmpty() || !Files.isRegularFile(html)
-                ? Optional.empty()
-                : Optional.of(Here.shown(html)));
+    var untested =
+        Found.of(
+                Check.UNTESTED_CODE,
+                "No test reaches %d of the %d changes made"
+                    .formatted(counts.notCovered(), counts.all()))
+            .in(worst(files, SourceFile::notCovered))
+            .opening(
+                files.isEmpty() || !Files.isRegularFile(html)
+                    ? Optional.empty()
+                    : Optional.of(Here.shown(html)));
+    return report
+        .filter(run -> !run.untested().isEmpty())
+        .map(run -> untested.fixedBy(new Fix("", firstToTest(counts, run), false)))
+        .orElse(untested);
+  }
+
+  /// Where to start on code no test reaches: the functions with the most of it, until catching
+  /// theirs would reach the run's threshold, and three at most. A run lists every line, and not
+  /// which of them matter.
+  private static String firstToTest(Counts counts, ReportedRun run) {
+    int there = 0;
+    var first = new ArrayList<String>();
+    for (var function : run.untested().subList(0, Math.min(FIRST_TO_TEST, run.untested().size()))) {
+      there += function.mutants();
+      var place = function.path() + ":" + function.line();
+      first.add(Untrusted.value(function.name()) + " at " + Untrusted.value(place));
+      if (!counts.catching(there).below(run.threshold())) {
+        break;
+      }
+    }
+    var so =
+        counts.catching(there).below(run.threshold())
+            ? "%d of the %d are there".formatted(there, counts.notCovered())
+            : "catching %s reaches the threshold of %d"
+                .formatted(first.size() == 1 ? "its changes" : "their changes", run.threshold());
+    var then = String.join(" and ", first.subList(1, first.size()));
+    return "start with %s%s: %s"
+        .formatted(first.getFirst(), then.isEmpty() ? "" : ", then " + then, so);
   }
 
   /// The files with any, the most first, then by name.
