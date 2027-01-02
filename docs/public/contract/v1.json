@@ -3577,7 +3577,8 @@
           "kind": "pending",
           "does": "has no `doctor`, and refuses `doctor:` in `mutastic.yaml`",
           "issue": "https://github.com/mutastic/mutastic/issues/561",
-          "target": "0.2.0"
+          "target": "0.2.0",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
@@ -3609,7 +3610,8 @@
           "kind": "pending",
           "does": "has no `slow-tests` or `long-run` in `doctor`, and keeps no times for them",
           "issue": "https://github.com/mutastic/mutastic/issues/561",
-          "target": "0.2.0"
+          "target": "0.2.0",
+          "implemented": true
         },
         "swift": {
           "kind": "pending",
