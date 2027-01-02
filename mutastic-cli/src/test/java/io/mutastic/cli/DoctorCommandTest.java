@@ -89,6 +89,54 @@ class DoctorCommandTest {
         .containsExactly("src/CsvImport.java");
   }
 
+  /// What doctor says to do about a run's 30 untested mutants in 40, held to `threshold`.
+  private String firstToTest(int threshold, String... functions) throws IOException {
+    run(threshold, new File("src/Stock.java", 10, 0, 30));
+    var mutants = new java.util.ArrayList<>(java.util.Collections.nCopies(10, status("Killed")));
+    int left = 30;
+    for (var function : functions) {
+      var parts = function.split(" ", -1); // its mutants, line and name
+      int count = Integer.parseInt(parts[0]);
+      left -= count;
+      mutants.addAll(
+          java.util.Collections.nCopies(
+              count,
+              """
+              {"status":"NoCoverage","location":{"start":{"line":%s}},"mutastic":{"method":"%s"}}\
+              """
+                  .formatted(parts[1], parts[2])));
+    }
+    mutants.addAll(java.util.Collections.nCopies(left, status("NoCoverage")));
+    write(
+        "build/mutastic/mutation.json",
+        "{\"files\":{\"src/Stock.java\":{\"mutants\":[%s]}},\"mutastic\":{\"threshold\":%d}}"
+            .formatted(String.join(",", mutants), threshold));
+    return only(checkup(), Check.UNTESTED_CODE).fix().map(Checkup.Fix::why).orElse("");
+  }
+
+  @Test
+  void codeNoTestReachesSaysWhereToStart() throws IOException {
+    var boxes = "12 10 Stock.boxes()";
+    var reorder = "7 5 Stock.reorder()";
+    var item = "7 14 Stock.item()";
+    var worth = "4 27 Stock.worth()";
+
+    assertThat(firstToTest(50, worth, item, reorder, boxes))
+        .isEqualTo(
+            "start with Stock.boxes() at src/Stock.java:10: catching its changes reaches the"
+                + " threshold of 50");
+    assertThat(firstToTest(70, worth, item, reorder, boxes))
+        .isEqualTo(
+            "start with Stock.boxes() at src/Stock.java:10, then Stock.reorder() at"
+                + " src/Stock.java:5: catching their changes reaches the threshold of 70");
+    assertThat(firstToTest(95, worth, item, reorder, boxes))
+        .isEqualTo(
+            "start with Stock.boxes() at src/Stock.java:10, then Stock.reorder() at"
+                + " src/Stock.java:5 and Stock.item() at src/Stock.java:14: 26 of the 30 are"
+                + " there");
+    assertThat(firstToTest(95)).as("a report that names no function").isEmpty();
+  }
+
   @Test
   void lessThanATenthOfWhatWasntCaughtIsNotWhy() throws IOException {
     run(80, new File("A.java", 1, 91, 9));
@@ -154,8 +202,27 @@ class DoctorCommandTest {
 
     assertThat(run.says())
         .isEqualTo("The last full run took " + took + ", too long for every pull request");
-    assertThat(run.fix().orElseThrow().command()).startsWith("mutastic run --since=origin/main ");
+    assertThat(run.fix().orElseThrow().command()).startsWith("mutastic run --since=origin/trunk ");
     assertThat(run.fix().orElseThrow().why()).isEqualTo("on pull requests; the full run " + full);
+  }
+
+  /// Every mutant a slow test reaches runs it again, so in a long run a few seconds of tests
+  /// matter.
+  @Test
+  void aLongRunSaysWhichTestsAreSlowOrThatNoneIs() throws IOException {
+    run(80, new File("Fees.java", 10, 0, 0));
+    timed("build/mutastic", Duration.ofMinutes(12), 2_000, 2_000, 10, 10, 10);
+    assertThat(ids(checkup())).containsExactly("slow-tests", "long-run");
+    assertThat(only(checkup(), Check.LONG_RUN).detail()).isEmpty();
+    timed("build/mutastic", Duration.ofMinutes(9), 2_000, 2_000, 10, 10, 10);
+    assertThat(ids(checkup())).isEmpty();
+
+    timed("build/mutastic", Duration.ofMinutes(12), 4_000, 3_500, 3_000);
+    assertThat(only(checkup(), Check.LONG_RUN).detail())
+        .containsExactly("no few tests are slow: all 3 take 10.5s, the longest 4.0s");
+    timed("build/mutastic", Duration.ofMinutes(12), 700);
+    assertThat(only(checkup(), Check.LONG_RUN).detail())
+        .containsExactly("no test is slow: its only one takes 700ms");
   }
 
   /// A mutastic before 1.7.0 kept no times: what goes by them waits, and the rest is said.
@@ -351,14 +418,17 @@ class DoctorCommandTest {
     run("build/mutastic/app", 80, new File("A.java", 1, 9, 0));
     write("app/mutastic.yaml", "nonsense\n");
 
-    var checkup = new DoctorCommand(project, ":app", BuildTools.of(project), "1.7.0").checkup();
+    var checkup =
+        new DoctorCommand(project, ":app", BuildTools.of(project), "origin/main", "1.7.0")
+            .checkup();
 
     assertThat(ids(checkup)).containsExactly("config-unreadable", "weak-tests");
     assertThat(only(checkup, Check.WEAK_TESTS).fix().orElseThrow().command()).endsWith(" :app");
   }
 
   private Checkup checkup() {
-    return new DoctorCommand(project, ":", BuildTools.of(project), "1.7.0").checkup();
+    return new DoctorCommand(project, ":", BuildTools.of(project), "origin/trunk", "1.7.0")
+        .checkup();
   }
 
   private static List<String> ids(Checkup checkup) {

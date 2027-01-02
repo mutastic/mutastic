@@ -37,6 +37,37 @@ class ReportedRunTest {
     assertThat(report.startedAt()).contains(Instant.parse("2026-12-30T16:04:11Z"));
   }
 
+  /// The functions with the most no test reaches come first, each at its first such line.
+  @Test
+  void theFunctionsNoTestReachesAreCounted() throws IOException {
+    var mutant =
+        """
+        {"status": "%s", "location": {"start": {"line": %d}}, "mutastic": {"method": "%s"}}\
+        """;
+    var report =
+        ReportedRun.read(
+                written(
+                    """
+                    {"files": {
+                       "src/B.java": {"mutants": [%s, %s, %s]},
+                       "src/A.java": {"mutants": [%s, %s, {"status": "NoCoverage"}]}},
+                     "mutastic": {"threshold": 70}}
+                    """
+                        .formatted(
+                            mutant.formatted("NoCoverage", 9, "B.item()"),
+                            mutant.formatted("NoCoverage", 7, "B.item()"),
+                            mutant.formatted("Survived", 3, "B.all()"),
+                            mutant.formatted("NoCoverage", 8, "A.two()"),
+                            mutant.formatted("NoCoverage", 4, "A.one()"))))
+            .orElseThrow();
+
+    assertThat(report.untested())
+        .containsExactly(
+            new ReportedRun.Untested("B.item()", "src/B.java", 7, 2),
+            new ReportedRun.Untested("A.one()", "src/A.java", 4, 1),
+            new ReportedRun.Untested("A.two()", "src/A.java", 8, 1));
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"", "{", "[]", "{\"files\": 3}"})
   void whatIsntAReportIsNone(String text) throws IOException {
